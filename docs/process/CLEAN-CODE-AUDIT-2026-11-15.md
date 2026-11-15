@@ -210,6 +210,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     null-`originProblem` print and the archive-order comment); `Main` is 866 lines. Gate: build 0/0,
     tests 484/484, format clean; valid and unknown-island runs byte-identical, short-form crash
     shifted by the expected −28 lines.
+26. **`--latest-audit` extracted.** The 124-line body (archive `Parallel.For`, stale/missing walk,
+    census, exit rule) moved verbatim to `LatestAuditCommand` (140 lines); `Main` is **743 lines**
+    (from 866). Gate: build 0/0, tests 484/484, format clean; the valid run was byte-identical
+    (1,769 B, 38 archives, 436,789 records, `stale 0 missing 0`, exit 0) and the short-form crash
+    shifted by the expected −123 lines.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -222,7 +227,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 | # | step | reason | acceptance |
 |---|---|---|---|
 | P0-1 | `PropScene.Load` split: `.cfg`, `.prp`, placements and the placement report are **done 2026-11-15**; `Load` is 330 lines, `LoadPlacements` 458. Next: per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main` (874) | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
-| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **25 commands extracted 2026-11-15** across 11 command classes (990 → 866 lines) | the remaining branches carry inline logic (`--latest-audit`, `--archive-audit`, `--doc*`, fallback) | CLI outputs identical for each command on a sample island |
+| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **26 commands extracted 2026-11-15** across 12 command classes (990 → 743 lines) | the remaining branches carry inline logic (`--archive-audit`, `--db-info`, `--extract`, `--find`, `--archive`, `--doc*`, `--height*`, fallback) | CLI outputs identical for each command on a sample island |
 | P0-3 | ~~`Dx12Viewer.CreatePipeline` → root signature + one method per PSO family~~ **DONE 2026-11-15**: 498 → 132 lines; root signatures, terrain/bake, prop and shadow units are separate methods | remaining cleanup: dead `staticSamplers` block | build + both frame hashes identical |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
 | P1-1 | ~~`Options`: 41 positional parameters → init-only properties or grouped option records~~ **DONE 2026-11-15**: required init properties + one named object initializer | largest signature in the tree | build 0/0, tests 484/484 |

@@ -107,6 +107,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 18 | frame: `RecordFrame` 355 → 334 lines; the scene-target bind/clear moved to `BindSceneTarget()` returning `(Rtv, Dsv)` | same frame gate: both baselines byte-identical |
 | 19 | frame: `RecordFrame` 334 → 308 lines; viewport/root state, camera matrices, frustum and node selection moved to `SetSceneDrawState()` | same frame gate: both baselines byte-identical |
 | 20 | frame: `RecordFrame` 308 → 170 lines; the whole water phase moved to `RecordWaterPasses(rtv, dsv, aspect, viewProjection)` | same frame gate: both baselines byte-identical |
+| 21 | audits: `IslandReferenceAudit` gained a `Totals.cs` partial (59 pure lines); no call site changed | 484/484; full `--island-refs` CSV/report/unresolved hashes byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

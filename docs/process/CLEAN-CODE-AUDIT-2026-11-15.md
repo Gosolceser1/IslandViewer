@@ -28,7 +28,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 500 / 92,272 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame splits) |
+| source files / lines (`src`) | 501 / 92,275 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **234** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **107** | same |
@@ -279,6 +279,12 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     verbatim to `RecordWaterPasses(rtv, dsv, aspect, viewProjection)`; `RecordFrame` is **170 lines**
     (from 440) and is now the frame orchestrator. Gate: build 0/0, tests 484/484, both frame
     baselines byte-identical. The frame phase map is in `docs/process/SPLIT-PLANS-2026-11-15.md`.
+40. **`IslandReferenceAudit`, first step (totals).** The pure `KindTotals`/`Totals` pair (59 lines)
+    moved verbatim into `IslandReferenceAudit.Totals.cs` as a partial of the existing
+    `public static partial class`, so no call site changed. Gate: build 0/0, tests 484/484, format
+    clean; a full `--island-refs` run produced **byte-identical** CSV, report `.md` and unresolved
+    CSV (`3E99468C…`, `884E75C0…`, `AAB7BE2B…`), and stdout identical after normalising only the
+    reader's decimal `in <n> ms` timings.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

@@ -111,3 +111,21 @@ Hazards:
 - Closures in the technique sets capture locals; pass them explicitly.
 - `readback |= screenshot` happens before the overlay/output branches; pass the final value.
 - P0 (prologue) and P16 (submit) stay inline: they are the frame acquire/submit contract.
+
+## `IslandReferenceAudit` (1,313 lines)
+
+The class is already `public static partial`, so every extraction is a verbatim move into a new part
+with unchanged nested names and no call-site churn. Order:
+
+1. `Totals`/`KindTotals` → `IslandReferenceAudit.Totals.cs` — **done 2026-11-15**.
+2. `Census` + `FieldRow` (961-1072) → `IslandReferenceAudit.Census.cs`.
+3. `IslandRun` whole (388-896) → `IslandReferenceAudit.IslandRun.cs`; check first that its primary
+   constructor parameters are in scope in other parts, otherwise replace with an explicit ctor.
+4. Per-kind splits inside `IslandRun`; then `Families` (1076-1120), `Report` (1124-1232), text
+   helpers (1236-1312).
+5. Static tables (40-297) can move early; keep `ReferencedExtensions` with its readers/writers.
+
+Hazards: CSV row order = island order × per-island kind order; report samples are first-encounter
+order; the first 20 failures print in island order; `ReferencedExtensions` is static mutable state;
+the invariant culture must be set before any `:N0`; CSV and unresolved CSV use different newline
+semantics (`WriteAllText` vs `WriteAllLines`).

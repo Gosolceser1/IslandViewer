@@ -158,6 +158,68 @@ Sizes vary with what is on screen (1 GB+ is normal for Anno; the 1800 playbook m
 Budget disk accordingly: the capture volume is `C:\Users\vadim\Desktop\IslandEditor-Old-data\` and had
 873 GB free at capture time.
 
+### 4.1 The final set captured on 2026-11-15
+
+The session that produced the useful frames was **`Province Celtic Britannia (6627)`**, confirmed from
+the game log:
+
+```
+[16:55:13] ProcessSessionCreate: Creating session 'Province Celtic Britannia (6627)'
+[16:55:15] ProcessSessionCreateTerrain: Creating terrain for session 'Province Celtic Britannia (6627)'
+[16:56:15] CGameSessionManager::OnResumeSession: Resumed session 6627
+```
+
+The game log clock ran six hours ahead of the capture timestamps; the first frame after session entry
+is `10:56:53`, and every later in-game capture belongs to that Celtic session. Evidence file:
+`…\anno117-water-captures\region-evidence.txt`.
+
+| # | file | GB | frame | events | water markers |
+|---:|---|---:|---:|---:|---:|
+| 1 | `ingame_water_f190` (menu) | 0.3 | 190 | 135 | 2 |
+| 2 | `test_menu_frame5780` | 2.0 | 5780 | 1,070 | 26 |
+| 3 | `ingame_all_waters_a_frame12088` | 6.0 | 12088 | 10,274 | 31 |
+| 4 | `ingame_all_waters_b_frame12805` | 6.1 | 12805 | 8,908 | 31 |
+| 5 | `ingame_water_f13313` | 6.1 | 13313 | 9,844 | 30 |
+| 6 | `ingame_water_f14138` | 5.1 | 14138 | 8,730 | 30 |
+| 7 | `ingame_water_f14436` | 4.5 | 14436 | 8,275 | 27 |
+| 8 | `ingame_water_f14905` | 5.4 | 14905 | 10,065 | 31 |
+| 9 | `ingame_water_f16228` | 6.1 | 16228 | 10,732 | 31 |
+| 10 | `ingame_water_f18050` | 5.2 | 18050 | 10,050 | 35 |
+| 11 | `ingame_water_f21767` | 7.2 | 21767 | 8,911 | 30 |
+| 12 | `ingame_water_f25558` | 7.5 | 25558 | 15,399 | 31 |
+| 13 | `ingame_water_f25932` | 7.2 | 25932 | 9,524 | 30 |
+
+**13/13 captures replayed successfully** (`verify-summary.json`, per-capture reports in `verify\`).
+Total 67.3 GB. The `.rdc` format stores no island name; the frames are known to be the Celtic
+Britannia session but the specific island was not recorded, so the files are labelled by frame number
+rather than island.
+
+### 4.2 What "all waters" means in this set
+
+Across the 13 captures there are **33 unique water markers** (union written to
+`…\anno117-water-captures\water-markers-union.txt`):
+
+- ocean: `PRERENDER: MT_WATER`, `MT_WATER (Water FFT simulation)` with `Waves Init`, `Waves Update`,
+  `Waves IFFT Vertical`, `Waves IFFT Horizontal`, `Waves Generate Gradient`,
+  `MT_WATER (Physical Waves Simulation)`, `SET_MRT: RT_PHYSICAL_WAVES`,
+  `MT_WATER (Ocean water rendering)`, `Ocean Render Nodes`, `MT_WATER (Ocean reflection mask)`,
+  `SET_MRT: RT_OCEAN_FOAM`, `MT_PARTICLE (Wave Particles)`;
+- inland water: `PRERENDER: MT_INLANDWATER`, `MT_INLANDWATER (Render Inland Wetness Mask)`,
+  `MT_INLANDWATER (Render Inland Waters)`, `MT_INLANDWATER (Render Inland Waters (prevent ocean))`,
+  `MT_INLANDWATER (Compute River Waves Gradient)`, `InlandWater Cutout (River)`,
+  `InlandWater Cutout (Lake)`, `MT_INLANDWATER (Inland Water Reflection mask)`;
+- wetness/reflections: `MT_WATER (Render Ocean Wetness Mask)`, `MT_INLANDWATER (Apply Wetness Deferred)`,
+  `SET_MRT: TransparentReflectionMask`, `MT_MODEL (Transparent object Reflection mask)`,
+  `MT_LIGHT (Raytrace Reflections)`, `RT Reflections`;
+- water-adjacent model/particle passes: `MT_MODEL (Model Water Cutout (G-Buffer))`,
+  `MT_MODEL (Transparent Models before Water)`, `MT_MISC (Opaque Arrows (e.g. under-water))`,
+  `MT_WATER (Update Water Effects)`, `MT_WATER (Render Water Effects)`.
+
+No marker in this set names a **waterfall** pass. Either Celtic Britannia frames did not include one or
+Anno 117 has no separate waterfall draw in this region; that question is not answered by these
+captures. A targeted waterfall frame is the only remaining capture-side gap.
+
+
 ## 5. Verifying a capture and listing its water passes
 
 `tools\rdc\anno117\verify_capture.py` replays the capture headlessly and writes an inventory. For the
@@ -221,6 +283,15 @@ A capture set over the whole water island population is therefore **many GB and 
 travel**; do not claim "all islands captured" from one frame. Label every file with the island and
 feature so the set is auditable.
 
+**How much is actually needed for the water renderer:** far less than every island. The water passes
+are global — every full in-game water frame contains the same pass set (ocean FFT chain, physical
+waves, foam target, wetness masks, inland water, reflection masks, wave particles). The 13-frame set of
+§4.1 already covers all of it from Celtic Britannia. Additional islands repeat those passes with a
+different layout; they add evidence about *content* (which water bodies exist where), not about the
+renderer. Per-island water content is a data question and is answered from `maindata` with the
+project's own tools, not from more captures. The only capture-side gap left is a distinct water
+feature not present in these frames (observed: no separate waterfall pass).
+
 ## 7. Restore
 
 ```powershell
@@ -231,6 +302,17 @@ This stops the game, deletes the shim, renames `Anno117.real.exe` back, restores
 newest backup and removes any stray `renderdoc.dll`. Captures and the index stay in the data folder.
 The self-load attempt also left `engine.ini.bak-2026-11-15-renderdoc`; either backup restores the flag
 to `false`.
+
+Verified restore after the 2026-11-15 session (run with PowerShell 7, as the scripts require):
+
+```
+restored Anno117.real.exe -> Anno117.exe
+removed any stray renderdoc.dll from Bin\Win64
+restored engine.ini from ...\engine.ini.bak-before-streamline-off
+Anno117.exe  396163064 bytes
+"LoadRenderDocDLL": false,
+"DisableStreamlineSDK": false,
+```
 
 ## 8. Troubleshooting
 
@@ -249,12 +331,17 @@ to `false`.
 | artifact | path |
 |---|---|
 | captures + index | `C:\Users\vadim\Desktop\IslandEditor-Old-data\anno117-water-captures\` |
+| capture index (JSON lines) | `…\anno117-water-captures\captures-index.jsonl` |
+| per-capture replay reports | `…\anno117-water-captures\verify\*.txt` |
+| replay summary | `…\anno117-water-captures\verify-summary.json` |
+| union water markers | `…\anno117-water-captures\water-markers-union.txt` |
+| region evidence | `…\anno117-water-captures\region-evidence.txt` (`Province Celtic Britannia (6627)`) |
 | shim log (launch + renderdoccmd args) | `…\anno117-water-captures\shim.log` |
 | RenderDoc capture log | `%TEMP%\RenderDoc\RenderDoc_2026.11.15_*.log` (`Written to disk: …frame190.rdc`) |
 | game log with the initial failure | `%USERPROFILE%\OneDrive\Documents\Anno 117 - Pax Romana\log\Anno117.real_LOGFILE_*_2026-11-15-10-41-36.log` |
 | game log after the working launch | `…\log\Anno117.real_LOGFILE_*_2026-11-15-10-54-03.log` |
 | measured launcher command lines | `…\anno117-water-captures\launch-commandlines.json` |
-| verification output | `$env:TEMP\opencode\verified-5780.txt` |
+| verification output example | `…\anno117-water-captures\verify\ingame_water_f18050.txt` |
 
 ## 10. Sources
 

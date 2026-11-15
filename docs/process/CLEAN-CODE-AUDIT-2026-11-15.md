@@ -17,6 +17,9 @@ code is clean: 218 functions are still longer than the 60-line target.
 |---|---|---|
 | build | `dotnet build tests\IslandEditor.Tests\IslandEditor.Tests.csproj -c Release` | **0 warnings / 0 errors** |
 | tests | `dotnet test … -c Release --no-build` | **484/484 passed**, 0 skipped |
+| reader audit (1800) | `SequenceCore --island-audit "<game>" <csv>` | **301/301 audited, 0 failed**, 0.8 min; the only finding is the allowed `data/sessions/_benchmark/...` fixture (Terrain fields absent, reported) |
+| prop population (117) | `IslandViewer --dump-props` per island | **145/145** fingerprints byte-identical through the loader splits (`C9701322…`) |
+| frame baseline | 1280×720, `--scene-time 12.5 --warmup 1` | 1800 `88DED0E2…`, 117 `4322A9C1…`, unchanged through every renderer split |
 | whitespace | `dotnet format … whitespace --verify-no-changes` | see §4 — failed before, passes after |
 | line endings | `git ls-files --eol` | 1,511 tracked files stored LF; 391 worktree CRLF + 35 mixed |
 | encoding | byte scan of the 548 `*.cs` files | 10 had a UTF-8 BOM, 538 did not |

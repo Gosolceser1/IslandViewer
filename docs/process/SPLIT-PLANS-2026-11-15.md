@@ -121,10 +121,10 @@ with unchanged nested names and no call-site churn. Order:
 2. `Census` + `FieldRow` (961-1072) → `IslandReferenceAudit.Census.cs` — **done 2026-11-15**.
 3. `IslandRun` whole (388-896) → `IslandReferenceAudit.IslandRun.cs` — **done 2026-11-15** (the
    primary constructor stayed with the moved type; no other part names it).
-4. Per-kind splits inside `IslandRun`: material set + ambient, prop files and **placements done
-   2026-11-15** (`IslandRun` is partial; parts: Materials 168, Props 80, Placements 70); next ground
-   objects, map images, documents, census. Then `Families` (1076-1120), `Report` (1124-1232), text
-   helpers (1236-1312).
+4. Per-kind splits inside `IslandRun`: material set + ambient, prop files, placements and **ground
+   objects + map images done 2026-11-15** (`IslandRun` is partial; parts: Materials 168, Props 80,
+   Placements 70, World 78); next documents, census. Then `Families` (1076-1120), `Report`
+   (1124-1232), text helpers (1236-1312).
 5. Static tables (40-297) can move early; keep `ReferencedExtensions` with its readers/writers.
 
 Hazards: CSV row order = island order × per-island kind order; report samples are first-encounter

@@ -35,3 +35,7 @@ tools/*.log
 .opencode/
 .claude/
 .cursor/
+
+# Vendored binaries (inputs, not sources)
+third_party/
+

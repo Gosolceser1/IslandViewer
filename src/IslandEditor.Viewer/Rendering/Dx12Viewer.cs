@@ -1022,10 +1022,7 @@ public sealed partial class Dx12Viewer : IDisposable
 			CreateRenderTargets();
 
 			stage = InitStage(stage, "depth");
-			_depth = CreateDepthBuffer(_width, _height);
-			_device.CreateDepthStencilView(_depth, new DepthStencilViewDescription { Format = FrameDepthFormat, ViewDimension = _msaaSamples > 1 ? DepthStencilViewDimension.Texture2DMultisampled : DepthStencilViewDimension.Texture2D }, _dsvHeap.GetCPUDescriptorHandleForHeapStart());
-			CreateDepthSrv();
-			CreateDepthCopy();
+			CreateDepthResources();
 
 			stage = InitStage(stage, "pipeline");
 			CreatePipeline();
@@ -1099,6 +1096,18 @@ public sealed partial class Dx12Viewer : IDisposable
 		{
 			throw new InvalidOperationException($"DX12 init stage '{stage}' failed: {ex.Message}", ex);
 		}
+	}
+
+	/// <summary>
+	/// Creates the depth buffer, its DSV (multisampled when MSAA is active) and the depth copy/SRV
+	/// the water passes sample.
+	/// </summary>
+	private void CreateDepthResources()
+	{
+		_depth = CreateDepthBuffer(_width, _height);
+		_device.CreateDepthStencilView(_depth, new DepthStencilViewDescription { Format = FrameDepthFormat, ViewDimension = _msaaSamples > 1 ? DepthStencilViewDimension.Texture2DMultisampled : DepthStencilViewDimension.Texture2D }, _dsvHeap.GetCPUDescriptorHandleForHeapStart());
+		CreateDepthSrv();
+		CreateDepthCopy();
 	}
 
 	/// <summary>

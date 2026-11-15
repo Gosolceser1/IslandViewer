@@ -32,7 +32,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 511 / 92,388 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 511 / 92,392 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -55,7 +55,7 @@ Largest functions (the split queue, longest first):
 | 327 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` (neutral-atlas allocation extracted) |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
 | 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
-| 236 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` (heaps, budgets, queue/timers and swap chain/presenter extracted) |
+| 233 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` (heaps, budgets, queue/timers, swap chain/presenter and depth resources extracted) |
 | 300 | `src/IslandEditor.Viewer/App/Options.cs:56` `Parse` |
 | 297 | `src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs:94` `CreateDistanceClusters` |
 | 296 | `src/IslandEditor.Formats/Archive/GameFileDatabase.cs:332` `Parse` |
@@ -355,6 +355,9 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     `IslandReferenceAudit.Text.cs`; the core file is **386 lines** (from 577). Gate: build 0/0,
     tests 484/484, format clean; the full 301-island `--island-refs` produced byte-identical
     outputs.
+55. **`Dx12Viewer.Initialize`, fifth step (depth resources).** The depth buffer, its DSV, the depth SRV
+    and the depth copy moved to `CreateDepthResources()`; `Initialize` is **233 lines** (from 236).
+    Gate: build 0/0, tests 484/484, both frame baselines byte-identical.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

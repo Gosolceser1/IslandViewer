@@ -48,23 +48,24 @@ b327d8c  Ignore vendored third_party binaries
 1,536 tracked files, `.git` 20.7 MiB, 0 binaries in HEAD. Frame gate: `tools/render-gate.ps1`
 (already used for the 117 population gate).
 
-### Phase 2 — move generated data out of the tree — DONE (2026-11-15)
+### Phase 2 — generated data out of the tree — DONE, then deleted (2026-11-15)
 
-Archive location: `C:\Users\vadim\Desktop\IslandEditor-Old-data\`, with a **junction at the old path**
-so every script and doc that says `work/…`, `reference/…`, `workspace/…` keeps working.
+The refactor brief of 2026-11-15 superseded the archive plan: **delete regenerable data, do not
+archive it.** The junctions at `work/`, `reference/`, `dist/`, `external/` and `workspace/` were
+removed, and the archive entries were deleted. Measured ledger:
+`docs/audit/STORAGE-CLEANUP-2026-11-15.md`.
 
-| dir | size | state |
+| dir | size | outcome |
 |---|---:|---|
-| `dist` | 254 MB | moved + junction |
-| `external` | 262 MB | moved + junction |
-| `workspace` | 128 MB | moved + junction |
-| `work` | 7,550.5 MiB / 11,770 files | **moved 2026-11-15, junction verified** (count before = after) |
-| `reference` | 863.8 MiB / 98,499 files | **moved 2026-11-15, junction verified** (count before = after) |
-| `src`/`tests` `bin`/`obj` | 555 MB | ignored by git; delete with `dotnet clean` at the end |
+| `dist` | 253.9 MB / 421 files | deleted (published build, regenerable) |
+| `workspace` | 128.0 MB / 809 files | deleted (scratch runs) |
+| `work` | 7,550.5 MB / 11,770 files | deleted (snapshots, repeated test runs; findings live in `docs/`) |
+| `reference` | 863.8 MB / 98,499 files | deleted (extracted assets/shaders, re-extractable) |
+| `external` | 262.2 MB / 1,045 files | kept (third-party guide, not regenerable) |
+| `src`/`tests` `bin`/`obj` | 96.2 MB | rebuildable; delete with `dotnet clean` after the in-flight build |
 
-Both trees were idle (newest write 01:21, move at 01:35) and were moved within the same volume, so
-the path in every script and document still resolves through the junction. Phase 2 is complete; the
-source tree now contains no generated data directory that is not a junction.
+The source tree now contains no generated data directory. The small `cleanup-gates` evidence folder
+(fingerprints, current binary, frame baselines) stays outside the repository.
 
 ### Standards pass — 2026-11-15
 

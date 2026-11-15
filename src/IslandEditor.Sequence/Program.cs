@@ -150,108 +150,20 @@ internal static class Program
 			return ArchiveAuditCommand.Run(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--db-info", StringComparison.OrdinalIgnoreCase))
-		{			string dbFolder = Path.GetFullPath(args[1]);
-			string dbMaindata = Path.Combine(dbFolder, "maindata");
-			if (!Directory.Exists(dbMaindata))
-			{
-				dbMaindata = dbFolder;
-			}
-			using GameFileDatabase db = GameFileDatabase.Open(dbMaindata);
-			Console.WriteLine($"file.db  version {db.Version}  md5 {db.Md5Hex}");
-			Console.WriteLine($"archives {db.Archives.Count:N0}  last '{db.LastArchiveFile}'");
-			for (int i = 0; i < db.Archives.Count; i++)
-			{
-				RdaArchiveStamp stamp = db.Archives[i];
-				int live = db.Files.Count(file => file.Archive == i);
-				Console.WriteLine($"  {i,2}  {Path.GetFileName(stamp.Path),-14}  {stamp.Length,14:N0} B  {live,8:N0} live record(s)");
-			}
-			Console.WriteLine($"files {db.Files.Count:N0}  deleted {db.DeletedRecords:N0}  resident {db.ResidentRecords:N0}");
-			Dictionary<string, int> duplicates = db.Files
-				.GroupBy(file => file.Path, StringComparer.OrdinalIgnoreCase)
-				.Where(group => group.Count() > 1)
-				.ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
-			Console.WriteLine($"distinct paths {db.Files.Select(file => file.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count():N0}  duplicate paths {duplicates.Count:N0}");
-			bool sorted = true;
-			for (int i = 1; i < db.Files.Count; i++)
-			{
-				if (RdaFileSystem.PathComparer.Compare(db.Files[i - 1].Path, db.Files[i].Path) > 0)
-				{
-					sorted = false;
-					break;
-				}
-			}
-			Console.WriteLine($"sorted by path {sorted}");
-			foreach ((string path, int count) in duplicates.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key, StringComparer.Ordinal).Take(20))
-			{
-				Console.WriteLine($"  x{count}  {path}");
-			}
-			return 0;
+		{
+			return ArchiveProbeCommands.DbInfo(args);
 		}
 		if (args.Length >= 4 && string.Equals(args[0], "--extract", StringComparison.OrdinalIgnoreCase))
 		{
-			string extractFolder = Path.GetFullPath(args[1]);
-			string extractMaindata = Path.Combine(extractFolder, "maindata");
-			if (!Directory.Exists(extractMaindata))
-			{
-				extractMaindata = extractFolder;
-			}
-			using GameFileDatabase extractDb = GameFileDatabase.Open(extractMaindata);
-			RdaFileSystem extractIndex = RdaFileSystem.FromFileDatabase(extractDb);
-			using RdaFileSystemReader extractReader = extractIndex.OpenReader();
-			if (!extractIndex.TryFind(args[2], out RdaFileSystemEntry extractEntry))
-			{
-				Console.WriteLine($"NOT FOUND  {args[2]}");
-				return 1;
-			}
-			byte[] bytes = extractReader.Read(extractEntry);
-			File.WriteAllBytes(Path.GetFullPath(args[3]), bytes);
-			Console.WriteLine($"{bytes.Length:N0} B  {args[2]}  ->  {args[3]}");
-			return 0;
+			return ArchiveProbeCommands.Extract(args);
 		}
 		if (args.Length >= 3 && string.Equals(args[0], "--find", StringComparison.OrdinalIgnoreCase))
 		{
-			string folder = Path.GetFullPath(args[1]);
-			string findData = Path.Combine(folder, "maindata");
-			if (!Directory.Exists(findData))
-			{
-				findData = folder;
-			}
-			using GameFileDatabase findDatabase = GameFileDatabase.Open(findData);
-			RdaFileSystem findIndex = RdaFileSystem.FromFileDatabase(findDatabase);
-			foreach (RdaFileSystemEntry file in findIndex.Files.Where(entry => entry.Path.Contains(args[2], StringComparison.OrdinalIgnoreCase)))
-			{
-				Console.WriteLine($"{file.Entry.Size,12:N0}  {file.Path}");
-			}
-			return 0;
+			return ArchiveProbeCommands.Find(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--archive", StringComparison.OrdinalIgnoreCase))
 		{
-			using RdaArchive archive = RdaArchive.Open(Path.GetFullPath(args[1]));
-			if (args.Length >= 3)
-			{
-				RdaEntry found = archive.Files.FirstOrDefault(e => e.Path.Equals(args[2], StringComparison.OrdinalIgnoreCase));
-				if (found.Path == null)
-				{
-					Console.WriteLine($"NOT FOUND  {args[2]}");
-					return 1;
-				}
-				byte[] bytes = archive.Read(found);
-				if (args.Length >= 4)
-				{
-					File.WriteAllBytes(args[3], bytes);
-					Console.WriteLine($"{bytes.Length:N0} B  ->  {args[3]}");
-				}
-				else
-				{
-					Console.WriteLine($"{bytes.Length:N0} B  {found.Path}");
-				}
-				return 0;
-			}
-			foreach (RdaEntry entry in archive.Files.OrderBy(e => e.Path, StringComparer.OrdinalIgnoreCase))
-			{
-				Console.WriteLine($"{entry.Size,12:N0}  stored {entry.StoredSize,12:N0}  {entry.Flags,-10}  off {entry.Offset,12:N0}  {entry.Path}");
-			}
-			return 0;
+			return ArchiveProbeCommands.Archive(args);
 		}
 		// The --doc* probes decode one file the user names and have no install to detect a profile
 		// from, so they use the only profile this build ships (GameProfiles.Anno1800). The full-game

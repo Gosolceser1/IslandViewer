@@ -25,6 +25,13 @@ code is clean: 218 functions are still longer than the 60-line target.
 | line endings | `git ls-files --eol` | 1,511 tracked files stored LF; 391 worktree CRLF + 35 mixed |
 | encoding | byte scan of the 548 `*.cs` files | 10 had a UTF-8 BOM, 538 did not |
 
+**Citation caveat (2026-11-15).** The repository's docs quote `file:line` for the code. This pass moved
+methods and types into partial files, so line numbers in older docs that cite a split file now point
+into the pre-split layout. The entry-point file keeps its name and the parts are listed in
+`docs/process/SPLIT-PLANS-2026-11-15.md` and §4; no doc claim was rewritten, because re-deriving
+hundreds of line numbers would risk silently changing what a citation says. Treat a `file:line` in a
+split file as "this file's topic", and use the part name for exact location.
+
 The counts are from the tree at 2026-11-15 01:22; re-run the commands at the end of this file to
 refresh them.
 

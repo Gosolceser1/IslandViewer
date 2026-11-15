@@ -29,7 +29,14 @@ was removed by this pass.
 |---|---:|---|
 | `IslandEditor-Old-data\external` | 262.2 MB / 1,045 files | vendored third-party modding guide (moved out of `docs/` on 2026-11-14). Not regenerable from the installation and not part of the evidence base; keep until its owner says otherwise |
 | `IslandEditor-Old-data\cleanup-gates` | 18.6 MB / 14 files | after the final prune: one canonical fingerprint pair (`step6.fp.txt` 12.4 MB + `step6.status.tsv`) and the frame baselines (12 PNGs, 6.2 MB) |
-| `src`/`tests` `bin`/`obj` | 96.2 MB / 5+5 dirs | rebuildable; deleted with `dotnet clean` after the in-flight teammate build, recorded in the same round |
+| `src`/`tests` `bin`/`obj` | 96.3 MB / 10 dirs | **deleted 2026-11-15** after the last teammate build (`Remove-Item` on the resolved `bin`/`obj` trees, verified under `src`/`tests`); rebuildable with `dotnet build` |
+
+## Final numbers (2026-11-15)
+
+| location | before this cleanup | after |
+|---|---:|---:|
+| data folder (`external` + `cleanup-gates`) | 372.7 MB | **280.8 MB / 1,059 files** |
+| repo build output (`src`+`tests` `bin`/`obj`) | 96.3 MB / 10 dirs | **0** |
 
 ## Final prune (2026-11-15, after the split pass)
 

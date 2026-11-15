@@ -573,37 +573,7 @@ public sealed partial class Dx12Viewer
 		// water passes (0x10, 3) come after it (0x141c389b0; docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md section 4).
 		// The sky model is the session's render path (_renderPath.Sky), not whichever pass happened to
 		// initialise; IsReady only says the chosen pass came up (a failed pipeline must not draw).
-		switch (_renderPath.Sky)
-		{
-			case SkyModel.ScatteringGraphs:
-				if (_skyPass is { IsReady: true })
-				{
-					Matrix4x4.Invert(viewProjection, out Matrix4x4 inverseViewProjection);
-					_skyPass.Draw(
-						_commandList,
-						viewProjection,
-						inverseViewProjection,
-						_camera.Position,
-						_dayNight,
-						_timeOfDay,
-						_cLgtDirection,
-						_scattering,
-						_frameIndex);
-				}
-				break;
-			case SkyModel.PhysicalAtmosphere:
-				if (_physicalSkyPass is { IsReady: true })
-				{
-					// 117: csComputeSky on the document's <PhysicalAtmosphere>. Same depth rule as the 1800
-					// pass - the sky sits at z = 0.99999 with ZFunc LESS - so the opaque pixels keep theirs.
-					Matrix4x4.Invert(viewProjection, out Matrix4x4 inverseViewProjection);
-					_physicalSkyPass.Draw(_commandList, inverseViewProjection, _camera.Position, _camera.NearPlane, _camera.FarPlane, _frameIndex);
-				}
-				break;
-			default:
-				throw new InvalidOperationException($"render path: {_renderPath.Game} declares no sky model");
-		}
-		_gpu.Mark(GpuMark.Sky);
+		DrawSky(viewProjection);
 
 		// The water surface: the engine's ocean passes (0x10, 3) come after "Sky (after opaque)"
 		// (0x141c389b0, docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md section 4). The pass reads the
@@ -860,6 +830,42 @@ public sealed partial class Dx12Viewer
 			_commandList.ResourceBarrierTransition(_msaaColor, ResourceStates.ResolveSource, ResourceStates.RenderTarget);
 		}
 		_gpu.Mark(GpuMark.MsaaResolve);
+	}
+
+	/// <summary>The session's sky model, drawn after the opaque pass and before the water; the GPU mark stays inside so the timer order is unchanged.</summary>
+	private void DrawSky(Matrix4x4 viewProjection)
+	{
+		switch (_renderPath.Sky)
+		{
+			case SkyModel.ScatteringGraphs:
+				if (_skyPass is { IsReady: true })
+				{
+					Matrix4x4.Invert(viewProjection, out Matrix4x4 inverseViewProjection);
+					_skyPass.Draw(
+						_commandList,
+						viewProjection,
+						inverseViewProjection,
+						_camera.Position,
+						_dayNight,
+						_timeOfDay,
+						_cLgtDirection,
+						_scattering,
+						_frameIndex);
+				}
+				break;
+			case SkyModel.PhysicalAtmosphere:
+				if (_physicalSkyPass is { IsReady: true })
+				{
+					// 117: csComputeSky on the document's <PhysicalAtmosphere>. Same depth rule as the 1800
+					// pass - the sky sits at z = 0.99999 with ZFunc LESS - so the opaque pixels keep theirs.
+					Matrix4x4.Invert(viewProjection, out Matrix4x4 inverseViewProjection);
+					_physicalSkyPass.Draw(_commandList, inverseViewProjection, _camera.Position, _camera.NearPlane, _camera.FarPlane, _frameIndex);
+				}
+				break;
+			default:
+				throw new InvalidOperationException($"render path: {_renderPath.Game} declares no sky model");
+		}
+		_gpu.Mark(GpuMark.Sky);
 	}
 
 	/// <summary>Set once <see cref="ReportDecalStencil"/> has printed its one-shot line.</summary>

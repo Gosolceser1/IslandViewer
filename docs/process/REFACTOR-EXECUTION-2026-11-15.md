@@ -135,6 +135,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 46 | tint: `TintAtlas.Build` 327 → 311 lines; lattice setup moved to `CreateTintLattice(...)` | build 0/0, tests 484/484, both frame baselines byte-identical |
 | 47 | audits: `Csv` → `.Csv.cs` (48 lines); core 894 → 853 | full `--scale-audit` 301 islands: CSV and report byte-identical |
 | 48 | audits: `Report` + `AddCorrelation` → `.Report.cs` (273 lines); core 853 → 587 | full `--scale-audit` 301 islands: CSV and report byte-identical |
+| 49 | audits: measure group → `.Measure.cs` (271 lines); core 587 → 327 | full `--scale-audit` 301 islands: CSV and report byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

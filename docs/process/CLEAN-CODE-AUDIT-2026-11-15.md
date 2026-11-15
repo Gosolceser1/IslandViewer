@@ -39,7 +39,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 518 / 92,510 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 519 / 92,521 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -421,6 +421,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     banner) moved verbatim to `IslandScaleAudit.Report.cs`; the core file is **587 lines** (from 853).
     Gate: build 0/0, tests 484/484, format clean; the full 301-island `--scale-audit` run produced
     byte-identical CSV and report.
+68. **`IslandScaleAudit`, seventh step (measure group).** `Audit`, `AddComponent`, `Bucket`, the four
+    scale parsers, `ReadPropGrid` and `WorldSize` (258 lines) moved verbatim to
+    `IslandScaleAudit.Measure.cs`; the core file is **327 lines** (from 587). Gate: build 0/0, tests
+    484/484, format clean; the full 301-island `--scale-audit` run produced byte-identical CSV and
+    report.
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
 

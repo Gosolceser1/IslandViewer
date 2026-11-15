@@ -145,8 +145,9 @@ exactly one part), so every extraction is a verbatim move with no call-site edit
 3. `Min`/`Max`/`Mean`/`Pearson`/`N`/`Corr`/`Triple`/`Quote` → `.Text.cs` — **done 2026-11-15**;
    `Csv` → `.Csv.cs` — **done 2026-11-15**; `Report` + `AddCorrelation` → `.Report.cs` — **done
    2026-11-15** (core 587).
-4. `Audit` + scale parsers → `.Measure.cs`; `Oversized`/`MeshFiles`/`RegionOf`/`ResolvePath`/`Decode`
-   + the `[GeneratedRegex]` method → `.PropWorldTest.cs`; consts/tables → `.Tables.cs`.
+4. `Audit` + scale parsers → `.Measure.cs` — **done 2026-11-15** (core 327); next
+   `Oversized`/`MeshFiles`/`RegionOf`/`ResolvePath`/`Decode` + the generated-regex method →
+   `.PropWorldTest.cs`; consts/tables → `.Tables.cs`.
 
 Hazards: CSV row order and floating-point summation order follow island enumeration order (Pearson,
 Mean/Weighted sums); the oversized Top-5 tie-break has no final key, so insertion order decides ties;

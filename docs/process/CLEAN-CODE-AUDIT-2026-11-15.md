@@ -28,7 +28,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 501 / 92,275 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 502 / 92,279 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -286,6 +286,12 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     clean; a full `--island-refs` run produced **byte-identical** CSV, report `.md` and unresolved
     CSV (`3E99468C…`, `884E75C0…`, `AAB7BE2B…`), and stdout identical after normalising only the
     reader's decimal `in <n> ms` timings.
+41. **`IslandReferenceAudit`, second step (census).** `Census` (with its static `Followed`) and
+    `FieldRow` moved verbatim into `IslandReferenceAudit.Census.cs` (118 lines); the main file is
+    1,137 lines and the diff is a pure deletion. Gate: build 0/0, tests 484/484, format clean; a full
+    301-island `--island-refs` run (213 s/arm) produced byte-identical CSV, report `.md` and
+    unresolved CSV (`3E99468C…`, `884E75C0…`, `AAB7BE2B…`), stdout identical after timing
+    normalisation only.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

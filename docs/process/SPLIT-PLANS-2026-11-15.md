@@ -118,7 +118,7 @@ The class is already `public static partial`, so every extraction is a verbatim 
 with unchanged nested names and no call-site churn. Order:
 
 1. `Totals`/`KindTotals` → `IslandReferenceAudit.Totals.cs` — **done 2026-11-15**.
-2. `Census` + `FieldRow` (961-1072) → `IslandReferenceAudit.Census.cs`.
+2. `Census` + `FieldRow` (961-1072) → `IslandReferenceAudit.Census.cs` — **done 2026-11-15**.
 3. `IslandRun` whole (388-896) → `IslandReferenceAudit.IslandRun.cs`; check first that its primary
    constructor parameters are in scope in other parts, otherwise replace with an explicit ctor.
 4. Per-kind splits inside `IslandRun`; then `Families` (1076-1120), `Report` (1124-1232), text

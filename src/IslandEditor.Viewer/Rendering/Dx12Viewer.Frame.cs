@@ -474,34 +474,7 @@ public sealed partial class Dx12Viewer
 		// The back buffer is only touched by the combine pass at the end of the frame.
 		(CpuDescriptorHandle rtv, CpuDescriptorHandle dsv) = BindSceneTarget();
 
-		_commandList.RSSetViewport(new Viewport(0, 0, _width, _height, 0f, 1f));
-		_commandList.RSSetScissorRects([new RawRect(0, 0, _width, _height)]);
-		_commandList.SetGraphicsRootSignature(_rootSignature);
-		_commandList.SetDescriptorHeaps(_srvHeap);
-		_commandList.SetGraphicsRootDescriptorTable(1, _srvHeap.GetGPUDescriptorHandleForHeapStart());
-		// Root parameter 2 is cbScattering (b2). Every shader compiled from ShaderSource declares that
-		// block - the terrain and water pixel shaders run the scattering too - so it is written and
-		// bound once here, before the first draw of the frame.
-		if (_scatteringBuffer != null)
-		{
-			_commandList.SetGraphicsRootConstantBufferView(2, UploadScattering());
-		}
-		// Root parameter 3 is the tint colour CBV at descriptor 23. The values came from the
-		// shipped functions.fxh, not from the shader.
-		{
-			uint tintIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-			GpuDescriptorHandle tintCbv = _srvHeap.GetGPUDescriptorHandleForHeapStart();
-			tintCbv.Ptr += (ulong)(tintIncrement * 23u);
-			_commandList.SetGraphicsRootDescriptorTable(3, tintCbv);
-		}
-		float aspect = (float)_width / _height;
-		Matrix4x4 viewProjection = _camera.ViewProjection(aspect);
-		// An array, not stackalloc: the pass list below is built from closures and a lambda cannot
-		// capture a ref struct. Six planes per frame is 96 bytes.
-		Vector4[] frustum = new Vector4[6];
-		ExtractFrustum(viewProjection, frustum);
-		UpdateNodeSelection(viewProjection);
-		_gpu.Mark(GpuMark.SceneSetup);
+		(float aspect, Matrix4x4 viewProjection, Vector4[] frustum) = SetSceneDrawState();
 		// The opaque phase is a technique set: the engine indexes a set's pass vector and runs each
 		// pass's Begin/End (docs/anno1800/engine/ENGINE-TECHNIQUE-SETS.md). Order is execution order, so this is the
 		// same sequence the inline code ran — the phases are now nameable and replaceable.
@@ -741,6 +714,44 @@ public sealed partial class Dx12Viewer
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
 		FrameStats.FrameEnd();
+	}
+
+	/// <summary>
+	/// Binds the frame's viewport, root signature/heap/descriptors and cbScattering/tint blocks, then
+	/// derives the camera aspect, view-projection and frustum and updates node selection. The
+	/// SceneSetup GPU mark stays inside.
+	/// </summary>
+	private (float Aspect, Matrix4x4 ViewProjection, Vector4[] Frustum) SetSceneDrawState()
+	{
+		_commandList.RSSetViewport(new Viewport(0, 0, _width, _height, 0f, 1f));
+		_commandList.RSSetScissorRects([new RawRect(0, 0, _width, _height)]);
+		_commandList.SetGraphicsRootSignature(_rootSignature);
+		_commandList.SetDescriptorHeaps(_srvHeap);
+		_commandList.SetGraphicsRootDescriptorTable(1, _srvHeap.GetGPUDescriptorHandleForHeapStart());
+		// Root parameter 2 is cbScattering (b2). Every shader compiled from ShaderSource declares that
+		// block - the terrain and water pixel shaders run the scattering too - so it is written and
+		// bound once here, before the first draw of the frame.
+		if (_scatteringBuffer != null)
+		{
+			_commandList.SetGraphicsRootConstantBufferView(2, UploadScattering());
+		}
+		// Root parameter 3 is the tint colour CBV at descriptor 23. The values came from the
+		// shipped functions.fxh, not from the shader.
+		{
+			uint tintIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
+			GpuDescriptorHandle tintCbv = _srvHeap.GetGPUDescriptorHandleForHeapStart();
+			tintCbv.Ptr += (ulong)(tintIncrement * 23u);
+			_commandList.SetGraphicsRootDescriptorTable(3, tintCbv);
+		}
+		float aspect = (float)_width / _height;
+		Matrix4x4 viewProjection = _camera.ViewProjection(aspect);
+		// An array, not stackalloc: the pass list below is built from closures and a lambda cannot
+		// capture a ref struct. Six planes per frame is 96 bytes.
+		Vector4[] frustum = new Vector4[6];
+		ExtractFrustum(viewProjection, frustum);
+		UpdateNodeSelection(viewProjection);
+		_gpu.Mark(GpuMark.SceneSetup);
+		return (aspect, viewProjection, frustum);
 	}
 
 	/// <summary>

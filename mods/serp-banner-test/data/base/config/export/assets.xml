@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModOps>
+
+  <!--
+    serp-banner-test  (one trigger, test only)
+
+    Cheat #13 (Emperor reputation, trigger 1500001252) is rendered as a
+    MajorNotification banner instead of the fixed-size SideNotification toast,
+    and gets his original 166-character text back, to measure whether the
+    larger asset-level surface shows the whole message.
+
+    Nothing else is touched: 33 other assets of his mod stay byte-identical.
+  -->
+
+  <ModOp Type="replace" GUID="1500001252" Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Template">
+    <Template>MajorNotification</Template>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001252" Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification">
+    <MajorNotification>
+      <HeadlineText>1500000000</HeadlineText>
+    </MajorNotification>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001252" Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/BaseNotification/NotificationText">
+    <NotificationText>1500001254</NotificationText>
+  </ModOp>
+
+</ModOps>

@@ -1,0 +1,30 @@
+{
+  "Anno": 8,
+  "Version": "1.0.0",
+  "ModID": "serp-cheat-notifications-vadim",
+  "Difficulty": "unchanged",
+  "GameSetup": {
+    "RequiresNewGame": false,
+    "SafeToRemove": true,
+    "Multiplayer": true,
+    "Campaign": true
+  },
+  "Dependencies": {
+    "Require": [
+      "cheat-keybinds-serp"
+    ],
+    "LoadAfter": [
+      "*"
+    ]
+  },
+  "Category": {
+    "English": "UI"
+  },
+  "ModName": {
+    "English": "Serp Cheat Notifications"
+  },
+  "Description": {
+    "English": "Cheat Keybinds (Serp): selection notices arrive as 2-4 complete toasts instead of one cut-off toast; precondition hints are shortened to fit. DE + EN."
+  },
+  "CreatorName": "vadim"
+}

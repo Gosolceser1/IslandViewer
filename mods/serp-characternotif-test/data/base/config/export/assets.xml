@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModOps>
+
+  <!--
+    serp-characternotif-test  (cheat #13)
+
+    CharacterNotification with the advisor profile (27075) renders the full text.
+    Added: RewardList with 'Gear Icon' 501705 - the only icon slot a character
+    popup has (CCharacterNotificationPopup.GetCharacterNotificationRewards).
+  -->
+
+  <ModOp Type="replace" GUID="1500001252" Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Template">
+    <Template>CharacterNotification</Template>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001252" Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification">
+    <CharacterNotification>
+      <Profile>42060</Profile>
+      <RewardList>
+        <Item>
+          <IconAsset>501705</IconAsset>
+          <Amount>1</Amount>
+        </Item>
+      </RewardList>
+    </CharacterNotification>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001252" Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/BaseNotification/NotificationText">
+    <NotificationText>1500001254</NotificationText>
+  </ModOp>
+
+</ModOps>

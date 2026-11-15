@@ -1,0 +1,31 @@
+{
+  "Anno": 8,
+  "Version": "0.1.0",
+  "ModID": "serp-banner-test-vadim",
+  "Difficulty": "unchanged",
+  "GameSetup": {
+    "RequiresNewGame": false,
+    "SafeToRemove": true,
+    "Multiplayer": true,
+    "Campaign": true
+  },
+  "Dependencies": {
+    "Require": [
+      "cheat-keybinds-serp"
+    ],
+    "LoadAfter": [
+      "cheat-keybinds-serp",
+      "serp-cheat-shorttext-vadim"
+    ]
+  },
+  "Category": {
+    "English": "UI"
+  },
+  "ModName": {
+    "English": "Serp Banner Test (Emperor)"
+  },
+  "Description": {
+    "English": "Test: cheat #13 renders as MajorNotification with its original long text, to check how much of it the banner shows."
+  },
+  "CreatorName": "vadim"
+}

@@ -1,0 +1,683 @@
+<ModOps>
+  <ModOp Add="/TextExport/Texts[1]">
+    <Text>
+      <LineId>1500000000</LineId>
+      <Text>Cheat Keybind</Text>
+    </Text>
+  </ModOp>
+  <ModOp Add="/TextExport/Texts[1]">
+    <Text>
+      <LineId>1500001221</LineId>
+      <Text>Coins: +100,000 / −100,000
+Normal: add; alternative: subtract. Negative amounts still need an in-game check; bankruptcy is possible.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001222</LineId>
+      <Text>All goods: +1,000 / −1,000
+Normal: add; alternative: subtract. Unlocked goods on your current or selected owned island. Negative amounts still need an in-game check.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001223</LineId>
+      <Text>Increase / decrease workforce
+Normal: increase; alternative: decrease. Current owned island only. The native cheat determines the amount; does not add residents.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001224</LineId>
+      <Text>Build without material checks: On/Off
+Bypass material requirements. Costs can still be deducted; bankruptcy is possible.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001225</LineId>
+      <Text>Upgrade without requirements: On/Off
+Allow building upgrades despite unmet requirements.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001226</LineId>
+      <Text>Factory fertility: On/Off
+Toggle the required fertility for your selected owned factory.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001227</LineId>
+      <Text>Complete ship or unit instantly
+Finish current recruitment in your selected owned shipyard or recruitment building.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001228</LineId>
+      <Text>Advance monument construction
+Affects your selected owned monument. Advances only part of the phase; repeat as needed.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001229</LineId>
+      <Text>Complete / cancel current research
+Normal: complete the first queued technology; alternative: cancel it. No refund behavior is established.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001230</LineId>
+      <Text>Research all / reset all research
+Normal: research every technology; alternative: reset all. Normal execution no longer toggles research back off.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001231</LineId>
+      <Text>Add random items
+On your current owned island.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001232</LineId>
+      <Text>Take over foreign object or island
+Kontor/Villa: the whole island; otherwise the selected foreign object. May desync multiplayer.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001240</LineId>
+      <Text>Cheats: previous selection (without executing)</Text>
+    </Text>
+    <Text>
+      <LineId>1500001241</LineId>
+      <Text>Cheats: next selection (without executing)</Text>
+    </Text>
+    <Text>
+      <LineId>1500001242</LineId>
+      <Text>Cheats: execute selected cheat</Text>
+    </Text>
+    <Text>
+      <LineId>1500001243</LineId>
+      <Text>Requirement missing
+The selected cheat lacks a suitable game context.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001244</LineId>
+      <Text>Cheat failed – see log
+CheatKeybinds_Serp records the cheat, execution direction and error.</Text>
+    </Text>
+  </ModOp>
+  <ModOp Add="/TextExport/Texts[1]">
+    <Text>
+      <LineId>1500001245</LineId>
+      <Text>Cheats: delete selection (without ruins)</Text>
+    </Text>
+    <Text>
+      <LineId>1500001246</LineId>
+      <Text>Cheats: destroy selection</Text>
+    </Text>
+    <Text>
+      <LineId>1500001247</LineId>
+      <Text>Reload mods</Text>
+    </Text>
+    <Text>
+      <LineId>1500001248</LineId>
+      <Text>Open/close Lua console</Text>
+    </Text>
+  </ModOp>
+  <ModOp Add="/TextExport/Texts[1]">
+    <Text>
+      <LineId>1500001254</LineId>
+      <Text>Emperor reputation: +10 / −10
+Normal: +10; alternative: −10 with the current emperor. Normal reputation scale: −100 to +100.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001255</LineId>
+      <Text>Reset diplomacy cooldowns
+Reset your own action cooldowns. Other restrictions, such as pending replies or unmet requirements, remain.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001258</LineId>
+      <Text>Cheats: alternative execution</Text>
+    </Text>
+  </ModOp>
+  <ModOp Add="/TextExport/Texts[1]">
+    <Text>
+      <LineId>1500001280</LineId>
+      <Text>Goods: choose your own island
+Move the view to an owned island or select a building there.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001281</LineId>
+      <Text>Workforce: choose your own island
+Move the view to an owned island. A building selection alone is not enough here.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001282</LineId>
+      <Text>Items: choose your own island
+Move the view to an owned island.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001283</LineId>
+      <Text>No object selected
+Select an object appropriate for this cheat.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001284</LineId>
+      <Text>Fertility: select a factory
+The selection has no suitable factory property.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001285</LineId>
+      <Text>Recruitment: select your own shipyard
+Select an owned shipyard or recruitment building with production in progress.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001286</LineId>
+      <Text>Monument: select your own monument
+The selection is not a suitable monument.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001287</LineId>
+      <Text>Foreign object selected
+This cheat requires an object you own.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001288</LineId>
+      <Text>Research queue is empty
+Start research before completing or cancelling it.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001289</LineId>
+      <Text>Takeover: select a foreign object
+You already own the selected object.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001290</LineId>
+      <Text>No current player available
+This cheat requires a valid current participant.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001291</LineId>
+      <Text>No active emperor available
+This cheat requires a valid active emperor.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001292</LineId>
+      <Text>Diplomacy currently unavailable
+The current player has no valid diplomacy property.</Text>
+    </Text>
+    <Text>
+      <LineId>1500001293</LineId>
+      <Text>Workforce currently unavailable
+The current island workforce manager is invalid.</Text>
+    </Text>
+  </ModOp>
+  <ModOp Add="/TextExport/Texts[1]">
+    <Text>
+      <LineId>1500003001</LineId>
+      <Text>Monedas
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003101</LineId>
+      <Text>Monedas
++100,000
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003102</LineId>
+      <Text>Monedas
+−100,000
+Acción alternativa ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003002</LineId>
+      <Text>Todas las mercancías
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003103</LineId>
+      <Text>Todas las mercancías
++1,000
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003104</LineId>
+      <Text>Todas las mercancías
+−1,000
+Acción alternativa ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003003</LineId>
+      <Text>Mano de obra
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003105</LineId>
+      <Text>Mano de obra
+Increase / decrease workforce
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003106</LineId>
+      <Text>Mano de obra
+Increase / decrease workforce
+Acción alternativa ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003004</LineId>
+      <Text>Ignorar requisitos de materiales
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003107</LineId>
+      <Text>Ignorar requisitos de materiales
+Build without material checks: On/Off
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003108</LineId>
+      <Text>Ignorar requisitos de materiales
+No hay acción alternativa disponible.
+No se ejecutó nada. Pulsa Alt+V para ejecutar la acción principal.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003005</LineId>
+      <Text>Permitir mejoras
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003109</LineId>
+      <Text>Permitir mejoras
+Upgrade without requirements: On/Off
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003110</LineId>
+      <Text>Permitir mejoras
+No hay acción alternativa disponible.
+No se ejecutó nada. Pulsa Alt+V para ejecutar la acción principal.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003006</LineId>
+      <Text>Fertilidad de la fábrica
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003111</LineId>
+      <Text>Fertilidad de la fábrica
+Factory fertility: On/Off
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003112</LineId>
+      <Text>Fertilidad de la fábrica
+No hay acción alternativa disponible.
+No se ejecutó nada. Pulsa Alt+V para ejecutar la acción principal.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003007</LineId>
+      <Text>Completar reclutamiento
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003113</LineId>
+      <Text>Completar reclutamiento
+Complete ship or unit instantly
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003114</LineId>
+      <Text>Completar reclutamiento
+No hay acción alternativa disponible.
+No se ejecutó nada. Pulsa Alt+V para ejecutar la acción principal.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003008</LineId>
+      <Text>Avanzar monumento
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003115</LineId>
+      <Text>Avanzar monumento
+Advance monument construction
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003116</LineId>
+      <Text>Avanzar monumento
+No hay acción alternativa disponible.
+No se ejecutó nada. Pulsa Alt+V para ejecutar la acción principal.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003009</LineId>
+      <Text>Investigación actual
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003117</LineId>
+      <Text>Investigación actual
+Complete / cancel current research
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003118</LineId>
+      <Text>Investigación actual
+Complete / cancel current research
+Acción alternativa ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003010</LineId>
+      <Text>Toda la investigación
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003119</LineId>
+      <Text>Toda la investigación
+Research all / reset all research
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003120</LineId>
+      <Text>Toda la investigación
+Research all / reset all research
+Acción alternativa ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003011</LineId>
+      <Text>Objetos aleatorios
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003121</LineId>
+      <Text>Objetos aleatorios
+Add random items
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003122</LineId>
+      <Text>Objetos aleatorios
+No hay acción alternativa disponible.
+No se ejecutó nada. Pulsa Alt+V para ejecutar la acción principal.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003012</LineId>
+      <Text>Cambiar propiedad
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003123</LineId>
+      <Text>Cambiar propiedad
+Take over foreign object or island
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003124</LineId>
+      <Text>Cambiar propiedad
+No hay acción alternativa disponible.
+No se ejecutó nada. Pulsa Alt+V para ejecutar la acción principal.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003013</LineId>
+      <Text>Reputación imperial
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003125</LineId>
+      <Text>Reputación imperial
++10
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003126</LineId>
+      <Text>Reputación imperial
+−10
+Acción alternativa ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003014</LineId>
+      <Text>Tiempos de diplomacia
+Seleccionado.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003127</LineId>
+      <Text>Tiempos de diplomacia
+Reset diplomacy cooldowns
+Acción principal ejecutada.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003128</LineId>
+      <Text>Tiempos de diplomacia
+No hay acción alternativa disponible.
+No se ejecutó nada. Pulsa Alt+V para ejecutar la acción principal.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003201</LineId>
+      <Text>Monedas
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003205</LineId>
+      <Text>Todas las mercancías
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003206</LineId>
+      <Text>Todas las mercancías
+Goods: choose your own island
+Move the view to an owned island or select a building there.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003209</LineId>
+      <Text>Mano de obra
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003210</LineId>
+      <Text>Mano de obra
+Workforce: choose your own island
+Move the view to an owned island. A building selection alone is not enough here.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003211</LineId>
+      <Text>Mano de obra
+Workforce currently unavailable
+The current island workforce manager is invalid.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003213</LineId>
+      <Text>Ignorar requisitos de materiales
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003217</LineId>
+      <Text>Permitir mejoras
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003221</LineId>
+      <Text>Fertilidad de la fábrica
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003222</LineId>
+      <Text>Fertilidad de la fábrica
+No object selected
+Select an object appropriate for this cheat.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003223</LineId>
+      <Text>Fertilidad de la fábrica
+Fertility: select a factory
+The selection has no suitable factory property.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003224</LineId>
+      <Text>Fertilidad de la fábrica
+Foreign object selected
+This cheat requires an object you own.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003225</LineId>
+      <Text>Completar reclutamiento
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003226</LineId>
+      <Text>Completar reclutamiento
+No object selected
+Select an object appropriate for this cheat.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003227</LineId>
+      <Text>Completar reclutamiento
+Recruitment: select your own shipyard
+Select an owned shipyard or recruitment building with production in progress.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003228</LineId>
+      <Text>Completar reclutamiento
+Foreign object selected
+This cheat requires an object you own.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003229</LineId>
+      <Text>Avanzar monumento
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003230</LineId>
+      <Text>Avanzar monumento
+No object selected
+Select an object appropriate for this cheat.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003231</LineId>
+      <Text>Avanzar monumento
+Monument: select your own monument
+The selection is not a suitable monument.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003232</LineId>
+      <Text>Avanzar monumento
+Foreign object selected
+This cheat requires an object you own.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003233</LineId>
+      <Text>Investigación actual
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003234</LineId>
+      <Text>Investigación actual
+Research queue is empty
+Start research before completing or cancelling it.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003237</LineId>
+      <Text>Toda la investigación
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003241</LineId>
+      <Text>Objetos aleatorios
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003242</LineId>
+      <Text>Objetos aleatorios
+Items: choose your own island
+Move the view to an owned island.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003245</LineId>
+      <Text>Cambiar propiedad
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003246</LineId>
+      <Text>Cambiar propiedad
+No object selected
+Select an object appropriate for this cheat.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003247</LineId>
+      <Text>Cambiar propiedad
+Foreign object selected
+This cheat requires an object you own.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003248</LineId>
+      <Text>Cambiar propiedad
+Takeover: select a foreign object
+You already own the selected object.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003249</LineId>
+      <Text>Reputación imperial
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003250</LineId>
+      <Text>Reputación imperial
+No current player available
+This cheat requires a valid current participant.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003251</LineId>
+      <Text>Reputación imperial
+No active emperor available
+This cheat requires a valid active emperor.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003253</LineId>
+      <Text>Tiempos de diplomacia
+Requirement missing
+The selected cheat lacks a suitable game context.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003254</LineId>
+      <Text>Tiempos de diplomacia
+No current player available
+This cheat requires a valid current participant.
+El truco no se ejecutó.</Text>
+    </Text>
+    <Text>
+      <LineId>1500003255</LineId>
+      <Text>Tiempos de diplomacia
+Diplomacy currently unavailable
+The current player has no valid diplomacy property.
+El truco no se ejecutó.</Text>
+    </Text>
+  </ModOp>
+</ModOps>

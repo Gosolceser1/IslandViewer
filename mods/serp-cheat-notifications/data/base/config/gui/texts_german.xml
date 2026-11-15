@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModOps>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800001</LineId>
+      <Text>Münzen: +100.000 / −100.000 Normal: hinzufügen;</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800002</LineId>
+      <Text>alternativ: abziehen. Negativer Betrag noch im</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800003</LineId>
+      <Text>Spiel zu prüfen; Bankrott möglich.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800004</LineId>
+      <Text>Alle Güter: +1.000 / −1.000 Normal: hinzufügen; alternativ:</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800005</LineId>
+      <Text>abziehen. Nur freigeschaltete Waren auf eigener aktueller oder</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800006</LineId>
+      <Text>ausgewählter Insel. Negativer Aufruf noch zu prüfen.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800007</LineId>
+      <Text>Arbeitskräfte erhöhen / senken Normal: erhöhen; alternativ:</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800008</LineId>
+      <Text>senken. Nur auf deiner aktuellen eigenen Insel. Die Menge</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800009</LineId>
+      <Text>bestimmt der native Cheat; keine zusätzlichen Einwohner.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800010</LineId>
+      <Text>Bauen ohne Materialprüfung: Ein/Aus</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800011</LineId>
+      <Text>Materialvoraussetzungen umgehen. Kosten können</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800012</LineId>
+      <Text>weiter abgezogen werden; Bankrott ist möglich.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800013</LineId>
+      <Text>Ausbauen ohne Voraussetzungen: Ein/Aus Erlaubt</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800014</LineId>
+      <Text>Gebäudeausbau trotz fehlender Voraussetzungen.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800015</LineId>
+      <Text>Fabrik-Fruchtbarkeit: Ein/Aus Benötigte Fruchtbarkeit</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800016</LineId>
+      <Text>für die ausgewählte eigene Fabrik umschalten.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800017</LineId>
+      <Text>Schiff oder Einheit sofort fertigstellen Laufende</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800018</LineId>
+      <Text>Rekrutierung in der ausgewählten eigenen Werft</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800019</LineId>
+      <Text>oder Rekrutierungsstätte abschließen.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800020</LineId>
+      <Text>Monument-Bauphase voranbringen Betrifft das ausgewählte eigene</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800021</LineId>
+      <Text>Monument. Nur ein Teil der Bauphase; bei Bedarf wiederholen.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800022</LineId>
+      <Text>Aktuelle Forschung abschließen / abbrechen Normal: erste</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800023</LineId>
+      <Text>Forschung der Warteschlange abschließen; alternativ:</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800024</LineId>
+      <Text>abbrechen. Keine Aussage zur Kostenerstattung.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800025</LineId>
+      <Text>Alle Forschung erforschen / zurücksetzen Normal: alle</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800026</LineId>
+      <Text>Technologien erforschen; alternativ: alle zurücksetzen. Normales</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800027</LineId>
+      <Text>Ausführen setzt Forschung nicht mehr versehentlich zurück.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800028</LineId>
+      <Text>Zufällige Items hinzufügen Auf deiner aktuellen eigenen Insel.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800029</LineId>
+      <Text>Fremdes Objekt oder Insel übernehmen Kontor/Villa:</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800030</LineId>
+      <Text>ganze Insel; sonst ausgewähltes fremdes Objekt. Im</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800031</LineId>
+      <Text>Mehrspieler ist ein Desync möglich.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800032</LineId>
+      <Text>Kaiserruf: +10 / −10 Normal: +10; alternativ: −10 gegenüber dem</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800033</LineId>
+      <Text>aktuellen Kaiser. Normale Rufskala: −100 bis +100.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800034</LineId>
+      <Text>Diplomatie-Cooldowns zurücksetzen Eigene Aktionswartezeiten</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800035</LineId>
+      <Text>zurücksetzen. Andere Sperrgründe wie ausstehende Antworten</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001800036</LineId>
+      <Text>oder fehlende Voraussetzungen bleiben bestehen.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810001</LineId>
+      <Text>Güter: eigene Insel wählen</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810002</LineId>
+      <Text>Arbeitskräfte: eigene Insel wählen</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810003</LineId>
+      <Text>Items: eigene Insel wählen</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810004</LineId>
+      <Text>Kein Objekt ausgewählt</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810005</LineId>
+      <Text>Fabrik auswählen</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810006</LineId>
+      <Text>Eigene Werft auswählen</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810007</LineId>
+      <Text>Eigenes Monument auswählen</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810008</LineId>
+      <Text>Eigenes Objekt auswählen</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810009</LineId>
+      <Text>Forschung: Warteschlange leer</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810010</LineId>
+      <Text>Übernahme: fremdes Objekt wählen</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810011</LineId>
+      <Text>Kein eigener Spieler aktiv</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810012</LineId>
+      <Text>Kaiserruf: kein Kaiser aktiv</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810013</LineId>
+      <Text>Diplomatie nicht verfügbar</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001810014</LineId>
+      <Text>Arbeitskräfte nicht verfügbar</Text>
+    </Text>
+  </ModOp>
+
+</ModOps>

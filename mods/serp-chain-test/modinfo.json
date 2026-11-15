@@ -1,0 +1,31 @@
+{
+  "Anno": 8,
+  "Version": "0.1.0",
+  "ModID": "serp-chain-test-vadim",
+  "Difficulty": "unchanged",
+  "GameSetup": {
+    "RequiresNewGame": false,
+    "SafeToRemove": true,
+    "Multiplayer": true,
+    "Campaign": true
+  },
+  "Dependencies": {
+    "Require": [
+      "cheat-keybinds-serp"
+    ],
+    "LoadAfter": [
+      "*",
+      "serp-cheat-shorttext-vadim"
+    ]
+  },
+  "Category": {
+    "English": "UI"
+  },
+  "ModName": {
+    "English": "Serp Chain Test (Emperor)"
+  },
+  "Description": {
+    "English": "Test: cheat #13 shows its full 166-character text as 3 consecutive toasts instead of one cut-off toast."
+  },
+  "CreatorName": "vadim"
+}

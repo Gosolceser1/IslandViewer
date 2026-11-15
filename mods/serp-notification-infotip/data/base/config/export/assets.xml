@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModOps>
+
+  <!--
+    serp-notification-infotip 1.0.1
+
+    Companion to 'Cheat Keybinds (Serp)' 1.14.0 (ModID cheat-keybinds-serp).
+
+    Each ModOp replaces ONE leaf text node: the Infotip of a trigger's
+    SideNotification. No container node is merged or replaced, so IconAsset,
+    NotificationSideTitle, IsSilent, IsArchivable, HasJumpLocation and the whole
+    BaseNotification block stay exactly as the other mod wrote them.
+
+    30 triggers: 1500001201-1500001214, 1500001252, 1500001253, 1500001260-1500001273.
+    1500001256/1257 are ActionChangeReputation, not notifications, and are not touched.
+
+    Reason: the toast text is a fixed label (MaxLineCount / MaxCharCountPerLine /
+    VerticalOverflow=Ellipsis in data/ui/studio/generated/notificationsscene) and the
+    bodies are 62-177 characters, so the tail is cut. Those triggers set Infotip=0,
+    removing the tooltip that vanilla keeps on 122 of 136 side notifications.
+  -->
+
+  <ModOp Type="replace" GUID="1500001201"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001202"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001203"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001204"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001205"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001206"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001207"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001208"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001209"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001210"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001211"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001212"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001213"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001214"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001252"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001253"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001260"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001261"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001262"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001263"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001264"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001265"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001266"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001267"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001268"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001269"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001270"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001271"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001272"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+  <ModOp Type="replace" GUID="1500001273"
+         Path="/Values/Trigger/TriggerActions/Item/TriggerAction/Values/ActionNotification/Notification/Values/SideNotification/Infotip">
+    <Infotip>500664</Infotip>
+  </ModOp>
+
+</ModOps>

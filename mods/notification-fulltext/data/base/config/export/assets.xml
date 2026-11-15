@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModOps>
+
+  <!--
+    notification-fulltext  (Anno 117, modinfo "Anno": 8)
+
+    WHY THIS MOD EXISTS
+    A SideNotification renders in a fixed-size toast: rdgs.CActiveNotificationPopup exposes only
+    IconTextData, BtnData, BtnHide, BtnMute, BtnJumpToIsVisible, IsStopTimer, NotificationTones.
+    There is no expand/detail action, and no notification callback except
+    NotificationMainCallbackType (None/Corporation/Construction) on MainNotification.
+    The visible text is a Phoenix label with a fixed line budget (MaxLineCount /
+    MaxCharCountPerLine / VerticalOverflow = Ellipsis, Anno117.exe schema at file offset
+    0x6358290 / 0x63582A0 / 0x6359180). Vanilla side notifications already carry texts up to
+    279 characters, so the clipping is systemic, not a bug in one mod.
+
+    WHAT THIS MOD DOES
+    MainNotification is the large banner type (vanilla: 501688 "MilitaryResultNotification",
+    5348 "Notification City Status"). It has its own Title and takes the body from
+    BaseNotification/NotificationText, so the message is shown in a large panel instead of a
+    three-line toast.
+
+    CUSTOM GUIDs
+    2001100001  demo side notification (toast, shows the clipping on purpose)
+    2001100002  demo main notification (banner, shows the whole text)
+    2001100010..2001100021  text LineIds
+
+    Replace these with a range you registered on https://github.com/anno-mods/GuidRanges
+    before publishing. Text LineIds in 117 are plain numbers, not GUIDs.
+  -->
+
+  <!-- Loader workaround required in the 117 release for adding assets directly.
+       Source: anno-mod-loader docs, modops/basics.md ("Add Asset without a ModOp"). -->
+  <ModOp Add="/AssetList/Groups[last()]"><Group><Assets /></Group></ModOp>
+
+  <!-- =====================================================================
+       DEMO 1 - SideNotification (the normal, clipped toast)
+       ===================================================================== -->
+  <Asset>
+    <Template>Notification</Template>
+    <Values>
+      <Standard>
+        <GUID>2001100001</GUID>
+        <Name>NotificationFullTextDemoSide</Name>
+      </Standard>
+      <Notification>
+        <NotificationType>
+          <Template>SideNotification</Template>
+          <Values>
+            <SideNotification>
+              <IconAsset>501934</IconAsset>
+              <NotificationSideTitle>2001100010</NotificationSideTitle>
+              <IsArchivable>1</IsArchivable>
+            </SideNotification>
+            <BaseNotification>
+              <NotificationText>2001100011</NotificationText>
+              <NotificationPriority>500</NotificationPriority>
+              <NotificationTopic>Progress</NotificationTopic>
+            </BaseNotification>
+            <NotificationSubtitle />
+          </Values>
+        </NotificationType>
+      </Notification>
+    </Values>
+  </Asset>
+
+  <!-- =====================================================================
+       DEMO 2 - MainNotification (banner with the same full text)
+       ===================================================================== -->
+  <Asset>
+    <Template>Notification</Template>
+    <Values>
+      <Standard>
+        <GUID>2001100002</GUID>
+        <Name>NotificationFullTextDemoMain</Name>
+      </Standard>
+      <Notification>
+        <NotificationType>
+          <Template>MainNotification</Template>
+          <Values>
+            <MainNotification>
+              <Title>2001100012</Title>
+              <NotificationMainIconAsset>501934</NotificationMainIconAsset>
+              <NotificationMainCallbackType>None</NotificationMainCallbackType>
+            </MainNotification>
+            <BaseNotification>
+              <NotificationText>2001100013</NotificationText>
+              <NotificationPriority>600</NotificationPriority>
+              <NotificationTopic>Progress</NotificationTopic>
+            </BaseNotification>
+            <NotificationSubtitle />
+          </Values>
+        </NotificationType>
+      </Notification>
+    </Values>
+  </Asset>
+
+  <!-- =====================================================================
+       Demo keybinds (unassigned defaults shown in Controls; change them there).
+         Alt+F9   -> demo side notification
+         Alt+F10  -> demo main notification
+       Same Item shape as the working 117 "Cheat Keybinds" mod.
+       ===================================================================== -->
+  <ModOp Type="add" GUID="2001271" Path="/Values/ShortcutConfig/InputBindings">
+    <Item>
+      <Command>Cheats:ShowNotification(2001100001)</Command>
+      <Text>2001100020</Text>
+      <Active>Session;WorldMap;Menu;Pause;Popup</Active>
+      <AvailableOnPlatforms>PC;Xbox;PS;Stadia</AvailableOnPlatforms>
+      <AudioEvent>200634</AudioEvent>
+      <Configurable>1</Configurable>
+      <HideInOptionMenu>0</HideInOptionMenu>
+      <AllowMultipleShortcuts>1</AllowMultipleShortcuts>
+      <InputTypes>
+        <Modern><KeyType>Alt;F9</KeyType></Modern>
+        <Legacy><KeyType>Alt;F9</KeyType></Legacy>
+      </InputTypes>
+    </Item>
+    <Item>
+      <Command>Cheats:ShowNotification(2001100002)</Command>
+      <Text>2001100021</Text>
+      <Active>Session;WorldMap;Menu;Pause;Popup</Active>
+      <AvailableOnPlatforms>PC;Xbox;PS;Stadia</AvailableOnPlatforms>
+      <AudioEvent>200634</AudioEvent>
+      <Configurable>1</Configurable>
+      <HideInOptionMenu>0</HideInOptionMenu>
+      <AllowMultipleShortcuts>1</AllowMultipleShortcuts>
+      <InputTypes>
+        <Modern><KeyType>Alt;F10</KeyType></Modern>
+        <Legacy><KeyType>Alt;F10</KeyType></Legacy>
+      </InputTypes>
+    </Item>
+  </ModOp>
+
+  <!-- =====================================================================
+       THE ACTUAL FIX FOR YOUR OWN NOTIFICATION  (uncomment and fill in)
+
+       Replace TARGET_GUID with the <Standard><GUID> of your Notification asset.
+       Keep your existing Title/NotificationText LineIds, or use the ones from
+       texts_german.xml / texts_english.xml in this mod (2001100012 / 2001100013).
+
+       This swaps only the NotificationType subtree, so icons, priority and
+       whether the notification is archivable stay as they were.
+
+    <ModOp Type="replace" Path="//Asset[Values/Standard/GUID='TARGET_GUID']/Values/Notification/NotificationType">
+      <NotificationType>
+        <Template>MainNotification</Template>
+        <Values>
+          <MainNotification>
+            <Title>2001100012</Title>
+            <NotificationMainIconAsset>501934</NotificationMainIconAsset>
+            <NotificationMainCallbackType>None</NotificationMainCallbackType>
+          </MainNotification>
+          <BaseNotification>
+            <NotificationText>2001100013</NotificationText>
+            <NotificationPriority>600</NotificationPriority>
+            <NotificationTopic>Progress</NotificationTopic>
+          </BaseNotification>
+          <NotificationSubtitle />
+        </Values>
+      </NotificationType>
+    </ModOp>
+       ===================================================================== -->
+
+  <!-- Optional: keep your toast but make sure it carries the tooltip binding.
+       SideNotification's default Infotip is 500664 ("SideNotificationInfoTip",
+       an empty InfoTip asset -> content is built at runtime). Set it explicitly
+       if your asset replaced the SideNotification block.
+
+    <ModOp Type="merge" Path="//Asset[Values/Standard/GUID='TARGET_GUID']/Values/Notification/NotificationType/Values/SideNotification">
+      <Infotip>500664</Infotip>
+    </ModOp>
+  -->
+
+</ModOps>

@@ -1,0 +1,44 @@
+{
+  "Version": "1.14.0",
+  "ModID": "cheat-keybinds-serp",
+  "Anno": 8,
+  "Dependencies": {
+    "Optional": ["console-ubi"],
+    "LoadAfter": ["hot-reload-ubi", "console-ubi"]
+  },
+  "Category": {
+    "English": "Cheat"
+  },
+  "ModName": {
+    "English": "Cheat Keybinds (Serp)"
+  },
+  "Description": {
+    "English": "Adds several cheat commands to keybinds (see readme). Helpful to test mods or simply to cheat."
+  },
+  "Difficulty": "cheat",
+  "GameSetup": {
+    "RequiresNewGame": false,
+    "SafeToRemove": true,
+    "Multiplayer": true,
+    "Campaign": true
+  },
+  "Scripts": {
+    "Modules": [
+      "data/cheatkeybinds_serp.lua"
+    ],
+    "Init": "CheatKeybinds_Serp = require(\"cheatkeybinds_serp\")",
+    "Load": "CheatKeybinds_Serp.GameLoaded()",
+    "Unload": "CheatKeybinds_Serp.GameUnloaded()"
+  },
+  "DLCDependencies": null,
+  "CreatorName": "Serp",
+  "CreatorContact": "https://github.com/Serpens66",
+  "ModioResourceId" : 5426208,
+  "changelog": {
+    "1.01": "Release",
+    "1.011": "- Add keybind 'Shift;Home' to instant research the current active research (thanks JohnyBgood)",
+    "1.012": "- Add keybind 'Alt;Delete' to delete (no ruin) current selected building/ship/unit even from other players. - Add keybind 'Shift;Delete' to destroy (ruin) current selected building/ship/unit even from other players (unknown if desync in Multiplayer). - Add keybind 'Control;Delete' to take over control of selected object (surely causes desync in Multiplayer)",
+    "1.013": "- While using Control+Delete to take control of selected object: If the object is a Kontor or Villa, instead of changing owner the official TakeOver of the island will be triggered, to hopefully fix the problem that AI continues to build on the island you took over. Thanks 'hulker12' for the report.",
+    "1.14.0": "Reworked cheat controls (like my 1800 equivalent): select the previous or next cheat, then execute it normally or use its alternative action. All four controls can be rebound in the game settings. New cheats: increase/decrease emperor reputation and reset diplomacy cooldowns. Replaced the old non functional population cheat with workforce increase/decrease. Alternative actions let you subtract coins or goods, cancel current research, and reset all research."
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "Anno": 8,
+  "Version": "1.0.1",
+  "ModID": "serp-notification-infotip-vadim",
+  "Difficulty": "unchanged",
+  "GameSetup": {
+    "RequiresNewGame": false,
+    "SafeToRemove": true,
+    "Multiplayer": true,
+    "Campaign": true
+  },
+  "Dependencies": {
+    "Require": [
+      "cheat-keybinds-serp"
+    ],
+    "LoadAfter": [
+      "cheat-keybinds-serp"
+    ]
+  },
+  "Category": {
+    "English": "UI"
+  },
+  "ModName": {
+    "English": "Serp Notification Infotip"
+  },
+  "Description": {
+    "English": "Restores the notification tooltip (Infotip 500664) on the 30 notification triggers of Cheat Keybinds (Serp), so the text the toast cuts off can be read on hover. Replaces one leaf node per trigger; nothing else is touched."
+  },
+  "CreatorName": "vadim"
+}

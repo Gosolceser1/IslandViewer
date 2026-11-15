@@ -1,0 +1,37 @@
+# Standard repository line endings: LF in the index and in the working tree.
+# Git stored LF already (measured 2026-11-15: 1,511 tracked files i/lf); this
+# file makes the working-tree copy match instead of leaving 391 CRLF and 35
+# mixed files that produce "LF will be replaced by CRLF" noise on every diff.
+* text=auto eol=lf
+
+# cmd.exe scripts keep CRLF: a few label/goto forms are sensitive to a bare LF.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary inputs and assets: never convert, never diff.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.bmp binary
+*.tga binary
+*.dds binary
+*.zip binary
+*.7z binary
+*.exe binary
+*.dll binary
+*.pdb binary
+*.so binary
+*.dylib binary
+*.bndb binary
+*.rda binary
+*.rdc binary
+*.bk2 binary
+*.id0 binary
+*.id1 binary
+*.id2 binary
+*.nam binary
+*.til binary
+*.i64 binary
+*.pyc binary

@@ -1,0 +1,30 @@
+{
+  "Anno": 8,
+  "Version": "1.0.0",
+  "ModID": "serp-cheat-shorttext-vadim",
+  "Difficulty": "unchanged",
+  "GameSetup": {
+    "RequiresNewGame": false,
+    "SafeToRemove": true,
+    "Multiplayer": true,
+    "Campaign": true
+  },
+  "Dependencies": {
+    "Require": [
+      "cheat-keybinds-serp"
+    ],
+    "LoadAfter": [
+      "cheat-keybinds-serp"
+    ]
+  },
+  "Category": {
+    "English": "UI"
+  },
+  "ModName": {
+    "English": "Serp Cheat Short Text"
+  },
+  "Description": {
+    "English": "Replaces the 28 notification texts of Cheat Keybinds (Serp) with versions that fit the 3-line toast, in German and English. Only the body text is replaced."
+  },
+  "CreatorName": "vadim"
+}

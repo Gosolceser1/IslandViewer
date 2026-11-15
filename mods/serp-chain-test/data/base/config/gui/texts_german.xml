@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModOps>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001700001</LineId>
+      <Text>Kaiserruf: +10 / −10</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001700002</LineId>
+      <Text>Normal: +10; alternativ: −10 gegenüber dem aktuellen Kaiser.</Text>
+    </Text>
+  </ModOp>
+
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text>
+      <LineId>2001700003</LineId>
+      <Text>Normale Rufskala: −100 bis +100.</Text>
+    </Text>
+  </ModOp>
+
+</ModOps>

@@ -1,0 +1,46 @@
+{
+  // OpenCode project configuration. Docs: https://opencode.ai/docs/config
+  //
+  // binaryninja — the local Binary Ninja UI MCP server (binaryninja_ui_mcp 0.1.0).
+  //   endpoint:      http://127.0.0.1:24642/mcp   (Streamable HTTP)
+  //   authorization: disabled (Binary Ninja `ui.mcp.token` is blank), so oauth is off and no
+  //                  headers are sent. If a token is ever set, add
+  //                  "headers": { "Authorization": "Bearer <token>" } and keep oauth false.
+  //   start/stop:    Plugins > MCP > Start Server / Stop Server in Binary Ninja
+  //                  (`ui.mcp.enabled` must be on, which needs a restart; default port 24642,
+  //                  default endpoint /mcp; `Plugins > MCP > Copy Connection Info` prints the
+  //                  exact URL and header for the current session).
+  //   tools:         75, analysis + mutation; there is NO navigate/focus tool,
+  //                  so calls never move the UI. Use a script inside BN to watch work run.
+  //   note:          the address is served by the Binary Ninja instance that is currently
+  //                  open. If BN is closed the server is unreachable and OpenCode reports
+  //                  the connection as failed, which is expected.
+  // windows-mcp — the desktop half: it lets the agent *see* the screen and drive it.
+  //   endpoint:      http://127.0.0.1:8001/mcp   (Streamable HTTP, one instance only)
+  //   start:         tools\annore\win_mcp_start.ps1, or scheduled task "windows-mcp-server"
+  //                  (installed with: uvx windows-mcp install --transport streamable-http
+  //                   --host 127.0.0.1 --port 8001; restarts at every login)
+  //   config:        %USERPROFILE%\.windows-mcp\config.toml
+  //   why:           Binary Ninja's own MCP has no navigate/focus tool, so it cannot move the view.
+  //                  Click/Type/Shortcut from this server close that loop: act, then look.
+  //   gate:          the installed build (4.1.6) gates EVERY tool except ControlStatus on the user
+  //                  being physically idle for 10 s. That is the safety feature, not a bug; it means
+  //                  the agent waits for the user instead of fighting for the mouse.
+  //   capture:       screenshots therefore do NOT come from this server — tools\annore\bn_shot.ps1
+  //                  grabs the Binary Ninja window rect directly (instant, one window, no gate).
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "binaryninja": {
+        "type": "remote",
+        "url": "http://127.0.0.1:24642/mcp",
+        "oauth": false
+      },
+      "windows-mcp": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8001/mcp",
+        "oauth": false
+      }
+    }
+  }
+}

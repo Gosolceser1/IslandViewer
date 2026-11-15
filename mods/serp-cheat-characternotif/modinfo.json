@@ -1,0 +1,37 @@
+{
+  "Anno": 8,
+  "Version": "2.0.0",
+  "ModID": "serp-cheat-characternotif-vadim",
+  "Difficulty": "unchanged",
+  "GameSetup": {
+    "RequiresNewGame": false,
+    "SafeToRemove": true,
+    "Multiplayer": true,
+    "Campaign": true
+  },
+  "Dependencies": {
+    "Require": [
+      "cheat-keybinds-serp"
+    ],
+    "LoadAfter": [
+      "*"
+    ],
+    "Deprecate": [
+      "serp-cheat-notifications-vadim",
+      "serp-cheat-shorttext-vadim",
+      "serp-chain-test-vadim",
+      "serp-banner-test-vadim",
+      "serp-characternotif-test-vadim"
+    ]
+  },
+  "Category": {
+    "English": "UI"
+  },
+  "ModName": {
+    "English": "Serp Cheat Character Notifications"
+  },
+  "Description": {
+    "English": "Every cheat notification becomes a CharacterNotification popup with the full text and the cheat's icon in the portrait slot (no face, no '+1' row)."
+  },
+  "CreatorName": "vadim"
+}

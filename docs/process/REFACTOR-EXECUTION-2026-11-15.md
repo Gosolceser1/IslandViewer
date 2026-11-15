@@ -58,9 +58,13 @@ so every script and doc that says `work/…`, `reference/…`, `workspace/…` k
 | `dist` | 254 MB | moved + junction |
 | `external` | 262 MB | moved + junction |
 | `workspace` | 128 MB | moved + junction |
-| `work` | 7.6 GB | pending (agents are writing there; move when idle) |
-| `reference` | 864 MB (98 k files) | pending |
+| `work` | 7,550.5 MiB / 11,770 files | **moved 2026-11-15, junction verified** (count before = after) |
+| `reference` | 863.8 MiB / 98,499 files | **moved 2026-11-15, junction verified** (count before = after) |
 | `src`/`tests` `bin`/`obj` | 555 MB | ignored by git; delete with `dotnet clean` at the end |
+
+Both trees were idle (newest write 01:21, move at 01:35) and were moved within the same volume, so
+the path in every script and document still resolves through the junction. Phase 2 is complete; the
+source tree now contains no generated data directory that is not a junction.
 
 ### Phase 3 — split the engines
 

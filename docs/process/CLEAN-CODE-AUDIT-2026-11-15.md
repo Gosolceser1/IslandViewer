@@ -28,7 +28,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 485 / 91,820 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (measured after the four `PropScene.Load`/placement splits) |
+| source files / lines (`src`) | 486 / 91,838 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader and first pipeline splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **231** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **105** | same |
@@ -49,8 +49,8 @@ Largest functions (the split queue, longest first):
 |---:|---|
 | 874 | `src/IslandEditor.Sequence/Program.cs:15` `Main` |
 | 458 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (resolution; its report moved to `PlacementReport.Write`, 104 lines) |
-| 498 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Pipelines.cs:25` `CreatePipeline` |
 | 440 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` |
+| 419 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Pipelines.cs:25` `CreatePipeline` (498 before the prop root-signature split) |
 | 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 992 → 832 → 330, §4 items 7-9) |
 | 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
@@ -139,6 +139,13 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     the report body moved verbatim and the DTO's property names are the resolution locals on
     purpose. `LoadPlacements` is 458 lines. Same gate: build 0/0, tests 484/484, format clean,
     **145/145** Anno 117 fingerprints byte-identical to step 3, 6 sample islands identical.
+11. **`CreatePipeline`, first renderer split (prop root signature).** The pure description block at
+    `Dx12Viewer.Pipelines.cs:334-412` moved to `PropRootSignatureDescription()` (82 lines);
+    `CreatePipeline` is 419 lines (from 498). Gate: build 0/0, tests 484/484, and both frame
+    baselines reproduced exactly — Anno 1800 `moderate_l_01` `88DED0E2…`, Anno 117
+    `celtic_island_large_01` `4322A9C1…` at 1280×720, `--scene-time 12.5 --warmup 1`
+    (`docs/audit/STORAGE-CLEANUP-2026-11-15.md`). The dead `staticSamplers` block was left in
+    place and is noted in `docs/REFACTOR-NOTES.md` §1.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -151,8 +158,8 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 | # | step | reason | acceptance |
 |---|---|---|---|
 | P0-1 | `PropScene.Load` split: `.cfg`, `.prp`, placements and the placement report are **done 2026-11-15**; `Load` is 330 lines, `LoadPlacements` 458. Next: per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main` (874) | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
-| P0-2 | `Sequence.Program.Main` → one command class per `--switch` | 874 lines, one switch; already listed in `REFACTOR-SPLIT.md` §6 | CLI outputs byte-identical for each command on a sample island |
-| P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family | 498 lines; no unit seam | build + one frame per size class, same frame hash |
+| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **first extraction done 2026-11-15** (`ShaderAuditCommand`, 990 → 972 lines) | 972 lines, one switch; already listed in `REFACTOR-SPLIT.md` §6 | CLI outputs identical for each command on a sample island |
+| P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family; **step 1 done 2026-11-15** (`PropRootSignatureDescription`, 498 → 419) | no unit seam | build + both frame hashes identical |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
 | P1-1 | ~~`Options`: 41 positional parameters → init-only properties or grouped option records~~ **DONE 2026-11-15**: required init properties + one named object initializer | largest signature in the tree | build 0/0, tests 484/484 |
 | P1-2 | Split the 45 multi-type files, largest first (`WaterfallEffect.cs`, `IslandPages.cs`, `FxoDocument.cs`) | one concept per file | build + tests; no path citations broken (`tools/docs_refs.py`) |

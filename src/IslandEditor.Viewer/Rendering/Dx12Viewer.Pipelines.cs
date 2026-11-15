@@ -331,86 +331,7 @@ public sealed partial class Dx12Viewer
 		});
 
 		stage = "prop-root-signature";
-		RootSignatureDescription1 propRootDescription = new(
-			RootSignatureFlags.AllowInputAssemblerInputLayout,
-			[
-				new RootParameter1(new RootConstants(0, 0, 56), ShaderVisibility.All),
-				// t0: the instance's diffuse, then t9/t10: the Terrain effect's cPropTerrainDiffuseTex /
-				// cPropTerrainNormalTex (prop_terrain.fx:120-134). One per-mesh run of three descriptors,
-				// two ranges; the table base moves per draw, so the LUT cannot share it.
-				new RootParameter1(new RootDescriptorTable1([
-					new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 0, 0, 0, DescriptorRangeFlags.None),
-					new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 2, 9, 0, 1, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
-				// t1: the colour-grading LUT (posteffect_colorgrade.fx:8 cLUTTexture0).
-				// t13..t15: the specular cubes and BRDF LUT (was the LUT at t1, which PropPS never sampled
-				// after the post tail moved to the combine pass).
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 3, 13, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
-				// t2: cBlueNoiseTex (posteffect_aa_bloom.fx:98).
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 2, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
-				// t3: the .cfg MODEL material's cModelNormalTex. Its own table so the descriptor base
-				// can move per draw, like the diffuse at t0.
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 3, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
-				// b1: the shadow block (light view-projection, map size, bias, depth range).
-				new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(1, 0), ShaderVisibility.All),
-				// t4: RT_SHADOW_DEPTH. One descriptor at the shadow slot of _props.SrvHeap.
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 4, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
-				// t5 coarse height, t6/t7 diffuse cubes. One table (root cost 1). 56 + 6 tables + 2
-				// (the shadow CBV) = 64, the root-signature limit.
-				// t5 height, t6/t7 irradiance cubes, t8 the island tint atlas (prop_terrain.fx:564-568),
-			// then t11 GritMap2 coverage and t12 the set's grit diffuse (BlendTerrainGrit).
-			new RootParameter1(new RootDescriptorTable1([
-				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 4, 5, 0, 0, DescriptorRangeFlags.None),
-				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 2, 11, 0, 4, DescriptorRangeFlags.None)]), ShaderVisibility.All),
-			],
-			[
-				new StaticSamplerDescription(
-					0,
-					Filter.Anisotropic,
-					TextureAddressMode.Wrap,
-					TextureAddressMode.Wrap,
-					TextureAddressMode.Wrap,
-					0f,
-					8,
-					ComparisonFunction.None,
-					StaticBorderColor.OpaqueBlack,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.Pixel,
-					0),
-				// s1: clamp sampler for the colour-grading LUT (posteffect_colorgrade.fx:48) and for the
-				// prop vertex shader's height sample (functions_terrain.fxh:223 cLinearClampSampler).
-				// Visibility All so the vertex shader can sample it.
-				new StaticSamplerDescription(
-					1,
-					Filter.MinMagMipLinear,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					0f,
-					1,
-					ComparisonFunction.None,
-					StaticBorderColor.OpaqueBlack,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.All,
-					0),
-				// s3: cLinearClampCmpSampler (constants.fxh:362), shared with the terrain pass.
-				new StaticSamplerDescription(
-					3,
-					Filter.ComparisonMinMagMipLinear,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					0f,
-					1,
-					ComparisonFunction.LessEqual,
-					StaticBorderColor.OpaqueWhite,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.Pixel,
-					0),
-			]);
-		_props.RootSignature = _device.CreateRootSignature(propRootDescription);
+		_props.RootSignature = _device.CreateRootSignature(PropRootSignatureDescription());
 
 		stage = "prop-pso";
 		byte[] propVs = CompileShader(DxcShaderStage.Vertex, "PropVS", PropShaderSource, "Prop.hlsl");
@@ -519,6 +440,89 @@ public sealed partial class Dx12Viewer
 		{
 			throw new InvalidOperationException($"pipeline step '{stage}' failed: {ex.Message}", ex);
 		}
+	}
+
+	private static RootSignatureDescription1 PropRootSignatureDescription()
+	{
+		return new(
+			RootSignatureFlags.AllowInputAssemblerInputLayout,
+			[
+				new RootParameter1(new RootConstants(0, 0, 56), ShaderVisibility.All),
+				// t0: the instance's diffuse, then t9/t10: the Terrain effect's cPropTerrainDiffuseTex /
+				// cPropTerrainNormalTex (prop_terrain.fx:120-134). One per-mesh run of three descriptors,
+				// two ranges; the table base moves per draw, so the LUT cannot share it.
+				new RootParameter1(new RootDescriptorTable1([
+					new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 0, 0, 0, DescriptorRangeFlags.None),
+					new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 2, 9, 0, 1, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
+				// t1: the colour-grading LUT (posteffect_colorgrade.fx:8 cLUTTexture0).
+				// t13..t15: the specular cubes and BRDF LUT (was the LUT at t1, which PropPS never sampled
+				// after the post tail moved to the combine pass).
+				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 3, 13, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
+				// t2: cBlueNoiseTex (posteffect_aa_bloom.fx:98).
+				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 2, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
+				// t3: the .cfg MODEL material's cModelNormalTex. Its own table so the descriptor base
+				// can move per draw, like the diffuse at t0.
+				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 3, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
+				// b1: the shadow block (light view-projection, map size, bias, depth range).
+				new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(1, 0), ShaderVisibility.All),
+				// t4: RT_SHADOW_DEPTH. One descriptor at the shadow slot of _props.SrvHeap.
+				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 4, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
+				// t5 coarse height, t6/t7 diffuse cubes. One table (root cost 1). 56 + 6 tables + 2
+				// (the shadow CBV) = 64, the root-signature limit.
+				// t5 height, t6/t7 irradiance cubes, t8 the island tint atlas (prop_terrain.fx:564-568),
+			// then t11 GritMap2 coverage and t12 the set's grit diffuse (BlendTerrainGrit).
+			new RootParameter1(new RootDescriptorTable1([
+				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 4, 5, 0, 0, DescriptorRangeFlags.None),
+				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 2, 11, 0, 4, DescriptorRangeFlags.None)]), ShaderVisibility.All),
+			],
+			[
+				new StaticSamplerDescription(
+					0,
+					Filter.Anisotropic,
+					TextureAddressMode.Wrap,
+					TextureAddressMode.Wrap,
+					TextureAddressMode.Wrap,
+					0f,
+					8,
+					ComparisonFunction.None,
+					StaticBorderColor.OpaqueBlack,
+					0f,
+					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
+					ShaderVisibility.Pixel,
+					0),
+				// s1: clamp sampler for the colour-grading LUT (posteffect_colorgrade.fx:48) and for the
+				// prop vertex shader's height sample (functions_terrain.fxh:223 cLinearClampSampler).
+				// Visibility All so the vertex shader can sample it.
+				new StaticSamplerDescription(
+					1,
+					Filter.MinMagMipLinear,
+					TextureAddressMode.Clamp,
+					TextureAddressMode.Clamp,
+					TextureAddressMode.Clamp,
+					0f,
+					1,
+					ComparisonFunction.None,
+					StaticBorderColor.OpaqueBlack,
+					0f,
+					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
+					ShaderVisibility.All,
+					0),
+				// s3: cLinearClampCmpSampler (constants.fxh:362), shared with the terrain pass.
+				new StaticSamplerDescription(
+					3,
+					Filter.ComparisonMinMagMipLinear,
+					TextureAddressMode.Clamp,
+					TextureAddressMode.Clamp,
+					TextureAddressMode.Clamp,
+					0f,
+					1,
+					ComparisonFunction.LessEqual,
+					StaticBorderColor.OpaqueWhite,
+					0f,
+					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
+					ShaderVisibility.Pixel,
+					0),
+			]);
 	}
 
 	private static byte[] CompileShader(DxcShaderStage stage, string entryPoint)

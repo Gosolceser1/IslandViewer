@@ -157,6 +157,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     `IslandFileCommands` (37 lines) with their style-B usage guards; `Main` is 938 lines (from 948).
     Gate: build 0/0, tests 484/484, format clean; short forms and both valid audits produced
     byte-identical stdout, stderr, exit codes and CSV hashes (21,489 B / 96,545 B).
+15. **Terrain shader/PSO family extracted.** `CompileTerrainShaders`, `TerrainInputElements`,
+    `CreateTerrainPipelines` and `CreateBakePipeline` now own the terrain and bake pipelines;
+    `CreatePipeline` is **211 lines** (498 → 419 → 265 → 211). Gate: build 0/0, tests 484/484, both
+    frame baselines byte-identical (`88DED0E2…`, `4322A9C1…`); all stage assignments stayed in
+    `CreatePipeline` and no PSO field was reworded.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -170,7 +175,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 |---|---|---|---|
 | P0-1 | `PropScene.Load` split: `.cfg`, `.prp`, placements and the placement report are **done 2026-11-15**; `Load` is 330 lines, `LoadPlacements` 458. Next: per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main` (874) | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
 | P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **four extractions done 2026-11-15** (`ShaderAuditCommand`, `XmlAuditCommand`, `IslandFileCommands` ×2; 990 → 938 lines) | 938 lines, one switch; already listed in `REFACTOR-SPLIT.md` §6 | CLI outputs identical for each command on a sample island |
-| P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family; **steps 1-2 done 2026-11-15** (`PropRootSignatureDescription`, `TerrainRootSignatureDescription`; 498 → 265) | no unit seam | build + both frame hashes identical |
+| P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family; **steps 1-3 done 2026-11-15** (prop + terrain root signatures, terrain/bake PSO family; 498 → 211) | remaining: shadow, prop PSOs | build + both frame hashes identical |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
 | P1-1 | ~~`Options`: 41 positional parameters → init-only properties or grouped option records~~ **DONE 2026-11-15**: required init properties + one named object initializer | largest signature in the tree | build 0/0, tests 484/484 |
 | P1-2 | Split the 45 multi-type files, largest first (`WaterfallEffect.cs`, `IslandPages.cs`, `FxoDocument.cs`) | one concept per file | build + tests; no path citations broken (`tools/docs_refs.py`) |

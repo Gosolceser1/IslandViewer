@@ -114,67 +114,13 @@ public sealed partial class Dx12Viewer
 		_props.SetShadowConstants(CreateUploadBuffer(512));
 
 		stage = "shaders";
-		byte[] terrainVs = CompileTerrainShader(DxcShaderStage.Vertex, "VSMain");
-		byte[] terrainPs = CompileTerrainShader(DxcShaderStage.Pixel, "PSMain");
+		(byte[] terrainVs, byte[] terrainPs) = CompileTerrainShaders();
 
 		stage = "terrain-pso";
-		InputElementDescription[] terrainElements =
-		[
-			new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0),
-			new InputElementDescription("COLOR", 0, Format.R32G32B32_Float, 12, 0),
-			new InputElementDescription("TEXCOORD", 0, Format.R32G32_Float, 24, 0),
-			new InputElementDescription("NORMAL", 0, Format.R32G32B32_Float, 32, 0),
-			// The shipped .tmc tangent (COLOR(2), terrain.fxh:486; NuggetVertexCodec). The engine builds
-			// its tangent frame from it (terrain.fxh:561-572), which the bump / self-shadow / parallax /
-			// cliff-normal blocks then use instead of an inferred frame.
-			new InputElementDescription("TANGENT", 0, Format.R32G32B32_Float, 44, 0),
-		];
-		GraphicsPipelineStateDescription terrainDescription = new()
-		{
-			RootSignature = _rootSignature,
-			VertexShader = terrainVs,
-			PixelShader = terrainPs,
-			BlendState = BlendDescription.Opaque,
-			RasterizerState = RasterizerDescription.CullNone,
-			DepthStencilState = DepthStencilDescription.Default,
-			InputLayout = new InputLayoutDescription(terrainElements),
-			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
-			RenderTargetFormats = [Format.R16G16B16A16_Float],
-			DepthStencilFormat = FrameDepthFormat,
-			SampleDescription = new SampleDescription((uint)Math.Max(1, _msaaSamples), 0),
-			SampleMask = uint.MaxValue,
-		};
-		_terrainPipeline = _device.CreateGraphicsPipelineState(terrainDescription);
-		// The planar reflection target is single-sampled whatever the scene's MSAA setting is (the
-		// engine's 774/775 carry no sample count in the recorded blocks) and owns its own depth buffer,
-		// so the mirrored terrain render always needs its own PSO: single-sampled, and declaring the
-		// reflection target's DSV format rather than the frame depth's (ReflectionPass.DepthFormat).
-		// It is created even at 1x MSAA - the reflection pass falls back to it unconditionally
-		// (Dx12Viewer.Reflection.cs:134), and the frame PSO's format would not match that DSV.
-		{
-			GraphicsPipelineStateDescription reflectionDescription = terrainDescription;
-			reflectionDescription.SampleDescription = new SampleDescription(1, 0);
-			reflectionDescription.DepthStencilFormat = ReflectionPass.DepthFormat;
-			_reflectionTerrainPipeline = _device.CreateGraphicsPipelineState(reflectionDescription);
-		}
-		terrainDescription.PixelShader = terrainPs;
-		terrainDescription.SampleDescription = new SampleDescription((uint)Math.Max(1, _msaaSamples), 0);
+		InputElementDescription[] terrainElements = TerrainInputElements();
+		CreateTerrainPipelines(terrainVs, terrainPs, terrainElements);
 		stage = "bake-pso";
-		_bakePipeline = _device.CreateGraphicsPipelineState(new GraphicsPipelineStateDescription
-		{
-			RootSignature = _rootSignature,
-			VertexShader = terrainVs,
-			PixelShader = CompileTerrainShader(DxcShaderStage.Pixel, "PSBake"),
-			BlendState = BlendDescription.Opaque,
-			RasterizerState = RasterizerDescription.CullNone,
-			DepthStencilState = DepthStencilDescription.None,
-			InputLayout = new InputLayoutDescription(terrainElements),
-			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
-			RenderTargetFormats = BakeFormats,
-			DepthStencilFormat = Format.Unknown,
-			SampleDescription = new SampleDescription(1, 0),
-			SampleMask = uint.MaxValue,
-		});
+		CreateBakePipeline(terrainVs, terrainElements);
 
 		stage = "prop-root-signature";
 		_props.RootSignature = _device.CreateRootSignature(PropRootSignatureDescription());
@@ -527,6 +473,82 @@ public sealed partial class Dx12Viewer
 					ShaderVisibility.Pixel,
 					0),
 			]);
+	}
+
+	private (byte[] Vertex, byte[] Pixel) CompileTerrainShaders()
+	{
+		byte[] terrainVs = CompileTerrainShader(DxcShaderStage.Vertex, "VSMain");
+		byte[] terrainPs = CompileTerrainShader(DxcShaderStage.Pixel, "PSMain");
+		return (terrainVs, terrainPs);
+	}
+
+	private static InputElementDescription[] TerrainInputElements()
+	{
+		InputElementDescription[] terrainElements =
+		[
+			new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0),
+			new InputElementDescription("COLOR", 0, Format.R32G32B32_Float, 12, 0),
+			new InputElementDescription("TEXCOORD", 0, Format.R32G32_Float, 24, 0),
+			new InputElementDescription("NORMAL", 0, Format.R32G32B32_Float, 32, 0),
+			// The shipped .tmc tangent (COLOR(2), terrain.fxh:486; NuggetVertexCodec). The engine builds
+			// its tangent frame from it (terrain.fxh:561-572), which the bump / self-shadow / parallax /
+			// cliff-normal blocks then use instead of an inferred frame.
+			new InputElementDescription("TANGENT", 0, Format.R32G32B32_Float, 44, 0),
+		];
+		return terrainElements;
+	}
+
+	private void CreateTerrainPipelines(byte[] terrainVs, byte[] terrainPs, InputElementDescription[] terrainElements)
+	{
+		GraphicsPipelineStateDescription terrainDescription = new()
+		{
+			RootSignature = _rootSignature,
+			VertexShader = terrainVs,
+			PixelShader = terrainPs,
+			BlendState = BlendDescription.Opaque,
+			RasterizerState = RasterizerDescription.CullNone,
+			DepthStencilState = DepthStencilDescription.Default,
+			InputLayout = new InputLayoutDescription(terrainElements),
+			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
+			RenderTargetFormats = [Format.R16G16B16A16_Float],
+			DepthStencilFormat = FrameDepthFormat,
+			SampleDescription = new SampleDescription((uint)Math.Max(1, _msaaSamples), 0),
+			SampleMask = uint.MaxValue,
+		};
+		_terrainPipeline = _device.CreateGraphicsPipelineState(terrainDescription);
+		// The planar reflection target is single-sampled whatever the scene's MSAA setting is (the
+		// engine's 774/775 carry no sample count in the recorded blocks) and owns its own depth buffer,
+		// so the mirrored terrain render always needs its own PSO: single-sampled, and declaring the
+		// reflection target's DSV format rather than the frame depth's (ReflectionPass.DepthFormat).
+		// It is created even at 1x MSAA - the reflection pass falls back to it unconditionally
+		// (Dx12Viewer.Reflection.cs:134), and the frame PSO's format would not match that DSV.
+		{
+			GraphicsPipelineStateDescription reflectionDescription = terrainDescription;
+			reflectionDescription.SampleDescription = new SampleDescription(1, 0);
+			reflectionDescription.DepthStencilFormat = ReflectionPass.DepthFormat;
+			_reflectionTerrainPipeline = _device.CreateGraphicsPipelineState(reflectionDescription);
+		}
+		terrainDescription.PixelShader = terrainPs;
+		terrainDescription.SampleDescription = new SampleDescription((uint)Math.Max(1, _msaaSamples), 0);
+	}
+
+	private void CreateBakePipeline(byte[] terrainVs, InputElementDescription[] terrainElements)
+	{
+		_bakePipeline = _device.CreateGraphicsPipelineState(new GraphicsPipelineStateDescription
+		{
+			RootSignature = _rootSignature,
+			VertexShader = terrainVs,
+			PixelShader = CompileTerrainShader(DxcShaderStage.Pixel, "PSBake"),
+			BlendState = BlendDescription.Opaque,
+			RasterizerState = RasterizerDescription.CullNone,
+			DepthStencilState = DepthStencilDescription.None,
+			InputLayout = new InputLayoutDescription(terrainElements),
+			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
+			RenderTargetFormats = BakeFormats,
+			DepthStencilFormat = Format.Unknown,
+			SampleDescription = new SampleDescription(1, 0),
+			SampleMask = uint.MaxValue,
+		});
 	}
 
 	private static byte[] CompileShader(DxcShaderStage stage, string entryPoint)

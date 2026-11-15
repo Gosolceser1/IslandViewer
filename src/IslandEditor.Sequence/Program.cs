@@ -30,18 +30,13 @@ internal static class Program
 		{
 			return GameBootSequence.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
 		}
-		if (args.Length >= 1 && string.Equals(args[0], "--engine-ini", StringComparison.OrdinalIgnoreCase))
+		if (string.Equals(args[0], "--engine-ini", StringComparison.OrdinalIgnoreCase))
 		{
-			return DumpEngineIni(args.Length > 1 ? args[1] : EngineIni.DefaultPath);
+			return EngineIniCommand.Run(args);
 		}
-		if (args.Length >= 1 && string.Equals(args[0], "--save", StringComparison.OrdinalIgnoreCase))
+		if (string.Equals(args[0], "--save", StringComparison.OrdinalIgnoreCase))
 		{
-			if (args.Length < 2)
-			{
-				Console.WriteLine("usage: SequenceCore --save <path to .a7s>");
-				return 2;
-			}
-			return DumpSavegame(Path.GetFullPath(args[1]));
+			return SavegameCommand.Run(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--linkage", StringComparison.OrdinalIgnoreCase))
 		{
@@ -832,43 +827,6 @@ internal static class Program
 			Console.WriteLine($"    {(check.Passed ? "PASS" : "FAIL")}  {check.Step,-46} {check.Detail}");
 		}
 		Console.WriteLine($"    {checks.Count(c => c.Passed)}/{checks.Count} steps passed");
-		return 0;
-	}
-
-	private static int DumpSavegame(string path)
-	{
-		if (!File.Exists(path))
-		{
-			Console.WriteLine($"NOT FOUND  {path}");
-			return 2;
-		}
-		IslandEditor.Formats.Savegame.SavegameContainer container = IslandEditor.Formats.Savegame.SavegameContainer.Open(path);
-		Console.WriteLine($"savegame  {Path.GetFileName(path)}  {container.Blocks.Count} block(s)");
-		foreach (IslandEditor.Formats.Savegame.SavegameBlock block in container.Blocks)
-		{
-			string head = block.Payload is { Length: >= 16 } p
-				? string.Join(' ', Array.ConvertAll(p[..16], b => b.ToString("x2")))
-				: "(none)";
-			Console.WriteLine(
-				$"  block {block.Index,2}  header {block.HeaderOffset,10:N0}  data {block.DataOffset,10:N0}  "
-				+ $"payload {block.PayloadBytes,10:N0} B  document {block.LooksLikeDocument}  head {head}");
-		}
-		return 0;
-	}
-
-	private static int DumpEngineIni(string path)
-	{
-		string full = Path.GetFullPath(path);
-		EngineIni? ini = EngineIni.Load(full);
-		if (ini == null)
-		{
-			Console.WriteLine($"NOT FOUND  engine.ini  {full}");
-			return 2;
-		}
-		foreach (string line in ini.Describe())
-		{
-			Console.WriteLine(line);
-		}
 		return 0;
 	}
 

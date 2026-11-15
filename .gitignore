@@ -39,3 +39,15 @@ tools/*.log
 # Vendored binaries (inputs, not sources)
 third_party/
 
+
+# Any binary input anywhere under tools/ or the tree
+*.exe
+*.dll
+*.pdb
+*.bndb
+*.so
+*.dylib
+*.zip
+*.7z
+tools/ghidra*/**
+

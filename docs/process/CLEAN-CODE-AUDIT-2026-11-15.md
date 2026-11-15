@@ -52,7 +52,7 @@ Largest functions (the split queue, longest first):
 | 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
 | 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
 | 302 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` |
-| 298 | `src/IslandEditor.Viewer/App/Options.cs:14` `Parse` |
+| 298 | `src/IslandEditor.Viewer/App/Options.cs` `Parse` (line as measured before the shape change) |
 | 297 | `src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs:94` `CreateDistanceClusters` |
 | 296 | `src/IslandEditor.Formats/Archive/GameFileDatabase.cs:332` `Parse` |
 
@@ -70,7 +70,7 @@ Multi-type files worth knowing: `IslandPages.cs` (9 types), `FxoDocument.cs` (9)
 | Names: descriptive, no encodings | no Hungarian prefixes found in `src`; names are domain terms (`PropScene`, `TerrainNodeSelection`) | pass at sample level |
 | Names: magic numbers → constants | guarded by `AGENTS.md` and `tools/HardcodeAudit`; not re-audited here | unverified this pass |
 | Functions: small, one thing | 218 ≥ 60 lines; 21 ≥ 200 lines | **open — main debt** |
-| Functions: few arguments | `Options` record has **47 positional parameters** (`Options.cs:12`), built once at `:269` | **open** |
+| Functions: few arguments | `Options` had **41 positional parameters** (`Options.cs:12` as of `55f6189`), built once; now required init properties with one object initializer | **fixed for `Options`**; other wide signatures remain |
 | Functions: no flag arguments | `RecordFrame(bool screenshot, bool readback)` (`Dx12Viewer.Frame.cs:415`) is a flag pair | **open** |
 | Comments: no commented-out code | 7 regex hits for comment-then-code, **all prose** (e.g. `PostChain.cs:466`); 0 commented-out statements | pass |
 | Comments: intent, not restatement | code carries shipped `file:line` citations; no obvious noise at sample | pass at sample level |
@@ -111,6 +111,10 @@ Threading, per the standards (`no .Result`, `no .Wait`):
 5. **Formatting gate made real.** `dotnet format … whitespace --verify-no-changes` went from
    failing on every file (no `.editorconfig`) to passing over all projects; see the run log path
    recorded in `REFACTOR-EXECUTION-2026-11-15.md`.
+6. **`Options` construction is named.** The record had 41 positional parameters and one construction
+   site; it is now a record of required init properties built with a named object initializer
+   (`src/IslandEditor.Viewer/App/Options.cs`). A new option can no longer be silently passed in the
+   wrong position. Build 0/0, tests 484/484.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -126,7 +130,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 | P0-2 | `Sequence.Program.Main` → one command class per `--switch` | 874 lines, one switch; already listed in `REFACTOR-SPLIT.md` §6 | CLI outputs byte-identical for each command on a sample island |
 | P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family | 498 lines; no unit seam | build + one frame per size class, same frame hash |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
-| P1-1 | `Options`: 47 positional parameters → init-only properties or grouped option records | largest signature in the tree | 484 tests; `OptionsParseTests` unchanged in meaning |
+| P1-1 | ~~`Options`: 41 positional parameters → init-only properties or grouped option records~~ **DONE 2026-11-15**: required init properties + one named object initializer | largest signature in the tree | build 0/0, tests 484/484 |
 | P1-2 | Split the 45 multi-type files, largest first (`WaterfallEffect.cs`, `IslandPages.cs`, `FxoDocument.cs`) | one concept per file | build + tests; no path citations broken (`tools/docs_refs.py`) |
 | P2-1 | Census of the 143 tracked Python tools against documents that cite them; move uncited ones out of `tools/` | Phase 5 of the refactor plan | citation census report; nothing cited is removed |
 | P2-2 | Archive the 35 `Status: historical` docs under `docs/archive/` with `MOVED.md` rows | layout plan step 8 | `python -I tools/docs_index.py` regenerates; 0 dead links |

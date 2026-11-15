@@ -9,8 +9,50 @@ using IslandEditor.Sequence;
 
 namespace IslandEditor.Viewer;
 
-internal sealed record Options(string? GameFolder, string Island, string? Screenshot, int Width, int Height, bool Probe, bool Software, int? Level, string? DumpTint, string? DumpHeightPages, bool NoWater, bool NoTint, long? StreamBudgetBytes, int StreamWalkSteps, float? Yaw, float? Pitch, float? Distance, string? Target, string? StreamShots, bool DumpProps, bool NoProps, bool DumpLut, bool FailureMarkers, bool EyeAdaptation, bool ExplicitSize, bool TraceReader, int? BakeEdge, bool NoEventLog, bool DebugDevice, bool GpuValidation, string? DebugViewsPath, string? Quality, string? DebugDump, bool Wpf, bool Strict, int? TextureTier, int? TerrainTier, int? MsaaSamples, double? SceneSeconds, int WarmupFrames, bool HeightAgreement)
+internal sealed record Options
 {
+	public required string? GameFolder { get; init; }
+	public required string Island { get; init; }
+	public required string? Screenshot { get; init; }
+	public required int Width { get; init; }
+	public required int Height { get; init; }
+	public required bool Probe { get; init; }
+	public required bool Software { get; init; }
+	public required int? Level { get; init; }
+	public required string? DumpTint { get; init; }
+	public required string? DumpHeightPages { get; init; }
+	public required bool NoWater { get; init; }
+	public required bool NoTint { get; init; }
+	public required long? StreamBudgetBytes { get; init; }
+	public required int StreamWalkSteps { get; init; }
+	public required float? Yaw { get; init; }
+	public required float? Pitch { get; init; }
+	public required float? Distance { get; init; }
+	public required string? Target { get; init; }
+	public required string? StreamShots { get; init; }
+	public required bool DumpProps { get; init; }
+	public required bool NoProps { get; init; }
+	public required bool DumpLut { get; init; }
+	public required bool FailureMarkers { get; init; }
+	public required bool EyeAdaptation { get; init; }
+	public required bool ExplicitSize { get; init; }
+	public required bool TraceReader { get; init; }
+	public required int? BakeEdge { get; init; }
+	public required bool NoEventLog { get; init; }
+	public required bool DebugDevice { get; init; }
+	public required bool GpuValidation { get; init; }
+	public required string? DebugViewsPath { get; init; }
+	public required string? Quality { get; init; }
+	public required string? DebugDump { get; init; }
+	public required bool Wpf { get; init; }
+	public required bool Strict { get; init; }
+	public required int? TextureTier { get; init; }
+	public required int? TerrainTier { get; init; }
+	public required int? MsaaSamples { get; init; }
+	public required double? SceneSeconds { get; init; }
+	public required int WarmupFrames { get; init; }
+	public required bool HeightAgreement { get; init; }
+
 	public static Options Parse(string[] args)
 	{
 		string? game = null;
@@ -266,48 +308,50 @@ internal sealed record Options(string? GameFolder, string Island, string? Screen
 		// A missing island is resolved by Main from the game's own index (FirstIslandStem), so a
 		// flag-only launch such as "--screenshot out.png" still renders a shipped island. No island
 		// name is a viewer constant.
-		return new Options(
-			game == null ? null : Path.GetFullPath(game),
-			island ?? "",
-			screenshot,
-			width,
-			height,
-			probe,
-			software,
-			level,
-			dumpTint,
-			dumpHeightPages,
-			noWater,
-			noTint,
-			streamBudgetBytes,
-			streamWalkSteps,
-			yaw,
-			pitch,
-			distance,
-			target,
-			streamShots,
-			dumpProps,
-			noProps,
-			dumpLut,
-			failureMarkers,
-			eyeAdaptation,
-			explicitSize,
-			traceReader,
-			bakeEdge,
-			noEventLog,
-			debugDevice,
-			gpuValidation,
-			debugViewsPath,
-			quality,
-			debugDump,
-			wpf,
-			strict,
-			textureTier,
-			terrainTier,
-			msaaSamples,
-			sceneSeconds,
-			warmupFrames,
-			heightAgreement);
+		return new Options
+		{
+			GameFolder = game == null ? null : Path.GetFullPath(game),
+			Island = island ?? "",
+			Screenshot = screenshot,
+			Width = width,
+			Height = height,
+			Probe = probe,
+			Software = software,
+			Level = level,
+			DumpTint = dumpTint,
+			DumpHeightPages = dumpHeightPages,
+			NoWater = noWater,
+			NoTint = noTint,
+			StreamBudgetBytes = streamBudgetBytes,
+			StreamWalkSteps = streamWalkSteps,
+			Yaw = yaw,
+			Pitch = pitch,
+			Distance = distance,
+			Target = target,
+			StreamShots = streamShots,
+			DumpProps = dumpProps,
+			NoProps = noProps,
+			DumpLut = dumpLut,
+			FailureMarkers = failureMarkers,
+			EyeAdaptation = eyeAdaptation,
+			ExplicitSize = explicitSize,
+			TraceReader = traceReader,
+			BakeEdge = bakeEdge,
+			NoEventLog = noEventLog,
+			DebugDevice = debugDevice,
+			GpuValidation = gpuValidation,
+			DebugViewsPath = debugViewsPath,
+			Quality = quality,
+			DebugDump = debugDump,
+			Wpf = wpf,
+			Strict = strict,
+			TextureTier = textureTier,
+			TerrainTier = terrainTier,
+			MsaaSamples = msaaSamples,
+			SceneSeconds = sceneSeconds,
+			WarmupFrames = warmupFrames,
+			HeightAgreement = heightAgreement,
+		};
 	}
 
 	/// <summary>Rejects a malformed <c>--target x,y,z</c> here; the camera used to ignore it silently.</summary>

@@ -102,25 +102,7 @@ internal static class Program
 			return FxoDocumentAudit.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]));
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--shader-audit", StringComparison.OrdinalIgnoreCase))		{
-			string? csv = null;
-			List<string> entries = new();
-			for (int i = 2; i < args.Length; i++)
-			{
-				if (string.Equals(args[i], "--csv", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
-				{
-					csv = args[++i];
-				}
-				else
-				{
-					entries.Add(args[i]);
-				}
-			}
-			if (entries.Count == 0)
-			{
-				entries.Add("vsWaterFFT");
-				entries.Add("psWaterFFT");
-			}
-			return ShaderAudit.Run(Path.GetFullPath(args[1]), csv, entries);
+			return ShaderAuditCommand.Run(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--scale-audit", StringComparison.OrdinalIgnoreCase))
 		{

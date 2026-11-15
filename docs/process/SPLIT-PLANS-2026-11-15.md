@@ -86,3 +86,28 @@ Hazards:
   before the matching `allInstances.Add`.
 - `PlacementGraphic.Resolve` logs from inside and must fire once per config in placement order.
 - `reportedConfigs` is first-writer-wins across three sites; do not reorder the Adds.
+
+## `Dx12Viewer.RecordFrame` (433 lines)
+
+Phase map (line numbers at `cce9936`, shift as phases move): prologue/reset (inline only, holds the
+caller's fence contract), residency/camera (425-440), pre-scene technique set (444-464), reflection
+(466-475), scene target bind (477-501), draw state/camera (503-529), opaque set (531-569), sky
+(571-606), water (608-746), decals/waterfalls (748-764), MSAA resolve (769-776, now
+`ResolveMsaaTarget`), aerial perspective (778-791), eye adaptation (792-793), post + GPU timer
+resolve (795-809), overlay (811-815), output copy/present (817-848), submit (850-853, inline only).
+
+Suggested order: `DrawSky(viewProjection)`, `RecordReflections()`, `CopyFrameOutput(bool readback)`,
+`DrawDecalsAndWaterfalls(vp, frustum, screenshot)`, `BindSceneTarget()`/`SetSceneDrawState()`, and
+`RecordWaterPasses(rtv, dsv, aspect, viewProjection)` last.
+
+Hazards:
+
+- No fence wait inside `RecordFrame`: callers wait before it and signal after.
+- Command-list lifetime: reset at the top, close + execute + `DrainValidation` at the bottom.
+- GPU marks must stay in enum order; `GpuTimers.Resolve` follows the last mark.
+- Never split a resource-transition pair (`_sceneColor`, `_msaaColor`, `_depth`, shadow map,
+  `_sceneColorCopy`, back buffer).
+- The water block rebinds the root signature/heap/table at its end; keep that state exactly.
+- Closures in the technique sets capture locals; pass them explicitly.
+- `readback |= screenshot` happens before the overlay/output branches; pass the final value.
+- P0 (prologue) and P16 (submit) stay inline: they are the frame acquire/submit contract.

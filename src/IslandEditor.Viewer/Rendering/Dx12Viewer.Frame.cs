@@ -467,12 +467,7 @@ public sealed partial class Dx12Viewer
 		// RT_REFLECTION_MAP_COLOR/_DEPTH through the mirrored camera (docs/anno1800/water/OCEAN.md
 		// §5.6.1). It runs after the shadow pass, whose map the terrain PS reads, and before the scene
 		// target is touched; only the terrain stage has content in the captures.
-		RecordReflectionPass();
-		_gpu.Mark(GpuMark.ReflectionTerrain);
-		// psWaterReflection x2 (cMipMapLevel 0.0 then 1.0) and the two region copies that land the
-		// results in colour mips 1 and 2 - the temp map is scratch, never sampled by the water.
-		RecordReflectionBlur();
-		_gpu.Mark(GpuMark.ReflectionBlur);
+		RecordReflections();
 
 		// The opaque phase renders into the scene colour target, not the back buffer: that target is
 		// the engine's g_ColorInput (default.pfx:7), which the bloom bright pass and the combine read.
@@ -814,6 +809,20 @@ public sealed partial class Dx12Viewer
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
 		FrameStats.FrameEnd();
+	}
+
+	/// <summary>
+	/// The planar reflection pass and its two blur copies, with their GPU marks. The marks stay
+	/// inside so the timer order is unchanged.
+	/// </summary>
+	private void RecordReflections()
+	{
+		RecordReflectionPass();
+		_gpu.Mark(GpuMark.ReflectionTerrain);
+		// psWaterReflection x2 (cMipMapLevel 0.0 then 1.0) and the two region copies that land the
+		// results in colour mips 1 and 2 - the temp map is scratch, never sampled by the water.
+		RecordReflectionBlur();
+		_gpu.Mark(GpuMark.ReflectionBlur);
 	}
 
 	/// <summary>

@@ -32,7 +32,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 513 / 92,424 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 514 / 92,428 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -374,6 +374,10 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     1,150). Gate: build 0/0, tests 484/484, format clean; a full 301-island `--scale-audit` run
     (38 s/arm) produced **byte-identical** CSV and report (`B14F782C…`, `82533063…`), stdout
     identical after normalising only FileDB timing lines.
+60. **`IslandScaleAudit`, second step (`Weighted`).** The `Weighted` class (79 lines with its doc)
+    moved verbatim to `IslandScaleAudit.Weighted.cs`; the core file is **1,042 lines** (from 1,122).
+    Gate: build 0/0, tests 484/484, format clean; the full 301-island `--scale-audit` run (38 s/arm)
+    produced byte-identical CSV and report, stdout identical after FileDB-timing normalisation only.
 57. **`Dx12Viewer.Initialize`, sixth step (command infrastructure).** The per-frame allocators, load
     command list, fence and `BeginLoadBatch` call moved to `CreateCommandInfrastructure()`, documented
     as requiring `CreatePipeline` first; `Initialize` is **226 lines** (from 233). Gate: build 0/0,

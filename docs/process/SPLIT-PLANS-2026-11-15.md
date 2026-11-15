@@ -140,7 +140,8 @@ Already `public static partial` (required by its `[GeneratedRegex]` partial meth
 exactly one part), so every extraction is a verbatim move with no call-site edits. Order:
 
 1. `ScaleRow` + `OversizedProp` → `IslandScaleAudit.Rows.cs` — **done 2026-11-15**.
-2. `Weighted` → `.Weighted.cs`; then `PropWorld`/`PropAggregate`/`Population` → `.State.cs`.
+2. `Weighted` → `.Weighted.cs` — **done 2026-11-15**; then `PropWorld`/`PropAggregate`/`Population` →
+   `.State.cs`.
 3. `Min`/`Max`/`Mean`/`Pearson`/`N`/`Corr`/`Triple`/`Quote` → `.Text.cs`; `Csv` → `.Csv.cs`;
    `Report` + `AddCorrelation` → `.Report.cs`.
 4. `Audit` + scale parsers → `.Measure.cs`; `Oversized`/`MeshFiles`/`RegionOf`/`ResolvePath`/`Decode`

@@ -127,6 +127,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 38 | device init: `Dx12Viewer.Initialize` 233 → 226 lines; allocators/list/fence/load batch moved to `CreateCommandInfrastructure()` | build 0/0, tests 484/484, both frame baselines byte-identical |
 | 39 | materials: `TerrainMaterialColors.Load` 324 → 289 lines; map statistics and grit selection moved to helpers | build 0/0, tests 484/484, both frame baselines byte-identical |
 | 40 | audits: `IslandScaleAudit` rows → `.Rows.cs` (34 lines); core 1,150 → 1,122 | full `--scale-audit` 301 islands: CSV and report byte-identical |
+| 41 | audits: `Weighted` → `.Weighted.cs` (84 lines); core 1,122 → 1,042 | full `--scale-audit` 301 islands: CSV and report byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

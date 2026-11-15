@@ -1008,14 +1008,7 @@ public sealed partial class Dx12Viewer : IDisposable
 			ApplyAdapterBudgets(adapter);
 
 			stage = InitStage(stage, "queue");
-			_queue = _device.CreateCommandQueue(CommandListType.Direct, CommandQueuePriority.Normal, CommandQueueFlags.None, 0);
-			// Per-pass GPU timestamps, created with the queue they belong to: one heap sized for the
-			// frames in flight, one readback per slot. The labels say what the per-game spans cover,
-			// so a table from one game is never read as the other's.
-			_gpu = GpuTimers.Create(_device, _queue, FrameCount, $"sky = {_renderPath.Sky}, haze = {_renderPath.Haze}, spectrum = {_renderPath.Spectrum}");
-			FrameStats.Gpu = _gpu;
-			_staticUploads = new StaticBufferUploader(_device);
-			_adapter = adapter;
+			CreateQueueAndTimers(adapter);
 
 			stage = InitStage(stage, "swapchain");
 			if (_wpfImage != null)
@@ -1138,6 +1131,22 @@ public sealed partial class Dx12Viewer : IDisposable
 		{
 			throw new InvalidOperationException($"DX12 init stage '{stage}' failed: {ex.Message}", ex);
 		}
+	}
+
+	/// <summary>
+	/// Creates the direct queue, the per-pass GPU timers that belong to it, the static uploader and
+	/// records the adapter. The timers' labels name what each per-game span covers.
+	/// </summary>
+	private void CreateQueueAndTimers(IDXGIAdapter1 adapter)
+	{
+		_queue = _device.CreateCommandQueue(CommandListType.Direct, CommandQueuePriority.Normal, CommandQueueFlags.None, 0);
+		// Per-pass GPU timestamps, created with the queue they belong to: one heap sized for the
+		// frames in flight, one readback per slot. The labels say what the per-game spans cover,
+		// so a table from one game is never read as the other's.
+		_gpu = GpuTimers.Create(_device, _queue, FrameCount, $"sky = {_renderPath.Sky}, haze = {_renderPath.Haze}, spectrum = {_renderPath.Spectrum}");
+		FrameStats.Gpu = _gpu;
+		_staticUploads = new StaticBufferUploader(_device);
+		_adapter = adapter;
 	}
 
 	/// <summary>

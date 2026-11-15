@@ -472,28 +472,7 @@ public sealed partial class Dx12Viewer
 		// The opaque phase renders into the scene colour target, not the back buffer: that target is
 		// the engine's g_ColorInput (default.pfx:7), which the bloom bright pass and the combine read.
 		// The back buffer is only touched by the combine pass at the end of the frame.
-		if (_sceneColor == null || _post.RtvHeap == null)
-		{
-			throw new InvalidOperationException("the scene colour target was not created");
-		}
-		CpuDescriptorHandle rtv = _post.RtvHeap.GetCPUDescriptorHandleForHeapStart();
-		if (_msaaColor != null)
-		{
-			// Hardware MSAA (ENGINE-ANTIALIASING.md): the scene is drawn into the multisampled target and
-			// resolved into _sceneColor after the water, before eye adaptation and bloom read it.
-			rtv.Ptr = UIntPtr.Add(rtv.Ptr, (int)(4 * _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView)));
-		}
-		else
-		{
-			Transition(_sceneColor, ref _sceneColorState, ResourceStates.RenderTarget);
-		}
-		CpuDescriptorHandle dsv = _dsvHeap.GetCPUDescriptorHandleForHeapStart();
-		_commandList.OMSetRenderTargets(rtv, dsv);
-		_commandList.ClearRenderTargetView(rtv, ClearColor);
-		// Depth and stencil: the stencil plane carries WATER_STENCIL_REF (bit 2), which the water writes
-		// and the decal effect tests (prop_decal.fx:317-334). It is cleared every frame, or a pixel the
-		// previous frame's water covered would keep the bit after the water moves off it.
-		_commandList.ClearDepthStencilView(dsv, ClearFlags.Depth | ClearFlags.Stencil, 1f, 0);
+		(CpuDescriptorHandle rtv, CpuDescriptorHandle dsv) = BindSceneTarget();
 
 		_commandList.RSSetViewport(new Viewport(0, 0, _width, _height, 0f, 1f));
 		_commandList.RSSetScissorRects([new RawRect(0, 0, _width, _height)]);
@@ -762,6 +741,37 @@ public sealed partial class Dx12Viewer
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
 		FrameStats.FrameEnd();
+	}
+
+	/// <summary>
+	/// Binds the scene colour/depth target for the frame, selecting the MSAA RTV when multisampling
+	/// is active, and clears both planes. Returns the handles the later phases draw with.
+	/// </summary>
+	private (CpuDescriptorHandle Rtv, CpuDescriptorHandle Dsv) BindSceneTarget()
+	{
+		if (_sceneColor == null || _post.RtvHeap == null)
+		{
+			throw new InvalidOperationException("the scene colour target was not created");
+		}
+		CpuDescriptorHandle rtv = _post.RtvHeap.GetCPUDescriptorHandleForHeapStart();
+		if (_msaaColor != null)
+		{
+			// Hardware MSAA (ENGINE-ANTIALIASING.md): the scene is drawn into the multisampled target and
+			// resolved into _sceneColor after the water, before eye adaptation and bloom read it.
+			rtv.Ptr = UIntPtr.Add(rtv.Ptr, (int)(4 * _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView)));
+		}
+		else
+		{
+			Transition(_sceneColor, ref _sceneColorState, ResourceStates.RenderTarget);
+		}
+		CpuDescriptorHandle dsv = _dsvHeap.GetCPUDescriptorHandleForHeapStart();
+		_commandList.OMSetRenderTargets(rtv, dsv);
+		_commandList.ClearRenderTargetView(rtv, ClearColor);
+		// Depth and stencil: the stencil plane carries WATER_STENCIL_REF (bit 2), which the water writes
+		// and the decal effect tests (prop_decal.fx:317-334). It is cleared every frame, or a pixel the
+		// previous frame's water covered would keep the bit after the water moves off it.
+		_commandList.ClearDepthStencilView(dsv, ClearFlags.Depth | ClearFlags.Stencil, 1f, 0);
+		return (rtv, dsv);
 	}
 
 	/// <summary>

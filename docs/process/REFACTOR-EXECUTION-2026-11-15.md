@@ -104,6 +104,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 15 | frame: `RecordFrame` 403 → 398 lines; the reflection pass, blur and both marks moved to `RecordReflections()` | same frame gate: both baselines byte-identical |
 | 16 | frame: `RecordFrame` 398 → 367 lines; the readback/WPF/present copy arms moved to `CopyFrameOutput(readback)` | same frame gate: both baselines byte-identical |
 | 17 | frame: `RecordFrame` 367 → 355 lines; the decal pass, terrain decals and waterfalls moved to `DrawDecalsAndWaterfalls(vp, frustum, screenshot)` | same frame gate: both baselines byte-identical |
+| 18 | frame: `RecordFrame` 355 → 334 lines; the scene-target bind/clear moved to `BindSceneTarget()` returning `(Rtv, Dsv)` | same frame gate: both baselines byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

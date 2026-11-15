@@ -170,42 +170,11 @@ internal static class Program
 		// walks (SessionAudit, NameCatalog) use GameInstall.Detect instead.
 		if (args.Length >= 2 && string.Equals(args[0], "--doc", StringComparison.OrdinalIgnoreCase))
 		{
-			byte[] bytes = File.ReadAllBytes(Path.GetFullPath(args[1]));
-			try
-			{
-				FileDbDocument document = FileDbDocument.Read(bytes, GameProfiles.Anno1800.FileDb, args[1]);
-				Console.WriteLine($"v{document.Version}  {document.Layout.Tags.Count} tag name(s)  {document.Layout.Attributes.Count} attribute name(s)  {bytes.Length:N0} B");
-				foreach (FileDbName tag in document.Layout.Tags.OrderBy(t => t.Id))
-				{
-					Console.WriteLine($"  tag {tag.Id,5}  {tag.Name}");
-				}
-				foreach (FileDbName attribute in document.Layout.Attributes.OrderBy(a => a.Id))
-				{
-					Console.WriteLine($"  attr {attribute.Id,5}  {attribute.Name}");
-				}
-			}
-			catch (Exception ex)
-			{
-				Console.WriteLine($"{ex.GetType().Name}: {ex.Message}");
-				return 1;
-			}
-			return 0;
+			return FileDbDocCommands.Doc(args);
 		}
 		if (args.Length >= 5 && string.Equals(args[0], "--doc-save", StringComparison.OrdinalIgnoreCase))
 		{
-			byte[] bytes = File.ReadAllBytes(Path.GetFullPath(args[1]));
-			FileDbDocument document = FileDbDocument.Read(bytes, GameProfiles.Anno1800.FileDb, args[1]);
-			FileDbAttribute[] matches = document.Attributes(args[2]).ToArray();
-			int which = int.Parse(args[4], CultureInfo.InvariantCulture);
-			if (which < 0 || which >= matches.Length)
-			{
-				Console.WriteLine($"{matches.Length} attribute(s) at '{args[2]}', index {which} out of range");
-				return 1;
-			}
-			byte[] content = matches[which].Content.ToArray();
-			File.WriteAllBytes(args[3], content);
-			Console.WriteLine($"{content.Length:N0} B  [{which}/{matches.Length}]  ->  {args[3]}");
-			return 0;
+			return FileDbDocCommands.DocSave(args);
 		}
 		if (args.Length >= 3 && string.Equals(args[0], "--height-mesh", StringComparison.OrdinalIgnoreCase))
 		{
@@ -303,72 +272,19 @@ internal static class Program
 		}
 		if (args.Length >= 4 && string.Equals(args[0], "--doc-save-all", StringComparison.OrdinalIgnoreCase))
 		{
-			byte[] bytes = File.ReadAllBytes(Path.GetFullPath(args[1]));
-			FileDbDocument document = FileDbDocument.Read(bytes, GameProfiles.Anno1800.FileDb, args[1]);
-			using FileStream stream = File.Create(args[3]);
-			int count = 0;
-			foreach (FileDbAttribute attribute in document.Attributes(args[2]))
-			{
-				stream.Write(attribute.Content);
-				count++;
-			}
-			Console.WriteLine($"{count} attribute(s), {stream.Length:N0} B  ->  {args[3]}");
-			return 0;
+			return FileDbDocCommands.DocSaveAll(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--doc-tree", StringComparison.OrdinalIgnoreCase))
 		{
-			byte[] bytes = File.ReadAllBytes(Path.GetFullPath(args[1]));
-			FileDbDocument document = FileDbDocument.Read(bytes, GameProfiles.Anno1800.FileDb, args[1]);
-			foreach (string line in document.Describe())
-			{
-				Console.WriteLine(line);
-			}
-			return 0;
+			return FileDbDocCommands.DocTree(args);
 		}
 		if (args.Length >= 3 && string.Equals(args[0], "--doc-text", StringComparison.OrdinalIgnoreCase))
 		{
-			byte[] bytes = File.ReadAllBytes(Path.GetFullPath(args[1]));
-			FileDbDocument document = FileDbDocument.Read(bytes, GameProfiles.Anno1800.FileDb, args[1]);
-			foreach (FileDbAttribute attribute in document.Attributes(args[2]))
-			{
-				Console.WriteLine(DecodeText(attribute.Content));
-			}
-			return 0;
+			return FileDbDocCommands.DocText(args);
 		}
 		if (args.Length >= 3 && string.Equals(args[0], "--doc-attrs", StringComparison.OrdinalIgnoreCase))
 		{
-			byte[] bytes = File.ReadAllBytes(Path.GetFullPath(args[1]));
-			FileDbDocument document = FileDbDocument.Read(bytes, GameProfiles.Anno1800.FileDb, args[1]);
-			int count = 0;
-			int nodeIndex = 0;
-			// Walk Nodes(), not Attributes(path): documents repeat element names (every item is
-			// "None"), and the path-keyed lookup cannot see those repeats.
-			foreach (FileDbNode node in document.Nodes())
-			{
-				if (!string.Equals(node.Path, args[2], StringComparison.Ordinal))
-				{
-					continue;
-				}
-				Console.WriteLine($"-- node {nodeIndex}  {node.Path}  ({node.Attributes.Count} attribute(s))");
-				foreach (FileDbAttribute attribute in node.Attributes)
-				{
-					ReadOnlySpan<byte> content = attribute.Content;
-					string text = Encoding.ASCII.GetString(content).Replace('\0', '.');
-					string numbers = content.Length switch
-					{
-						1 => content[0].ToString(CultureInfo.InvariantCulture),
-						2 => BitConverter.ToInt16(content).ToString(CultureInfo.InvariantCulture),
-						4 => $"{BitConverter.ToInt32(content):N0} / {BitConverter.ToSingle(content):0.######}",
-						8 => $"{BitConverter.ToInt64(content):N0} / {BitConverter.ToDouble(content):0.######}",
-						_ => ""
-					};
-					Console.WriteLine($"   {attribute.Name,-22} len {content.Length,-4} {numbers,-28} {(text.Length > 48 ? text[..48] : text)}");
-					count++;
-				}
-				nodeIndex++;
-			}
-			Console.WriteLine($"{count} attribute(s) at '{args[2]}'");
-			return 0;
+			return FileDbDocCommands.DocAttrs(args);
 		}
 		string gameFolder = Path.GetFullPath(args[0]);
 		string maindata = Path.Combine(gameFolder, "maindata");
@@ -554,27 +470,6 @@ internal static class Program
 			return null;
 		}
 		return reader.Read(entry);
-	}
-
-	private static string DecodeText(ReadOnlySpan<byte> bytes)
-	{
-		if (bytes.Length >= 2 && bytes.Length % 2 == 0)
-		{
-			bool wide = true;
-			for (int i = 1; i < bytes.Length; i += 2)
-			{
-				if (bytes[i] != 0)
-				{
-					wide = false;
-					break;
-				}
-			}
-			if (wide)
-			{
-				return Encoding.Unicode.GetString(bytes).TrimEnd('\0');
-			}
-		}
-		return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
 	}
 
 	/// <summary>The commands this build accepts. Printed on no arguments and on invalid input.</summary>

@@ -32,7 +32,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 508 / 92,359 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 509 / 92,367 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -334,6 +334,10 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     `IslandReferenceAudit.IslandRun.Documents.cs`; the IslandRun part is **67 lines** (from 162).
     Gate: build 0/0, tests 484/484, format clean; the full 301-island `--island-refs` produced
     byte-identical outputs.
+52. **Reference-audit `Families` split out.** `FamilyRow`, the `IslandFolder` regex and `Families`
+    (48 lines with the shared-pool banner) moved verbatim to
+    `IslandReferenceAudit.Families.cs`; the core file is **577 lines** (from 625). Gate: build 0/0,
+    tests 484/484, format clean; the full 301-island `--island-refs` produced byte-identical outputs.
 49. **`Dx12Viewer.Initialize`, second step (adapter budgets).** The DXGI local/non-local budget query
     and the DedicatedVideoMemory texture-budget line moved to `ApplyAdapterBudgets(adapter)`; the
     budget-is-not-a-viewer-constant comments moved with them. `Initialize` is **275 lines** (from

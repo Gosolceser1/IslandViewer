@@ -28,8 +28,25 @@ was removed by this pass.
 | item | size | why |
 |---|---:|---|
 | `IslandEditor-Old-data\external` | 262.2 MB / 1,045 files | vendored third-party modding guide (moved out of `docs/` on 2026-11-14). Not regenerable from the installation and not part of the evidence base; keep until its owner says otherwise |
-| `IslandEditor-Old-data\cleanup-gates` | 108.5 MB / 53 files | characterization evidence for the loader splits: five fingerprint files (13 MB each), their status TSVs, the current `viewer-step4` binary and three frame baselines. Intermediate binaries and raw per-island logs were deleted |
-| `src`/`tests` `bin`/`obj` | 96.2 MB | rebuildable; deleted with `dotnet clean` after the in-flight teammate build, recorded in the same round |
+| `IslandEditor-Old-data\cleanup-gates` | 18.6 MB / 14 files | after the final prune: one canonical fingerprint pair (`step6.fp.txt` 12.4 MB + `step6.status.tsv`) and the frame baselines (12 PNGs, 6.2 MB) |
+| `src`/`tests` `bin`/`obj` | 96.2 MB / 5+5 dirs | rebuildable; deleted with `dotnet clean` after the in-flight teammate build, recorded in the same round |
+
+## Final prune (2026-11-15, after the split pass)
+
+The gate folder accumulated one binary copy per characterization step. Those copies are regenerable
+from the tree at any commit, and the seven fingerprint files were byte-identical
+(SHA-256 `C9701322…`); keeping seven copies added no evidence.
+
+| removed | size | why |
+|---|---:|---|
+| `cleanup-gates\seq-old`, `seq-refs-old`, `seq-save` | 3.8 MB | rebuilt from `git show <commit>` whenever needed |
+| `cleanup-gates\viewer-step4`, `viewer-step5`, `viewer-step6`, `viewer-fp-2026-11-15` | 163.8 MB | per-step viewer binaries and their runtime copies |
+| six duplicate `*.fp.txt` + six `*.status.tsv` | 74.4 MB | all seven fingerprint files had the same SHA-256; `step6.*` is kept as the canonical pair |
+| **total** | **242.0 MB** | the evidence needed (one fingerprint pair + frames) is retained |
+
+The 2026-11-15 replay of the 145-island fingerprint used the canonical filter and reproduced the
+`step6` artifact line-for-line (42,993 lines, 0 diff); its output was left in the session temp folder,
+not in the data folder, because `step6.fp.txt` is the record.
 
 ## Not deleted, and why
 

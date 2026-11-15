@@ -28,7 +28,7 @@ namespace IslandEditor.Viewer;
 /// <c>MeshFileName</c>).
 /// </para>
 /// </summary>
-public sealed class PropScene
+public sealed partial class PropScene
 {
 	/// <summary>
 	/// Island resources already reported as missing, so one absent atlas named by many islands prints
@@ -138,176 +138,38 @@ public sealed class PropScene
 			}
 			if (descriptorPath.EndsWith(".cfg", StringComparison.OrdinalIgnoreCase))
 			{
-				// Anno 117 ships its PropGrid prop documents as <prop>.cfg — the same object config the
-				// placement path reads — and Anno 1800 ships none (0 of its 94 prop files, 0 of its 7,927
-				// object configs is reached here), so this branch is the 117 path and leaves 1800 alone.
-				//
-				// The document's MODEL <FileName> is the authoring .fbx, whose cooked mesh is the
-				// same-stem sibling .rdm (LodSibling). The walk is PlacementGraphic's, so a document
-				// that composes [[FILE]]/[[PROP]] children or a Terrain DECAL reaches the same parts the
-				// placement path would draw, with the transform the document authors for each part.
 				cfgDocuments++;
-				byte[] cfgBytes = source.Read(descriptorPath);
-				if (ObjectConfigFormat.Detect(cfgBytes, out _) == ObjectConfigContainer.XmlText)
-				{
-					string cfgText = ObjectConfigFormat.DecodeXmlText(cfgBytes);
-					foreach (Match meshReference in Regex.Matches(cfgText, "<FileName>([^<]+)</FileName>", RegexOptions.CultureInvariant))
-					{
-						string named = meshReference.Groups[1].Value.Replace('\\', '/').Trim();
-						if (!named.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
-						{
-							continue;
-						}
-						cfgFbxReferences++;
-						if (source.TryFind(named[..^4] + ".rdm", out _))
-						{
-							cfgFbxResolved++;
-						}
-						else
-						{
-							cfgFbxMissing++;
-							// Named once per process: a prop document shared by many islands must not
-							// repeat the miss on each island's load.
-							if (reportedCfgMesh.Add(named))
-							{
-								cfgMissingMesh.Add($"{named}: the .cfg names the authoring .fbx and this install holds no same-stem sibling {named[..^4]}.rdm; the cooked mesh is not shipped for this part, so it is not drawn (no other file is substituted)");
-							}
-						}
-					}
-				}
-				PlacementGraphic graphic = PlacementGraphic.Resolve(source, descriptorPath);
-				foreach (string line in graphic.Missing)
-				{
-					if (line.Contains(": ", StringComparison.Ordinal))
-					{
-						unresolved.Add($"{descriptorPath}: {line}");
-					}
-					else
-					{
-						cfgMissingMesh.Add($"{line}: named by {descriptorPath}, which this data source does not hold");
-					}
-				}
-				List<PropModel> docModels = new();
-				List<CfgPartSlot> docSlots = new();
-				foreach (PlacementPart part in graphic.Parts)
-				{
-					cfgParts++;
-					if (part.InvisibleAtStart)
-					{
-						// The document's COLOR_TRANSFORM starts it invisible; the sequence that fades it
-						// in is runtime state the viewer does not simulate (same rule as the placement path).
-						cfgInvisibleParts++;
-						continue;
-					}
-					if (part.FromProp)
-					{
-						cfgNestedParts++;
-					}
-					RdmMesh? partMesh;
-					string partError;
-					if (part.DecalGrid is { } decalGrid)
-					{
-						partMesh = DecalMesh.Build(decalGrid.Columns, decalGrid.Rows);
-						partError = "";
-						cfgDecalParts++;
-					}
-					else if (source.TryFind(part.MeshPath, out _))
-					{
-						partMesh = RdmMesh.Read(source.Read(part.MeshPath), part.MeshPath, out partError);
-					}
-					else
-					{
-						partMesh = null;
-						partError = "";
-					}
-					if (partMesh == null)
-					{
-						if (partError.Length > 0)
-						{
-							unresolved.Add($"{part.MeshPath}: {partError}");
-						}
-						continue;
-					}
-					if (part.DecalGrid == null)
-					{
-						meshes++;
-					}
-					// The same per-material split the placement path applies: a .rdm whose meshInfo
-					// instances bind different materials becomes one draw model per material.
-					foreach (IGrouping<int, RdmMesh.RdmMeshInstance> group in partMesh.Instances.GroupBy(instance => instance.MaterialIndex))
-					{
-						ObjectMaterial cfgMaterial = part.Materials.Count == 0
-							? ObjectConfig.DefaultMaterial
-							: group.Key >= 0 && group.Key < part.Materials.Count
-								? part.Materials[group.Key]
-								: part.Materials[0];
-						if (part.Materials.Count > 0 && (group.Key < 0 || group.Key >= part.Materials.Count))
-						{
-							materialIndexOutOfRange.Add(
-								$"{part.MeshPath}: mesh instance material index {group.Key} but the part declares {part.Materials.Count} material(s); Materials[0] used");
-						}
-						if (cfgMaterial.Cutout)
-						{
-							cfgCutoutParts++;
-							continue;
-						}
-						if (!partMesh.HasUv)
-						{
-							cfgNoUvParts++;
-							continue;
-						}
-						if (cfgMaterial.DiffusePath == null && cfgMaterial.NormalPath.Length == 0 && cfgMaterial.MetallicPath.Length == 0
-							&& !cfgMaterial.NormalEnabled && !cfgMaterial.MetallicEnabled)
-						{
-							cfgUntexturedParts++;
-							continue;
-						}
-						string? cfgDiffuse = cfgMaterial.DiffuseEnabled ? ResolveTexture(source, cfgMaterial.DiffusePath) : null;
-						string? cfgNormal = cfgMaterial.NormalEnabled ? ResolveTexture(source, cfgMaterial.NormalPath) : null;
-						string? cfgMetallic = cfgMaterial.MetallicEnabled && cfgMaterial.MetallicPath.Length > 0 ? ResolveTexture(source, cfgMaterial.MetallicPath) : null;
-						if (cfgMaterial.DiffuseEnabled)
-						{
-							if (cfgDiffuse != null) cfgDiffuseBound++; else if (cfgMaterial.DiffusePath != null) cfgDiffuseMissing++;
-						}
-						if (cfgNormal != null) cfgNormalBound++;
-						if (cfgMetallic != null) cfgMetallicBound++;
-						RdmMesh?[]? levels = part.DecalGrid != null
-							? null
-							: ReadLevelMeshes(source, part.MeshPath, level => SliceForMaterial(level, group.Key), CfgLevelPath);
-						cfgLevelMeshes += levels?.Count(level => level != null) ?? 0;
-						docModels.Add(new PropModel
-						{
-							DeclaredPath = declared,
-							DescriptorPath = descriptorPath,
-							// A .cfg MODEL part has no <Type>; "Decal" is the walker's marker for a
-							// generated terrain decal grid (the same value the placement path passes).
-							Type = part.Type,
-							AlwaysVisible = part.AlwaysVisible,
-							TypeFromPropDocument = part.Type.Length != 0,
-							Mesh = SliceForMaterial(partMesh, group.Key)!,
-							LevelMeshes = levels,
-							Material = CfgMaterial(cfgMaterial, part.Type),
-							DiffusePath = cfgDiffuse,
-							NormalPath = cfgNormal,
-							MetallicPath = cfgMetallic,
-							UseTerrainTint = part.UseTerrainTint,
-							BoostTerrainTint = part.BoostTerrainTint,
-							TerrainDecal = part.DecalGrid != null,
-						});
-						docSlots.Add(new CfgPartSlot(i, part.Offset, part.Rotation, part.Scale));
-					}
-				}
-				cfgDrawModels += docModels.Count;
-				if (docModels.Count == 0)
+				CfgDocumentLoad cfgLoad = LoadCfgDocument(source, declared, descriptorPath, i, reportedCfgMesh);
+				meshes += cfgLoad.Counters.Meshes;
+				cfgParts += cfgLoad.Counters.Parts;
+				cfgFbxReferences += cfgLoad.Counters.FbxReferences;
+				cfgFbxResolved += cfgLoad.Counters.FbxResolved;
+				cfgFbxMissing += cfgLoad.Counters.FbxMissing;
+				cfgDecalParts += cfgLoad.Counters.DecalParts;
+				cfgNestedParts += cfgLoad.Counters.NestedParts;
+				cfgInvisibleParts += cfgLoad.Counters.InvisibleParts;
+				cfgCutoutParts += cfgLoad.Counters.CutoutParts;
+				cfgNoUvParts += cfgLoad.Counters.NoUvParts;
+				cfgUntexturedParts += cfgLoad.Counters.UntexturedParts;
+				cfgLevelMeshes += cfgLoad.Counters.LevelMeshes;
+				cfgDiffuseBound += cfgLoad.Counters.DiffuseBound;
+				cfgDiffuseMissing += cfgLoad.Counters.DiffuseMissing;
+				cfgNormalBound += cfgLoad.Counters.NormalBound;
+				cfgMetallicBound += cfgLoad.Counters.MetallicBound;
+				unresolved.AddRange(cfgLoad.Unresolved);
+				cfgMissingMesh.AddRange(cfgLoad.MissingMeshes);
+				materialIndexOutOfRange.AddRange(cfgLoad.MaterialIndexOutOfRange);
+				cfgDrawModels += cfgLoad.Models.Count;
+				if (cfgLoad.Models.Count == 0)
 				{
 					models.Add(PropModel.Empty(declared));
 					continue;
 				}
-				models.Add(docModels[0]);
-				cfgPartSlots[i] = [docSlots[0]];
-				for (int extra = 1; extra < docModels.Count; extra++)
+				models.Add(cfgLoad.Models[0]);
+				cfgPartSlots[i] = [cfgLoad.Slots[0]];
+				for (int extra = 1; extra < cfgLoad.Models.Count; extra++)
 				{
-					cfgExtraModels.Add((i, docModels[extra], docSlots[extra]));
+					cfgExtraModels.Add((i, cfgLoad.Models[extra], cfgLoad.Slots[extra]));
 				}
 				continue;
 			}

@@ -82,6 +82,15 @@ Gates after the pass: build **0 warnings / 0 errors**, tests **484/484**, and
 `dotnet format … whitespace --verify-no-changes` **exit 0** over all projects. The audit with the
 full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-11-15.md`.
 
+### Code splits — started 2026-11-15
+
+| step | change | gate |
+|---|---|---|
+| 1 | `PropScene.Load` 1,130 → 992 lines; the 117 `.cfg` document branch moved to `PropModels.CfgLoad.cs` (`LoadCfgDocument`, 208 lines) | 484/484 tests; 145/145 Anno 117 `--dump-props` fingerprints byte-identical; 4 Anno 1800 islands identical |
+
+The next step is the `.prp` branch, then the placement loop; each step repeats the same
+characterization gate (`CLEAN-CODE-AUDIT-2026-11-15.md` §7).
+
 ### Phase 3 — split the engines
 
 `src/IslandEditor.Viewer` (222 files) carries both games behind scattered `if game == …` checks. Target:

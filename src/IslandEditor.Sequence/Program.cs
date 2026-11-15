@@ -82,15 +82,15 @@ internal static class Program
 		}
 		if (args.Length >= 4 && string.Equals(args[0], "--scene-capture", StringComparison.OrdinalIgnoreCase))
 		{
-			return SceneCapture.Run(Path.GetFullPath(args[1]), args[2], Path.GetFullPath(args[3]));
+			return SceneCommands.Capture(args[1], args[2], args[3]);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--dump-settings", StringComparison.OrdinalIgnoreCase))
 		{
-			return SettingsDump.Settings(Path.GetFullPath(args[1]));
+			return SceneCommands.Settings(args[1]);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--dump-camera", StringComparison.OrdinalIgnoreCase))
 		{
-			return SettingsDump.Camera(Path.GetFullPath(args[1]));
+			return SceneCommands.Camera(args[1]);
 		}
 		if (args.Length >= 3 && string.Equals(args[0], "--fxo-audit", StringComparison.OrdinalIgnoreCase))
 		{

@@ -177,6 +177,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     moved to `SavegameCommand` and `EngineIniCommand` (40 + 33 lines); `Main` is 896 lines (from 938).
     Gate: build 0/0, tests 484/484, format clean; four invocations (short save, missing save,
     default engine.ini, missing engine.ini) byte-identical in stdout, stderr and exit code.
+19. **Fifth command extraction (`--scene-capture`, `--dump-settings`, `--dump-camera`).** All three
+    moved to `SceneCommands` (27 lines) with their style-A guards staying in `Main`. The file stayed
+    896 lines because the three branch bodies were already one line each. Gate: build 0/0, tests
+    484/484, format clean; dump-settings, dump-camera, the short scene-capture crash and an
+    unknown-island capture were byte-identical (the crash still reports `Program.cs:683`).
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

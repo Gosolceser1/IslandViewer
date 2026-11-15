@@ -1005,30 +1005,7 @@ public sealed partial class Dx12Viewer : IDisposable
 				}
 			}
 
-			// The albedo/normal atlas edge is decided by the island's own density and by what this
-			// adapter can hold, not by a viewer constant: the budget is the adapter's own
-			// DXGI_QUERY_VIDEO_MEMORY_INFO.Budget for local memory.
-			if (adapter is IDXGIAdapter3 adapter3)
-			{
-				try
-				{
-					QueryVideoMemoryInfo memory = adapter3.QueryVideoMemoryInfo(0, MemorySegmentGroup.Local);
-					TerrainBuilder.AtlasBudgetBytes = (long)memory.Budget;
-					_nonLocalBudgetBytes = adapter3.QueryVideoMemoryInfo(0, MemorySegmentGroup.NonLocal).Budget;
-				}
-				catch (SharpGen.Runtime.SharpGenException exception)
-				{
-					Log.Omission("device.videoMemoryBudget", $"device: video memory budget unavailable (0x{(uint)exception.HResult:X8} {exception.Message}); no atlas budget is applied");
-					TerrainBuilder.AtlasBudgetBytes = null;
-				}
-			}
-
-			if (adapter != null)
-			{
-				ulong dedicated = (ulong)adapter.Description1.DedicatedVideoMemory;
-				_textureBudget = TextureMemoryBudget.Create(dedicated, TextureQuality.StartLevel, IslandEditor.Core.Games.EngineIni.Load(IslandEditor.Core.Games.EngineIni.DefaultPath)?.DisableTmmu);
-				Console.WriteLine($"texture  budget from DedicatedVideoMemory {dedicated / 1048576.0:N0} MiB at level {TextureQuality.StartLevel}: {_textureBudget}");
-			}
+			ApplyAdapterBudgets(adapter);
 
 			stage = InitStage(stage, "queue");
 			_queue = _device.CreateCommandQueue(CommandListType.Direct, CommandQueuePriority.Normal, CommandQueueFlags.None, 0);
@@ -1160,6 +1137,38 @@ public sealed partial class Dx12Viewer : IDisposable
 		catch (Exception ex)
 		{
 			throw new InvalidOperationException($"DX12 init stage '{stage}' failed: {ex.Message}", ex);
+		}
+	}
+
+	/// <summary>
+	/// Applies the adapter's own memory budgets: the atlas edge comes from DXGI local-memory budget
+	/// (never a viewer constant), and the texture budget from DedicatedVideoMemory.
+	/// </summary>
+	private void ApplyAdapterBudgets(IDXGIAdapter1 adapter)
+	{
+		// The albedo/normal atlas edge is decided by the island's own density and by what this
+		// adapter can hold, not by a viewer constant: the budget is the adapter's own
+		// DXGI_QUERY_VIDEO_MEMORY_INFO.Budget for local memory.
+		if (adapter is IDXGIAdapter3 adapter3)
+		{
+			try
+			{
+				QueryVideoMemoryInfo memory = adapter3.QueryVideoMemoryInfo(0, MemorySegmentGroup.Local);
+				TerrainBuilder.AtlasBudgetBytes = (long)memory.Budget;
+				_nonLocalBudgetBytes = adapter3.QueryVideoMemoryInfo(0, MemorySegmentGroup.NonLocal).Budget;
+			}
+			catch (SharpGen.Runtime.SharpGenException exception)
+			{
+				Log.Omission("device.videoMemoryBudget", $"device: video memory budget unavailable (0x{(uint)exception.HResult:X8} {exception.Message}); no atlas budget is applied");
+				TerrainBuilder.AtlasBudgetBytes = null;
+			}
+		}
+
+		if (adapter != null)
+		{
+			ulong dedicated = (ulong)adapter.Description1.DedicatedVideoMemory;
+			_textureBudget = TextureMemoryBudget.Create(dedicated, TextureQuality.StartLevel, IslandEditor.Core.Games.EngineIni.Load(IslandEditor.Core.Games.EngineIni.DefaultPath)?.DisableTmmu);
+			Console.WriteLine($"texture  budget from DedicatedVideoMemory {dedicated / 1048576.0:N0} MiB at level {TextureQuality.StartLevel}: {_textureBudget}");
 		}
 	}
 

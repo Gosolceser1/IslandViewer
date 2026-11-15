@@ -143,7 +143,8 @@ exactly one part), so every extraction is a verbatim move with no call-site edit
 2. `Weighted` → `.Weighted.cs` — **done 2026-11-15**; `PropWorld`/`PropAggregate`/`Population` →
    `.State.cs` — **done 2026-11-15** (core 942).
 3. `Min`/`Max`/`Mean`/`Pearson`/`N`/`Corr`/`Triple`/`Quote` → `.Text.cs` — **done 2026-11-15**;
-   `Csv` → `.Csv.cs` — **done 2026-11-15**; `Report` + `AddCorrelation` → `.Report.cs` next.
+   `Csv` → `.Csv.cs` — **done 2026-11-15**; `Report` + `AddCorrelation` → `.Report.cs` — **done
+   2026-11-15** (core 587).
 4. `Audit` + scale parsers → `.Measure.cs`; `Oversized`/`MeshFiles`/`RegionOf`/`ResolvePath`/`Decode`
    + the `[GeneratedRegex]` method → `.PropWorldTest.cs`; consts/tables → `.Tables.cs`.
 

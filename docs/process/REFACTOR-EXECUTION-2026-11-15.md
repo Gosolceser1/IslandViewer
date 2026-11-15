@@ -112,6 +112,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 23 | audits: whole nested `IslandRun` → `IslandReferenceAudit.IslandRun.cs` (521 lines); main file 1,137 → 625 | full `--island-refs` 301 islands: three outputs byte-identical, exit 0 |
 | 24 | tint: `TintAtlas.Build` 345 → 327 lines; neutral atlas allocation/fill moved to `CreateNeutralAtlas` | build 0/0, tests 484/484, both frame baselines byte-identical |
 | 25 | audits: `IslandRun` partial; material/ambient methods → `IslandReferenceAudit.IslandRun.Materials.cs` (168 lines), part 521 → 365 | full `--island-refs` 301 islands: three outputs byte-identical |
+| 26 | audits: prop-file methods → `IslandReferenceAudit.IslandRun.Props.cs` (80 lines), part 365 → 292 | full `--island-refs` 301 islands: three outputs byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

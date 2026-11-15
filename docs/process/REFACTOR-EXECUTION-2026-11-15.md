@@ -120,6 +120,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 31 | audits: documents + census methods → `IslandReferenceAudit.IslandRun.Documents.cs` (106 lines), part 162 → 67 | full `--island-refs` 301 islands: three outputs byte-identical |
 | 32 | device init: `Dx12Viewer.Initialize` 275 → 268 lines; queue/timers/uploader/adapter moved to `CreateQueueAndTimers(adapter)` | build 0/0, tests 484/484, both frame baselines byte-identical |
 | 33 | audits: `Families` + `FamilyRow` + `IslandFolder` → `IslandReferenceAudit.Families.cs` (56 lines); core 625 → 577 | full `--island-refs` 301 islands: three outputs byte-identical |
+| 34 | device init: `Dx12Viewer.Initialize` 268 → 236 lines; swap chain/presenter moved to `CreateSwapChainOrPresenter(adapter)` | build 0/0, tests 484/484, both frame baselines byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

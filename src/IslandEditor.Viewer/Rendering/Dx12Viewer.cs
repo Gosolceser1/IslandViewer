@@ -1011,39 +1011,7 @@ public sealed partial class Dx12Viewer : IDisposable
 			CreateQueueAndTimers(adapter);
 
 			stage = InitStage(stage, "swapchain");
-			if (_wpfImage != null)
-			{
-				// WPF D3DImage can only take an IDirect3DSurface9, so the D3D12 frame goes through the
-				// shared-surface bridge instead of a swap chain. Fixed size: the host window does not
-				// resize the image (a resize rebuilds the whole bridge).
-				_presenter = D3DImagePresenter.Create(_width, _height, _wpfImage, _device, adapter, _hwnd);
-				_frameIndex = 0;
-				Console.WriteLine($"present  WPF D3DImage {_width}x{_height}: D3D12 -> D3D11 shared -> D3D9Ex surface (two GPU copies per frame; D3DImage accepts only IDirect3DSurface9)");
-			}
-			else
-			{
-			// Matches CDevice3D12::SetupSwapChain (0x141d461d0): FLIP_DISCARD, 2 buffers,
-			// RENDER_TARGET_OUTPUT, SCALING_STRETCH, ALPHA_MODE_IGNORE, ALLOW_MODE_SWITCH,
-			// SampleDesc {1,0}, CreateSwapChainForHwnd(queue, hwnd, ...), then
-			// MakeWindowAssociation(hwnd, 7).
-			SwapChainDescription1 swapChainDescription = new(
-				(uint)_width,
-				(uint)_height,
-				Format.B8G8R8A8_UNorm,
-				false,
-				Usage.RenderTargetOutput,
-				FrameCount,
-				Scaling.Stretch,
-				SwapEffect.FlipDiscard,
-				AlphaMode.Ignore,
-				SwapChainFlags.AllowModeSwitch);
-			using IDXGISwapChain1 swapChain1 = _factory.CreateSwapChainForHwnd(_queue, _hwnd, swapChainDescription);
-			_swapChain = swapChain1.QueryInterface<IDXGISwapChain3>();
-			_frameIndex = (int)_swapChain.CurrentBackBufferIndex;
-			// The game passes 7 = DXGI_MWA_VALID (NO_WINDOW_CHANGES|NO_ALT_ENTER|NO_PRINT_SCREEN).
-			// Vortice names that value Valid; IgnoreAll is only 1.
-			_factory.MakeWindowAssociation(_hwnd, WindowAssociationFlags.Valid);
-			}
+			CreateSwapChainOrPresenter(adapter);
 
 			stage = InitStage(stage, "msaa");
 			_msaaSamples = ChooseMsaaSamples();
@@ -1130,6 +1098,47 @@ public sealed partial class Dx12Viewer : IDisposable
 		catch (Exception ex)
 		{
 			throw new InvalidOperationException($"DX12 init stage '{stage}' failed: {ex.Message}", ex);
+		}
+	}
+
+	/// <summary>
+	/// Creates either the WPF D3DImage shared-surface presenter (fixed size) or the flip-discard
+	/// swap chain, and records the first frame index in both cases.
+	/// </summary>
+	private void CreateSwapChainOrPresenter(IDXGIAdapter1 adapter)
+	{
+		if (_wpfImage != null)
+		{
+			// WPF D3DImage can only take an IDirect3DSurface9, so the D3D12 frame goes through the
+			// shared-surface bridge instead of a swap chain. Fixed size: the host window does not
+			// resize the image (a resize rebuilds the whole bridge).
+			_presenter = D3DImagePresenter.Create(_width, _height, _wpfImage, _device, adapter, _hwnd);
+			_frameIndex = 0;
+			Console.WriteLine($"present  WPF D3DImage {_width}x{_height}: D3D12 -> D3D11 shared -> D3D9Ex surface (two GPU copies per frame; D3DImage accepts only IDirect3DSurface9)");
+		}
+		else
+		{
+			// Matches CDevice3D12::SetupSwapChain (0x141d461d0): FLIP_DISCARD, 2 buffers,
+			// RENDER_TARGET_OUTPUT, SCALING_STRETCH, ALPHA_MODE_IGNORE, ALLOW_MODE_SWITCH,
+			// SampleDesc {1,0}, CreateSwapChainForHwnd(queue, hwnd, ...), then
+			// MakeWindowAssociation(hwnd, 7).
+			SwapChainDescription1 swapChainDescription = new(
+				(uint)_width,
+				(uint)_height,
+				Format.B8G8R8A8_UNorm,
+				false,
+				Usage.RenderTargetOutput,
+				FrameCount,
+				Scaling.Stretch,
+				SwapEffect.FlipDiscard,
+				AlphaMode.Ignore,
+				SwapChainFlags.AllowModeSwitch);
+			using IDXGISwapChain1 swapChain1 = _factory.CreateSwapChainForHwnd(_queue, _hwnd, swapChainDescription);
+			_swapChain = swapChain1.QueryInterface<IDXGISwapChain3>();
+			_frameIndex = (int)_swapChain.CurrentBackBufferIndex;
+			// The game passes 7 = DXGI_MWA_VALID (NO_WINDOW_CHANGES|NO_ALT_ENTER|NO_PRINT_SCREEN).
+			// Vortice names that value Valid; IgnoreAll is only 1.
+			_factory.MakeWindowAssociation(_hwnd, WindowAssociationFlags.Valid);
 		}
 	}
 

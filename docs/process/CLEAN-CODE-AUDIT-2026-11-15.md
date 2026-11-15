@@ -32,7 +32,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 509 / 92,367 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 509 / 92,373 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -55,7 +55,7 @@ Largest functions (the split queue, longest first):
 | 327 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` (neutral-atlas allocation extracted) |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
 | 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
-| 268 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` (heaps, budgets and queue/timers extracted) |
+| 236 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` (heaps, budgets, queue/timers and swap chain/presenter extracted) |
 | 300 | `src/IslandEditor.Viewer/App/Options.cs:56` `Parse` |
 | 297 | `src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs:94` `CreateDistanceClusters` |
 | 296 | `src/IslandEditor.Formats/Archive/GameFileDatabase.cs:332` `Parse` |
@@ -334,10 +334,6 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     `IslandReferenceAudit.IslandRun.Documents.cs`; the IslandRun part is **67 lines** (from 162).
     Gate: build 0/0, tests 484/484, format clean; the full 301-island `--island-refs` produced
     byte-identical outputs.
-52. **Reference-audit `Families` split out.** `FamilyRow`, the `IslandFolder` regex and `Families`
-    (48 lines with the shared-pool banner) moved verbatim to
-    `IslandReferenceAudit.Families.cs`; the core file is **577 lines** (from 625). Gate: build 0/0,
-    tests 484/484, format clean; the full 301-island `--island-refs` produced byte-identical outputs.
 49. **`Dx12Viewer.Initialize`, second step (adapter budgets).** The DXGI local/non-local budget query
     and the DedicatedVideoMemory texture-budget line moved to `ApplyAdapterBudgets(adapter)`; the
     budget-is-not-a-viewer-constant comments moved with them. `Initialize` is **275 lines** (from
@@ -346,6 +342,14 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     uploader and adapter record moved to `CreateQueueAndTimers(adapter)` with the timer-label comment;
     `Initialize` is **268 lines** (from 275). Gate: build 0/0, tests 484/484, both frame baselines
     byte-identical.
+52. **Reference-audit `Families` split out.** `FamilyRow`, the `IslandFolder` regex and `Families`
+    (48 lines with the shared-pool banner) moved verbatim to
+    `IslandReferenceAudit.Families.cs`; the core file is **577 lines** (from 625). Gate: build 0/0,
+    tests 484/484, format clean; the full 301-island `--island-refs` produced byte-identical outputs.
+53. **`Dx12Viewer.Initialize`, fourth step (swap chain/presenter).** The WPF shared-surface presenter
+    and the flip-discard swap chain moved to `CreateSwapChainOrPresenter(adapter)`, with both comments
+    and the frame-index record; `Initialize` is **236 lines** (from 268). Gate: build 0/0, tests
+    484/484, both frame baselines byte-identical.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

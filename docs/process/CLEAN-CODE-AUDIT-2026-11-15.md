@@ -32,7 +32,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 514 / 92,428 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 514 / 92,447 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -55,7 +55,7 @@ Largest functions (the split queue, longest first):
 | 327 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` (neutral-atlas allocation extracted) |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
 | 289 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:318` `Load` (map statistics and grit-material selection extracted) |
-| 226 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` (heaps, budgets, queue/timers, swap chain/presenter, depth and command infrastructure extracted) |
+| 132 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` (now the init orchestrator) |
 | 300 | `src/IslandEditor.Viewer/App/Options.cs:56` `Parse` |
 | 297 | `src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs:94` `CreateDistanceClusters` |
 | 296 | `src/IslandEditor.Formats/Archive/GameFileDatabase.cs:332` `Parse` |
@@ -378,6 +378,13 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     moved verbatim to `IslandScaleAudit.Weighted.cs`; the core file is **1,042 lines** (from 1,122).
     Gate: build 0/0, tests 484/484, format clean; the full 301-island `--scale-audit` run (38 s/arm)
     produced byte-identical CSV and report, stdout identical after FileDB-timing normalisation only.
+61. **`Dx12Viewer.Initialize`, seventh step (debug layer + device).** The debug-layer acquisition
+    moved to `AcquireDebugLayer()` returning `(Pointer, Enabled)` and device creation plus the
+    InfoQueue attach to `CreateDevice(adapter, debugPointer, debugLayerEnabled)`; the pointer
+    lifetime stays inside `CreateDevice`'s `finally` and the rethrow-on-enabled-path is unchanged.
+    `Initialize` is **132 lines** (from 226) and is now the init orchestrator. Gate: build 0/0,
+    tests 484/484, both frame baselines byte-identical; a `--debug-device` smoke run printed
+    "debug layer enabled" + "ID3D12InfoQueue attached" and exited 0.
 57. **`Dx12Viewer.Initialize`, sixth step (command infrastructure).** The per-frame allocators, load
     command list, fence and `BeginLoadBatch` call moved to `CreateCommandInfrastructure()`, documented
     as requiring `CreatePipeline` first; `Initialize` is **226 lines** (from 233). Gate: build 0/0,

@@ -907,103 +907,8 @@ public sealed partial class Dx12Viewer : IDisposable
 			// --debug-device: the debug layer must be enabled before the device exists, and the
 			// InfoQueue is attached after it. A missing Graphics Tools install is a warning, not a
 			// failure: the viewer still renders, it just cannot capture validation messages.
-			IntPtr debugPointer = IntPtr.Zero;
-			bool debugLayerEnabled = false;
-			if (DebugDevice)
-			{
-				try
-				{
-					Guid iid = typeof(ID3D12Debug).GUID;
-					int hr;
-					if (_agility != null)
-					{
-						// The debug layer must belong to the runtime that creates the device: with the
-						// Agility SDK that is the factory's configuration interface, not the system export.
-						hr = _agility.Factory.GetConfigurationInterface(D3D12DebugClsId, out ID3D12Debug? factoryDebug).Code;
-						if (hr >= 0 && factoryDebug != null)
-						{
-							debugPointer = factoryDebug.NativePointer;
-							Marshal.AddRef(debugPointer); // owned by the finally below, like the system path
-							factoryDebug.Dispose();
-						}
-					}
-					else
-					{
-						hr = D3D12GetDebugInterfaceNative(ref iid, out debugPointer);
-					}
-					if (hr < 0 || debugPointer == IntPtr.Zero)
-					{
-						throw new SharpGen.Runtime.SharpGenException($"D3D12GetDebugInterface 0x{hr:X8}");
-					}
-					// ID3D12Debug vtable: IUnknown 0-2, EnableDebugLayer 3.
-					IntPtr vtable = Marshal.ReadIntPtr(debugPointer);
-					EnableDebugLayerFn enable = Marshal.GetDelegateForFunctionPointer<EnableDebugLayerFn>(Marshal.ReadIntPtr(vtable, 8 * 3));
-					enable(debugPointer);
-					debugLayerEnabled = true;
-					if (GpuValidation)
-					{
-						// ID3D12Debug1: SetEnableGPUBasedValidation is slot 5 (IUnknown 0-2,
-						// EnableDebugLayer 3, DisableDebugLayer 4, SetEnableGPUBasedValidation 5).
-						Guid debug1Iid = new("77ACCE80-638E-4E65-8895-C1F23386863E");
-						if (Marshal.QueryInterface(debugPointer, in debug1Iid, out IntPtr debug1) == 0 && debug1 != IntPtr.Zero)
-						{
-							try
-							{
-								IntPtr debug1Vtable = Marshal.ReadIntPtr(debug1);
-								SetGpuValidationFn setGpu = Marshal.GetDelegateForFunctionPointer<SetGpuValidationFn>(Marshal.ReadIntPtr(debug1Vtable, 8 * 5));
-								setGpu(debug1, 1);
-							}
-							finally
-							{
-								Marshal.Release(debug1);
-							}
-						}
-					}
-					Console.WriteLine($"device   D3D12 debug layer enabled{(GpuValidation ? " with GPU-based validation" : "")}");
-				}
-				catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or DllNotFoundException or EntryPointNotFoundException)
-				{
-					Console.WriteLine($"RenderOmission  device: D3D12 debug layer unavailable ({exception.Message}); validation messages will not be captured");
-					debugPointer = IntPtr.Zero;
-				}
-			}
-			try
-			{
-				_device = _agility != null
-					? _agility.Factory.CreateDevice<ID3D12Device>(adapter, FeatureLevel.Level_12_0)
-					: D3D12CreateDevice<ID3D12Device>(adapter, FeatureLevel.Level_12_0);
-			}
-			catch (SharpGen.Runtime.SharpGenException exception) when (debugLayerEnabled)
-			{
-				// This driver/install cannot create a device with the debug layer (DEVICE_RESET on the
-				// current NVIDIA driver). Do not silently retry without it: a validation gate that ran
-				// without validation is a false pass. ViewerApp turns this into exit 2 for
-				// --debug-device.
-				Console.WriteLine($"RenderOmission  device: device creation with the D3D12 debug layer failed ({exception.Message}); no validation ran");
-				throw;
-			}
-			finally
-			{
-				if (debugPointer != IntPtr.Zero)
-				{
-					Marshal.Release(debugPointer);
-				}
-			}
-			if (debugLayerEnabled)
-			{
-				try
-				{
-					_validationQueueObject = _device.QueryInterface<ID3D12InfoQueue>();
-					_validationQueuePointer = _validationQueueObject.NativePointer;
-					Console.WriteLine("device   ID3D12InfoQueue attached; validation messages are logged as d3d12:<id>");
-				}
-				catch (SharpGen.Runtime.SharpGenException exception)
-				{
-					Console.WriteLine($"RenderOmission  device: ID3D12InfoQueue unavailable ({exception.Message}); validation messages will not be captured");
-					_validationQueueObject = null;
-					_validationQueuePointer = IntPtr.Zero;
-				}
-			}
+			(IntPtr debugPointer, bool debugLayerEnabled) = AcquireDebugLayer();
+			CreateDevice(adapter, debugPointer, debugLayerEnabled);
 
 			ApplyAdapterBudgets(adapter);
 
@@ -1087,6 +992,123 @@ public sealed partial class Dx12Viewer : IDisposable
 		catch (Exception ex)
 		{
 			throw new InvalidOperationException($"DX12 init stage '{stage}' failed: {ex.Message}", ex);
+		}
+	}
+
+	/// <summary>
+	/// Enables the D3D12 debug layer before device creation: the Agility configuration interface when
+	/// present, the system export otherwise, plus GPU-based validation when requested. A missing
+	/// Graphics Tools install is a warning, not a failure — it returns a zero pointer and the viewer
+	/// still renders, it just cannot capture validation messages.
+	/// </summary>
+	private (IntPtr Pointer, bool Enabled) AcquireDebugLayer()
+	{
+		IntPtr debugPointer = IntPtr.Zero;
+		bool debugLayerEnabled = false;
+		if (DebugDevice)
+		{
+			try
+			{
+				Guid iid = typeof(ID3D12Debug).GUID;
+				int hr;
+				if (_agility != null)
+				{
+					// The debug layer must belong to the runtime that creates the device: with the
+					// Agility SDK that is the factory's configuration interface, not the system export.
+					hr = _agility.Factory.GetConfigurationInterface(D3D12DebugClsId, out ID3D12Debug? factoryDebug).Code;
+					if (hr >= 0 && factoryDebug != null)
+					{
+						debugPointer = factoryDebug.NativePointer;
+						Marshal.AddRef(debugPointer); // owned by the finally below, like the system path
+						factoryDebug.Dispose();
+					}
+				}
+				else
+				{
+					hr = D3D12GetDebugInterfaceNative(ref iid, out debugPointer);
+				}
+				if (hr < 0 || debugPointer == IntPtr.Zero)
+				{
+					throw new SharpGen.Runtime.SharpGenException($"D3D12GetDebugInterface 0x{hr:X8}");
+				}
+				// ID3D12Debug vtable: IUnknown 0-2, EnableDebugLayer 3.
+				IntPtr vtable = Marshal.ReadIntPtr(debugPointer);
+				EnableDebugLayerFn enable = Marshal.GetDelegateForFunctionPointer<EnableDebugLayerFn>(Marshal.ReadIntPtr(vtable, 8 * 3));
+				enable(debugPointer);
+				debugLayerEnabled = true;
+				if (GpuValidation)
+				{
+					// ID3D12Debug1: SetEnableGPUBasedValidation is slot 5 (IUnknown 0-2,
+					// EnableDebugLayer 3, DisableDebugLayer 4, SetEnableGPUBasedValidation 5).
+					Guid debug1Iid = new("77ACCE80-638E-4E65-8895-C1F23386863E");
+					if (Marshal.QueryInterface(debugPointer, in debug1Iid, out IntPtr debug1) == 0 && debug1 != IntPtr.Zero)
+					{
+						try
+						{
+							IntPtr debug1Vtable = Marshal.ReadIntPtr(debug1);
+							SetGpuValidationFn setGpu = Marshal.GetDelegateForFunctionPointer<SetGpuValidationFn>(Marshal.ReadIntPtr(debug1Vtable, 8 * 5));
+							setGpu(debug1, 1);
+						}
+						finally
+						{
+							Marshal.Release(debug1);
+						}
+					}
+				}
+				Console.WriteLine($"device   D3D12 debug layer enabled{(GpuValidation ? " with GPU-based validation" : "")}");
+			}
+			catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or DllNotFoundException or EntryPointNotFoundException)
+			{
+				Console.WriteLine($"RenderOmission  device: D3D12 debug layer unavailable ({exception.Message}); validation messages will not be captured");
+				debugPointer = IntPtr.Zero;
+			}
+		}
+		return (debugPointer, debugLayerEnabled);
+	}
+
+	/// <summary>
+	/// Creates the D3D12 device and, when the debug layer is active, attaches the InfoQueue. The debug
+	/// pointer is released in the finally on every path. A device-creation failure with the layer
+	/// active is rethrown, never silently retried without it (ViewerApp turns it into exit 2).
+	/// </summary>
+	private void CreateDevice(IDXGIAdapter1 adapter, IntPtr debugPointer, bool debugLayerEnabled)
+	{
+		try
+		{
+			_device = _agility != null
+				? _agility.Factory.CreateDevice<ID3D12Device>(adapter, FeatureLevel.Level_12_0)
+				: D3D12CreateDevice<ID3D12Device>(adapter, FeatureLevel.Level_12_0);
+		}
+		catch (SharpGen.Runtime.SharpGenException exception) when (debugLayerEnabled)
+		{
+			// This driver/install cannot create a device with the debug layer (DEVICE_RESET on the
+			// current NVIDIA driver). Do not silently retry without it: a validation gate that ran
+			// without validation is a false pass. ViewerApp turns this into exit 2 for
+			// --debug-device.
+			Console.WriteLine($"RenderOmission  device: device creation with the D3D12 debug layer failed ({exception.Message}); no validation ran");
+			throw;
+		}
+		finally
+		{
+			if (debugPointer != IntPtr.Zero)
+			{
+				Marshal.Release(debugPointer);
+			}
+		}
+		if (debugLayerEnabled)
+		{
+			try
+			{
+				_validationQueueObject = _device.QueryInterface<ID3D12InfoQueue>();
+				_validationQueuePointer = _validationQueueObject.NativePointer;
+				Console.WriteLine("device   ID3D12InfoQueue attached; validation messages are logged as d3d12:<id>");
+			}
+			catch (SharpGen.Runtime.SharpGenException exception)
+			{
+				Console.WriteLine($"RenderOmission  device: ID3D12InfoQueue unavailable ({exception.Message}); validation messages will not be captured");
+				_validationQueueObject = null;
+				_validationQueuePointer = IntPtr.Zero;
+			}
 		}
 	}
 

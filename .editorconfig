@@ -1,0 +1,35 @@
+# Formatting conventions for this repository.
+#
+# Written 2026-11-15 after `dotnet format --verify-no-changes` reported every
+# file: with no .editorconfig, the tool assumed CRLF + four spaces while the
+# tree is LF + tabs (measured: 1,511 tracked files store LF). The rules below
+# describe the code that exists; they do not reformat it.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = tab
+indent_size = 4
+tab_width = 4
+insert_final_newline = true
+
+# Formats whose conventions are spaces, not tabs.
+[*.{json,jsonc,yml,yaml,md,xml,csproj,props,targets}]
+indent_style = space
+indent_size = 2
+
+[*.cs]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+# Generated evidence and vendored trees are not ours to format.
+[docs/**]
+generated_code = true
+[external/**]
+generated_code = true
+[third_party/**]
+generated_code = true
+[tools/ghidra*/**]
+generated_code = true

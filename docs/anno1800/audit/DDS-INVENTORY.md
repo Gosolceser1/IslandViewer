@@ -1,4 +1,4 @@
-﻿# DDS formats actually shipped
+# DDS formats actually shipped
 
 > **Superseded by [DDS-READER.md](../readers/DDS-READER.md) (2026-11-07).** Same measurement (160,374 files, 39,222,297,477 B); the linked document is the current prose.
 

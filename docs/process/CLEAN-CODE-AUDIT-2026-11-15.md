@@ -1,0 +1,149 @@
+# Clean Code audit — 2026-11-15
+
+Game: tool        Topic: process
+Status: current
+Last verified: 2026-11-15
+Supersedes: -        Superseded by: -
+
+First measured pass of the repository against *Clean Code* (R. C. Martin; the summary at
+`https://gist.github.com/wojteklu/73c6914cc446146b8b533c0988cf8d29`), the binding
+`docs/process/ENGINEERING-STANDARDS.md` and `docs/process/clean-code.md`. It records what is
+measurably wrong, what this pass fixed, and the order the rest is taken in. It does not claim the
+code is clean: 218 functions are still longer than the 60-line target.
+
+## 1. Baseline pinned before any change
+
+| gate | command | result |
+|---|---|---|
+| build | `dotnet build tests\IslandEditor.Tests\IslandEditor.Tests.csproj -c Release` | **0 warnings / 0 errors** |
+| tests | `dotnet test … -c Release --no-build` | **484/484 passed**, 0 skipped |
+| whitespace | `dotnet format … whitespace --verify-no-changes` | see §4 — failed before, passes after |
+| line endings | `git ls-files --eol` | 1,511 tracked files stored LF; 391 worktree CRLF + 35 mixed |
+| encoding | byte scan of the 548 `*.cs` files | 10 had a UTF-8 BOM, 538 did not |
+
+The counts are from the tree at 2026-11-15 01:22; re-run the commands at the end of this file to
+refresh them.
+
+## 2. Size census (measured, not estimated)
+
+| measure | value | how |
+|---|---:|---|
+| source files / lines (`src`) | 481 / 91,420 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` |
+| test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
+| methods ≥ 60 lines | **218** | brace-matching census over `src` (excludes type declarations) |
+| methods ≥ 100 lines | **96** | same |
+| methods ≥ 200 lines | **21** | same |
+| files with ≥ 2 top-level types | **45** | regex over `^(public|internal) … (class|record|struct|interface|enum)` |
+| tracked docs (`*.md`) | 413 (397 with a header block) | `python -I tools/docs_index.py` |
+| tracked tool files | 216 (143 `.py`, 18 `.ps1`, 18 `.csproj`) | `git ls-files tools` |
+
+The method census is a heuristic: it starts at a member declaration and counts to the matching
+brace, so a multi-line expression-bodied member or an unusual signature can be missed. The trend,
+not the last digit, is the finding.
+
+Largest functions (the split queue, longest first):
+
+| lines | site |
+|---:|---|
+| 1,130 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` |
+| 874 | `src/IslandEditor.Sequence/Program.cs:15` `Main` |
+| 498 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Pipelines.cs:25` `CreatePipeline` |
+| 440 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` |
+| 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
+| 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
+| 302 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` |
+| 298 | `src/IslandEditor.Viewer/App/Options.cs:14` `Parse` |
+| 297 | `src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs:94` `CreateDistanceClusters` |
+| 296 | `src/IslandEditor.Formats/Archive/GameFileDatabase.cs:332` `Parse` |
+
+Multi-type files worth knowing: `IslandPages.cs` (9 types), `FxoDocument.cs` (9),
+`WaterfallEffect.cs` (9), `RenderPath.cs` (7), `ObjectConfig.cs` (6).
+
+## 3. Scorecard against the rules
+
+| Clean Code rule | measured state | verdict |
+|---|---|---|
+| General: standard conventions | no `.editorconfig` before this pass; formatter and tree disagreed on EOL and indentation | **fixed here** (§4) |
+| General: boy-scout, root cause | the repo's own standards already require this; 10 dated correction ledgers exist | enforced by process |
+| Design: prefer polymorphism to `if`/`switch` | per-game branches remain inside `PropScene.Load` (`.cfg` vs `.prp`), and `Program.Main` dispatches every command in one switch | **open** |
+| Design: dependency injection / Law of Demeter | passes own their GPU objects; `Dx12Viewer` partials still reach shared fields (`CreatePipeline`, `RecordFrame`) | **open** |
+| Names: descriptive, no encodings | no Hungarian prefixes found in `src`; names are domain terms (`PropScene`, `TerrainNodeSelection`) | pass at sample level |
+| Names: magic numbers → constants | guarded by `AGENTS.md` and `tools/HardcodeAudit`; not re-audited here | unverified this pass |
+| Functions: small, one thing | 218 ≥ 60 lines; 21 ≥ 200 lines | **open — main debt** |
+| Functions: few arguments | `Options` record has **47 positional parameters** (`Options.cs:12`), built once at `:269` | **open** |
+| Functions: no flag arguments | `RecordFrame(bool screenshot, bool readback)` (`Dx12Viewer.Frame.cs:415`) is a flag pair | **open** |
+| Comments: no commented-out code | 7 regex hits for comment-then-code, **all prose** (e.g. `PostChain.cs:466`); 0 commented-out statements | pass |
+| Comments: intent, not restatement | code carries shipped `file:line` citations; no obvious noise at sample | pass at sample level |
+| Structure: files small, one concept | 45 files hold ≥ 2 top-level types; `PropModels.cs` is 1,805 lines | **open** |
+| Objects: small, one responsibility | `PropScene.Load` mixes .prp and .cfg loading, texture resolution, logging and summaries | **open** |
+| Tests: one command, fast, repeatable | `dotnet test` runs 484 in ~32 s, 0 skipped | pass |
+| Tests: coverage of refactor seams | renderer/loader changes need the all-island gates, not unit tests alone | process gate |
+| Code smells: needless repetition | not measured with a token-level clone detector this pass | unverified |
+| Code smells: opacity | `PropScene.Load` (1,130 lines, 20+ counters) is the clearest instance | **open** |
+
+Threading, per the standards (`no .Result`, `no .Wait`):
+
+| site | code | note |
+|---|---|---|
+| `Window/WpfViewerHost.cs:287` | `task.Result` inside `ContinueWith` after `IsFaulted` check | continuation already completed; not a deadlock, still a rule violation |
+| `Window/GamePicker.cs:268` | same pattern in `Dispatcher.BeginInvoke` | same |
+| `Core/Common/StreamingLog.cs:346` | `Task.Wait(timeout) && Task.Result` | wait has a timeout; `Result` is unreachable on timeout |
+| `Rendering/OceanWaves117.cs:1168` | `_go[worker].Wait()` | thread join at shutdown; a comment should say so |
+
+## 4. Fixed in this pass
+
+1. **Generated data is out of the source tree.** `work/` (7,550.5 MiB, 11,770 files) and `reference/`
+   (863.8 MiB, 98,499 files) moved to `C:\Users\vadim\Desktop\IslandEditor-Old-data\` with a
+   junction at the old path; counts verified before = after. `dist/`, `external/`, `workspace/`
+   were already moved. Phase 2 of `REFACTOR-EXECUTION-2026-11-15.md` is complete.
+   Commit `55f6189`.
+2. **Line endings defined and applied.** `.gitattributes` (`* text=auto eol=lf`, CRLF only for
+   `.cmd`/`.bat`, binaries marked) and `.editorconfig` (`charset = utf-8`, LF, tabs, 4).
+   331 tracked text files were converted CRLF→LF. 16 files in HEAD carried a UTF-8 BOM and lost it
+   (10 `*.cs` + 6 docs/tools); the strip pass reported 336 because the conversion itself had added a
+   BOM to every file it rewrote, and that pass reverted those too, leaving them byte-identical. The
+   net content diff is those 16 BOM-only lines plus the WIP files that were already dirty.
+3. **Duplicate document removed.** `docs/anno117/cheat-notifications/NOTIFICATIONS.md` was
+   byte-identical (34,228 B, MD5 `1D01F134473BD80EB772D31B27B2585F`) to
+   `docs/anno117/NOTIFICATIONS.md`; it is now a pointer with a header block. One copy, one source.
+4. **Authored content under version control.** `mods/` (95 files) and `opencode.jsonc` were
+   untracked although `docs/REPO-LAYOUT.md` documents them as project content. Commit `55f6189`.
+5. **Formatting gate made real.** `dotnet format … whitespace --verify-no-changes` went from
+   failing on every file (no `.editorconfig`) to passing over all projects; see the run log path
+   recorded in `REFACTOR-EXECUTION-2026-11-15.md`.
+
+What this pass did **not** do: it did not change rendering, loading, game-data reads or any
+observable behaviour. All 484 tests and the warning-free build are the evidence.
+
+## 5. Next work, in order
+
+Each step keeps the gates in §1 green and adds the stronger gate its area requires
+(`AGENTS.md`: all-island reader audit, `--dump-props`, per-island frame, size classes).
+
+| # | step | reason | acceptance |
+|---|---|---|---|
+| P0-1 | Split `PropScene.Load` by document kind (`.prp` / `.cfg` / placements), with a state object instead of 20 locals | worst function in the tree; two games in one loop | 484 tests + `--dump-props` over every island, 0 unexplained unresolved |
+| P0-2 | `Sequence.Program.Main` → one command class per `--switch` | 874 lines, one switch; already listed in `REFACTOR-SPLIT.md` §6 | CLI outputs byte-identical for each command on a sample island |
+| P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family | 498 lines; no unit seam | build + one frame per size class, same frame hash |
+| P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
+| P1-1 | `Options`: 47 positional parameters → init-only properties or grouped option records | largest signature in the tree | 484 tests; `OptionsParseTests` unchanged in meaning |
+| P1-2 | Split the 45 multi-type files, largest first (`WaterfallEffect.cs`, `IslandPages.cs`, `FxoDocument.cs`) | one concept per file | build + tests; no path citations broken (`tools/docs_refs.py`) |
+| P2-1 | Census of the 143 tracked Python tools against documents that cite them; move uncited ones out of `tools/` | Phase 5 of the refactor plan | citation census report; nothing cited is removed |
+| P2-2 | Archive the 35 `Status: historical` docs under `docs/archive/` with `MOVED.md` rows | layout plan step 8 | `python -I tools/docs_index.py` regenerates; 0 dead links |
+
+## 6. How to reproduce the measurements
+
+```powershell
+# size and long functions
+Get-ChildItem src -Recurse -File -Filter *.cs | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } |
+  Measure-Object -Line
+
+# line endings and encoding (expect 0 crlf/mixed, 0 BOM)
+git ls-files --eol | Where-Object { $_ -match 'w/(crlf|mixed)' }
+
+# gates
+dotnet build tests\IslandEditor.Tests\IslandEditor.Tests.csproj -c Release
+dotnet test  tests\IslandEditor.Tests\IslandEditor.Tests.csproj -c Release --no-build
+dotnet format tests\IslandEditor.Tests\IslandEditor.Tests.csproj whitespace --verify-no-changes --no-restore
+python -I tools\docs_index.py
+```

@@ -174,7 +174,7 @@ for r in rows:
         out.append("")
 
 os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
-with open(out_path, "w", encoding="utf-8") as f:
+with open(out_path, "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(out) + "\n")
 
 print(f"docs={len(rows)} with_header={sum(1 for r in rows if r['has_header'])} -> {out_path}")

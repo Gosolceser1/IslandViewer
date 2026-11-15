@@ -72,7 +72,7 @@ def build(args):
         "islands": {i: dict(sorted(r["codes"].items())) for i, r in sorted(runs.items())},
     }
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    with open(args.out, "w", encoding="utf-8") as f:
+    with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(baseline, f, indent=2)
     codes = sorted({c for r in runs.values() for c in r["codes"]})
     print(f"baseline {args.out}: {len(runs)} island(s), {len(codes)} distinct code(s)")

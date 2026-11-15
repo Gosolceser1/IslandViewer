@@ -121,9 +121,11 @@ public class TintAtlasCoverageTests
 	{
 		(TintAtlas atlas, _) = Build();
 
-		Assert.Equal(8, atlas.Width);   // 2 atlas pages of 4 px
+		// Two atlas pages of 4 px each.
+		Assert.Equal(8, atlas.Width);
 		Assert.Equal(8, atlas.Height);
-		Assert.Equal(20, atlas.PagesLoaded); // all 16 level-0 and all 4 level-1 pages resolve
+		// All 16 level-0 and all 4 level-1 pages resolve.
+		Assert.Equal(20, atlas.PagesLoaded);
 		// The invariant: every shipped page whose ground no finer page fills is drawn. All 16
 		// level-0 pages are disjoint, so all 16 must be drawn; the level-1 pages are then covered.
 		Assert.Equal(16, atlas.PagesDrawn);

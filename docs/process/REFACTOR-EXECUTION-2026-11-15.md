@@ -48,7 +48,7 @@ b327d8c  Ignore vendored third_party binaries
 1,536 tracked files, `.git` 20.7 MiB, 0 binaries in HEAD. Frame gate: `tools/render-gate.ps1`
 (already used for the 117 population gate).
 
-### Phase 2 — move generated data out of the tree — IN PROGRESS
+### Phase 2 — move generated data out of the tree — DONE (2026-11-15)
 
 Archive location: `C:\Users\vadim\Desktop\IslandEditor-Old-data\`, with a **junction at the old path**
 so every script and doc that says `work/…`, `reference/…`, `workspace/…` keeps working.
@@ -65,6 +65,22 @@ so every script and doc that says `work/…`, `reference/…`, `workspace/…` k
 Both trees were idle (newest write 01:21, move at 01:35) and were moved within the same volume, so
 the path in every script and document still resolves through the junction. Phase 2 is complete; the
 source tree now contains no generated data directory that is not a junction.
+
+### Standards pass — 2026-11-15
+
+The repository had no formatting declaration, so `dotnet format` and the tree disagreed on every
+file. Added and applied:
+
+- `.gitattributes`: `* text=auto eol=lf`; CRLF only for `.cmd`/`.bat`; binary assets marked.
+- `.editorconfig`: `charset = utf-8`, `end_of_line = lf`, tabs with width 4 for C#; spaces for
+  JSON/XML/Markdown/csproj; generated trees (`docs/`, `external/`, `third_party/`, `tools/ghidra*`)
+  excluded.
+- 331 tracked text files converted CRLF→LF; 16 files that carried a UTF-8 BOM had it removed; 1 file
+  reflowed where trailing comments caused horizontal alignment.
+
+Gates after the pass: build **0 warnings / 0 errors**, tests **484/484**, and
+`dotnet format … whitespace --verify-no-changes` **exit 0** over all projects. The audit with the
+full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-11-15.md`.
 
 ### Phase 3 — split the engines
 

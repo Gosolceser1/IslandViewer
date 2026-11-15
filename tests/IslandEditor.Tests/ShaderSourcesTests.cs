@@ -1,4 +1,4 @@
-﻿using IslandEditor.Viewer;
+using IslandEditor.Viewer;
 using Xunit;
 
 namespace IslandEditor.Tests;

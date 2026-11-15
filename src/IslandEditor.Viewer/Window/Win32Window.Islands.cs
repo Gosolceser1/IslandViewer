@@ -1,4 +1,4 @@
-﻿namespace IslandEditor.Viewer;
+namespace IslandEditor.Viewer;
 
 /// <summary>File &gt; Open Island: the shipped island catalog, its menu and the relaunch that opens one.</summary>
 public static partial class Win32Window

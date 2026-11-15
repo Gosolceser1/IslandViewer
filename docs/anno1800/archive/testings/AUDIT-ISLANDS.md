@@ -1,4 +1,4 @@
-﻿# Anno 1800 sequence reader — every island, page-set audit
+# Anno 1800 sequence reader — every island, page-set audit
 
 Read-only measurements of every island bundle shipped in the retail install: the terrain header,
 the material set and its material-map ids, the height/tint/mesh page sets and the prop grid. No

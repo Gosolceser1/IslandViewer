@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Single entry point for Ghidra work on an Anno executable - PyGhidra session first, headless last.
 

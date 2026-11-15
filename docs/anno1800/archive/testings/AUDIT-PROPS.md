@@ -1,4 +1,4 @@
-﻿# Island props audit — every prop the shipped islands place
+# Island props audit — every prop the shipped islands place
 
 Short version: **301 island `.a7m` files, 15,927 prop-file entries, 2,181,668 instances, 0
 out-of-range instance indices, 3 unresolvable prop paths (all on two New World variants of the

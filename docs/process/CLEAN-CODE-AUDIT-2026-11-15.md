@@ -501,3 +501,29 @@ Measured 2026-11-15 for §4 items 7-10:
 - 4 Anno 1800 islands (128/192/768 WS plus an empty-page island) identical, and 6 sample islands
   identical between each consecutive pair of binaries;
 - artifacts: `C:\Users\vadim\Desktop\IslandEditor-Old-data\cleanup-gates\{old,new,step2,step3,step4}.fp.txt`.
+
+## 8. Final verification (clean tree, 2026-11-15)
+
+Run after the last split, with `src`/`tests` `bin`/`obj` deleted first, so every artifact below came
+from a from-zero build (viewer.dll 07:58:31, SequenceCore.dll 07:58:30).
+
+| gate | result |
+|---|---|
+| build from zero | **0 warnings / 0 errors** |
+| tests | **484/484**, 0 skipped |
+| whitespace | **exit 0** |
+| 117 fingerprint | **145/145** islands, 42,993 lines, **0 diff** vs `step6.fp.txt`; LF content SHA-256 `71D32167…` (stored artifact is the same content in CRLF, `C9701322…`) |
+| frame 1800 `moderate_l_01` | `88DED0E204A92F694BAA0247D3DF4A709A63B58A5F64D6EEC6B6EB06849B4C6A` |
+| frame 117 `celtic_island_large_01` | `4322A9C193DE3F2AB53B307E738573D037755007BB3EECB8394CD781B6B94D88` |
+| reader audit (1800) | 301/301 audited, 0 failed, 0.8 min; CSV **byte-identical** to the earlier run; the single finding is the allowed `_benchmark` fixture |
+| placement scan (1800) | **301 clean, 0 need a look, 0 failed**, 0 naming an unshipped file, 2.9 min |
+| reference audit | last run: CSV/report/unresolved hashes `3E99468C…` / `884E75C0…` / `AAB7BE2B…`, byte-identical across every step |
+| scale audit | last run: CSV/report `B14F782C…` / `82533063…`, byte-identical across every step |
+
+Working tree at verification: no untracked files and no modified file from this pass; the only
+modified files are the ten pre-existing files another session is editing, which this pass never
+staged or changed.
+
+The pass is behaviour-preserving by evidence, not by assertion: the 145-island prop fingerprint is
+the strongest loader gate, the two frame hashes are the renderer gate, and both audits' file outputs
+are byte-identical after every split.

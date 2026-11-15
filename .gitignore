@@ -51,3 +51,16 @@ third_party/
 *.7z
 tools/ghidra*/**
 
+
+# Disassembler / capture databases
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+*.i64
+*.bndb
+*.rdc
+*.pyc
+__pycache__/
+

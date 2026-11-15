@@ -226,31 +226,7 @@ public sealed class TintAtlas
 			"the engine streams the finer pages per node, and every shipped page is still drawn at its own world rectangle");
 		int tileSize = sourceSize;
 		System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
-		TintAtlas atlas = new()
-		{
-			Width = atlasPagesX * tileSize,
-			Height = atlasPagesZ * tileSize,
-		};
-		atlas.Rgba = new byte[atlas.Width * atlas.Height * 4];
-		// Fill row: RGB is the encoded neutral 128 (so the printed mean stays comparable with the
-		// shipped pages), alpha 0 marks "no page covers this texel". 8-bit UNORM cannot store the
-		// identity (0.5 decodes exactly to 1, 128/255 to 1.0087), so the identity is carried by the
-		// coverage bit instead of by the RGB value — see the class note.
-		// Fill one row and memcpy it: a per-texel loop over a 12288^2 atlas is 151 M iterations and
-		// was a measurable part of the 27 s the 384 WS island spent here.
-		byte[] neutralRow = new byte[atlas.Width * 4];
-		for (int x = 0; x < atlas.Width; x++)
-		{
-			int at = x * 4;
-			neutralRow[at] = 128;
-			neutralRow[at + 1] = 128;
-			neutralRow[at + 2] = 128;
-			neutralRow[at + 3] = 0;
-		}
-		for (int y = 0; y < atlas.Height; y++)
-		{
-			Buffer.BlockCopy(neutralRow, 0, atlas.Rgba, y * neutralRow.Length, neutralRow.Length);
-		}
+		TintAtlas atlas = CreateNeutralAtlas(atlasPagesX * tileSize, atlasPagesZ * tileSize);
 		long fillMs = clock.ElapsedMilliseconds;
 		long readMs = 0;
 		long drawMs = 0;
@@ -484,6 +460,36 @@ public sealed class TintAtlas
 		// the tint grid with a level no vertex uses printed a ratio that described nothing.
 		float meshSpan = mesh.PageSpanByLevel.GetValueOrDefault(mesh.FinestLevel);
 		Console.WriteLine($"tint     page grid  tint LOD {finestTintLevel} span {tintSpan:0.###} WS (PageSize*2^{finestTintLevel}*unit) vs mesh LOD {mesh.FinestLevel} page span {meshSpan:0.###} WS (NodesPerMeshCluster*NodeSizeWS)  ->  {meshSpan / tintSpan:0.##} tint page(s) per mesh page");
+		return atlas;
+	}
+
+	/// <summary>
+	/// Allocates the atlas and fills it with the encoded neutral: RGB 128, alpha 0 ("no page covers
+	/// this texel"). 8-bit UNORM cannot store the identity (128/255 decodes to 1.0087), so the
+	/// coverage bit carries it. One row is built and memcpy'd per row: a per-texel loop over a
+	/// 12288^2 atlas is 151 M iterations.
+	/// </summary>
+	private static TintAtlas CreateNeutralAtlas(int width, int height)
+	{
+		TintAtlas atlas = new()
+		{
+			Width = width,
+			Height = height,
+		};
+		atlas.Rgba = new byte[atlas.Width * atlas.Height * 4];
+		byte[] neutralRow = new byte[atlas.Width * 4];
+		for (int x = 0; x < atlas.Width; x++)
+		{
+			int at = x * 4;
+			neutralRow[at] = 128;
+			neutralRow[at + 1] = 128;
+			neutralRow[at + 2] = 128;
+			neutralRow[at + 3] = 0;
+		}
+		for (int y = 0; y < atlas.Height; y++)
+		{
+			Buffer.BlockCopy(neutralRow, 0, atlas.Rgba, y * neutralRow.Length, neutralRow.Length);
+		}
 		return atlas;
 	}
 

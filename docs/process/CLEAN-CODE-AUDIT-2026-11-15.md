@@ -48,7 +48,7 @@ Largest functions (the split queue, longest first):
 | lines | site |
 |---:|---|
 | 426 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (459 at the start of its split) |
-| 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
+| 327 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` (neutral-atlas allocation extracted) |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
 | 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
 | 302 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` |
@@ -299,6 +299,10 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     Gate: build 0/0, tests 484/484, format clean; the full 301-island `--island-refs` (212.7 s/arm)
     produced byte-identical CSV, report and unresolved CSV, stdout identical after timing
     normalisation only.
+43. **`TintAtlas.Build`, first step (neutral allocation).** The atlas allocation and the encoded-
+    neutral row fill moved to `CreateNeutralAtlas(width, height)` (the 128/255 vs identity note moved
+    with it); `Build` is **327 lines** (from 345). Gate: build 0/0, tests 484/484, both frame
+    baselines byte-identical.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

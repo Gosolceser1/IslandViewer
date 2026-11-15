@@ -1078,15 +1078,7 @@ public sealed partial class Dx12Viewer : IDisposable
 			stage = InitStage(stage, "msaa");
 			_msaaSamples = ChooseMsaaSamples();
 			stage = InitStage(stage, "descriptor-heaps");
-			_rtvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, FrameCount, DescriptorHeapFlags.None, 0));
-			_dsvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.DepthStencilView, 1, DescriptorHeapFlags.None, 0));
-			// 26: slots 0..22 terrain SRVs, 23 the tint CBV, 24 the per-node normal-page array (t23),
-			// 25 its page-cell indirection (t24), 26 the material height array (t25).
-			// 34..161 = per-material maps (space1 t0..t127); 162..178 = the water pass: t40 WaterInfos,
-			// t41/t42 wave volumes, t43 foam, t44 flow, t45 noise3d, t46 shadow, t47 spare,
-			// t48 large-wave displacement, t49/t50 gradient maps, t51 perlin, t52 cNoiseTex2,
-			// t53 the coarse height map, t54/t55 the surf state maps, t56 the surf normals.
-			_srvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, MaterialMapSlot + MaterialMapSlots + 32, DescriptorHeapFlags.ShaderVisible, 0));
+			CreateDescriptorHeaps();
 
 			stage = InitStage(stage, "render-targets");
 			CreateRenderTargets();
@@ -1169,6 +1161,23 @@ public sealed partial class Dx12Viewer : IDisposable
 		{
 			throw new InvalidOperationException($"DX12 init stage '{stage}' failed: {ex.Message}", ex);
 		}
+	}
+
+	/// <summary>
+	/// Creates the RTV/DSV/SRV heaps in the order the later resource views need. The SRV heap is
+	/// shader-visible and sized for the terrain slots, the material-map array and the water pass.
+	/// </summary>
+	private void CreateDescriptorHeaps()
+	{
+		_rtvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, FrameCount, DescriptorHeapFlags.None, 0));
+		_dsvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.DepthStencilView, 1, DescriptorHeapFlags.None, 0));
+		// 26: slots 0..22 terrain SRVs, 23 the tint CBV, 24 the per-node normal-page array (t23),
+		// 25 its page-cell indirection (t24), 26 the material height array (t25).
+		// 34..161 = per-material maps (space1 t0..t127); 162..178 = the water pass: t40 WaterInfos,
+		// t41/t42 wave volumes, t43 foam, t44 flow, t45 noise3d, t46 shadow, t47 spare,
+		// t48 large-wave displacement, t49/t50 gradient maps, t51 perlin, t52 cNoiseTex2,
+		// t53 the coarse height map, t54/t55 the surf state maps, t56 the surf normals.
+		_srvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, MaterialMapSlot + MaterialMapSlots + 32, DescriptorHeapFlags.ShaderVisible, 0));
 	}
 
 	private void CreateRenderTargets()

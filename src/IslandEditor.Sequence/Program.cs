@@ -110,21 +110,11 @@ internal static class Program
 		}
 		if (string.Equals(args[0], "--island-files", StringComparison.OrdinalIgnoreCase))
 		{
-			if (args.Length < 2)
-			{
-				Console.WriteLine("usage: SequenceCore --island-files <gameFolder> [csv]");
-				return 2;
-			}
-			return IslandFileAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
+			return IslandFileCommands.Run(args);
 		}
 		if (string.Equals(args[0], "--archive-files", StringComparison.OrdinalIgnoreCase))
 		{
-			if (args.Length < 2)
-			{
-				Console.WriteLine("usage: SequenceCore --archive-files <gameFolder> [csv]");
-				return 2;
-			}
-			return IslandFileAudit.RunByArchive(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
+			return IslandFileCommands.RunByArchive(args);
 		}
 		if (string.Equals(args[0], "--xml-audit", StringComparison.OrdinalIgnoreCase))
 		{

@@ -95,23 +95,7 @@ public sealed partial class PropScene
 			if (!placementGraphics.TryGetValue(placement.ConfigPath, out PlacementGraphic? graphic))
 			{
 				graphic = PlacementGraphic.Resolve(source, placement.ConfigPath);
-				foreach (string line in graphic.Missing)
-				{
-					if (reportedConfigs.Add(line))
-					{
-						// A bare path is a child file the shipped document names and the install
-						// does not hold (a stale or region-specific path); an entry with a reason
-						// suffix is a file that exists and failed to read, which stays unresolved.
-						if (!line.Contains(": ", StringComparison.Ordinal))
-						{
-							placementMissingFiles.Add($"{placement.ConfigPath}: {line}");
-						}
-						else
-						{
-							placementUnresolved.Add($"{placement.ConfigPath}: {line}");
-						}
-					}
-				}
+				ReportGraphicMissing(placement.ConfigPath, graphic, reportedConfigs, placementMissingFiles, placementUnresolved);
 				placementGraphics[placement.ConfigPath] = graphic;
 			}
 
@@ -385,10 +369,8 @@ public sealed partial class PropScene
 					// placement's own scale multiplies it before the placement rotation. The part's
 					// scale then composes with the placement scale (uniform scales, as the shipped
 					// objects use).
-					Vector3 local = Vector3.Transform(part.Offset * placementScale, rotation);
-					Float3 position = new(placement.Position.X + local.X, placement.Position.Y + local.Y, placement.Position.Z + local.Z);
-					Quaternion partRotation = Quaternion.Normalize(part.Rotation * rotation);
-					Vector3 instanceScale = placementScale * part.Scale;
+					(Float3 position, Quaternion partRotation, Vector3 instanceScale) =
+						ComposePlacementInstance(placement, part, placementScale, rotation);
 					foreach (int index in modelIndices)
 					{
 						placementOrigins[allInstances.Count] = placement;
@@ -465,6 +447,48 @@ public sealed partial class PropScene
 		};
 		report.Write(scene);
 		return new PlacementResult(allInstances, placementOrigins);
+	}
+
+	/// <summary>
+	/// Classifies one config's missing entries: a bare path is a child file the shipped document
+	/// names and the install does not hold; an entry with a reason suffix is a file that exists and
+	/// failed to read, which stays unresolved.
+	/// </summary>
+	private static void ReportGraphicMissing(
+		string configPath,
+		PlacementGraphic graphic,
+		HashSet<string> reportedConfigs,
+		List<string> missingFiles,
+		List<string> unresolved)
+	{
+		foreach (string line in graphic.Missing)
+		{
+			if (reportedConfigs.Add(line))
+			{
+				if (!line.Contains(": ", StringComparison.Ordinal))
+				{
+					missingFiles.Add($"{configPath}: {line}");
+				}
+				else
+				{
+					unresolved.Add($"{configPath}: {line}");
+				}
+			}
+		}
+	}
+
+	/// <summary>Composes one placement part's world transform with the placement's own transform.</summary>
+	private static (Float3 Position, Quaternion Rotation, Vector3 Scale) ComposePlacementInstance(
+		IslandPlacementInstance placement,
+		PlacementPart part,
+		Vector3 placementScale,
+		Quaternion placementRotation)
+	{
+		Vector3 local = Vector3.Transform(part.Offset * placementScale, placementRotation);
+		Float3 position = new(placement.Position.X + local.X, placement.Position.Y + local.Y, placement.Position.Z + local.Z);
+		Quaternion partRotation = Quaternion.Normalize(part.Rotation * placementRotation);
+		Vector3 instanceScale = placementScale * part.Scale;
+		return (position, partRotation, instanceScale);
 	}
 
 	/// <summary>

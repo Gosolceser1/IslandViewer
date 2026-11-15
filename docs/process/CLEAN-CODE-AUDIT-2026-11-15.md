@@ -28,7 +28,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 493 / 92,001 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command splits) |
+| source files / lines (`src`) | 494 / 92,038 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **234** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **107** | same |
@@ -48,7 +48,7 @@ Largest functions (the split queue, longest first):
 | lines | site |
 |---:|---|
 | 832 | `src/IslandEditor.Sequence/Program.cs:15` `Main` (948 lines after two command extractions) |
-| 444 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (resolution; report in `PlacementReport.Write`; mesh decode extracted) |
+| 431 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (resolution; report in `PlacementReport.Write`; mesh decode, missing-file classification and transform composition extracted) |
 | 440 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` |
 | 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
@@ -201,6 +201,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     build 0/0, tests 484/484, **145/145** Anno 117 `--dump-props` fingerprints byte-identical to
     step 4 (`C9701322…`, 0 diff lines), and the four 1800 sample islands identical between the
     step-4 and step-5 binaries.
+25. **`LoadPlacements`, steps 2-3.** `ReportGraphicMissing` owns the config-missing classification
+    (kept in the caller's first-sight order) and `ComposePlacementInstance` owns the transform tuple;
+    `LoadPlacements` is **431 lines** (from 459). Gate: build 0/0, tests 484/484, **145/145** Anno 117
+    fingerprints byte-identical to step 5 (`C9701322…`, 0 diff lines), four 1800 sample islands
+    identical between the step-5 and step-6 binaries.
 24. **`--island-origin` extracted.** Moved verbatim to `IslandOriginCommand` (45 lines, including the
     null-`originProblem` print and the archive-order comment); `Main` is 866 lines. Gate: build 0/0,
     tests 484/484, format clean; valid and unknown-island runs byte-identical, short-form crash

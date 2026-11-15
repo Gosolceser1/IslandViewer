@@ -123,6 +123,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 34 | device init: `Dx12Viewer.Initialize` 268 → 236 lines; swap chain/presenter moved to `CreateSwapChainOrPresenter(adapter)` | build 0/0, tests 484/484, both frame baselines byte-identical |
 | 35 | audits: `Report` → `.Report.cs` (119), six text helpers → `.Text.cs` (87); core 577 → 386 | full `--island-refs` 301 islands: three outputs byte-identical |
 | 36 | device init: `Dx12Viewer.Initialize` 236 → 233 lines; depth buffer/DSV/SRV/copy moved to `CreateDepthResources()` | build 0/0, tests 484/484, both frame baselines byte-identical |
+| 37 | audits: static tables → `.Tables.cs`, core 386 → 123 lines (class doc + `Run`), unused usings removed | full `--island-refs` 301 islands: three outputs byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

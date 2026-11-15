@@ -260,6 +260,14 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     handle, render-target bind and both clears moved to `BindSceneTarget()`, which returns the
     `(Rtv, Dsv)` pair; `RecordFrame` is **334 lines** (from 355). Gate: build 0/0, tests 484/484, both
     frame baselines byte-identical.
+37. **The legacy fallback extracted; `Program.Main` is now dispatch only.** The 155-line fallback and
+    its four helpers (`Report`, `TryRead`, `WriteDocumentInfo`, `WriteBuffers`) moved verbatim to
+    `DefaultSequence` (202 lines); `Program.cs` is **227 lines** (zero-arg guard, token chain,
+    `PrintUsage`). The fallback body was re-indented to the file's two-tab depth before commit — the
+    formatter did not catch it. Gate: build 0/0, tests 484/484, format clean; both fallback runs
+    identical after normalising only reader timing, and the invalid-folder exception keeps its type,
+    message and `GameFileDatabase.Open` frame (the only delta is the extra `DefaultSequence.Run`
+    frame, as expected).
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -272,7 +280,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 | # | step | reason | acceptance |
 |---|---|---|---|
 | P0-1 | `PropScene.Load` split: `.cfg`, `.prp`, placements and the placement report are **done 2026-11-15**; `Load` is 330 lines, `LoadPlacements` 458. Next: per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main` (874) | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
-| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **41 commands extracted 2026-11-15** across 16 command classes (990 → 410 lines) | remaining inline logic: the legacy fallback only | CLI outputs identical for each command on a sample island |
+| P0-2 | ~~`Sequence.Program.Main` → one command class per `--switch`~~ **DONE 2026-11-15**: 41 commands in 16 classes + `DefaultSequence`; `Program.cs` 990 → **227 lines**, dispatch only | — | all compared CLI arms identical |
 | P0-3 | ~~`Dx12Viewer.CreatePipeline` → root signature + one method per PSO family~~ **DONE 2026-11-15**: 498 → 132 lines; root signatures, terrain/bake, prop and shadow units are separate methods | remaining cleanup: dead `staticSamplers` block | build + both frame hashes identical |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
 | P1-1 | ~~`Options`: 41 positional parameters → init-only properties or grouped option records~~ **DONE 2026-11-15**: required init properties + one named object initializer | largest signature in the tree | build 0/0, tests 484/484 |

@@ -133,3 +133,19 @@ Hazards: CSV row order = island order × per-island kind order; report samples a
 order; the first 20 failures print in island order; `ReferencedExtensions` is static mutable state;
 the invariant culture must be set before any `:N0`; CSV and unresolved CSV use different newline
 semantics (`WriteAllText` vs `WriteAllLines`).
+
+## `IslandScaleAudit` (1,150 lines)
+
+Already `public static partial` (required by its `[GeneratedRegex]` partial method, which must stay in
+exactly one part), so every extraction is a verbatim move with no call-site edits. Order:
+
+1. `ScaleRow` + `OversizedProp` → `IslandScaleAudit.Rows.cs` — **done 2026-11-15**.
+2. `Weighted` → `.Weighted.cs`; then `PropWorld`/`PropAggregate`/`Population` → `.State.cs`.
+3. `Min`/`Max`/`Mean`/`Pearson`/`N`/`Corr`/`Triple`/`Quote` → `.Text.cs`; `Csv` → `.Csv.cs`;
+   `Report` + `AddCorrelation` → `.Report.cs`.
+4. `Audit` + scale parsers → `.Measure.cs`; `Oversized`/`MeshFiles`/`RegionOf`/`ResolvePath`/`Decode`
+   + the `[GeneratedRegex]` method → `.PropWorldTest.cs`; consts/tables → `.Tables.cs`.
+
+Hazards: CSV row order and floating-point summation order follow island enumeration order (Pearson,
+Mean/Weighted sums); the oversized Top-5 tie-break has no final key, so insertion order decides ties;
+no static mutable state; `Population` must stay one instance per run.

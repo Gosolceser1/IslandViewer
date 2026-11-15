@@ -146,6 +146,10 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     `celtic_island_large_01` `4322A9C1…` at 1280×720, `--scene-time 12.5 --warmup 1`
     (`docs/audit/STORAGE-CLEANUP-2026-11-15.md`). The dead `staticSamplers` block was left in
     place and is noted in `docs/REFACTOR-NOTES.md` §1.
+12. **Second command extraction (`--xml-audit`).** Moved to `XmlAuditCommand` (47 lines), including
+    its 3-arg-vs-≥4-arg archive-index rules; `Main` is 948 lines (from 972). Gate: build 0/0, tests
+    484/484, format clean, and five invocations (bare, game only, numeric index, CSV+index, invalid
+    index) had byte-identical stdout, stderr and exit codes before/after.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -158,7 +162,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 | # | step | reason | acceptance |
 |---|---|---|---|
 | P0-1 | `PropScene.Load` split: `.cfg`, `.prp`, placements and the placement report are **done 2026-11-15**; `Load` is 330 lines, `LoadPlacements` 458. Next: per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main` (874) | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
-| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **first extraction done 2026-11-15** (`ShaderAuditCommand`, 990 → 972 lines) | 972 lines, one switch; already listed in `REFACTOR-SPLIT.md` §6 | CLI outputs identical for each command on a sample island |
+| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **two extractions done 2026-11-15** (`ShaderAuditCommand`, `XmlAuditCommand`; 990 → 948 lines) | 948 lines, one switch; already listed in `REFACTOR-SPLIT.md` §6 | CLI outputs identical for each command on a sample island |
 | P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family; **step 1 done 2026-11-15** (`PropRootSignatureDescription`, 498 → 419) | no unit seam | build + both frame hashes identical |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
 | P1-1 | ~~`Options`: 41 positional parameters → init-only properties or grouped option records~~ **DONE 2026-11-15**: required init properties + one named object initializer | largest signature in the tree | build 0/0, tests 484/484 |

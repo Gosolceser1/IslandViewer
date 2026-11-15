@@ -128,31 +128,7 @@ internal static class Program
 		}
 		if (string.Equals(args[0], "--xml-audit", StringComparison.OrdinalIgnoreCase))
 		{
-			if (args.Length < 2)
-			{
-				Console.WriteLine("usage: SequenceCore --xml-audit <gameFolder> [csv] [archiveIndex]");
-				return 2;
-			}
-			int? archive = null;
-			string? csv = args.Length > 2 ? args[2] : null;
-			if (args.Length == 3 && int.TryParse(args[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int bareIndex))
-			{
-				// `--xml-audit <game> 5` reads naturally as the archive index; do not write a CSV
-				// file literally named 5.
-				archive = bareIndex;
-				csv = null;
-			}
-			if (args.Length > 3)
-			{
-				// A mistyped filter must not silently run the whole install.
-				if (!int.TryParse(args[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int archiveIndex))
-				{
-					Console.WriteLine($"invalid archive index '{args[3]}' — usage: SequenceCore --xml-audit <gameFolder> [csv] [archiveIndex]");
-					return 2;
-				}
-				archive = archiveIndex;
-			}
-			return XmlAudit.Run(Path.GetFullPath(args[1]), csv, archive);
+			return XmlAuditCommand.Run(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--editor-level-audit", StringComparison.OrdinalIgnoreCase))
 		{

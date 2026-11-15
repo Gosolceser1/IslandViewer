@@ -28,7 +28,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 497 / 92,131 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame splits) |
+| source files / lines (`src`) | 498 / 92,184 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **234** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **107** | same |
@@ -49,7 +49,7 @@ Largest functions (the split queue, longest first):
 |---:|---|
 | 832 | `src/IslandEditor.Sequence/Program.cs:15` `Main` (948 lines after two command extractions) |
 | 431 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (resolution; report in `PlacementReport.Write`; mesh decode, missing-file classification and transform composition extracted) |
-| 367 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` (MSAA, sky, reflections and output copy extracted) |
+| 355 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` (MSAA, sky, reflections, output copy and decals/waterfalls extracted) |
 | 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
 | 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
@@ -229,6 +229,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
 32. **`RecordFrame`, fourth step (output copy).** The three mutually exclusive readback/WPF/present
     arms moved verbatim to `CopyFrameOutput(readback)`, including every resource transition;
     `RecordFrame` is **367 lines** (from 398). Gate: build 0/0, tests 484/484, both frame baselines
+    byte-identical.
+34. **`RecordFrame`, fifth step (decals + waterfalls).** The stencil-gated decal pass, the ungated
+    terrain decals and the waterfall particles moved verbatim to
+    `DrawDecalsAndWaterfalls(viewProjection, frustum, screenshot)`, with both GPU marks;
+    `RecordFrame` is **355 lines** (from 367). Gate: build 0/0, tests 484/484, both frame baselines
     byte-identical.
 29. **`--archive-audit` extracted.** The 63-line db-vs-merged comparison moved verbatim to
     `ArchiveAuditCommand` (80 lines), including the `.a7m|member` virtual-record rule and the

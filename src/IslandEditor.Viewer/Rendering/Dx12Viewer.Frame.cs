@@ -710,23 +710,7 @@ public sealed partial class Dx12Viewer
 			}
 		}
 
-		// The Decal effect tests the water stencil bit (prop_decal.fx:317-334: EQUAL, ref 4, mask 4, all
-		// operations KEEP, ZWriteEnable FALSE), which the water passes above wrote. The reference is set
-		// here because it is per-draw state, not a PSO field. The .cfg terrain decals keep the ungated
-		// PSO: the engine bakes those into the terrain (TerrainBakeDecal) and never runs them through
-		// prop_decal.fx, so the water bit must not reject them.
-		if (_propMeshByModel.Count > 0)
-		{
-			_commandList.OMSetStencilRef(WaterPass.WaterStencilRef);
-			DrawProps(viewProjection, frustum, screenshot, decalPass: true);
-			ReportDecalStencil();
-		}
-		_gpu.Mark(GpuMark.Decals);
-		// The engine's "Particles After Transparent" pass: the waterfalls draw after the water and the
-		// transparent props, into the scene colour with the depth test on and depth write off
-		// (ENGINE-WATERFALLS §6.3). The depth target is already bound as a DSV here.
-		DrawWaterfalls(_commandList, viewProjection, _frameIndex);
-		_gpu.Mark(GpuMark.Waterfalls);
+		DrawDecalsAndWaterfalls(viewProjection, frustum, screenshot);
 
 		// Eye adaptation (eye_adaptation.fx via 0x141ee8780, called from FUN_141ee6030 at 0x141c39880):
 		// the histogram chain runs after the opaque/water passes and before the bloom chain, so
@@ -778,6 +762,31 @@ public sealed partial class Dx12Viewer
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
 		FrameStats.FrameEnd();
+	}
+
+	/// <summary>
+	/// The decal pass (water-stencil-gated props plus the ungated terrain decals) and the waterfall
+	/// particles that follow the transparent props. Both GPU marks stay inside.
+	/// </summary>
+	private void DrawDecalsAndWaterfalls(Matrix4x4 viewProjection, Vector4[] frustum, bool screenshot)
+	{
+		// The Decal effect tests the water stencil bit (prop_decal.fx:317-334: EQUAL, ref 4, mask 4, all
+		// operations KEEP, ZWriteEnable FALSE), which the water passes above wrote. The reference is set
+		// here because it is per-draw state, not a PSO field. The .cfg terrain decals keep the ungated
+		// PSO: the engine bakes those into the terrain (TerrainBakeDecal) and never runs them through
+		// prop_decal.fx, so the water bit must not reject them.
+		if (_propMeshByModel.Count > 0)
+		{
+			_commandList.OMSetStencilRef(WaterPass.WaterStencilRef);
+			DrawProps(viewProjection, frustum, screenshot, decalPass: true);
+			ReportDecalStencil();
+		}
+		_gpu.Mark(GpuMark.Decals);
+		// The engine's "Particles After Transparent" pass: the waterfalls draw after the water and the
+		// transparent props, into the scene colour with the depth test on and depth write off
+		// (ENGINE-WATERFALLS §6.3). The depth target is already bound as a DSV here.
+		DrawWaterfalls(_commandList, viewProjection, _frameIndex);
+		_gpu.Mark(GpuMark.Waterfalls);
 	}
 
 	/// <summary>

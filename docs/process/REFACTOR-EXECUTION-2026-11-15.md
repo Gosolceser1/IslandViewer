@@ -117,6 +117,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 28 | device init: `Dx12Viewer.Initialize` 302 → 294 lines; descriptor heaps moved to `CreateDescriptorHeaps()` | build 0/0, tests 484/484, both frame baselines byte-identical |
 | 29 | audits: ground objects + map images → `IslandReferenceAudit.IslandRun.World.cs` (78 lines), part 229 → 162 | full `--island-refs` 301 islands: three outputs byte-identical |
 | 30 | device init: `Dx12Viewer.Initialize` 294 → 275 lines; adapter budget query moved to `ApplyAdapterBudgets(adapter)` | build 0/0, tests 484/484, both frame baselines byte-identical |
+| 31 | audits: documents + census methods → `IslandReferenceAudit.IslandRun.Documents.cs` (106 lines), part 162 → 67 | full `--island-refs` 301 islands: three outputs byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

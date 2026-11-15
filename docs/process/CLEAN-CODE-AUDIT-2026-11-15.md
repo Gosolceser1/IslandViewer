@@ -28,10 +28,10 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 486 / 91,838 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader and first pipeline splits) |
+| source files / lines (`src`) | 487 / 91,856 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader and pipeline splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
-| methods ≥ 60 lines | **231** | brace-matching census over `src` (excludes type declarations) |
-| methods ≥ 100 lines | **105** | same |
+| methods ≥ 60 lines | **234** | brace-matching census over `src` (excludes type declarations) |
+| methods ≥ 100 lines | **107** | same |
 | methods ≥ 200 lines | **26** | same |
 | files with ≥ 2 top-level types | **45** | regex over `^(public|internal) … (class|record|struct|interface|enum)` |
 | tracked docs (`*.md`) | 413 (397 with a header block) | `python -I tools/docs_index.py` |
@@ -47,15 +47,14 @@ Largest functions (the split queue, longest first):
 
 | lines | site |
 |---:|---|
-| 874 | `src/IslandEditor.Sequence/Program.cs:15` `Main` |
-| 458 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (resolution; its report moved to `PlacementReport.Write`, 104 lines) |
+| 832 | `src/IslandEditor.Sequence/Program.cs:15` `Main` (948 lines after two command extractions) |
+| 459 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (resolution; report in `PlacementReport.Write`) |
 | 440 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` |
-| 419 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Pipelines.cs:25` `CreatePipeline` (498 before the prop root-signature split) |
 | 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
-| 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 992 → 832 → 330, §4 items 7-9) |
+| 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
 | 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
 | 302 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` |
-| 298 | `src/IslandEditor.Viewer/App/Options.cs` `Parse` (line as measured before the shape change) |
+| 300 | `src/IslandEditor.Viewer/App/Options.cs:56` `Parse` |
 | 297 | `src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs:94` `CreateDistanceClusters` |
 
 Multi-type files worth knowing: `IslandPages.cs` (9 types), `FxoDocument.cs` (9),
@@ -150,6 +149,10 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     its 3-arg-vs-≥4-arg archive-index rules; `Main` is 948 lines (from 972). Gate: build 0/0, tests
     484/484, format clean, and five invocations (bare, game only, numeric index, CSV+index, invalid
     index) had byte-identical stdout, stderr and exit codes before/after.
+13. **Third renderer split (terrain root signature).** `TerrainRootSignatureDescription()` (158 lines)
+    now owns the terrain/water description; `CreatePipeline` is 265 lines (498 → 419 → 265). Gate:
+    build 0/0, tests 484/484, both frame baselines byte-identical (`88DED0E2…`, `4322A9C1…`). The
+    dead `staticSamplers` block is still in place, noted in `docs/REFACTOR-NOTES.md` §1.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -163,7 +166,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 |---|---|---|---|
 | P0-1 | `PropScene.Load` split: `.cfg`, `.prp`, placements and the placement report are **done 2026-11-15**; `Load` is 330 lines, `LoadPlacements` 458. Next: per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main` (874) | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
 | P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **two extractions done 2026-11-15** (`ShaderAuditCommand`, `XmlAuditCommand`; 990 → 948 lines) | 948 lines, one switch; already listed in `REFACTOR-SPLIT.md` §6 | CLI outputs identical for each command on a sample island |
-| P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family; **step 1 done 2026-11-15** (`PropRootSignatureDescription`, 498 → 419) | no unit seam | build + both frame hashes identical |
+| P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family; **steps 1-2 done 2026-11-15** (`PropRootSignatureDescription`, `TerrainRootSignatureDescription`; 498 → 265) | no unit seam | build + both frame hashes identical |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
 | P1-1 | ~~`Options`: 41 positional parameters → init-only properties or grouped option records~~ **DONE 2026-11-15**: required init properties + one named object initializer | largest signature in the tree | build 0/0, tests 484/484 |
 | P1-2 | Split the 45 multi-type files, largest first (`WaterfallEffect.cs`, `IslandPages.cs`, `FxoDocument.cs`) | one concept per file | build + tests; no path citations broken (`tools/docs_refs.py`) |

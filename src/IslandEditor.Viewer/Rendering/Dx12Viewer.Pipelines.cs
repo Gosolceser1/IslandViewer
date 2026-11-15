@@ -27,160 +27,6 @@ public sealed partial class Dx12Viewer
 		string stage = "root-signature";
 		try
 		{
-		RootSignatureDescription1 rootSignatureDescription = new(
-			RootSignatureFlags.AllowInputAssemblerInputLayout,
-			[
-				// b0: 60 dwords. 0..47 are the terrain/water camera block; 48..59 are the three
-				// cbPerFrame values the sky scattering reads (constants.fxh:83/84/134), which the
-				// engine keeps at +0x20/+0x30/+0x160 of its own block.
-				new RootParameter1(new RootConstants(0, 0, 60), ShaderVisibility.All),
-				// t0 tint, t1 albedo, t2 cliff, t3 colour-grading LUT, t4 blue noise, t5 baked terrain normal,
-				// t6 RT_SHADOW_DEPTH (docs/anno1800/engine/ENGINE-SHADOWS.md), t7 is the water pass's scene-depth SRV
-				// (its own root signature), t8 baked gloss (GlossHeight.r), t9/t10 the diffuse cubes,
-				// t11/t12 the specular cubes, t13 cPrefilteredBRDF. The gloss must NOT use t7: the
-				// water depth SRV lives there and sharing it overwrote the depth.
-				// t0..t22: the camera/tint/shadow/cube block plus the per-pixel material map and the
-				// material diffuse/normal/spec arrays (t14..t18), the per-material parameter table
-				// (t19), the set's CliffNormalTexture (t20), its GritMap2 coverage (t21) and its
-				// GritDiffuseTexture (t22).
-				// t23/t24 (heap slots 24/25, after the tint CBV at 23): the engine's per-node normal pages
-			// (terrain.fxh:857-884 cNodeNormalMap) as a residency array plus the page-cell indirection.
-			new RootParameter1(new RootDescriptorTable1([
-				// DESCRIPTORS_VOLATILE | DATA_VOLATILE: slot 7 in this range is the water pass's scene-depth
-				// SRV, whose resource is the bound depth target (DEPTH_WRITE) while terrain and props draw
-				// with this table; and slots the island does not use (e.g. t1 with no albedo atlas) are
-				// never written. The terrain shader reads neither, so validation belongs at shader access,
-				// not at bind (d3d12:538 on the depth buffer, d3d12:646 "descriptor not initialized").
-				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 23, 0, 0, 0, DescriptorRangeFlags.DescriptorsVolatile | DescriptorRangeFlags.DataVolatile),
-				// DATA_VOLATILE: heap slots 27..29 are the terrain bake arrays (t26..t28), which are render
-				// targets while the bake pass draws with this same table set. With the root signature 1.1
-				// default (DATA_STATIC_WHILE_SET_AT_EXECUTE) the debug layer requires every descriptor in
-				// the range to be readable at bind time (d3d12:538, 823 messages on moderate_d_14); the
-				// bake shader never reads them, and DATA_VOLATILE moves the check to actual shader access.
-				// heap slot 26 is not declared: the material height maps moved to the per-material table below.
-				// (Register t25 now carries cWaterInfoMap, bound at heap slot 162, see the range below.)
-				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 2, 23, 0, 24, DescriptorRangeFlags.DataVolatile),
-				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 3, 26, 0, 27, DescriptorRangeFlags.DataVolatile),
-				// t25: cWaterInfoMap for the terrain's shoreline wetness (terrain.fxh:1426, t25 in
-				// Shaders/Terrain.hlsl). A range added to this parameter, not a new parameter, so it costs
-				// NO root dword: the signature is at 64/64. It points at the water pass's own SRV for the
-				// same texture (WaterPass.InfoSrvSlot 162, the first slot after the material-map array at
-				// 34..161), which Dx12Viewer.UploadWaterInfos already writes every time it uploads the
-				// grid - so there is exactly one descriptor for the island's WaterInfos and the two passes
-				// cannot disagree about it. DATA_VOLATILE because the slot is empty when no water pass
-				// exists (--no-water); the shader then reads cWaterInfoBound and never samples it.
-				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 25, 0, WaterPass.InfoSrvSlot, DescriptorRangeFlags.DescriptorsVolatile | DescriptorRangeFlags.DataVolatile),
-				// space1 t0..t127: one texture per material map (map * 32 + id), heap slots MaterialMapSlot..+127.
-				// DESCRIPTORS_VOLATILE: a material without a map leaves its slot unwritten (a null SRV removed the
-				// device on this driver, ClearDescriptors), and its flag bit keeps the shader from reading it.
-				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, MaterialMapSlots, 0, 1, MaterialMapSlot, DescriptorRangeFlags.DescriptorsVolatile | DescriptorRangeFlags.DataVolatile)]), ShaderVisibility.Pixel), // t23..t24, t25, t26..t28, space1
-				// b2: cbScattering, 28 dwords = 0x70 bytes (include/constants_scattering.fxh:18-33). A
-				// root CBV rather than root constants because a root signature costs at most 64
-				// DWORDs in total (D3D12_MAX_ROOT_COST) and the 60-dword camera block already uses
-				// 60: 60 + 2 (root CBV) + 1 (table) = 63. Root parameter 2, so the SRV table above
-				// stays parameter 1 for terrain and water.
-				new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(2, 0), ShaderVisibility.All),
-				// b3: the tint YCCtoRGB matrix / chroma / gamma / scale, read from the shipped
-				// functions.fxh. A one-descriptor CBV table; root cost 60 + 1 + 2 + 1 = 64.
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ConstantBufferView, 1, 3, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
-			],
-			[
-				new StaticSamplerDescription(
-					0,
-					Filter.MinMagMipLinear,
-					TextureAddressMode.Wrap,
-					TextureAddressMode.Wrap,
-					TextureAddressMode.Wrap,
-					0f,
-					1,
-					ComparisonFunction.None,
-					StaticBorderColor.OpaqueBlack,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.Pixel,
-					0),
-				// s1: the colour-grading LUT is sampled with the engine's cLinearClampSampler
-				// (posteffect_colorgrade.fx:48), so its volume must clamp rather than wrap.
-				new StaticSamplerDescription(
-					1,
-					Filter.MinMagMipLinear,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					0f,
-					1,
-					ComparisonFunction.None,
-					StaticBorderColor.OpaqueBlack,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.Pixel,
-					0),
-				// s2: cAnisoMirrorSampler (constants.fxh:359, defines.fxh:38 MAX_ANISOTROPY 8) — the
-				// sampler the engine reads the baked terrain arrays with (terrain.fxh:1060). Anisotropy
-				// 8 is the shipped MAX_ANISOTROPY, not a quality choice.
-				new StaticSamplerDescription(
-					2,
-					Filter.Anisotropic,
-					TextureAddressMode.Mirror,
-					TextureAddressMode.Mirror,
-					TextureAddressMode.Mirror,
-					0f,
-					8,
-					ComparisonFunction.None,
-					StaticBorderColor.OpaqueBlack,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.Pixel,
-					0),
-				// s3: cLinearClampCmpSampler (constants.fxh:362 DEFINESAMPLER(... LINEAR, CLAMP,
-				// LESS_EQUAL, s11)); the surface shaders compare the receiver depth against the map.
-				new StaticSamplerDescription(
-					3,
-					Filter.ComparisonMinMagMipLinear,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					0f,
-					1,
-					ComparisonFunction.LessEqual,
-					StaticBorderColor.OpaqueWhite,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.Pixel,
-					0),
-				// s4: cAnisoWrapSampler, the sampler the bake reads the material diffuse/normal/spec
-				// maps with (terrain_baking.fx:85-106). Anisotropic 8 is the shipped MAX_ANISOTROPY.
-				new StaticSamplerDescription(
-					4,
-					Filter.Anisotropic,
-					TextureAddressMode.Wrap,
-					TextureAddressMode.Wrap,
-					TextureAddressMode.Wrap,
-					0f,
-					8,
-					ComparisonFunction.None,
-					StaticBorderColor.OpaqueBlack,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.Pixel,
-					0),
-				// s5: cLinearMirrorSampler (constants.fxh:355 DEFINESAMPLER(cLinearMirrorSampler, LINEAR,
-				// MIRROR, NEVER, s5)); the surface takes the bump height samples with it (terrain.fxh:1180-1183).
-				new StaticSamplerDescription(
-					5,
-					Filter.MinMagMipLinear,
-					TextureAddressMode.Mirror,
-					TextureAddressMode.Mirror,
-					TextureAddressMode.Mirror,
-					0f,
-					8,
-					ComparisonFunction.None,
-					StaticBorderColor.OpaqueBlack,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.Pixel,
-					0),
-			]);
 		// s0 wrap, s1 clamp, s2 anisotropic-mirror: shared by the terrain and the water signature, so
 		// the water pass binds the same samplers the engine's water effect uses.
 		StaticSamplerDescription[] staticSamplers =
@@ -250,7 +96,7 @@ public sealed partial class Dx12Viewer
 					ShaderVisibility.Pixel,
 					0),
 		];
-		_rootSignature = _device.CreateRootSignature(rootSignatureDescription);
+		_rootSignature = _device.CreateRootSignature(TerrainRootSignatureDescription());
 
 		// The engine's shadow pass. It owns the map, its DSV/SRV heap and its depth-only pipelines;
 		// the surface passes read the map through the terrain/prop signatures below.
@@ -440,6 +286,164 @@ public sealed partial class Dx12Viewer
 		{
 			throw new InvalidOperationException($"pipeline step '{stage}' failed: {ex.Message}", ex);
 		}
+	}
+
+	private static RootSignatureDescription1 TerrainRootSignatureDescription()
+	{
+		return new(
+			RootSignatureFlags.AllowInputAssemblerInputLayout,
+			[
+				// b0: 60 dwords. 0..47 are the terrain/water camera block; 48..59 are the three
+				// cbPerFrame values the sky scattering reads (constants.fxh:83/84/134), which the
+				// engine keeps at +0x20/+0x30/+0x160 of its own block.
+				new RootParameter1(new RootConstants(0, 0, 60), ShaderVisibility.All),
+				// t0 tint, t1 albedo, t2 cliff, t3 colour-grading LUT, t4 blue noise, t5 baked terrain normal,
+				// t6 RT_SHADOW_DEPTH (docs/anno1800/engine/ENGINE-SHADOWS.md), t7 is the water pass's scene-depth SRV
+				// (its own root signature), t8 baked gloss (GlossHeight.r), t9/t10 the diffuse cubes,
+				// t11/t12 the specular cubes, t13 cPrefilteredBRDF. The gloss must NOT use t7: the
+				// water depth SRV lives there and sharing it overwrote the depth.
+				// t0..t22: the camera/tint/shadow/cube block plus the per-pixel material map and the
+				// material diffuse/normal/spec arrays (t14..t18), the per-material parameter table
+				// (t19), the set's CliffNormalTexture (t20), its GritMap2 coverage (t21) and its
+				// GritDiffuseTexture (t22).
+				// t23/t24 (heap slots 24/25, after the tint CBV at 23): the engine's per-node normal pages
+			// (terrain.fxh:857-884 cNodeNormalMap) as a residency array plus the page-cell indirection.
+			new RootParameter1(new RootDescriptorTable1([
+				// DESCRIPTORS_VOLATILE | DATA_VOLATILE: slot 7 in this range is the water pass's scene-depth
+				// SRV, whose resource is the bound depth target (DEPTH_WRITE) while terrain and props draw
+				// with this table; and slots the island does not use (e.g. t1 with no albedo atlas) are
+				// never written. The terrain shader reads neither, so validation belongs at shader access,
+				// not at bind (d3d12:538 on the depth buffer, d3d12:646 "descriptor not initialized").
+				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 23, 0, 0, 0, DescriptorRangeFlags.DescriptorsVolatile | DescriptorRangeFlags.DataVolatile),
+				// DATA_VOLATILE: heap slots 27..29 are the terrain bake arrays (t26..t28), which are render
+				// targets while the bake pass draws with this same table set. With the root signature 1.1
+				// default (DATA_STATIC_WHILE_SET_AT_EXECUTE) the debug layer requires every descriptor in
+				// the range to be readable at bind time (d3d12:538, 823 messages on moderate_d_14); the
+				// bake shader never reads them, and DATA_VOLATILE moves the check to actual shader access.
+				// heap slot 26 is not declared: the material height maps moved to the per-material table below.
+				// (Register t25 now carries cWaterInfoMap, bound at heap slot 162, see the range below.)
+				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 2, 23, 0, 24, DescriptorRangeFlags.DataVolatile),
+				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 3, 26, 0, 27, DescriptorRangeFlags.DataVolatile),
+				// t25: cWaterInfoMap for the terrain's shoreline wetness (terrain.fxh:1426, t25 in
+				// Shaders/Terrain.hlsl). A range added to this parameter, not a new parameter, so it costs
+				// NO root dword: the signature is at 64/64. It points at the water pass's own SRV for the
+				// same texture (WaterPass.InfoSrvSlot 162, the first slot after the material-map array at
+				// 34..161), which Dx12Viewer.UploadWaterInfos already writes every time it uploads the
+				// grid - so there is exactly one descriptor for the island's WaterInfos and the two passes
+				// cannot disagree about it. DATA_VOLATILE because the slot is empty when no water pass
+				// exists (--no-water); the shader then reads cWaterInfoBound and never samples it.
+				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 25, 0, WaterPass.InfoSrvSlot, DescriptorRangeFlags.DescriptorsVolatile | DescriptorRangeFlags.DataVolatile),
+				// space1 t0..t127: one texture per material map (map * 32 + id), heap slots MaterialMapSlot..+127.
+				// DESCRIPTORS_VOLATILE: a material without a map leaves its slot unwritten (a null SRV removed the
+				// device on this driver, ClearDescriptors), and its flag bit keeps the shader from reading it.
+				new DescriptorRange1(DescriptorRangeType.ShaderResourceView, MaterialMapSlots, 0, 1, MaterialMapSlot, DescriptorRangeFlags.DescriptorsVolatile | DescriptorRangeFlags.DataVolatile)]), ShaderVisibility.Pixel), // t23..t24, t25, t26..t28, space1
+				// b2: cbScattering, 28 dwords = 0x70 bytes (include/constants_scattering.fxh:18-33). A
+				// root CBV rather than root constants because a root signature costs at most 64
+				// DWORDs in total (D3D12_MAX_ROOT_COST) and the 60-dword camera block already uses
+				// 60: 60 + 2 (root CBV) + 1 (table) = 63. Root parameter 2, so the SRV table above
+				// stays parameter 1 for terrain and water.
+				new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(2, 0), ShaderVisibility.All),
+				// b3: the tint YCCtoRGB matrix / chroma / gamma / scale, read from the shipped
+				// functions.fxh. A one-descriptor CBV table; root cost 60 + 1 + 2 + 1 = 64.
+				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ConstantBufferView, 1, 3, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
+			],
+			[
+				new StaticSamplerDescription(
+					0,
+					Filter.MinMagMipLinear,
+					TextureAddressMode.Wrap,
+					TextureAddressMode.Wrap,
+					TextureAddressMode.Wrap,
+					0f,
+					1,
+					ComparisonFunction.None,
+					StaticBorderColor.OpaqueBlack,
+					0f,
+					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
+					ShaderVisibility.Pixel,
+					0),
+				// s1: the colour-grading LUT is sampled with the engine's cLinearClampSampler
+				// (posteffect_colorgrade.fx:48), so its volume must clamp rather than wrap.
+				new StaticSamplerDescription(
+					1,
+					Filter.MinMagMipLinear,
+					TextureAddressMode.Clamp,
+					TextureAddressMode.Clamp,
+					TextureAddressMode.Clamp,
+					0f,
+					1,
+					ComparisonFunction.None,
+					StaticBorderColor.OpaqueBlack,
+					0f,
+					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
+					ShaderVisibility.Pixel,
+					0),
+				// s2: cAnisoMirrorSampler (constants.fxh:359, defines.fxh:38 MAX_ANISOTROPY 8) — the
+				// sampler the engine reads the baked terrain arrays with (terrain.fxh:1060). Anisotropy
+				// 8 is the shipped MAX_ANISOTROPY, not a quality choice.
+				new StaticSamplerDescription(
+					2,
+					Filter.Anisotropic,
+					TextureAddressMode.Mirror,
+					TextureAddressMode.Mirror,
+					TextureAddressMode.Mirror,
+					0f,
+					8,
+					ComparisonFunction.None,
+					StaticBorderColor.OpaqueBlack,
+					0f,
+					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
+					ShaderVisibility.Pixel,
+					0),
+				// s3: cLinearClampCmpSampler (constants.fxh:362 DEFINESAMPLER(... LINEAR, CLAMP,
+				// LESS_EQUAL, s11)); the surface shaders compare the receiver depth against the map.
+				new StaticSamplerDescription(
+					3,
+					Filter.ComparisonMinMagMipLinear,
+					TextureAddressMode.Clamp,
+					TextureAddressMode.Clamp,
+					TextureAddressMode.Clamp,
+					0f,
+					1,
+					ComparisonFunction.LessEqual,
+					StaticBorderColor.OpaqueWhite,
+					0f,
+					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
+					ShaderVisibility.Pixel,
+					0),
+				// s4: cAnisoWrapSampler, the sampler the bake reads the material diffuse/normal/spec
+				// maps with (terrain_baking.fx:85-106). Anisotropic 8 is the shipped MAX_ANISOTROPY.
+				new StaticSamplerDescription(
+					4,
+					Filter.Anisotropic,
+					TextureAddressMode.Wrap,
+					TextureAddressMode.Wrap,
+					TextureAddressMode.Wrap,
+					0f,
+					8,
+					ComparisonFunction.None,
+					StaticBorderColor.OpaqueBlack,
+					0f,
+					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
+					ShaderVisibility.Pixel,
+					0),
+				// s5: cLinearMirrorSampler (constants.fxh:355 DEFINESAMPLER(cLinearMirrorSampler, LINEAR,
+				// MIRROR, NEVER, s5)); the surface takes the bump height samples with it (terrain.fxh:1180-1183).
+				new StaticSamplerDescription(
+					5,
+					Filter.MinMagMipLinear,
+					TextureAddressMode.Mirror,
+					TextureAddressMode.Mirror,
+					TextureAddressMode.Mirror,
+					0f,
+					8,
+					ComparisonFunction.None,
+					StaticBorderColor.OpaqueBlack,
+					0f,
+					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
+					ShaderVisibility.Pixel,
+					0),
+			]);
 	}
 
 	private static RootSignatureDescription1 PropRootSignatureDescription()

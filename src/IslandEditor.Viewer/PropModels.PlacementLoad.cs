@@ -149,22 +149,7 @@ public sealed partial class PropScene
 				if (!placementMeshIndex.TryGetValue(meshKey, out int[]? modelIndices))
 				{
 					modelIndices = [];
-					string meshError;
-					RdmMesh? mesh;
-					if (part.DecalGrid is { } decalGrid)
-					{
-						mesh = DecalMesh.Build(decalGrid.Columns, decalGrid.Rows);
-						meshError = "";
-					}
-					else if (source.TryFind(part.MeshPath, out _))
-					{
-						mesh = RdmMesh.Read(source.Read(part.MeshPath), part.MeshPath, out meshError);
-					}
-					else
-					{
-						mesh = null;
-						meshError = "not present in this data source";
-					}
+					RdmMesh? mesh = DecodePlacementMesh(source, part, out string meshError);
 					if (mesh == null)
 					{
 						if (reportedConfigs.Add(part.MeshPath))
@@ -480,5 +465,25 @@ public sealed partial class PropScene
 		};
 		report.Write(scene);
 		return new PlacementResult(allInstances, placementOrigins);
+	}
+
+	/// <summary>
+	/// Decodes one placement part's mesh: a decal grid is generated, otherwise the shipped
+	/// <c>.rdm</c> is read. A missing file is reported as <c>"not present in this data source"</c>,
+	/// the same string the caller classifies.
+	/// </summary>
+	private static RdmMesh? DecodePlacementMesh(IGameDataSource source, PlacementPart part, out string meshError)
+	{
+		if (part.DecalGrid is { } decalGrid)
+		{
+			meshError = "";
+			return DecalMesh.Build(decalGrid.Columns, decalGrid.Rows);
+		}
+		if (source.TryFind(part.MeshPath, out _))
+		{
+			return RdmMesh.Read(source.Read(part.MeshPath), part.MeshPath, out meshError);
+		}
+		meshError = "not present in this data source";
+		return null;
 	}
 }

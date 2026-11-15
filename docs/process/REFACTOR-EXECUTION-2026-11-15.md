@@ -97,6 +97,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 8 | renderer: `CreatePipeline` 211 → 137 lines; prop pixel source, prop input elements and the whole prop/decal PSO family moved to three methods | same frame gate: both baselines byte-identical |
 | 9 | renderer: `CreatePipeline` 137 → 132 lines; shadow pass creation and map bindings split, with the pass passed explicitly to the binding method | same frame gate: both baselines byte-identical |
 | 10 | renderer: dead `staticSamplers` block deleted (69 lines); `CreatePipeline` is 64 lines | build 0/0, tests 484/484, both frame baselines byte-identical |
+| 11 | loader: `LoadPlacements` 459 → 444 lines; placement mesh decode moved to `DecodePlacementMesh` | 145/145 117 fingerprints byte-identical to step 4; 4 Anno 1800 sample islands identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

@@ -28,7 +28,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 487 / 91,787 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline splits and the dead sampler deletion) |
+| source files / lines (`src`) | 493 / 92,001 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **234** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **107** | same |
@@ -48,7 +48,7 @@ Largest functions (the split queue, longest first):
 | lines | site |
 |---:|---|
 | 832 | `src/IslandEditor.Sequence/Program.cs:15` `Main` (948 lines after two command extractions) |
-| 459 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (resolution; report in `PlacementReport.Write`) |
+| 444 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (resolution; report in `PlacementReport.Write`; mesh decode extracted) |
 | 440 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` |
 | 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
@@ -196,6 +196,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     line. Gate: build 0/0, tests 484/484, format clean; all 12 short forms byte-identical and the
     valid `--names`/`--sessions` runs identical after normalising only the FileDB reader's own
     `in <n> ms` timing lines.
+23. **`LoadPlacements`, first step (mesh decode).** The decal/`TryFind`/`Read` block moved to
+    `DecodePlacementMesh` (the missing-file string is unchanged); `LoadPlacements` is 444 lines. Gate:
+    build 0/0, tests 484/484, **145/145** Anno 117 `--dump-props` fingerprints byte-identical to
+    step 4 (`C9701322…`, 0 diff lines), and the four 1800 sample islands identical between the
+    step-4 and step-5 binaries.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

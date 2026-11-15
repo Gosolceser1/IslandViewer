@@ -55,7 +55,7 @@ Largest functions (the split queue, longest first):
 | 327 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` (neutral-atlas allocation extracted) |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
 | 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
-| 233 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` (heaps, budgets, queue/timers, swap chain/presenter and depth resources extracted) |
+| 226 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` (heaps, budgets, queue/timers, swap chain/presenter, depth and command infrastructure extracted) |
 | 300 | `src/IslandEditor.Viewer/App/Options.cs:56` `Parse` |
 | 297 | `src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs:94` `CreateDistanceClusters` |
 | 296 | `src/IslandEditor.Formats/Archive/GameFileDatabase.cs:332` `Parse` |
@@ -365,6 +365,10 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     removal is compile-only). Gate: build 0/0, tests 484/484, format clean; the full 301-island
     `--island-refs` produced byte-identical CSV/report/unresolved outputs. The reference audit is now
     twelve focused partials.
+57. **`Dx12Viewer.Initialize`, sixth step (command infrastructure).** The per-frame allocators, load
+    command list, fence and `BeginLoadBatch` call moved to `CreateCommandInfrastructure()`, documented
+    as requiring `CreatePipeline` first; `Initialize` is **226 lines** (from 233). Gate: build 0/0,
+    tests 484/484, both frame baselines byte-identical.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

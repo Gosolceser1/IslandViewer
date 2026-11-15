@@ -1028,15 +1028,7 @@ public sealed partial class Dx12Viewer : IDisposable
 			CreatePipeline();
 
 			stage = InitStage(stage, "commands");
-			_allocators = new ID3D12CommandAllocator[FrameCount];
-			for (int i = 0; i < FrameCount; i++)
-			{
-				_allocators[i] = _device.CreateCommandAllocator(CommandListType.Direct);
-			}
-			_commandList = _device.CreateCommandList<ID3D12GraphicsCommandList>(0, CommandListType.Direct, _allocators[0], _terrainPipeline);
-			_commandList.Close();
-			_fence = _device.CreateFence(0, FenceFlags.None);
-			BeginLoadBatch(_nonLocalBudgetBytes);
+			CreateCommandInfrastructure();
 
 			stage = InitStage(stage, "geometry");
 			CreateGeometry(terrain);
@@ -1096,6 +1088,24 @@ public sealed partial class Dx12Viewer : IDisposable
 		{
 			throw new InvalidOperationException($"DX12 init stage '{stage}' failed: {ex.Message}", ex);
 		}
+	}
+
+	/// <summary>
+	/// Creates one allocator per frame, the load command list (closed, so the batch can record on it),
+	/// the fence, and opens the load batch with the non-local budget. Must run after CreatePipeline:
+	/// the command list is created on the terrain pipeline.
+	/// </summary>
+	private void CreateCommandInfrastructure()
+	{
+		_allocators = new ID3D12CommandAllocator[FrameCount];
+		for (int i = 0; i < FrameCount; i++)
+		{
+			_allocators[i] = _device.CreateCommandAllocator(CommandListType.Direct);
+		}
+		_commandList = _device.CreateCommandList<ID3D12GraphicsCommandList>(0, CommandListType.Direct, _allocators[0], _terrainPipeline);
+		_commandList.Close();
+		_fence = _device.CreateFence(0, FenceFlags.None);
+		BeginLoadBatch(_nonLocalBudgetBytes);
 	}
 
 	/// <summary>

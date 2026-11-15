@@ -68,17 +68,15 @@ internal static class Program
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--water-audit", StringComparison.OrdinalIgnoreCase))
 		{
-			return IslandWaterAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null, args.Length > 3 ? args[3] : null);
+			return WaterCommands.Audit(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--waterfalls", StringComparison.OrdinalIgnoreCase))
 		{
-			// The shipped waterfall effect data: every *waterfall* .cfg, the .rdp documents it names,
-			// their decoded streams, and how many islands place one.
-			return WaterfallEffectAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
+			return WaterCommands.Waterfalls(args);
 		}
 		if (args.Length >= 3 && string.Equals(args[0], "--water-splines", StringComparison.OrdinalIgnoreCase))
 		{
-			return IslandWaterSplines.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), args.Length > 3 ? args[3] : null);
+			return WaterCommands.Splines(args);
 		}
 		if (args.Length >= 4 && string.Equals(args[0], "--scene-capture", StringComparison.OrdinalIgnoreCase))
 		{

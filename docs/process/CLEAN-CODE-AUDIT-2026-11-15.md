@@ -182,6 +182,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     896 lines because the three branch bodies were already one line each. Gate: build 0/0, tests
     484/484, format clean; dump-settings, dump-camera, the short scene-capture crash and an
     unknown-island capture were byte-identical (the crash still reports `Program.cs:683`).
+20. **Sixth command extraction (`--water-audit`, `--waterfalls`, `--water-splines`).** Moved to
+    `WaterCommands` (29 lines) with their exact expressions and the waterfall comment; `Main` is 894
+    lines. Gate: build 0/0, tests 484/484, format clean. Water-audit CSVs were byte-identical
+    (406,166 B, SHA-256 `31D5E636…`); stdout differed only in the commands' own FileDB/scan timing
+    lines, and the short-form crash line shifted by the expected −2 lines.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -194,7 +199,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 | # | step | reason | acceptance |
 |---|---|---|---|
 | P0-1 | `PropScene.Load` split: `.cfg`, `.prp`, placements and the placement report are **done 2026-11-15**; `Load` is 330 lines, `LoadPlacements` 458. Next: per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main` (874) | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
-| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **six extractions done 2026-11-15** (`ShaderAuditCommand`, `XmlAuditCommand`, `IslandFileCommands` ×2, `SavegameCommand`, `EngineIniCommand`; 990 → 896 lines) | 896 lines, one switch | CLI outputs identical for each command on a sample island |
+| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **nine commands extracted 2026-11-15** (`ShaderAudit`, `XmlAudit`, `IslandFile` ×2, `Savegame`, `EngineIni`, `Scene` ×3, `Water` ×3; 990 → 894 lines) | 894 lines, one switch | CLI outputs identical for each command on a sample island |
 | P0-3 | ~~`Dx12Viewer.CreatePipeline` → root signature + one method per PSO family~~ **DONE 2026-11-15**: 498 → 132 lines; root signatures, terrain/bake, prop and shadow units are separate methods | remaining cleanup: dead `staticSamplers` block | build + both frame hashes identical |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
 | P1-1 | ~~`Options`: 41 positional parameters → init-only properties or grouped option records~~ **DONE 2026-11-15**: required init properties + one named object initializer | largest signature in the tree | build 0/0, tests 484/484 |

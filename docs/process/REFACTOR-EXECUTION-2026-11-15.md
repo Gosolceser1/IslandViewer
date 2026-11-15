@@ -129,6 +129,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 40 | audits: `IslandScaleAudit` rows → `.Rows.cs` (34 lines); core 1,150 → 1,122 | full `--scale-audit` 301 islands: CSV and report byte-identical |
 | 41 | audits: `Weighted` → `.Weighted.cs` (84 lines); core 1,122 → 1,042 | full `--scale-audit` 301 islands: CSV and report byte-identical |
 | 42 | device init: `Dx12Viewer.Initialize` 226 → 132 lines; debug layer + device creation moved to `AcquireDebugLayer()` / `CreateDevice(...)` | build 0/0, tests 484/484, both frames identical, `--debug-device` smoke passed |
+| 43 | audits: `PropWorld`/`PropAggregate`/`Population` → `.State.cs` (105 lines); core 1,042 → 942 | full `--scale-audit` 301 islands: CSV and report byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

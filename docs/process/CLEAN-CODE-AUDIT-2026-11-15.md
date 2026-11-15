@@ -32,7 +32,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 514 / 92,447 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 515 / 92,452 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -385,6 +385,10 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     `Initialize` is **132 lines** (from 226) and is now the init orchestrator. Gate: build 0/0,
     tests 484/484, both frame baselines byte-identical; a `--debug-device` smoke run printed
     "debug layer enabled" + "ID3D12InfoQueue attached" and exited 0.
+62. **`IslandScaleAudit`, third step (state types).** `PropWorld`, `PropAggregate` and `Population`
+    (100 lines with docs) moved verbatim to `IslandScaleAudit.State.cs`; the core file is **942
+    lines** (from 1,042). Gate: build 0/0, tests 484/484, format clean; the full 301-island
+    `--scale-audit` run produced byte-identical CSV and report.
 57. **`Dx12Viewer.Initialize`, sixth step (command infrastructure).** The per-frame allocators, load
     command list, fence and `BeginLoadBatch` call moved to `CreateCommandInfrastructure()`, documented
     as requiring `CreatePipeline` first; `Initialize` is **226 lines** (from 233). Gate: build 0/0,

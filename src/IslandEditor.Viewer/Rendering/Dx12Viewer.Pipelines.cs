@@ -126,78 +126,7 @@ public sealed partial class Dx12Viewer
 		_props.RootSignature = _device.CreateRootSignature(PropRootSignatureDescription());
 
 		stage = "prop-pso";
-		byte[] propVs = CompileShader(DxcShaderStage.Vertex, "PropVS", PropShaderSource, "Prop.hlsl");
-		// Diagnostic only (ISLAND_PROP_DEBUG=1): tag which prop lighting term exceeds 16 linear units.
-		string propSource = Environment.GetEnvironmentVariable("ISLAND_PROP_DEBUG") == "1"
-			? PropShaderSource
-				.Replace("float3 litColor = baseColor * (1.0f - metallic) * shade;", "float3 litColor = baseColor * (1.0f - metallic) * shade; float3 dbgShade = litColor; float3 dbgSun = 0; float3 dbgEnv = 0;")
-				.Replace("litColor += (F * propRadiance) * ((PI / 4.0f) * D * Vis * propNdotL);", "dbgSun = (F * propRadiance) * ((PI / 4.0f) * D * Vis * propNdotL); litColor += dbgSun;")
-				.Replace("litColor += prefiltered * (specularF0 * ambientShare.rgb * specOcclusion * envBrdf.x + envBrdf.y);", "dbgEnv = prefiltered * (specularF0 * ambientShare.rgb * specOcclusion * envBrdf.x + envBrdf.y); litColor += dbgEnv;")
-			: PropShaderSource;
-		if (propSource != PropShaderSource)
-		{
-			propSource = propSource.Replace("litColor = litColor * extinction + inscattering;", "litColor = litColor * extinction + inscattering; if (max(max(dbgSun.r, dbgSun.g), dbgSun.b) > 16.0f || max(max(dbgEnv.r, dbgEnv.g), dbgEnv.b) > 16.0f || max(max(dbgShade.r, dbgShade.g), dbgShade.b) > 16.0f) { return float4(float3(max(dbgSun.r,0) > 16.0f, max(dbgEnv.r,0) > 16.0f, max(dbgShade.r,0) > 16.0f) * 0.2f, 1.0f); }");
-			Console.WriteLine("diag     ISLAND_PROP_DEBUG=1: prop pixels whose sun/env/shade term exceeds 16 are drawn red/green/blue (diagnostic, not a render)");
-		}
-		byte[] propPs = CompileShader(DxcShaderStage.Pixel, "PropPS", propSource, "Prop.hlsl");
-		InputElementDescription[] propElements =
-		[
-			new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0),
-			new InputElementDescription("NORMAL", 0, Format.R32G32B32_Float, 12, 0),
-			new InputElementDescription("TEXCOORD", 0, Format.R32G32_Float, 24, 0),
-			// The .rdm G4b/B4b semantics (docs/anno1800/island/PROP-MODELS.md §4.4). Needed for the normal-map
-			// tangent frame; zero when the mesh does not carry them.
-			new InputElementDescription("TANGENT", 0, Format.R32G32B32_Float, 32, 0),
-			new InputElementDescription("BINORMAL", 0, Format.R32G32B32_Float, 44, 0),
-			// COLOR(0).x of a Plant mesh (the foliage mask, prop_plant.fx:351), -1 otherwise.
-			new InputElementDescription("COLOR", 0, Format.R32_Float, 56, 0),
-		];
-		GraphicsPipelineStateDescription propDescription = new()
-		{
-			RootSignature = _props.RootSignature,
-			VertexShader = propVs,
-			PixelShader = propPs,
-			BlendState = BlendDescription.Opaque,
-			RasterizerState = RasterizerDescription.CullNone,
-			DepthStencilState = DepthStencilDescription.Default,
-			InputLayout = new InputLayoutDescription(propElements),
-			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
-			RenderTargetFormats = [Format.R16G16B16A16_Float],
-			DepthStencilFormat = FrameDepthFormat,
-			SampleDescription = new SampleDescription((uint)Math.Max(1, _msaaSamples), 0),
-			SampleMask = uint.MaxValue,
-		};
-		_props.Pipeline = _device.CreateGraphicsPipelineState(propDescription);
-		propDescription.RasterizerState = RasterizerDescription.CullNone;
-		_props.PipelineTwoSided = _device.CreateGraphicsPipelineState(propDescription);
-
-		// prop_decal.fx:317-334: PREMULT_ALPHA_BLEND_STATES (defines.fxh:266-271), ZWriteEnable FALSE.
-		propDescription.PixelShader = CompileShader(DxcShaderStage.Pixel, "PropPS", "#define PROP_DECAL\n" + propSource, "Prop.hlsl");
-		propDescription.BlendState = new BlendDescription(Blend.One, Blend.InverseSourceAlpha, Blend.InverseDestinationAlpha, Blend.One);
-		DepthStencilDescription decalDepth = DepthStencilDescription.Default;
-		decalDepth.DepthWriteMask = DepthWriteMask.Zero;
-		// The .cfg terrain decal keeps this state without the water gate: the engine bakes that geometry
-		// into the terrain (TerrainBakeDecal) and never runs it through prop_decal.fx.
-		propDescription.DepthStencilState = decalDepth;
-		_props.PipelineTerrainDecal = _device.CreateGraphicsPipelineState(propDescription);
-		// sbProp's "Test water stencil bit" (:321-328): StencilFunc EQUAL, StencilRef/Mask
-		// WATER_STENCIL_REF (4), fail/zfail/pass KEEP. The reference is per draw (OMSetStencilRef).
-		DepthStencilOperationDescription decalFace = new()
-		{
-			StencilFailOp = StencilOperation.Keep,
-			StencilDepthFailOp = StencilOperation.Keep,
-			StencilPassOp = StencilOperation.Keep,
-			StencilFunc = ComparisonFunction.Equal,
-		};
-		decalDepth.StencilEnable = true;
-		decalDepth.StencilReadMask = (byte)WaterPass.WaterStencilRef;
-		decalDepth.StencilWriteMask = (byte)WaterPass.WaterStencilRef;
-		decalDepth.FrontFace = decalFace;
-		decalDepth.BackFace = decalFace;
-		propDescription.DepthStencilState = decalDepth;
-		_props.PipelineDecal = _device.CreateGraphicsPipelineState(propDescription);
-		Log.Info("prop.decal", "prop decal: drawn after the water with the shipped blend, depth bias and depth read-only state, and the shipped water-stencil test (StencilEnable, StencilFunc EQUAL, StencilRef/Mask WATER_STENCIL_REF 4, fail/zfail/pass KEEP, ZWriteEnable FALSE, prop_decal.fx:317-334) against the bit the ocean (ref 5, write mask 4) and the inland water (ref 4, write mask 4) write; the FFT and physical wave height are still absent, so cAlignOnWater places the decal at sea level 0, and the shading is the shared prop path rather than the shipped psProp");
-		Log.Omission("prop.cfgDecal", "cfg decal: Terrain decals use the shipped grid, per-vertex terrain height, terrain normal frame and blend, but the shading is the shared prop path rather than psPbrDefault, parallax, wetness, terrain tint and DETAIL scatter are not applied, and Terrain-Baked, Vehicle and Projected decals are not drawn");
+		CreatePropPipelines();
 
 		// Distance clusters (Anno 1800): the pass's own root signatures and PSOs. Created here, with
 		// the other PSOs, because a PSO cannot be created while the load's command list is recording
@@ -549,6 +478,94 @@ public sealed partial class Dx12Viewer
 			SampleDescription = new SampleDescription(1, 0),
 			SampleMask = uint.MaxValue,
 		});
+	}
+
+	private static string PropPixelSource()
+	{
+		// Diagnostic only (ISLAND_PROP_DEBUG=1): tag which prop lighting term exceeds 16 linear units.
+		string propSource = Environment.GetEnvironmentVariable("ISLAND_PROP_DEBUG") == "1"
+			? PropShaderSource
+				.Replace("float3 litColor = baseColor * (1.0f - metallic) * shade;", "float3 litColor = baseColor * (1.0f - metallic) * shade; float3 dbgShade = litColor; float3 dbgSun = 0; float3 dbgEnv = 0;")
+				.Replace("litColor += (F * propRadiance) * ((PI / 4.0f) * D * Vis * propNdotL);", "dbgSun = (F * propRadiance) * ((PI / 4.0f) * D * Vis * propNdotL); litColor += dbgSun;")
+				.Replace("litColor += prefiltered * (specularF0 * ambientShare.rgb * specOcclusion * envBrdf.x + envBrdf.y);", "dbgEnv = prefiltered * (specularF0 * ambientShare.rgb * specOcclusion * envBrdf.x + envBrdf.y); litColor += dbgEnv;")
+			: PropShaderSource;
+		if (propSource != PropShaderSource)
+		{
+			propSource = propSource.Replace("litColor = litColor * extinction + inscattering;", "litColor = litColor * extinction + inscattering; if (max(max(dbgSun.r, dbgSun.g), dbgSun.b) > 16.0f || max(max(dbgEnv.r, dbgEnv.g), dbgEnv.b) > 16.0f || max(max(dbgShade.r, dbgShade.g), dbgShade.b) > 16.0f) { return float4(float3(max(dbgSun.r,0) > 16.0f, max(dbgEnv.r,0) > 16.0f, max(dbgShade.r,0) > 16.0f) * 0.2f, 1.0f); }");
+			Console.WriteLine("diag     ISLAND_PROP_DEBUG=1: prop pixels whose sun/env/shade term exceeds 16 are drawn red/green/blue (diagnostic, not a render)");
+		}
+		return propSource;
+	}
+
+	private static InputElementDescription[] PropInputElements()
+	{
+		InputElementDescription[] propElements =
+		[
+			new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0),
+			new InputElementDescription("NORMAL", 0, Format.R32G32B32_Float, 12, 0),
+			new InputElementDescription("TEXCOORD", 0, Format.R32G32_Float, 24, 0),
+			// The .rdm G4b/B4b semantics (docs/anno1800/island/PROP-MODELS.md §4.4). Needed for the normal-map
+			// tangent frame; zero when the mesh does not carry them.
+			new InputElementDescription("TANGENT", 0, Format.R32G32B32_Float, 32, 0),
+			new InputElementDescription("BINORMAL", 0, Format.R32G32B32_Float, 44, 0),
+			// COLOR(0).x of a Plant mesh (the foliage mask, prop_plant.fx:351), -1 otherwise.
+			new InputElementDescription("COLOR", 0, Format.R32_Float, 56, 0),
+		];
+		return propElements;
+	}
+
+	private void CreatePropPipelines()
+	{
+		byte[] propVs = CompileShader(DxcShaderStage.Vertex, "PropVS", PropShaderSource, "Prop.hlsl");
+		string propSource = PropPixelSource();
+		byte[] propPs = CompileShader(DxcShaderStage.Pixel, "PropPS", propSource, "Prop.hlsl");
+		InputElementDescription[] propElements = PropInputElements();
+		GraphicsPipelineStateDescription propDescription = new()
+		{
+			RootSignature = _props.RootSignature,
+			VertexShader = propVs,
+			PixelShader = propPs,
+			BlendState = BlendDescription.Opaque,
+			RasterizerState = RasterizerDescription.CullNone,
+			DepthStencilState = DepthStencilDescription.Default,
+			InputLayout = new InputLayoutDescription(propElements),
+			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
+			RenderTargetFormats = [Format.R16G16B16A16_Float],
+			DepthStencilFormat = FrameDepthFormat,
+			SampleDescription = new SampleDescription((uint)Math.Max(1, _msaaSamples), 0),
+			SampleMask = uint.MaxValue,
+		};
+		_props.Pipeline = _device.CreateGraphicsPipelineState(propDescription);
+		propDescription.RasterizerState = RasterizerDescription.CullNone;
+		_props.PipelineTwoSided = _device.CreateGraphicsPipelineState(propDescription);
+
+		// prop_decal.fx:317-334: PREMULT_ALPHA_BLEND_STATES (defines.fxh:266-271), ZWriteEnable FALSE.
+		propDescription.PixelShader = CompileShader(DxcShaderStage.Pixel, "PropPS", "#define PROP_DECAL\n" + propSource, "Prop.hlsl");
+		propDescription.BlendState = new BlendDescription(Blend.One, Blend.InverseSourceAlpha, Blend.InverseDestinationAlpha, Blend.One);
+		DepthStencilDescription decalDepth = DepthStencilDescription.Default;
+		decalDepth.DepthWriteMask = DepthWriteMask.Zero;
+		// The .cfg terrain decal keeps this state without the water gate: the engine bakes that geometry
+		// into the terrain (TerrainBakeDecal) and never runs it through prop_decal.fx.
+		propDescription.DepthStencilState = decalDepth;
+		_props.PipelineTerrainDecal = _device.CreateGraphicsPipelineState(propDescription);
+		// sbProp's "Test water stencil bit" (:321-328): StencilFunc EQUAL, StencilRef/Mask
+		// WATER_STENCIL_REF (4), fail/zfail/pass KEEP. The reference is per draw (OMSetStencilRef).
+		DepthStencilOperationDescription decalFace = new()
+		{
+			StencilFailOp = StencilOperation.Keep,
+			StencilDepthFailOp = StencilOperation.Keep,
+			StencilPassOp = StencilOperation.Keep,
+			StencilFunc = ComparisonFunction.Equal,
+		};
+		decalDepth.StencilEnable = true;
+		decalDepth.StencilReadMask = (byte)WaterPass.WaterStencilRef;
+		decalDepth.StencilWriteMask = (byte)WaterPass.WaterStencilRef;
+		decalDepth.FrontFace = decalFace;
+		decalDepth.BackFace = decalFace;
+		propDescription.DepthStencilState = decalDepth;
+		_props.PipelineDecal = _device.CreateGraphicsPipelineState(propDescription);
+		Log.Info("prop.decal", "prop decal: drawn after the water with the shipped blend, depth bias and depth read-only state, and the shipped water-stencil test (StencilEnable, StencilFunc EQUAL, StencilRef/Mask WATER_STENCIL_REF 4, fail/zfail/pass KEEP, ZWriteEnable FALSE, prop_decal.fx:317-334) against the bit the ocean (ref 5, write mask 4) and the inland water (ref 4, write mask 4) write; the FFT and physical wave height are still absent, so cAlignOnWater places the decal at sea level 0, and the shading is the shared prop path rather than the shipped psProp");
+		Log.Omission("prop.cfgDecal", "cfg decal: Terrain decals use the shipped grid, per-vertex terrain height, terrain normal frame and blend, but the shading is the shared prop path rather than psPbrDefault, parallax, wetness, terrain tint and DETAIL scatter are not applied, and Terrain-Baked, Vehicle and Projected decals are not drawn");
 	}
 
 	private static byte[] CompileShader(DxcShaderStage stage, string entryPoint)

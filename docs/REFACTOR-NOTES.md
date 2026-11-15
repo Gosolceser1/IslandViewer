@@ -8,12 +8,12 @@ Supersedes: -        Superseded by: -
 Per the refactor brief, behaviour fixes are out of scope. Each entry is a lead with its evidence so a
 later change can pick it up; none was acted on during the cleanup.
 
-## 1. `staticSamplers` is dead after the root signature is built
+## 1. `staticSamplers` dead block — RESOLVED 2026-11-15
 
-`src/IslandEditor.Viewer/Rendering/Dx12Viewer.Pipelines.cs:186-252` builds a sampler array that is never
-read; the root signature is already constructed at `:253` from the inline sampler list at `:88-183`.
-The block is a near-verbatim duplicate. Removing it is a zero-behaviour cleanup, not done in the split
-commits to keep each diff a pure move.
+`src/IslandEditor.Viewer/Rendering/Dx12Viewer.Pipelines.cs` declared a 69-line sampler array that
+was never read; the root signature is built from the inline samplers in
+`TerrainRootSignatureDescription()`. Deleted under task-15: `git grep` showed the declaration was the
+only occurrence, and the frame hashes stayed identical. `CreatePipeline` is now 64 lines.
 
 ## 2. Placement material-index findings are counted after the line that reports them
 

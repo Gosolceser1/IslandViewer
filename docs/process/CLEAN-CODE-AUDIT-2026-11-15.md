@@ -28,7 +28,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 487 / 91,856 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader and pipeline splits) |
+| source files / lines (`src`) | 487 / 91,787 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline splits and the dead sampler deletion) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **234** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **107** | same |
@@ -187,6 +187,9 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     lines. Gate: build 0/0, tests 484/484, format clean. Water-audit CSVs were byte-identical
     (406,166 B, SHA-256 `31D5E636…`); stdout differed only in the commands' own FileDB/scan timing
     lines, and the short-form crash line shifted by the expected −2 lines.
+21. **Dead sampler block deleted.** The never-read `staticSamplers` array (69 lines, the only
+    occurrence of the name in `src`) is gone; `CreatePipeline` is **64 lines**. Gate: build 0/0,
+    tests 484/484, both frame baselines byte-identical. `docs/REFACTOR-NOTES.md` §1 is resolved.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

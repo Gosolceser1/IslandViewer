@@ -28,7 +28,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 502 / 92,279 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 503 / 92,292 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -291,6 +291,13 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     1,137 lines and the diff is a pure deletion. Gate: build 0/0, tests 484/484, format clean; a full
     301-island `--island-refs` run (213 s/arm) produced byte-identical CSV, report `.md` and
     unresolved CSV (`3E99468C…`, `884E75C0…`, `AAB7BE2B…`), stdout identical after timing
+    normalisation only.
+42. **`IslandReferenceAudit`, third step (IslandRun).** The whole nested `IslandRun` (banner,
+    primary constructor, `_local`, all methods — 511 lines) moved verbatim into
+    `IslandReferenceAudit.IslandRun.cs`; the main file is **625 lines** (from 1,137), a pure
+    deletion. Primary-constructor parameters were verified to be used only inside the moved type.
+    Gate: build 0/0, tests 484/484, format clean; the full 301-island `--island-refs` (212.7 s/arm)
+    produced byte-identical CSV, report and unresolved CSV, stdout identical after timing
     normalisation only.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any

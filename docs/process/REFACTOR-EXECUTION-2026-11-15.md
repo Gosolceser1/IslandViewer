@@ -109,6 +109,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 20 | frame: `RecordFrame` 308 → 170 lines; the whole water phase moved to `RecordWaterPasses(rtv, dsv, aspect, viewProjection)` | same frame gate: both baselines byte-identical |
 | 21 | audits: `IslandReferenceAudit` gained a `Totals.cs` partial (59 pure lines); no call site changed | 484/484; full `--island-refs` CSV/report/unresolved hashes byte-identical |
 | 22 | audits: `Census` + `FieldRow` → `IslandReferenceAudit.Census.cs` (118 lines); main file 1,251 → 1,137 | full `--island-refs` 301 islands: three outputs byte-identical, exit 0 |
+| 23 | audits: whole nested `IslandRun` → `IslandReferenceAudit.IslandRun.cs` (521 lines); main file 1,137 → 625 | full `--island-refs` 301 islands: three outputs byte-identical, exit 0 |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

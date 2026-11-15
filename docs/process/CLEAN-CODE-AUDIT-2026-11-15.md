@@ -32,7 +32,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 505 / 92,311 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 506 / 92,318 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -317,6 +317,10 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     `IslandReferenceAudit.IslandRun.Props.cs`; the part is **292 lines** (from 365). Gate: build 0/0,
     tests 484/484, format clean; the full 301-island `--island-refs` produced byte-identical
     CSV/report/unresolved outputs.
+46. **`IslandRun` placement methods split out.** `Placements` and `WalkPlacementData` (62 lines with
+    their banner) moved verbatim to `IslandReferenceAudit.IslandRun.Placements.cs`; the part is
+    **229 lines** (from 292). Gate: build 0/0, tests 484/484, format clean; the full 301-island
+    `--island-refs` produced byte-identical outputs.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

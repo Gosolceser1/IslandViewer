@@ -766,14 +766,7 @@ public sealed partial class Dx12Viewer
 		// Eye adaptation (eye_adaptation.fx via 0x141ee8780, called from FUN_141ee6030 at 0x141c39880):
 		// the histogram chain runs after the opaque/water passes and before the bloom chain, so
 		// cExposureBuffer[0] is final when the combine multiplies it (posteffect_aa_bloom.fx:412).
-		if (_msaaColor != null)
-		{
-			_commandList.ResourceBarrierTransition(_msaaColor, ResourceStates.RenderTarget, ResourceStates.ResolveSource);
-			Transition(_sceneColor!, ref _sceneColorState, ResourceStates.ResolveDest);
-			_commandList.ResolveSubresource(_sceneColor!, 0, _msaaColor, 0, Format.R16G16B16A16_Float);
-			_commandList.ResourceBarrierTransition(_msaaColor, ResourceStates.ResolveSource, ResourceStates.RenderTarget);
-		}
-		_gpu.Mark(GpuMark.MsaaResolve);
+		ResolveMsaaTarget();
 
 		// 117's aerial perspective runs on the finished scene (opaque + sky + water), before eye
 		// adaptation reads it: fx/environment.fx:3180-3194 ComputeAtmosphereEnd. Doing it here rather
@@ -851,6 +844,22 @@ public sealed partial class Dx12Viewer
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
 		FrameStats.FrameEnd();
+	}
+
+	/// <summary>
+	/// Resolves the MSAA colour target into the scene colour and restores both resource states.
+	/// The GPU mark stays inside so the timer order is unchanged.
+	/// </summary>
+	private void ResolveMsaaTarget()
+	{
+		if (_msaaColor != null)
+		{
+			_commandList.ResourceBarrierTransition(_msaaColor, ResourceStates.RenderTarget, ResourceStates.ResolveSource);
+			Transition(_sceneColor!, ref _sceneColorState, ResourceStates.ResolveDest);
+			_commandList.ResolveSubresource(_sceneColor!, 0, _msaaColor, 0, Format.R16G16B16A16_Float);
+			_commandList.ResourceBarrierTransition(_msaaColor, ResourceStates.ResolveSource, ResourceStates.RenderTarget);
+		}
+		_gpu.Mark(GpuMark.MsaaResolve);
 	}
 
 	/// <summary>Set once <see cref="ReportDecalStencil"/> has printed its one-shot line.</summary>

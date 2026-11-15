@@ -99,6 +99,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 10 | renderer: dead `staticSamplers` block deleted (69 lines); `CreatePipeline` is 64 lines | build 0/0, tests 484/484, both frame baselines byte-identical |
 | 11 | loader: `LoadPlacements` 459 → 444 lines; placement mesh decode moved to `DecodePlacementMesh` | 145/145 117 fingerprints byte-identical to step 4; 4 Anno 1800 sample islands identical |
 | 12 | loader: `LoadPlacements` 444 → 431 lines; missing-file classification and transform composition moved to two helpers | 145/145 117 fingerprints byte-identical to step 5; 4 Anno 1800 sample islands identical |
+| 13 | frame: `RecordFrame` 440 → 433 lines; the MSAA resolve block moved to `ResolveMsaaTarget()` | build 0/0, tests 484/484, both frame baselines byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

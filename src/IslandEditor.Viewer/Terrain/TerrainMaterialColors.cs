@@ -315,6 +315,47 @@ public sealed partial class TerrainMaterialColors
 		return gritMaterials;
 	}
 
+	/// <summary>
+	/// Loads the four set-level surface layers the terrain shaders sample. The evaluation order is
+	/// the same as the inline calls had: Cliff, Grit, cliff normal, sub-surface.
+	/// </summary>
+	private static (SlopeLayer? Cliff, SlopeLayer? Grit, SlopeLayer? CliffNormal, SubSurfaceLayer? SubSurface) LoadSurfaceLayers(IGameDataSource source, string setText)
+	{
+		return (
+			LoadSlopeLayer(source, setText, "Cliff"),
+			LoadSlopeLayer(source, setText, "Grit"),
+			LoadCliffNormalLayer(source, setText),
+			LoadSubSurfaceLayer(source, setText));
+	}
+
+	/// <summary>
+	/// Loads and prints the grit/cliff coverage map and the slush map. A missing one is printed as
+	/// NOT FOUND and left null; nothing is substituted.
+	/// </summary>
+	private static (TerrainGritMap? Coverage, TerrainGritMap? Slush) LoadCoverageMaps(
+		IGameDataSource source,
+		GameProfile profile,
+		GameIsland island,
+		float islandWorldX,
+		float islandWorldZ)
+	{
+		TerrainGritMap? coverage = TerrainGritMap.Load(source, profile, island.BundlePath, islandWorldX, islandWorldZ, out string coverageStatus);
+		if (coverage == null)
+		{
+			Console.WriteLine($"NOT FOUND  grit/cliff coverage map: {coverageStatus}");
+		}
+		else
+		{
+			Console.WriteLine($"coverage grit/cliff {coverage.Width}x{coverage.Height} from {coverage.BlocksX}x{coverage.BlocksY} BC5 block(s) in {coverageStatus}  grit {coverage.GritCovered:P1} of texel(s) non-zero  cliff {coverage.CliffCovered:P1}  uv = worldXZ / ({islandWorldX:0.###}, {islandWorldZ:0.###}) mirror-sampled");
+		}
+
+		TerrainGritMap? slush = TerrainGritMap.LoadSlush(source, profile, island.BundlePath, islandWorldX, islandWorldZ, out string slushStatus);
+		Console.WriteLine(slush != null
+			? $"slush    coverage {slush.Width}x{slush.Height} from {slush.Width / 4}x{slush.Height / 4} BC4 block(s) in {slushStatus}  {slush.GritCovered:P1} of texel(s) non-zero  (Terrain/SlushMap read; no shader consumes it: BlendTerrainSlush has no call site)"
+			: $"NOT FOUND  slush coverage (Terrain/SlushMap): {slushStatus}");
+		return (coverage, slush);
+	}
+
 	public static TerrainMaterialColors? Load(GameIsland island, IGameDataSource source, GameProfile profile)
 	{
 		TerrainMaterialMap map;
@@ -341,26 +382,10 @@ public sealed partial class TerrainMaterialColors
 		Console.WriteLine($"material set  {set.Path}  {set.Materials.Count} material(s)  ({set.Source})");
 		string setText = Encoding.UTF8.GetString(source.Read(set.Path));
 		Dictionary<int, MaterialParameters> parameters = ParseMaterialParameters(setText);
-		SlopeLayer? cliff = LoadSlopeLayer(source, setText, "Cliff");
-		SlopeLayer? grit = LoadSlopeLayer(source, setText, "Grit");
-		SlopeLayer? cliffNormal = LoadCliffNormalLayer(source, setText);
-		SubSurfaceLayer? subSurface = LoadSubSurfaceLayer(source, setText);
+		(SlopeLayer? cliff, SlopeLayer? grit, SlopeLayer? cliffNormal, SubSurfaceLayer? subSurface) = LoadSurfaceLayers(source, setText);
 		float islandWorldX = gridWidth * unitScale;
 		float islandWorldZ = gridHeight * unitScale;
-		TerrainGritMap? coverage = TerrainGritMap.Load(source, profile, island.BundlePath, islandWorldX, islandWorldZ, out string coverageStatus);
-		if (coverage == null)
-		{
-			Console.WriteLine($"NOT FOUND  grit/cliff coverage map: {coverageStatus}");
-		}
-		else
-		{
-			Console.WriteLine($"coverage grit/cliff {coverage.Width}x{coverage.Height} from {coverage.BlocksX}x{coverage.BlocksY} BC5 block(s) in {coverageStatus}  grit {coverage.GritCovered:P1} of texel(s) non-zero  cliff {coverage.CliffCovered:P1}  uv = worldXZ / ({islandWorldX:0.###}, {islandWorldZ:0.###}) mirror-sampled");
-		}
-
-		TerrainGritMap? slush = TerrainGritMap.LoadSlush(source, profile, island.BundlePath, islandWorldX, islandWorldZ, out string slushStatus);
-		Console.WriteLine(slush != null
-			? $"slush    coverage {slush.Width}x{slush.Height} from {slush.Width / 4}x{slush.Height / 4} BC4 block(s) in {slushStatus}  {slush.GritCovered:P1} of texel(s) non-zero  (Terrain/SlushMap read; no shader consumes it: BlendTerrainSlush has no call site)"
-			: $"NOT FOUND  slush coverage (Terrain/SlushMap): {slushStatus}");
+		(TerrainGritMap? coverage, TerrainGritMap? slush) = LoadCoverageMaps(source, profile, island, islandWorldX, islandWorldZ);
 		int terrainMaterials = set.Materials.Count(material => material.TerrainFile != null);
 		int objectOnly = set.Materials.Count - terrainMaterials;
 		int? shaderType = int.TryParse(Leaf(setText, "ShaderType"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int shaderTypeValue)

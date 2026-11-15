@@ -32,7 +32,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 515 / 92,452 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 515 / 92,474 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -54,7 +54,7 @@ Largest functions (the split queue, longest first):
 | 426 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (459 at the start of its split) |
 | 327 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` (neutral-atlas allocation extracted) |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
-| 289 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:318` `Load` (map statistics and grit-material selection extracted) |
+| 273 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:359` `Load` (map statistics, grit selection, surface layers and coverage maps extracted) |
 | 132 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` (now the init orchestrator) |
 | 300 | `src/IslandEditor.Viewer/App/Options.cs:56` `Parse` |
 | 297 | `src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs:94` `CreateDistanceClusters` |
@@ -389,6 +389,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     (100 lines with docs) moved verbatim to `IslandScaleAudit.State.cs`; the core file is **942
     lines** (from 1,042). Gate: build 0/0, tests 484/484, format clean; the full 301-island
     `--scale-audit` run produced byte-identical CSV and report.
+63. **`TerrainMaterialColors.Load`, next two steps.** The four set-level surface layers moved to
+    `LoadSurfaceLayers(source, setText)` (same evaluation order) and the grit/cliff coverage plus
+    slush maps to `LoadCoverageMaps(source, profile, island, worldX, worldZ)` (both NOT FOUND prints
+    kept); `Load` is **273 lines** (from 289). Gate: build 0/0, tests 484/484, both frame baselines
+    byte-identical.
 57. **`Dx12Viewer.Initialize`, sixth step (command infrastructure).** The per-frame allocators, load
     command list, fence and `BeginLoadBatch` call moved to `CreateCommandInfrastructure()`, documented
     as requiring `CreatePipeline` first; `Initialize` is **226 lines** (from 233). Gate: build 0/0,

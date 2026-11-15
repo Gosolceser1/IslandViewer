@@ -28,33 +28,35 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 483 / 91,684 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (measured after the first two `PropScene.Load` splits) |
+| source files / lines (`src`) | 484 / 91,718 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (measured after the three `PropScene.Load` splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
-| methods ≥ 60 lines | **218** | brace-matching census over `src` (excludes type declarations) |
-| methods ≥ 100 lines | **96** | same |
-| methods ≥ 200 lines | **21** | same |
+| methods ≥ 60 lines | **231** | brace-matching census over `src` (excludes type declarations) |
+| methods ≥ 100 lines | **105** | same |
+| methods ≥ 200 lines | **26** | same |
 | files with ≥ 2 top-level types | **45** | regex over `^(public|internal) … (class|record|struct|interface|enum)` |
 | tracked docs (`*.md`) | 413 (397 with a header block) | `python -I tools/docs_index.py` |
 | tracked tool files | 216 (143 `.py`, 18 `.ps1`, 18 `.csproj`) | `git ls-files tools` |
 
 The method census is a heuristic: it starts at a member declaration and counts to the matching
 brace, so a multi-line expression-bodied member or an unusual signature can be missed. The trend,
-not the last digit, is the finding.
+not the last digit, is the finding. The count rises when one long method becomes several helpers
+(`PropScene.Load` went 1,130 → 330 while three extracted functions are themselves long); the
+**largest** method and the shape of the top of the list are the signal, not the count alone.
 
 Largest functions (the split queue, longest first):
 
 | lines | site |
 |---:|---|
-| 832 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 992 → 832, §4 items 7-8) |
 | 874 | `src/IslandEditor.Sequence/Program.cs:15` `Main` |
+| 514 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (the placement path, formerly part of `Load`) |
 | 498 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Pipelines.cs:25` `CreatePipeline` |
 | 440 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` |
 | 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
+| 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 992 → 832 → 330, §4 items 7-9) |
 | 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
 | 302 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` |
 | 298 | `src/IslandEditor.Viewer/App/Options.cs` `Parse` (line as measured before the shape change) |
 | 297 | `src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs:94` `CreateDistanceClusters` |
-| 296 | `src/IslandEditor.Formats/Archive/GameFileDatabase.cs:332` `Parse` |
 
 Multi-type files worth knowing: `IslandPages.cs` (9 types), `FxoDocument.cs` (9),
 `WaterfallEffect.cs` (9), `RenderPath.cs` (7), `ObjectConfig.cs` (6).
@@ -127,6 +129,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
    484/484, format clean, **145/145** Anno 117 fingerprints still byte-identical to the step-1
    baseline (`C9701322…`, 0 diff lines), and 6 sample islands (4×1800, 2×117) identical between
    the step-1 and step-2 binaries.
+9. **`PropScene.Load`, third split step (placements).** Static placement resolution and its whole
+   report moved to `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs` (`LoadPlacements`, 514
+   lines, one responsibility: placements); `Load` is **330 lines** (from 1,130). Same gate: build
+   0/0, tests 484/484, format clean, **145/145** Anno 117 fingerprints still byte-identical
+   (`C9701322…`, 0 diff lines), 6 sample islands identical between step-2 and step-3 binaries.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -138,7 +145,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 
 | # | step | reason | acceptance |
 |---|---|---|---|
-| P0-1 | Split `PropScene.Load`: the `.cfg` branch and the `.prp` branch are **done 2026-11-15** (`PropModels.CfgLoad.cs`, `PropModels.PrpLoad.cs`); next the placement loop | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after each step; repeat for the placement step |
+| P0-1 | `PropScene.Load` split: `.cfg`, `.prp` and placements are **done 2026-11-15**; `Load` is 330 lines. Next: split `LoadPlacements` (514) into resolution and report | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
 | P0-2 | `Sequence.Program.Main` → one command class per `--switch` | 874 lines, one switch; already listed in `REFACTOR-SPLIT.md` §6 | CLI outputs byte-identical for each command on a sample island |
 | P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family | 498 lines; no unit seam | build + one frame per size class, same frame hash |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
@@ -187,11 +194,12 @@ file into the tree, `dotnet build … -o <dir>`, then restore the working copy. 
 `IslandViewer.dll` SHA-256 values differ before reading any comparison; two identical binaries are a
 null result, not a pass.
 
-Measured 2026-11-15 for §4 items 7 and 8:
+Measured 2026-11-15 for §4 items 7-9:
 
 - 145/145 Anno 117 islands from `--list-islands`, **0 non-zero exits on every arm**;
-- fingerprint files byte-identical across arm 1 (HEAD before the split), arm 2 (after `.cfg`) and
-  arm 3 (after `.prp`): SHA-256 `C970132219FAA5F9A4BED7676A1370E0921C114DC163F1AE1786AF0A2478D030`, 42,993 lines;
+- fingerprint files byte-identical across arm 1 (HEAD before the split), arm 2 (after `.cfg`),
+  arm 3 (after `.prp`) and arm 4 (after placements): SHA-256
+  `C970132219FAA5F9A4BED7676A1370E0921C114DC163F1AE1786AF0A2478D030`, 42,993 lines;
 - 4 Anno 1800 islands (128/192/768 WS plus an empty-page island) identical, and 6 sample islands
-  identical between the step-1 and step-2 binaries;
-- artifacts: `C:\Users\vadim\Desktop\IslandEditor-Old-data\cleanup-gates\{old,new,step2}.fp.txt`.
+  identical between each consecutive pair of binaries;
+- artifacts: `C:\Users\vadim\Desktop\IslandEditor-Old-data\cleanup-gates\{old,new,step2,step3}.fp.txt`.

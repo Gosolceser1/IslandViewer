@@ -88,9 +88,10 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 |---|---|---|
 | 1 | `PropScene.Load` 1,130 → 992 lines; the 117 `.cfg` document branch moved to `PropModels.CfgLoad.cs` (`LoadCfgDocument`, 208 lines) | 484/484 tests; 145/145 Anno 117 `--dump-props` fingerprints byte-identical; 4 Anno 1800 islands identical |
 | 2 | `PropScene.Load` 992 → 832 lines; the 1800 `.prp` branch moved to `PropModels.PrpLoad.cs` (`LoadPrpDocument`, 278 lines) | same gate: 145/145 117 identical to the step-1 fingerprint; 6 sample islands identical |
+| 3 | `PropScene.Load` 832 → 330 lines; placement resolution and report moved to `PropModels.PlacementLoad.cs` (`LoadPlacements`, 514 lines) | same gate: 145/145 117 identical to the step-2 fingerprint; 6 sample islands identical |
 
-The next step is the placement loop; each step repeats the same characterization gate
-(`CLEAN-CODE-AUDIT-2026-11-15.md` §7).
+The next step is to split `LoadPlacements` (514 lines) into resolution and report; each step repeats
+the same characterization gate (`CLEAN-CODE-AUDIT-2026-11-15.md` §7).
 
 ### Phase 3 — split the engines
 

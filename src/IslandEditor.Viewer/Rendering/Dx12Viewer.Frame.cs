@@ -527,140 +527,7 @@ public sealed partial class Dx12Viewer
 		// scene depth as cDepthBufferCopy and writes the WATER_STENCIL_REF bit into the frame depth, so
 		// the depth is copied first and the frame DSV is bound for the draws (a DSV and an SRV on one
 		// resource at the same time is invalid).
-		if (_water is { HasWater: true })
-		{
-			// cColorBufferCopy (water_ocean.fx:488-489): the opaque scene colour before the water. With
-			// MSAA the opaque phase drew into the multisampled target, so the copy is a resolve of it;
-			// without MSAA it is a resource copy. The water cannot read the target it is rendering into,
-			// which is why the engine has its own "Copy Default" pass (INVENTORY-1800 pass 43).
-			CopySceneColourForWater();
-			// cDepthBufferCopy (constants.fxh:302), the same "Copy Default" pass' depth half: the surface
-			// samples it at t7, so the frame depth itself can stay a DSV for the draws below.
-			CopyDepthForWater();
-			// The surf step reads the live depth (it runs before the water draws and writes no stencil),
-			// so the depth is in NON_PIXEL_SHADER_RESOURCE for the dispatches. The surf step is the
-			// shipped order: depth prepass, surf dispatch, then the ocean draws (events 7794 / 9801 / 18847).
-			// The RTV is re-set without a DSV here because a DSV bound while the same resource is
-			// transitioned to a shader-read state is itself invalid.
-			_commandList.OMSetRenderTargets(rtv);
-			// End of the "Copy Default" half: the colour and depth copies the water samples.
-			_gpu.Mark(GpuMark.WaterPrepare);
-			// The ocean simulation runs on this frame's wave clock before the surface draw; the chain
-			// leaves its three targets in PIXEL_SHADER_RESOURCE for the draw. Which chain runs is the
-			// session's render path (_renderPath.Spectrum), never which object the loader built.
-			switch (_renderPath.Spectrum)
-			{
-				case OceanSpectrumModel.ShippedDxbcChain:
-					if (_oceanFft != null && _oceanFft.Record(_commandList, (float)(SceneSeconds * OceanFftConstants.WaveTimeScale)))
-					{
-						if (_oceanFftDispatches != _oceanFft.Dispatches)
-						{
-							_oceanFftDispatches = _oceanFft.Dispatches;
-							Console.WriteLine($"water    fft frame: {_oceanFft.Dispatches} dispatch(es) at cWaveTime {(float)(SceneSeconds * OceanFftConstants.WaveTimeScale):0.####} (0.1 x scene seconds {SceneSeconds:0.###})");
-						}
-					}
-					break;
-				case OceanSpectrumModel.Spectrum117:
-					if (_oceanWaves117 != null)
-					{
-						// The 117 path: the same cWaveTime drives the integration, whichever arm runs it
-						// (the compute chain by default, the CPU transcription under ISLAND_OCEAN117_CPU=1).
-						if (_oceanWaves117.Record(_commandList, (float)(SceneSeconds * OceanFftConstants.WaveTimeScale)))
-						{
-							if (_oceanFftDispatches != _oceanWaves117.Transforms)
-							{
-								_oceanFftDispatches = _oceanWaves117.Transforms;
-								Console.WriteLine($"water    fft frame (117): {_oceanWaves117.Describe} at cWaveTime {(float)(SceneSeconds * OceanFftConstants.WaveTimeScale):0.####} (0.1 x scene seconds {SceneSeconds:0.###}), writing cLargeWaveDisplacementMap/GradientMap");
-							}
-						}
-					}
-					break;
-				default:
-					throw new InvalidOperationException($"render path: {_renderPath.Game} declares no ocean spectrum");
-			}
-			if (_physicalWaves != null)
-			{
-				_physicalWaves.Record(
-					_commandList,
-					_srvHeap,
-					viewProjection,
-					_camera.Projection(aspect),
-					_camera.Position,
-					_camera.Forward,
-					_water.Footprint,
-					new Vector2(_heightRecX, _heightRecZ),
-					_propHeightBound,
-					_water.FftDisplacementScale,
-					_water.FftUvScale,
-					_water.WaterInfosBound,
-					_width,
-					_height,
-					SceneSeconds,
-					_frameIndex);
-				_water.SetPhysicalWaves(_physicalWaves.Origin!.Value, _physicalWaves.WrittenParity, true);
-			}
-			// End of the ocean simulation: the FFT chain's dispatches (1800) or the spectrum's compute
-			// chain (117). Both are GPU spans on this timer; the 117 CPU arm (ISLAND_OCEAN117_CPU=1) is
-			// CPU time and appears on the frame.stats line instead.
-			_gpu.Mark(GpuMark.WaterSpectrum);
-			// The water draws write the water stencil bit, so the frame depth goes back to DEPTH_WRITE and
-			// its DSV is bound. The surface samples the copy made above, not this resource.
-			_commandList.ResourceBarrierTransition(_depth, ResourceStates.NonPixelShaderResource, ResourceStates.DepthWrite);
-			_commandList.OMSetRenderTargets(rtv, dsv);
-			// The reflected sky's source is the session's render path: 117 reflects its own sky image
-			// (the PhysicalSkyPS pass above), 1800 reflects cbScattering. The second argument is only
-			// the physical precondition that those pixels were written this frame; it is not the
-			// selector, which is why an 1800 session can never take the 117 arm.
-			_water.SetSkyFromFrame(_renderPath.WaterSky, _physicalSkyPass is { IsReady: true });
-			// The surface's input table is declared visible to EVERY stage (WaterPass's root
-			// signature: vsWaterFFT reads the wave and height maps), so every descriptor in it must be
-			// readable by the non-pixel stage too. The shadow map is left PIXEL_SHADER_RESOURCE by the
-			// shadow pass and the colour copy is PIXEL by its own copy, so both are widened for the
-			// water draws and put back afterwards: a PIXEL-only resource in that table is d3d12:538.
-			ID3D12Resource? waterShadowMap = _shadowPass is { IsInitialized: true } ? _shadowPass.Map : null;
-			ResourceStates bothStages = ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource;
-			if (waterShadowMap != null)
-			{
-				_commandList.ResourceBarrierTransition(waterShadowMap, ResourceStates.PixelShaderResource, bothStages);
-			}
-			_water.Draw(
-				_commandList,
-				_srvHeap,
-				BuildConstants(aspect, _water.DeepColour),
-				viewProjection,
-				_width,
-				_height,
-				_camera.FarPlane,
-				_cLgtDirection,
-				_camera.Forward,
-				SceneSeconds,
-				_scattering,
-				_frameIndex);
-			// The river ribbons share the ocean's constants and the depth copy; only the PSO, the stencil
-			// reference and the input assembler change. Its two passes (clear the ocean's depth where the
-			// water bit is set, then the ribbon) are issued inside.
-			_gpu.Mark(GpuMark.WaterOcean);
-			_water.DrawRivers(_commandList);
-			_gpu.Mark(GpuMark.WaterRivers);
-			// End of the water block's widened states: the decal/waterfall/post passes sample these two
-			// as pixel shaders only, and the next frame's copy/resolve starts from PIXEL_SHADER_RESOURCE.
-			if (waterShadowMap != null)
-			{
-				_commandList.ResourceBarrierTransition(waterShadowMap, bothStages, ResourceStates.PixelShaderResource);
-			}
-			if (_sceneColorCopy != null)
-			{
-				_commandList.ResourceBarrierTransition(_sceneColorCopy, bothStages, ResourceStates.PixelShaderResource);
-			}
-			// The depth is already DEPTH_WRITE for the decal and waterfall passes that follow.
-			_commandList.SetGraphicsRootSignature(_rootSignature);
-			_commandList.SetDescriptorHeaps(_srvHeap);
-			_commandList.SetGraphicsRootDescriptorTable(1, _srvHeap.GetGPUDescriptorHandleForHeapStart());
-			if (_scatteringBuffer != null)
-			{
-				_commandList.SetGraphicsRootConstantBufferView(2, UploadScattering());
-			}
-		}
+		RecordWaterPasses(rtv, dsv, aspect, viewProjection);
 
 		DrawDecalsAndWaterfalls(viewProjection, frustum, screenshot);
 
@@ -915,6 +782,145 @@ public sealed partial class Dx12Viewer
 				throw new InvalidOperationException($"render path: {_renderPath.Game} declares no sky model");
 		}
 		_gpu.Mark(GpuMark.Sky);
+	}
+
+	/// <summary>The water phase: scene-colour/depth copies, the ocean spectrum, physical waves, the surface and river draws, and the descriptor rebind the decals/waterfalls expect. All transitions and GPU marks stay inside.</summary>
+	private void RecordWaterPasses(CpuDescriptorHandle rtv, CpuDescriptorHandle dsv, float aspect, Matrix4x4 viewProjection)
+	{
+		if (_water is { HasWater: true })
+		{
+			// cColorBufferCopy (water_ocean.fx:488-489): the opaque scene colour before the water. With
+			// MSAA the opaque phase drew into the multisampled target, so the copy is a resolve of it;
+			// without MSAA it is a resource copy. The water cannot read the target it is rendering into,
+			// which is why the engine has its own "Copy Default" pass (INVENTORY-1800 pass 43).
+			CopySceneColourForWater();
+			// cDepthBufferCopy (constants.fxh:302), the same "Copy Default" pass' depth half: the surface
+			// samples it at t7, so the frame depth itself can stay a DSV for the draws below.
+			CopyDepthForWater();
+			// The surf step reads the live depth (it runs before the water draws and writes no stencil),
+			// so the depth is in NON_PIXEL_SHADER_RESOURCE for the dispatches. The surf step is the
+			// shipped order: depth prepass, surf dispatch, then the ocean draws (events 7794 / 9801 / 18847).
+			// The RTV is re-set without a DSV here because a DSV bound while the same resource is
+			// transitioned to a shader-read state is itself invalid.
+			_commandList.OMSetRenderTargets(rtv);
+			// End of the "Copy Default" half: the colour and depth copies the water samples.
+			_gpu.Mark(GpuMark.WaterPrepare);
+			// The ocean simulation runs on this frame's wave clock before the surface draw; the chain
+			// leaves its three targets in PIXEL_SHADER_RESOURCE for the draw. Which chain runs is the
+			// session's render path (_renderPath.Spectrum), never which object the loader built.
+			switch (_renderPath.Spectrum)
+			{
+				case OceanSpectrumModel.ShippedDxbcChain:
+					if (_oceanFft != null && _oceanFft.Record(_commandList, (float)(SceneSeconds * OceanFftConstants.WaveTimeScale)))
+					{
+						if (_oceanFftDispatches != _oceanFft.Dispatches)
+						{
+							_oceanFftDispatches = _oceanFft.Dispatches;
+							Console.WriteLine($"water    fft frame: {_oceanFft.Dispatches} dispatch(es) at cWaveTime {(float)(SceneSeconds * OceanFftConstants.WaveTimeScale):0.####} (0.1 x scene seconds {SceneSeconds:0.###})");
+						}
+					}
+					break;
+				case OceanSpectrumModel.Spectrum117:
+					if (_oceanWaves117 != null)
+					{
+						// The 117 path: the same cWaveTime drives the integration, whichever arm runs it
+						// (the compute chain by default, the CPU transcription under ISLAND_OCEAN117_CPU=1).
+						if (_oceanWaves117.Record(_commandList, (float)(SceneSeconds * OceanFftConstants.WaveTimeScale)))
+						{
+							if (_oceanFftDispatches != _oceanWaves117.Transforms)
+							{
+								_oceanFftDispatches = _oceanWaves117.Transforms;
+								Console.WriteLine($"water    fft frame (117): {_oceanWaves117.Describe} at cWaveTime {(float)(SceneSeconds * OceanFftConstants.WaveTimeScale):0.####} (0.1 x scene seconds {SceneSeconds:0.###}), writing cLargeWaveDisplacementMap/GradientMap");
+							}
+						}
+					}
+					break;
+				default:
+					throw new InvalidOperationException($"render path: {_renderPath.Game} declares no ocean spectrum");
+			}
+			if (_physicalWaves != null)
+			{
+				_physicalWaves.Record(
+					_commandList,
+					_srvHeap,
+					viewProjection,
+					_camera.Projection(aspect),
+					_camera.Position,
+					_camera.Forward,
+					_water.Footprint,
+					new Vector2(_heightRecX, _heightRecZ),
+					_propHeightBound,
+					_water.FftDisplacementScale,
+					_water.FftUvScale,
+					_water.WaterInfosBound,
+					_width,
+					_height,
+					SceneSeconds,
+					_frameIndex);
+				_water.SetPhysicalWaves(_physicalWaves.Origin!.Value, _physicalWaves.WrittenParity, true);
+			}
+			// End of the ocean simulation: the FFT chain's dispatches (1800) or the spectrum's compute
+			// chain (117). Both are GPU spans on this timer; the 117 CPU arm (ISLAND_OCEAN117_CPU=1) is
+			// CPU time and appears on the frame.stats line instead.
+			_gpu.Mark(GpuMark.WaterSpectrum);
+			// The water draws write the water stencil bit, so the frame depth goes back to DEPTH_WRITE and
+			// its DSV is bound. The surface samples the copy made above, not this resource.
+			_commandList.ResourceBarrierTransition(_depth, ResourceStates.NonPixelShaderResource, ResourceStates.DepthWrite);
+			_commandList.OMSetRenderTargets(rtv, dsv);
+			// The reflected sky's source is the session's render path: 117 reflects its own sky image
+			// (the PhysicalSkyPS pass above), 1800 reflects cbScattering. The second argument is only
+			// the physical precondition that those pixels were written this frame; it is not the
+			// selector, which is why an 1800 session can never take the 117 arm.
+			_water.SetSkyFromFrame(_renderPath.WaterSky, _physicalSkyPass is { IsReady: true });
+			// The surface's input table is declared visible to EVERY stage (WaterPass's root
+			// signature: vsWaterFFT reads the wave and height maps), so every descriptor in it must be
+			// readable by the non-pixel stage too. The shadow map is left PIXEL_SHADER_RESOURCE by the
+			// shadow pass and the colour copy is PIXEL by its own copy, so both are widened for the
+			// water draws and put back afterwards: a PIXEL-only resource in that table is d3d12:538.
+			ID3D12Resource? waterShadowMap = _shadowPass is { IsInitialized: true } ? _shadowPass.Map : null;
+			ResourceStates bothStages = ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource;
+			if (waterShadowMap != null)
+			{
+				_commandList.ResourceBarrierTransition(waterShadowMap, ResourceStates.PixelShaderResource, bothStages);
+			}
+			_water.Draw(
+				_commandList,
+				_srvHeap,
+				BuildConstants(aspect, _water.DeepColour),
+				viewProjection,
+				_width,
+				_height,
+				_camera.FarPlane,
+				_cLgtDirection,
+				_camera.Forward,
+				SceneSeconds,
+				_scattering,
+				_frameIndex);
+			// The river ribbons share the ocean's constants and the depth copy; only the PSO, the stencil
+			// reference and the input assembler change. Its two passes (clear the ocean's depth where the
+			// water bit is set, then the ribbon) are issued inside.
+			_gpu.Mark(GpuMark.WaterOcean);
+			_water.DrawRivers(_commandList);
+			_gpu.Mark(GpuMark.WaterRivers);
+			// End of the water block's widened states: the decal/waterfall/post passes sample these two
+			// as pixel shaders only, and the next frame's copy/resolve starts from PIXEL_SHADER_RESOURCE.
+			if (waterShadowMap != null)
+			{
+				_commandList.ResourceBarrierTransition(waterShadowMap, bothStages, ResourceStates.PixelShaderResource);
+			}
+			if (_sceneColorCopy != null)
+			{
+				_commandList.ResourceBarrierTransition(_sceneColorCopy, bothStages, ResourceStates.PixelShaderResource);
+			}
+			// The depth is already DEPTH_WRITE for the decal and waterfall passes that follow.
+			_commandList.SetGraphicsRootSignature(_rootSignature);
+			_commandList.SetDescriptorHeaps(_srvHeap);
+			_commandList.SetGraphicsRootDescriptorTable(1, _srvHeap.GetGPUDescriptorHandleForHeapStart());
+			if (_scatteringBuffer != null)
+			{
+				_commandList.SetGraphicsRootConstantBufferView(2, UploadScattering());
+			}
+		}
 	}
 
 	/// <summary>Set once <see cref="ReportDecalStencil"/> has printed its one-shot line.</summary>

@@ -28,7 +28,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 500 / 92,266 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame splits) |
+| source files / lines (`src`) | 500 / 92,272 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **234** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **107** | same |
@@ -49,7 +49,7 @@ Largest functions (the split queue, longest first):
 |---:|---|
 | 832 | `src/IslandEditor.Sequence/Program.cs:15` `Main` (948 lines after two command extractions) |
 | 431 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (resolution; report in `PlacementReport.Write`; mesh decode, missing-file classification and transform composition extracted) |
-| 308 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` (MSAA, sky, reflections, output copy, decals, scene-target bind and draw state extracted) |
+| 170 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` (all phases extracted; now a frame orchestrator) |
 | 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
 | 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
@@ -260,11 +260,6 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     handle, render-target bind and both clears moved to `BindSceneTarget()`, which returns the
     `(Rtv, Dsv)` pair; `RecordFrame` is **334 lines** (from 355). Gate: build 0/0, tests 484/484, both
     frame baselines byte-identical.
-38. **`RecordFrame`, seventh step (draw state).** Viewport/scissor, root signature/heap/table,
-    cbScattering, tint CBV, aspect/view-projection/frustum, node selection and the SceneSetup mark
-    moved to `SetSceneDrawState()`, which returns `(Aspect, ViewProjection, Frustum)`;
-    `RecordFrame` is **308 lines** (from 334). Gate: build 0/0, tests 484/484, both frame baselines
-    byte-identical.
 37. **The legacy fallback extracted; `Program.Main` is now dispatch only.** The 155-line fallback and
     its four helpers (`Report`, `TryRead`, `WriteDocumentInfo`, `WriteBuffers`) moved verbatim to
     `DefaultSequence` (202 lines); `Program.cs` is **227 lines** (zero-arg guard, token chain,
@@ -273,6 +268,17 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     identical after normalising only reader timing, and the invalid-folder exception keeps its type,
     message and `GameFileDatabase.Open` frame (the only delta is the extra `DefaultSequence.Run`
     frame, as expected).
+38. **`RecordFrame`, seventh step (draw state).** Viewport/scissor, root signature/heap/table,
+    cbScattering, tint CBV, aspect/view-projection/frustum, node selection and the SceneSetup mark
+    moved to `SetSceneDrawState()`, which returns `(Aspect, ViewProjection, Frustum)`;
+    `RecordFrame` is **308 lines** (from 334). Gate: build 0/0, tests 484/484, both frame baselines
+    byte-identical.
+39. **`RecordFrame`, eighth step (water phase) — split complete.** The whole water block (scene
+    colour/depth copies, surf dispatch, FFT/117 spectrum, physical waves, ocean/river draws, shadow
+    widen/restore pair, `_oceanFftDispatches`, four GPU marks and the ending descriptor rebind) moved
+    verbatim to `RecordWaterPasses(rtv, dsv, aspect, viewProjection)`; `RecordFrame` is **170 lines**
+    (from 440) and is now the frame orchestrator. Gate: build 0/0, tests 484/484, both frame
+    baselines byte-identical. The frame phase map is in `docs/process/SPLIT-PLANS-2026-11-15.md`.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

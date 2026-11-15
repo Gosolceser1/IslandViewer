@@ -106,6 +106,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 17 | frame: `RecordFrame` 367 → 355 lines; the decal pass, terrain decals and waterfalls moved to `DrawDecalsAndWaterfalls(vp, frustum, screenshot)` | same frame gate: both baselines byte-identical |
 | 18 | frame: `RecordFrame` 355 → 334 lines; the scene-target bind/clear moved to `BindSceneTarget()` returning `(Rtv, Dsv)` | same frame gate: both baselines byte-identical |
 | 19 | frame: `RecordFrame` 334 → 308 lines; viewport/root state, camera matrices, frustum and node selection moved to `SetSceneDrawState()` | same frame gate: both baselines byte-identical |
+| 20 | frame: `RecordFrame` 308 → 170 lines; the whole water phase moved to `RecordWaterPasses(rtv, dsv, aspect, viewProjection)` | same frame gate: both baselines byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

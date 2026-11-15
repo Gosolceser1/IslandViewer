@@ -772,6 +772,21 @@ public sealed partial class Dx12Viewer
 			DrawTextOverlay();
 		}
 
+		CopyFrameOutput(readback);
+
+		_commandList.Close();
+		_queue.ExecuteCommandLists([_commandList]);
+		DrainValidation();
+		FrameStats.FrameEnd();
+	}
+
+	/// <summary>
+	/// Copies or presents the finished frame: readback texture, WPF shared texture, or the swap
+	/// chain. The three arms are mutually exclusive and each leaves its resources in the state the
+	/// next frame expects.
+	/// </summary>
+	private void CopyFrameOutput(bool readback)
+	{
 		if (readback)
 		{
 			ID3D12Resource backBuffer = _renderTargets[_frameIndex];
@@ -804,11 +819,6 @@ public sealed partial class Dx12Viewer
 		{
 			_commandList.ResourceBarrierTransition(_renderTargets[_frameIndex], ResourceStates.RenderTarget, ResourceStates.Present);
 		}
-
-		_commandList.Close();
-		_queue.ExecuteCommandLists([_commandList]);
-		DrainValidation();
-		FrameStats.FrameEnd();
 	}
 
 	/// <summary>

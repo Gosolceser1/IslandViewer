@@ -102,6 +102,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 13 | frame: `RecordFrame` 440 → 433 lines; the MSAA resolve block moved to `ResolveMsaaTarget()` | build 0/0, tests 484/484, both frame baselines byte-identical |
 | 14 | frame: `RecordFrame` 433 → 403 lines; the sky switch, throw and GPU mark moved to `DrawSky(viewProjection)` | same frame gate: both baselines byte-identical |
 | 15 | frame: `RecordFrame` 403 → 398 lines; the reflection pass, blur and both marks moved to `RecordReflections()` | same frame gate: both baselines byte-identical |
+| 16 | frame: `RecordFrame` 398 → 367 lines; the readback/WPF/present copy arms moved to `CopyFrameOutput(readback)` | same frame gate: both baselines byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

@@ -167,6 +167,12 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     lines** (498 → 419 → 265 → 211 → 137). Gate: build 0/0, tests 484/484, both frame baselines
     byte-identical; the opaque → two-sided → decal → terrain-decal → water-stencil order and the
     `#define PROP_DECAL` compile are unchanged.
+18. **Shadow block extracted; `CreatePipeline` split complete.** `CreateShadowPass` returns the
+    initialized pass and `CreateShadowMapBindings` takes it as a parameter (no null-forgiving on the
+    field), so the dependency is explicit. `CreatePipeline` is **132 lines** (498 → 419 → 265 → 211 →
+    137 → 132) and is now the frame/PSO orchestrator only. Gate: build 0/0, tests 484/484, both frame
+    baselines byte-identical. The dead `staticSamplers` block remains a separate cleanup
+    (`docs/REFACTOR-NOTES.md` §1).
 16. **Fourth command extraction (`--save`, `--engine-ini`).** Both branches and their private helpers
     moved to `SavegameCommand` and `EngineIniCommand` (40 + 33 lines); `Main` is 896 lines (from 938).
     Gate: build 0/0, tests 484/484, format clean; four invocations (short save, missing save,
@@ -184,7 +190,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 |---|---|---|---|
 | P0-1 | `PropScene.Load` split: `.cfg`, `.prp`, placements and the placement report are **done 2026-11-15**; `Load` is 330 lines, `LoadPlacements` 458. Next: per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main` (874) | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
 | P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **six extractions done 2026-11-15** (`ShaderAuditCommand`, `XmlAuditCommand`, `IslandFileCommands` ×2, `SavegameCommand`, `EngineIniCommand`; 990 → 896 lines) | 896 lines, one switch | CLI outputs identical for each command on a sample island |
-| P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family; **steps 1-4 done 2026-11-15** (root signatures, terrain/bake, prop PSOs; 498 → 137) | remaining: shadow block | build + both frame hashes identical |
+| P0-3 | ~~`Dx12Viewer.CreatePipeline` → root signature + one method per PSO family~~ **DONE 2026-11-15**: 498 → 132 lines; root signatures, terrain/bake, prop and shadow units are separate methods | remaining cleanup: dead `staticSamplers` block | build + both frame hashes identical |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
 | P1-1 | ~~`Options`: 41 positional parameters → init-only properties or grouped option records~~ **DONE 2026-11-15**: required init properties + one named object initializer | largest signature in the tree | build 0/0, tests 484/484 |
 | P1-2 | Split the 45 multi-type files, largest first (`WaterfallEffect.cs`, `IslandPages.cs`, `FxoDocument.cs`) | one concept per file | build + tests; no path citations broken (`tools/docs_refs.py`) |

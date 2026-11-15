@@ -95,6 +95,7 @@ full measurement and the remaining work is `docs/process/CLEAN-CODE-AUDIT-2026-1
 | 6 | renderer: `CreatePipeline` 419 → 265 lines; the terrain/water description moved to `TerrainRootSignatureDescription()` (158 lines) | same frame gate: both baselines byte-identical |
 | 7 | renderer: `CreatePipeline` 265 → 211 lines; terrain shaders, input elements, terrain/reflection PSOs and bake PSO moved to four methods | same frame gate: both baselines byte-identical |
 | 8 | renderer: `CreatePipeline` 211 → 137 lines; prop pixel source, prop input elements and the whole prop/decal PSO family moved to three methods | same frame gate: both baselines byte-identical |
+| 9 | renderer: `CreatePipeline` 137 → 132 lines; shadow pass creation and map bindings split, with the pass passed explicitly to the binding method | same frame gate: both baselines byte-identical |
 
 The next step is the per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main`
 (874 lines); each step repeats the same characterization gate

@@ -101,17 +101,10 @@ public sealed partial class Dx12Viewer
 		// The engine's shadow pass. It owns the map, its DSV/SRV heap and its depth-only pipelines;
 		// the surface passes read the map through the terrain/prop signatures below.
 		stage = "shadow-pass";
-		_shadowPass = new ShadowPass();
-		_shadowPass.Initialize(_device);
+		ShadowPass shadowPass = CreateShadowPass();
+		_shadowPass = shadowPass;
 		stage = "root-signature";
-		// The shadow map's R32_Float SRV at slot 6, which is the terrain table's t6. It is created
-		// directly from the depth resource: CopyDescriptorsSimple from the shadow pass's own heap is
-		// invalid (d3d12:654, a non-shader-visible source is CPU write-only). The water depth SRV moved
-		// to slot 7 (CreateDepthSrv) so the two cannot alias.
-		WriteShadowMapSrv(6, _shadowPass.Map!);
-		// Prop-side shadow block (b1): the light view-projection plus the bias, 20 dwords.
-		// 512 B: shadow (0-19), tint (20-39), grit (40-47), cbScattering copy + camera/time (48-87).
-		_props.SetShadowConstants(CreateUploadBuffer(512));
+		CreateShadowMapBindings(shadowPass);
 
 		stage = "shaders";
 		(byte[] terrainVs, byte[] terrainPs) = CompileTerrainShaders();
@@ -161,6 +154,25 @@ public sealed partial class Dx12Viewer
 		{
 			throw new InvalidOperationException($"pipeline step '{stage}' failed: {ex.Message}", ex);
 		}
+	}
+
+	private ShadowPass CreateShadowPass()
+	{
+		ShadowPass pass = new();
+		pass.Initialize(_device);
+		return pass;
+	}
+
+	private void CreateShadowMapBindings(ShadowPass shadowPass)
+	{
+		// The shadow map's R32_Float SRV at slot 6, which is the terrain table's t6. It is created
+		// directly from the depth resource: CopyDescriptorsSimple from the shadow pass's own heap is
+		// invalid (d3d12:654, a non-shader-visible source is CPU write-only). The water depth SRV moved
+		// to slot 7 (CreateDepthSrv) so the two cannot alias.
+		WriteShadowMapSrv(6, shadowPass.Map!);
+		// Prop-side shadow block (b1): the light view-projection plus the bias, 20 dwords.
+		// 512 B: shadow (0-19), tint (20-39), grit (40-47), cbScattering copy + camera/time (48-87).
+		_props.SetShadowConstants(CreateUploadBuffer(512));
 	}
 
 	private static RootSignatureDescription1 TerrainRootSignatureDescription()

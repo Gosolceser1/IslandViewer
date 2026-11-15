@@ -30,9 +30,9 @@ refresh them.
 |---|---:|---|
 | source files / lines (`src`) | 501 / 92,275 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
-| methods ≥ 60 lines | **234** | brace-matching census over `src` (excludes type declarations) |
-| methods ≥ 100 lines | **107** | same |
-| methods ≥ 200 lines | **26** | same |
+| methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
+| methods ≥ 100 lines | **109** | same |
+| methods ≥ 200 lines | **23** | same |
 | files with ≥ 2 top-level types | **45** | regex over `^(public|internal) … (class|record|struct|interface|enum)` |
 | tracked docs (`*.md`) | 413 (397 with a header block) | `python -I tools/docs_index.py` |
 | tracked tool files | 216 (143 `.py`, 18 `.ps1`, 18 `.csproj`) | `git ls-files tools` |
@@ -47,15 +47,16 @@ Largest functions (the split queue, longest first):
 
 | lines | site |
 |---:|---|
-| 832 | `src/IslandEditor.Sequence/Program.cs:15` `Main` (948 lines after two command extractions) |
-| 431 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (resolution; report in `PlacementReport.Write`; mesh decode, missing-file classification and transform composition extracted) |
-| 170 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` (all phases extracted; now a frame orchestrator) |
+| 426 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (459 at the start of its split) |
 | 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
 | 324 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:264` `Load` |
 | 302 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` |
 | 300 | `src/IslandEditor.Viewer/App/Options.cs:56` `Parse` |
 | 297 | `src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs:94` `CreateDistanceClusters` |
+| 296 | `src/IslandEditor.Formats/Archive/GameFileDatabase.cs:332` `Parse` |
+| 287 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs:29` `CreatePropGeometry` |
+| 276 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs:586` `DrawProps` |
 
 Multi-type files worth knowing: `IslandPages.cs` (9 types), `FxoDocument.cs` (9),
 `WaterfallEffect.cs` (9), `RenderPath.cs` (7), `ObjectConfig.cs` (6).

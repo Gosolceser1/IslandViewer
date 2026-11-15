@@ -40,11 +40,11 @@ internal static class Program
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--linkage", StringComparison.OrdinalIgnoreCase))
 		{
-			return LinkageAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
+			return AuditCommands.Linkage(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--managers", StringComparison.OrdinalIgnoreCase))
 		{
-			return ManagerCatalog.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
+			return AuditCommands.Managers(args);
 		}
 		if (args.Length >= 4 && string.Equals(args[0], "--dump-island", StringComparison.OrdinalIgnoreCase))
 		{
@@ -56,15 +56,15 @@ internal static class Program
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--corpus", StringComparison.OrdinalIgnoreCase))
 		{
-			return IslandCorpus.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
+			return AuditCommands.Corpus(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--island-audit", StringComparison.OrdinalIgnoreCase))
 		{
-			return IslandGeometryAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null, args.Length > 3 ? args[3] : null);
+			return AuditCommands.IslandAudit(args);
 		}
 		if (args.Length >= 3 && string.Equals(args[0], "--island-data-audit", StringComparison.OrdinalIgnoreCase))
 		{
-			return IslandDataAudit.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), args.Length > 3 ? args[3] : null);
+			return AuditCommands.IslandData(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--water-audit", StringComparison.OrdinalIgnoreCase))
 		{
@@ -99,7 +99,7 @@ internal static class Program
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--scale-audit", StringComparison.OrdinalIgnoreCase))
 		{
-			return IslandScaleAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null, args.Length > 3 ? args[3] : null);
+			return AuditCommands.ScaleAudit(args);
 		}
 		if (string.Equals(args[0], "--island-files", StringComparison.OrdinalIgnoreCase))
 		{
@@ -115,27 +115,27 @@ internal static class Program
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--editor-level-audit", StringComparison.OrdinalIgnoreCase))
 		{
-			return EditorLevelAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null, args.Length > 3 ? args[3] : null);
+			return AuditCommands.EditorLevel(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--island-refs", StringComparison.OrdinalIgnoreCase))
 		{
-			return IslandReferenceAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null, args.Length > 3 ? args[3] : null);
+			return AuditCommands.IslandRefs(args);
 		}
 		if (args.Length >= 3 && string.Equals(args[0], "--validate-island", StringComparison.OrdinalIgnoreCase))
 		{
-			return IslandPortValidator.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), args.Length > 3 ? args[3] : null);
+			return AuditCommands.ValidateIsland(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--sessions", StringComparison.OrdinalIgnoreCase))
 		{
-			return SessionAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
+			return AuditCommands.Sessions(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--names", StringComparison.OrdinalIgnoreCase))
 		{
-			return NameCatalog.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
+			return AuditCommands.Names(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--verify-all", StringComparison.OrdinalIgnoreCase))
 		{
-			return IndexAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
+			return AuditCommands.VerifyAll(args);
 		}
 		if (args.Length >= 3 && string.Equals(args[0], "--island-origin", StringComparison.OrdinalIgnoreCase))
 		{

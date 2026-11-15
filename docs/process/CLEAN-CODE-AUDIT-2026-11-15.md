@@ -190,6 +190,12 @@ Threading, per the standards (`no .Result`, `no .Wait`):
 21. **Dead sampler block deleted.** The never-read `staticSamplers` array (69 lines, the only
     occurrence of the name in `src`) is gone; `CreatePipeline` is **64 lines**. Gate: build 0/0,
     tests 484/484, both frame baselines byte-identical. `docs/REFACTOR-NOTES.md` §1 is resolved.
+22. **Twelve thin audit delegates extracted.** `Linkage`, `Managers`, `Corpus`, `IslandAudit`,
+    `IslandData`, `Scale`, `EditorLevel`, `IslandRefs`, `ValidateIsland`, `Sessions`, `Names` and
+    `VerifyAll` moved to `AuditCommands` (84 lines). `Main` stays 894 lines because each body was one
+    line. Gate: build 0/0, tests 484/484, format clean; all 12 short forms byte-identical and the
+    valid `--names`/`--sessions` runs identical after normalising only the FileDB reader's own
+    `in <n> ms` timing lines.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -202,7 +208,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 | # | step | reason | acceptance |
 |---|---|---|---|
 | P0-1 | `PropScene.Load` split: `.cfg`, `.prp`, placements and the placement report are **done 2026-11-15**; `Load` is 330 lines, `LoadPlacements` 458. Next: per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main` (874) | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
-| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **nine commands extracted 2026-11-15** (`ShaderAudit`, `XmlAudit`, `IslandFile` ×2, `Savegame`, `EngineIni`, `Scene` ×3, `Water` ×3; 990 → 894 lines) | 894 lines, one switch | CLI outputs identical for each command on a sample island |
+| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **24 commands extracted 2026-11-15** across 10 command classes (990 → 894 lines) | the remaining branches carry inline logic (`--island-origin`, `--latest-audit`, `--doc*`, fallback) | CLI outputs identical for each command on a sample island |
 | P0-3 | ~~`Dx12Viewer.CreatePipeline` → root signature + one method per PSO family~~ **DONE 2026-11-15**: 498 → 132 lines; root signatures, terrain/bake, prop and shadow units are separate methods | remaining cleanup: dead `staticSamplers` block | build + both frame hashes identical |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
 | P1-1 | ~~`Options`: 41 positional parameters → init-only properties or grouped option records~~ **DONE 2026-11-15**: required init properties + one named object initializer | largest signature in the tree | build 0/0, tests 484/484 |

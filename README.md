@@ -1,0 +1,72 @@
+# IslandEditor
+
+Anno 1800 island/engine workspace: a viewer that reconstructs the game's islands from the shipped
+`maindata`, format readers, and the reverse-engineering knowledge base behind them.
+
+## Start here
+
+| document | purpose |
+|---|---|
+| `AGENTS.md` | binding working rules (game data only, evidence before claims, all-island gates) |
+| `docs/process/clean-code.md` | the code-quality rules |
+| `docs/anno1800/engine/INDEX.md` | entry point to the engine knowledge base (70+ documents and their evidence TSVs) |
+| `docs/audit/INDEX.md` | dated gate evidence (reader, placement, size-class renders) |
+| `docs/anno1800/readers/` | per-format readers (`.rda`, `.a7minfo`, `.ctt`, `.tmc`, `.dds`, `.fxo`, …) |
+
+## Layout
+
+```
+src/IslandEditor.Viewer     the DX12 viewer and WPF host
+src/IslandEditor.Sequence   island/session loading, settings, CLI (SequenceCore)
+src/IslandEditor.Formats    archives, FileDB, effects, images
+src/IslandEditor.Core       shared types and profiles
+src/IslandEditor.Dds        DDS inspector
+tools/annore/re             reproducer scripts for the exe knowledge (Python)
+tools/annore/shipped        shipped-data probes (C#)
+tools/annore/ghidra.ps1     the Ghidra wrapper
+docs/anno1800/engine        engine knowledge + evidence TSVs
+docs/process                standards, the RE method, the ownership/lock table, the refactor plan
+docs/tooling                per-tool notes (dual-game scripts, Binary Ninja)
+docs/audit                  dated run reports and gate evidence
+```
+
+## Build
+
+```
+dotnet build src\IslandEditor.Viewer\IslandEditor.Viewer.csproj -c Release -o %TEMP%\opencode\build-viewer
+dotnet build src\IslandEditor.Sequence\IslandEditor.Sequence.csproj -c Release -o %TEMP%\opencode\build-seq
+```
+
+## Run
+
+```
+# over the game's own install: a bare launch asks which game first (real shipped logos)
+IslandViewer
+
+# what is installed, without a window
+IslandViewer --list-games
+
+# one game, skipping the picker
+IslandViewer --game 117
+IslandViewer --game 1800 moderate_l_01 --screenshot out.png --size 320x180
+
+# one frame from a folder you name
+IslandViewer "<game>" <islandStem> --screenshot out.png --size 320x180
+
+# all-island placement gate (one process)
+IslandViewer --scan-placements
+
+# all-island reader audit
+SequenceCore --island-audit "<game>" island-audit.csv
+```
+
+The game is installed at
+`C:\Program Files (x86)\Steam\steamapps\common\Anno 1800`; only `<game>\maindata` is read.
+
+## Rules that are not negotiable
+
+- Every island/material/geometry value comes from the shipped game data, never from a viewer
+  constant. A missing value is printed as `RenderOmission` / `NOT FOUND`, not guessed.
+- A claim is only "confirmed" when two independent methods agree; otherwise it is marked inferred
+  or open.
+- A single island is a smoke check. Acceptance needs the all-island gates in `AGENTS.md`.

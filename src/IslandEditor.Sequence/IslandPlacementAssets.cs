@@ -1,0 +1,960 @@
+﻿using System.Buffers.Binary;
+using System.Globalization;
+using System.Numerics;
+using System.Text;
+using System.Text.RegularExpressions;
+using IslandEditor.Core.Common;
+using IslandEditor.Core.Games;
+
+namespace IslandEditor.Sequence;
+
+/// <summary>
+/// Resolves the island's static placements to shipped graphical resources, using only documents the
+/// game ships: <c>assets.xml</c> maps the placement GUID + Variation to a <c>.cfg</c> object config or
+/// a <c>.prp</c> prop descriptor, and that file names the meshes (<c>.rdm</c>) it draws. Nothing here
+/// invents a per-object mapping; a placement that cannot be resolved is returned with a reason.
+/// </summary>
+/// <remarks>
+/// <para><b>Why the config chain is followed.</b> A shipped <c>.cfg</c> does not have to name a mesh
+/// itself: a prop container names its parts as <c>&lt;FileName&gt;</c> references to <c>.prp</c>
+/// descriptors (e.g. <c>data/graphics/props/storage/wooden_box_pile_01.cfg</c> →
+/// <c>wooden_box_pile_01.prp</c>), and a <c>.prp</c> names its mesh as
+/// <c>&lt;MeshFileName&gt;</c>. The chain is walked to its leaves, so a mesh one or more references
+/// deep still resolves.</para>
+/// <para><b>What "no mesh" means.</b> When the whole chain names no <c>.rdm</c>, the config is not a
+/// failure to resolve: it genuinely declares no geometry (a light rig, a particle emitter, or an
+/// audio-only asset). Those are reported separately from unresolved references and are never given a
+/// substitute mesh.</para>
+/// </remarks>
+public static partial class IslandPlacementAssets
+{
+	/// <summary>
+	/// Why a placement produced no mesh. <c>NotDrawable</c> is a shipped config that declares no
+	/// geometry; <c>Missing</c> is a path the shipped document names and the install does not hold;
+	/// <c>Unresolved</c> is a reference the reader could not turn into a mesh (a defect).
+	/// </summary>
+	public enum AssetGap
+	{
+		Unresolved,
+		NotDrawable,
+		Missing,
+	}
+
+	/// <summary>Bounds the reference walk so a malformed document cannot loop.</summary>
+	internal const int MaxChainFiles = 64;
+
+	/// <summary>
+	/// Returns the config/descriptor and mesh files every placement needs, the placements whose
+	/// shipped asset declares nothing drawable, the placements that name a file this data source
+	/// does not hold (<c>Missing</c>), and the references that could not be resolved. Paths are the
+	/// game's virtual paths, ready for a package copy.
+	/// </summary>
+	public static (List<string> Files, List<string> NotDrawable, List<string> Missing, List<string> Unresolved) Resolve(
+		IslandScene scene,
+		GameProfile profile,
+		IGameDataSource source)
+	{
+		List<string> files = new();
+		List<string> notDrawable = new();
+		List<string> missing = new();
+		List<string> unresolved = new();
+		HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+		HashSet<string> noticed = new(StringComparer.Ordinal);
+		IReadOnlyList<AreaObjectPlacement> placements = scene.GameData.StaticPlacements;
+		if (placements.Count == 0)
+		{
+			return (files, notDrawable, missing, unresolved);
+		}
+
+		string[] assetDocuments = AssetDocuments(source);
+		Dictionary<string, IslandAssetResolution> resolutions = ResolveVariations(placements, source, assetDocuments);
+		if (assetDocuments.Length == 0)
+		{
+			foreach (AreaObjectPlacement placement in placements)
+			{
+				if (placement.Guid != null && noticed.Add(placement.Guid))
+				{
+					unresolved.Add($"{placement.Guid}: no assets.xml in this data source");
+				}
+			}
+			return (files, notDrawable, missing, unresolved);
+		}
+
+		Dictionary<string, PlacementGraphic> graphics = new(StringComparer.OrdinalIgnoreCase);
+		foreach (AreaObjectPlacement placement in placements)
+		{
+			if (placement.Guid == null)
+			{
+				continue;
+			}
+			// The object's own <DynamicVariation><ConfigFilename> is the reference tool's cfg source
+			// (island1800.py `_object`, line 133). It overrides the assets.xml variant and is the
+			// only path for a GUID the shipped assets.xml does not carry. The exception is a dev/test
+			// placeholder: the island carries a stale authoring path while assets.xml names the
+			// shipped object, so the shipped record wins.
+			string? directConfig = DirectConfig(placement);
+			IslandAssetResolution? shipped = resolutions.TryGetValue(Key(placement), out IslandAssetResolution? resolved) ? resolved : null;
+			IslandAssetResolution? resolution;
+			if (directConfig != null)
+			{
+				resolution = shipped?.ConfigPath != null && IsDevPlaceholderPath(directConfig)
+					? shipped
+					: new IslandAssetResolution(placement.Guid, placement.Variation, directConfig, "DynamicVariation/ConfigFilename");
+			}
+			else
+			{
+				if (shipped == null)
+				{
+					// A placement GUID absent from assets.xml is a runtime/quest marker, not a lost
+					// mesh: the object carries no DynamicVariation/ConfigFilename either. The
+					// reference tool's _object reads that direct cfg and draws nothing when it is
+					// absent. Report it as non-drawable, not as an unresolved reference.
+					if (noticed.Add(placement.Guid))
+					{
+						notDrawable.Add($"{placement.Guid}: no assets.xml record and no DynamicVariation/ConfigFilename (runtime marker)");
+					}
+					continue;
+				}
+				resolution = shipped;
+				if (resolution.ConfigPath == null)
+				{
+					if (noticed.Add(placement.Guid + "|" + resolution.Reason))
+					{
+						(resolution.NonGraphic ? notDrawable : unresolved).Add($"{placement.Guid}: {resolution.Reason}");
+					}
+					continue;
+				}
+			}
+			string configPath = resolution.ConfigPath!;
+			if (!graphics.TryGetValue(configPath, out PlacementGraphic? graphic))
+			{
+				graphic = source.TryFind(configPath, out _)
+					? ReadGraphic(source, configPath)
+					: PlacementGraphic.Absent;
+				graphics[configPath] = graphic;
+			}
+			if (graphic.Files.Count == 0)
+			{
+				// The config is not in this data source. A dev/test placeholder is a known
+				// non-drawable object, not a lost asset; any other path is a missing shipped file.
+				// Both go through the same classifier the viewer uses, so the population audit and
+				// the render log cannot disagree.
+				foreach ((AssetGap gap, string message) in AbsenceMessages(placement, configPath, graphic))
+				{
+					(gap == AssetGap.NotDrawable ? notDrawable : gap == AssetGap.Missing ? missing : unresolved).Add(message);
+				}
+				continue;
+			}
+			// The config chain is copied whether or not it names a mesh: the package has to hold the
+			// document assets.xml points at, so a later audit can tell "declares no mesh" from "lost".
+			foreach (string file in graphic.Files)
+			{
+				if (seen.Add(file))
+				{
+					files.Add(file);
+				}
+			}
+			// The material textures the config names, resolved to their _0.dds base mip. Without them a
+			// package holds geometry whose every material resolves to nothing.
+			foreach (string texture in graphic.Textures)
+			{
+				if (seen.Add(texture))
+				{
+					files.Add(texture);
+				}
+			}
+			if (graphic.Meshes.Count == 0)
+			{
+				foreach ((AssetGap gap, string message) in AbsenceMessages(placement, configPath, graphic))
+				{
+					(gap == AssetGap.NotDrawable ? notDrawable : gap == AssetGap.Missing ? missing : unresolved).Add(message);
+				}
+				continue;
+			}
+			foreach (string mesh in graphic.Meshes)
+			{
+				if (seen.Add(mesh))
+				{
+					files.Add(mesh);
+				}
+			}
+		}
+		return (files, notDrawable, missing, unresolved);
+	}
+
+	/// <summary>
+	/// Resolves every placement that carries a transform to a drawable instance: config, the meshes
+	/// that config names, the stored position and the stored yaw. Placements whose shipped asset
+	/// declares no mesh are reported as not drawable, never as a guessed asset; placements whose
+	/// fields cannot be read stay out of the list.
+	/// </summary>
+	/// <summary>
+	/// Parses the shipped <c>&lt;Mesh&gt;&lt;Scale&gt;</c>. The document writes either one scalar
+	/// (<c>2.3052573</c>) or three components (<c>1.3919951 1.1562402 4.328751</c>); both are the
+	/// engine's own forms (Floats.Scale in IslandGameObject.Read).
+	/// </summary>
+	internal static bool TryParseScale(string? text, out Vector3 scale)
+	{
+		scale = Vector3.One;
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return false;
+		}
+		// A raw FileDB float3 payload (the <Prop><Scale> form) arrives as 24 hex digits, one
+		// little-endian f32 per 8 digits.
+		if (text.Length == 24 && TryParseHexFloats(text, out float hx, out float hy, out float hz))
+		{
+			scale = new Vector3(hx, hy, hz);
+			return true;
+		}
+		string[] parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		if (parts.Length == 1)
+		{
+			if (!float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float uniform))
+			{
+				return false;
+			}
+			scale = new Vector3(uniform);
+			return true;
+		}
+		if (parts.Length == 3
+			&& float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
+			&& float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
+			&& float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
+		{
+			scale = new Vector3(x, y, z);
+			return true;
+		}
+		return false;
+	}
+
+	/// <summary>
+	/// Parses the shipped <c>&lt;Mesh&gt;&lt;Orientation&gt;</c> quaternion (<c>x y z w</c>). When
+	/// absent the engine falls back to a yaw about +Y built from <c>Direction</c>.
+	/// </summary>
+	private static bool TryParseQuaternion(string? text, out Quaternion rotation)
+	{
+		rotation = Quaternion.Identity;
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return false;
+		}
+		// A raw FileDB float4 payload (the <Prop><Rotation> form) arrives as 32 hex digits.
+		if (text.Length == 32
+			&& TryParseHexFloats(text, out float qx, out float qy, out float qz, out float qw)
+			&& qx * qx + qy * qy + qz * qz + qw * qw > 1e-8f)
+		{
+			rotation = Quaternion.Normalize(new Quaternion(qx, qy, qz, qw));
+			return true;
+		}
+		string[] parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		if (parts.Length != 4
+			|| !float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
+			|| !float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
+			|| !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float z)
+			|| !float.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float w))
+		{
+			return false;
+		}
+		Quaternion parsed = new(x, y, z, w);
+		rotation = parsed.LengthSquared() > 1e-8f ? Quaternion.Normalize(parsed) : Quaternion.Identity;
+		return true;
+	}
+
+	/// <summary>
+	/// Decodes 2/3/4 f32 values stored as hex text (8 digits each). The FileDB converter writes the
+	/// bytes in file order, which is little-endian, so each 8-digit group is the float's bytes
+	/// reversed: <c>0000803F</c> is <c>1.0f</c> (bytes 00 00 80 3F), not <c>0x0000803F</c>. Parsing the
+	/// group as a big-endian hex number and reinterpreting it directly gave 1.1e-41 for 1.0 — 626 of
+	/// 626 hex-form placements decoded wrong (docs/audit/SCALE-CROSSREF-2026-11-07).
+	/// </summary>
+	private static bool TryParseHexFloats(string text, out float a, out float b, out float c)
+	{
+		a = b = c = 0f;
+		if (text.Length != 24)
+		{
+			return false;
+		}
+		if (!uint.TryParse(text.AsSpan(0, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint x)
+			|| !uint.TryParse(text.AsSpan(8, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint y)
+			|| !uint.TryParse(text.AsSpan(16, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint z))
+		{
+			return false;
+		}
+		a = BitConverter.UInt32BitsToSingle(BinaryPrimitives.ReverseEndianness(x));
+		b = BitConverter.UInt32BitsToSingle(BinaryPrimitives.ReverseEndianness(y));
+		c = BitConverter.UInt32BitsToSingle(BinaryPrimitives.ReverseEndianness(z));
+		return float.IsFinite(a) && float.IsFinite(b) && float.IsFinite(c);
+	}
+
+	private static bool TryParseHexFloats(string text, out float a, out float b, out float c, out float d)
+	{
+		a = b = c = d = 0f;
+		if (text.Length != 32)
+		{
+			return false;
+		}
+		if (!uint.TryParse(text.AsSpan(0, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint x)
+			|| !uint.TryParse(text.AsSpan(8, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint y)
+			|| !uint.TryParse(text.AsSpan(16, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint z)
+			|| !uint.TryParse(text.AsSpan(24, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint w))
+		{
+			return false;
+		}
+		a = BitConverter.UInt32BitsToSingle(BinaryPrimitives.ReverseEndianness(x));
+		b = BitConverter.UInt32BitsToSingle(BinaryPrimitives.ReverseEndianness(y));
+		c = BitConverter.UInt32BitsToSingle(BinaryPrimitives.ReverseEndianness(z));
+		d = BitConverter.UInt32BitsToSingle(BinaryPrimitives.ReverseEndianness(w));
+		return float.IsFinite(a) && float.IsFinite(b) && float.IsFinite(c) && float.IsFinite(d);
+	}
+
+	/// <summary>
+	/// <c>&lt;Prop&gt;&lt;Color&gt;</c> / <c>&lt;Mesh&gt;&lt;DyeColorDetail&gt;</c>. A raw FileDB float3/float4
+	/// arrives as 24 or 32 hex digits; the text form is three or four decimals.
+	/// </summary>
+	/// <summary><c>&lt;Mesh&gt;&lt;DyeColorDetail&gt;</c>: three or four decimal bytes 0..255, returned / 255.</summary>
+	private static bool TryParseByteColor(string text, out Vector4 color, out bool alphaNeutral)
+	{
+		color = Vector4.One;
+		alphaNeutral = false;
+		string[] parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		if (parts.Length is < 3 or > 4)
+		{
+			return false;
+		}
+		float[] values = new float[4];
+		values[3] = 255f;
+		for (int i = 0; i < parts.Length; i++)
+		{
+			if (!byte.TryParse(parts[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out byte b))
+			{
+				return false;
+			}
+			values[i] = b;
+		}
+		color = new Vector4(values[0], values[1], values[2], values[3]) / 255f;
+		alphaNeutral = parts.Length == 3;
+		return true;
+	}
+
+	private static bool TryParseColor(string text, out Vector4 color, out bool alphaNeutral)
+	{
+		color = Vector4.One;
+		alphaNeutral = false;
+		if (text.Length == 32 && TryParseHexFloats(text, out float hx, out float hy, out float hz, out float hw))
+		{
+			color = new Vector4(hx, hy, hz, hw);
+			return true;
+		}
+		if (text.Length == 24 && TryParseHexFloats(text, out float x3, out float y3, out float z3))
+		{
+			// The document carries three components; alpha is not a shipped value here.
+			color = new Vector4(x3, y3, z3, 1f);
+			alphaNeutral = true;
+			return true;
+		}
+		string[] parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		if (parts.Length is < 3 or > 4)
+		{
+			return false;
+		}
+		float[] values = new float[parts.Length];
+		for (int i = 0; i < parts.Length; i++)
+		{
+			if (!float.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out values[i]) || !float.IsFinite(values[i]))
+			{
+				return false;
+			}
+		}
+		color = parts.Length == 4
+			? new Vector4(values[0], values[1], values[2], values[3])
+			: new Vector4(values[0], values[1], values[2], 1f);
+		alphaNeutral = parts.Length == 3;
+		return true;
+	}
+
+	public static (List<IslandPlacementInstance> Instances, List<string> NotDrawable, List<string> Missing, List<string> Unresolved) ResolveInstances(
+		IslandScene scene,
+		GameProfile profile,
+		IGameDataSource source,
+		List<string>? waterfallPlacements = null)
+	{
+		List<IslandPlacementInstance> instances = new();
+		List<string> notDrawable = new();
+		List<string> missing = new();
+		List<string> unresolved = new();
+		IReadOnlyList<AreaObjectPlacement> placements = scene.GameData.StaticPlacements;
+		if (placements.Count == 0)
+		{
+			return (instances, notDrawable, missing, unresolved);
+		}
+
+		string[] assetDocuments = AssetDocuments(source);
+		Dictionary<string, IslandAssetResolution> resolutions = ResolveVariations(placements, source, assetDocuments);
+		Dictionary<string, PlacementGraphic> graphics = new(StringComparer.OrdinalIgnoreCase);
+		// Absent/malformed transform fields are counted and printed; the engine's own defaults
+		// (Floats.Scale ?? 1, Floats.Quaternion ?? -Direction yaw) are applied only after the
+		// absence is reported, so a missing field cannot look like a real shipped value.
+		int missingScale = 0;
+		int malformedScale = 0;
+		int missingOrientation = 0;
+		int malformedOrientation = 0;
+		List<string> malformedTransform = new();
+		int colored = 0;
+		int colorAlphaNeutral = 0;
+		int malformedColor = 0;
+		int placementIndex = -1;
+		foreach (AreaObjectPlacement placement in placements)
+		{
+			placementIndex++;
+			if (placement.Guid == null)
+			{
+				unresolved.Add("placement without GUID");
+				continue;
+			}
+			string? directConfig = DirectConfig(placement);
+			IslandAssetResolution? shipped = resolutions.TryGetValue(Key(placement), out IslandAssetResolution? resolved) ? resolved : null;
+			IslandAssetResolution? resolution;
+			if (directConfig != null)
+			{
+				// A stale authoring path (test_data/ or a UI placeholder) does not override the
+				// shipped assets.xml record for the same GUID.
+				resolution = shipped?.ConfigPath != null && IsDevPlaceholderPath(directConfig)
+					? shipped
+					: new IslandAssetResolution(placement.Guid, placement.Variation, directConfig, "DynamicVariation/ConfigFilename");
+			}
+			else
+			{
+				if (shipped == null)
+				{
+					notDrawable.Add($"{placement.Guid}: no assets.xml record and no DynamicVariation/ConfigFilename (runtime marker)");
+					continue;
+				}
+				resolution = shipped;
+			}
+			if (waterfallPlacements != null && ResolutionNamesWaterfall(resolution))
+			{
+				// The island names a GUID; the shipped asset record is the only place the family name
+				// exists. Count the placement, not the distinct reason (one waterfall is composed of
+				// several effect objects and audio spots with the same asset), and count a
+				// non-graphic audio spot as well as a drawable effect object.
+				waterfallPlacements.Add($"{placement.Guid}: {resolution.AssetName ?? "(unnamed)"} [{resolution.Template ?? "(no template)"}] {resolution.ConfigPath ?? resolution.Reason}");
+			}
+			if (resolution.ConfigPath == null)
+			{
+				(resolution.NonGraphic ? notDrawable : unresolved).Add($"{placement.Guid}: {resolution.Reason}");
+				continue;
+			}
+			if (!TryParsePosition(placement.Position, out Float3 position))
+			{
+				unresolved.Add($"{placement.Guid}: position '{placement.Position}' is not three numbers");
+				continue;
+			}
+			float yaw = 0f;
+			if (!string.IsNullOrWhiteSpace(placement.Direction)
+				&& !float.TryParse(placement.Direction, NumberStyles.Float, CultureInfo.InvariantCulture, out yaw))
+			{
+				unresolved.Add($"{placement.Guid}: direction '{placement.Direction}' is not a number");
+				continue;
+			}
+			string configPath = resolution.ConfigPath!;
+			if (!graphics.TryGetValue(configPath, out PlacementGraphic? graphic))
+			{
+				graphic = source.TryFind(configPath, out _)
+					? ReadGraphic(source, configPath)
+					: PlacementGraphic.Absent;
+				graphics[configPath] = graphic;
+			}
+			if (graphic.Meshes.Count == 0)
+			{
+				foreach ((AssetGap gap, string message) in AbsenceMessages(placement, configPath, graphic))
+				{
+					(gap == AssetGap.NotDrawable ? notDrawable : gap == AssetGap.Missing ? missing : unresolved).Add(message);
+				}
+				continue;
+			}
+			// Engine transform (IslandGameObject.Read / ConfigTransform.Compose):
+			//   World = S(Mesh/Scale) * R(Mesh/Orientation) * T(Position)
+			// with the yaw used only when Mesh/Orientation is absent, and negated
+			// (Quaternion.CreateFromAxisAngle(UnitY, -Direction)).
+			Vector3 scale;
+			string scaleOrigin = "shipped";
+			if (!TryParseScale(placement.Scale, out scale))
+			{
+				scale = Vector3.One; // engine: IslandGameObject.Read, Floats.Scale(...) ?? Vector3.One
+				if (string.IsNullOrWhiteSpace(placement.Scale))
+				{
+					missingScale++;
+					scaleOrigin = "absent->1";
+				}
+				else
+				{
+					malformedScale++;
+					malformedTransform.Add(placement.Guid ?? "?");
+					scaleOrigin = "malformed->1";
+				}
+			}
+			Quaternion rotation;
+			if (!TryParseQuaternion(placement.Orientation, out rotation))
+			{
+				rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -yaw); // engine fallback
+				if (string.IsNullOrWhiteSpace(placement.Orientation))
+				{
+					missingOrientation++;
+				}
+				else
+				{
+					malformedOrientation++;
+					malformedTransform.Add(placement.Guid ?? "?");
+				}
+			}
+			// <Prop><Color> overrides <Mesh><DyeColorDetail> (IslandGameObject.Read). Absent on both
+			// is the identity multiplier; a present value that does not parse is reported.
+			bool fromProp = !string.IsNullOrWhiteSpace(placement.Color);
+			string? colorText = fromProp ? placement.Color : placement.DyeColorDetail;
+			Vector4 color = Vector4.One;
+			if (!string.IsNullOrWhiteSpace(colorText))
+			{
+				// <Mesh><DyeColorDetail> is four decimal bytes (shipped: '255 255 255 255' beside the
+				// <Prop><Color> hex float4 0000803F x4 = 1.0 for the same white), so it is u8 RGBA / 255.
+				// Reading those bytes as floats multiplied the albedo by 255 (the white blow-outs on
+				// moderate_3rdparty06_01).
+				if (fromProp ? TryParseColor(colorText, out Vector4 parsed, out bool alphaNeutral) : TryParseByteColor(colorText, out parsed, out alphaNeutral))
+				{
+					color = parsed;
+					colored++;
+					if (alphaNeutral)
+					{
+						colorAlphaNeutral++;
+					}
+				}
+				else
+				{
+					malformedColor++;
+					Console.WriteLine($"NOT FOUND  placement transform: {placement.Guid} colour '{colorText}' is not a float3/float4; using (1,1,1,1)");
+				}
+			}
+			instances.Add(new IslandPlacementInstance(
+				placement.Guid,
+				placement.Variation,
+				configPath,
+				graphic.Meshes,
+				position,
+				yaw,
+				new Float3(scale.X, scale.Y, scale.Z),
+				rotation,
+				color,
+				placementIndex,
+				placement.Position,
+				placement.Direction,
+				placement.Scale,
+				placement.Orientation,
+				scaleOrigin));
+		}
+		if (missingScale > 0 || malformedScale > 0 || missingOrientation > 0 || malformedOrientation > 0)
+		{
+			// An absent field is expected shipped data: the engine itself applies Floats.Scale ?? 1 and
+			// Floats.Quaternion ?? -Direction yaw. Only a PRESENT value that does not parse is a defect,
+			// so the line is a NOTICE and names the malformed placements.
+			Console.WriteLine(
+				$"placement transform: scale missing {missingScale} (engine default 1), scale malformed {malformedScale}, orientation missing {missingOrientation} (engine default -Direction yaw), orientation malformed {malformedOrientation}" +
+				(malformedTransform.Count == 0 ? "" : $"; malformed placements: {string.Join(", ", malformedTransform.Take(10))}"));
+		}
+		if (colored > 0 || malformedColor > 0)
+		{
+			Console.WriteLine($"placement color: {colored} placement(s) carry <Prop><Color> or <Mesh><DyeColorDetail>; {malformedColor} present value(s) did not parse; {colorAlphaNeutral} three-component value(s) got the neutral alpha 1");
+		}
+		// Content census: every <Values> child the island's own asset records declare, counted. This
+		// is what makes a family the viewer does not consume visible in the log — audio, particles and
+		// effect-only assets have no drawable mesh, so without this line they would simply be absent
+		// from the frame with nothing said about them.
+		Dictionary<string, int> valueKinds = new(StringComparer.OrdinalIgnoreCase);
+		foreach (IslandAssetResolution resolution in resolutions.Values)
+		{
+			foreach (string section in resolution.ValuesSections ?? [])
+			{
+				valueKinds[section] = valueKinds.GetValueOrDefault(section) + 1;
+			}
+		}
+		if (valueKinds.Count > 0)
+		{
+			Console.WriteLine(
+				$"content  gamedata asset <Values>: {string.Join(", ", valueKinds.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key} {pair.Value}"))}");
+		}
+		int soundEmitters = valueKinds.GetValueOrDefault("SoundEmitter");
+		int moodProviders = valueKinds.GetValueOrDefault("AmbientMoodProvider");
+		if (soundEmitters > 0 || moodProviders > 0)
+		{
+			Console.WriteLine($"RenderOmission  audio: {soundEmitters} asset record(s) declare <SoundEmitter> and {moodProviders} <AmbientMoodProvider>; the viewer has no audio path, so no island sound is played");
+		}
+		int particleAssets = valueKinds.GetValueOrDefault("Particle") + valueKinds.GetValueOrDefault("ParticleEmitter") + valueKinds.GetValueOrDefault("Effect");
+		if (particleAssets > 0)
+		{
+			Console.WriteLine($"RenderOmission  particles: {particleAssets} asset record(s) declare a particle/effect value; the viewer draws no particle emitter");
+		}
+		return (instances, notDrawable, missing, unresolved);
+	}
+
+	/// <summary>
+	/// Reads every placement's <c>assets.xml</c> record once, keyed by GUID + Variation. When several
+	/// documents carry the GUID, the first one that has it wins, in the source's path order.
+	/// </summary>
+	private static Dictionary<string, IslandAssetResolution> ResolveVariations(
+		IReadOnlyList<AreaObjectPlacement> placements,
+		IGameDataSource source,
+		string[] assetDocuments)
+	{
+		Dictionary<string, IslandAssetResolution> resolutions = new(StringComparer.Ordinal);
+		string[] guids = placements
+			.Select(placement => placement.Guid)
+			.Where(guid => !string.IsNullOrWhiteSpace(guid))
+			.Select(guid => guid!)
+			.Distinct(StringComparer.Ordinal)
+			.ToArray();
+		if (guids.Length == 0)
+		{
+			return resolutions;
+		}
+		foreach (string document in assetDocuments)
+		{
+			if (!source.TryFind(document, out _))
+			{
+				continue;
+			}
+			using MemoryStream stream = new(source.Read(document), writable: false);
+			IslandAssetIndex assetIndex = IslandAssetIndex.Read(stream, guids);
+			foreach (AreaObjectPlacement placement in placements)
+			{
+				if (placement.Guid == null)
+				{
+					continue;
+				}
+				string key = Key(placement);
+				if (!resolutions.ContainsKey(key))
+				{
+					resolutions[key] = assetIndex.Resolve(placement);
+				}
+			}
+		}
+		return resolutions;
+	}
+
+	/// <summary>
+	/// Follows a config or descriptor to its leaves: nested <c>.cfg</c>/<c>.prp</c> references named by
+	/// <c>&lt;FileName&gt;</c> or <c>&lt;MeshFileName&gt;</c>, and every <c>.rdm</c> the chain names.
+	/// Only shipped files are collected; a reference with no shipped file is reported as missing.
+	/// </summary>
+	internal static PlacementGraphic ReadGraphic(IGameDataSource source, string entryPath)
+	{
+		List<string> files = new();
+		List<string> meshes = new();
+		List<string> textures = new();
+		List<string> missing = new();
+		List<string> sections = new();
+		HashSet<string> visited = new(StringComparer.OrdinalIgnoreCase) { entryPath };
+		HashSet<string> meshSeen = new(StringComparer.OrdinalIgnoreCase);
+		HashSet<string> textureSeen = new(StringComparer.OrdinalIgnoreCase);
+		Queue<string> pending = new();
+		pending.Enqueue(entryPath);
+		while (pending.Count > 0 && files.Count < MaxChainFiles)
+		{
+			string current = pending.Dequeue();
+			if (!source.TryFind(current, out _))
+			{
+				missing.Add(current);
+				continue;
+			}
+			files.Add(current);
+			string text = Encoding.UTF8.GetString(source.Read(current));
+			if (files.Count == 1 && current.EndsWith(".cfg", StringComparison.OrdinalIgnoreCase))
+			{
+				sections.AddRange(RootSections(text));
+			}
+			foreach (Match match in MaterialTexture().Matches(text))
+			{
+				string authored = Normalize(match.Groups[2].Value);
+				if (!authored.StartsWith("data/", StringComparison.OrdinalIgnoreCase) || authored.Length <= 4)
+				{
+					continue;
+				}
+				string dds = authored[..^Path.GetExtension(authored).Length] + "_0.dds";
+				if (source.TryFind(dds, out _) && textureSeen.Add(dds))
+				{
+					textures.Add(dds);
+				}
+			}
+			foreach (Match match in MeshPath().Matches(text))
+			{
+				string mesh = Normalize(match.Value);
+				if (!mesh.StartsWith("data/", StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+				// A MODEL may name a LOD the install does not ship; the next shipped sibling is the
+				// level the engine would use (see LodSibling). Without this the whole placement was
+				// classified as having no mesh and never reached the renderer.
+				string resolved = LodSibling.Resolve(source, mesh);
+				if (!source.TryFind(resolved, out _))
+				{
+					missing.Add($"{mesh} (named by {current})");
+					continue;
+				}
+				if (meshSeen.Add(resolved))
+				{
+					meshes.Add(resolved);
+				}
+			}
+			foreach (Match match in ConfigReference().Matches(text))
+			{
+				string reference = Normalize(match.Groups[1].Value);
+				if (!reference.StartsWith("data/", StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+				if (!reference.EndsWith(".cfg", StringComparison.OrdinalIgnoreCase)
+					&& !reference.EndsWith(".prp", StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+				if (visited.Add(reference))
+				{
+					pending.Enqueue(reference);
+				}
+			}
+		}
+		if (pending.Count > 0)
+		{
+			Console.WriteLine($"NOT FOUND  placement config chain {entryPath}: the walk stopped at {MaxChainFiles} files; {pending.Count} reference(s) not read, first {pending.Peek()}");
+		}
+		return new PlacementGraphic(files, meshes, textures, missing, sections, pending.Count);
+	}
+
+	/// <summary>
+	/// Names the reason a config chain produced no mesh, distinguishing a config that declares no
+	/// geometry at all (<c>NotDrawable</c>: a light rig, a particle emitter) from a path the shipped
+	/// document names and this data source does not hold (<c>Missing</c>) and a genuine reader
+	/// failure (<c>Unresolved</c>).
+	/// </summary>
+	private static IEnumerable<(AssetGap Gap, string Message)> AbsenceMessages(AreaObjectPlacement placement, string configPath, PlacementGraphic graphic)
+	{
+		if (IsDevPlaceholderPath(configPath))
+		{
+			// A dev/test-only asset the shipped install does not carry; it is not a lost object.
+			yield return (AssetGap.NotDrawable, $"{placement.Guid}: {configPath} is a dev/test-only placeholder and declares no mesh");
+			yield break;
+		}
+		if (graphic.Files.Count == 0)
+		{
+			// The config assets.xml names is not in this data source at all: a stale or
+			// region-specific path in the shipped document, not a reader failure.
+			yield return (AssetGap.Missing, $"{placement.Guid}: {configPath} is named by the shipped documents and is not present in this data source");
+			yield break;
+		}
+		if (graphic.Missing.Count > 0)
+		{
+			foreach (string missing in graphic.Missing)
+			{
+				yield return (AssetGap.Missing, $"{placement.Guid}: {configPath} names {missing}, which this data source does not hold");
+			}
+			yield break;
+		}
+		if (graphic.Files.Count == 1)
+		{
+			string sections = graphic.Sections.Count == 0 ? "(none)" : string.Join(", ", graphic.Sections);
+			yield return (AssetGap.NotDrawable, $"{placement.Guid}: config declares no mesh ({configPath}; sections: {sections})");
+			yield break;
+		}
+		// A config chain with no .rdm is a decal/light/particle/cloth chain, not a lost mesh.
+		yield return (AssetGap.NotDrawable, $"{placement.Guid}: config chain declares no mesh ({configPath} references {string.Join(", ", graphic.Files.Skip(1))})");
+	}
+
+	/// <summary>
+	/// The names of the document's root children that carry sub-documents, i.e. the sections whose
+	/// content is a nested <c>&lt;Config&gt;</c> block rather than a scalar field. Used only to name
+	/// what a meshless config does carry (<c>Lights</c>, <c>Particles</c>, <c>PropContainers</c>), so
+	/// the report says what the shipped file is instead of only that a mesh is absent.
+	/// </summary>
+	private static List<string> RootSections(string text)
+	{
+		List<string> sections = new();
+		string? current = null;
+		bool currentHasChildren = false;
+		int depth = 0;
+		int position = 0;
+		while (position < text.Length)
+		{
+			int open = text.IndexOf('<', position);
+			if (open < 0)
+			{
+				break;
+			}
+			int close = text.IndexOf('>', open + 1);
+			if (close < 0)
+			{
+				break;
+			}
+			string tag = text[(open + 1)..close].Trim();
+			position = close + 1;
+			if (tag.Length == 0 || tag[0] == '!' || tag[0] == '?')
+			{
+				continue;
+			}
+			if (tag[0] == '/')
+			{
+				if (depth == 2)
+				{
+					depth--;
+					if (current != null && currentHasChildren)
+					{
+						sections.Add(current);
+					}
+					current = null;
+					currentHasChildren = false;
+					continue;
+				}
+				depth--;
+				continue;
+			}
+			bool selfClosing = tag[^1] == '/';
+			string name = selfClosing ? tag[..^1].Trim() : tag;
+			int space = name.IndexOfAny([' ', '\t', '\r', '\n']);
+			if (space > 0)
+			{
+				name = name[..space];
+			}
+			if (depth == 1 && !selfClosing)
+			{
+				current = name;
+				currentHasChildren = false;
+			}
+			else if (depth == 2 && current != null)
+			{
+				currentHasChildren = true;
+			}
+			if (!selfClosing)
+			{
+				depth++;
+			}
+		}
+		return sections;
+	}
+
+	private static string[] AssetDocuments(IGameDataSource source) => source.Paths
+		.Where(path => path.EndsWith("assets.xml", StringComparison.OrdinalIgnoreCase))
+		.ToArray();
+
+	private static string Key(AreaObjectPlacement placement) => placement.Guid + "|" + placement.Variation;
+
+	/// <summary>True when the resolved record names the shipped waterfall effect family.</summary>
+	private static bool ResolutionNamesWaterfall(IslandAssetResolution resolution) =>
+		NamesWaterfall(resolution.AssetName) || NamesWaterfall(resolution.Template) || NamesWaterfall(resolution.ConfigPath);
+
+	private static bool NamesWaterfall(string? value) =>
+		value != null && value.Contains("waterfall", StringComparison.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// A path the authoring tools used for test or UI placeholder objects. The retail install does not
+	/// carry it and the shipped document still names it: <c>test_data/...</c> on the campaign
+	/// battlesite islands, <c>data/graphics/ui/placeholder/fishshoal *.cfg</c> on story islands, and
+	/// <c>data/dev/graphics/placeholder/</c>. They are known non-drawable placeholders, not lost assets.
+	/// </summary>
+	public static bool IsDevPlaceholderPath(string path) =>
+		path.StartsWith("data/dev/graphics/placeholder/", StringComparison.OrdinalIgnoreCase)
+		|| path.StartsWith("data/graphics/ui/placeholder/", StringComparison.OrdinalIgnoreCase)
+		|| path.StartsWith("test_data/", StringComparison.OrdinalIgnoreCase);
+
+	private static string Normalize(string path) => path.Replace('\\', '/').Trim();
+
+	/// <summary>The object's own <c>&lt;DynamicVariation&gt;&lt;ConfigFilename&gt;</c>, normalized.</summary>
+	private static string? DirectConfig(AreaObjectPlacement placement)
+	{
+		string? value = placement.ConfigFilename?.Replace('\\', '/').Trim();
+		return string.IsNullOrEmpty(value) ? null : value;
+	}
+
+	/// <summary>Matches a game path ending in <c>.rdm</c> inside a config or prop descriptor.</summary>
+	[GeneratedRegex(@"[A-Za-z0-9_\-\./\\]*\.rdm", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+	private static partial Regex MeshPath();
+
+	/// <summary>
+	/// Matches a material texture key: the same five keys the engine's material reader looks up by name
+	/// (<c>cModelDiffTex</c>/<c>cPropDiffuseTex</c>, <c>cModelNormalTex</c>/<c>cPropNormalTex</c>,
+	/// <c>cModelMetallicTex</c>, docs/anno1800/island/PROP-MODELS.md §4.10). The value is deliberately not closed by a
+	/// matching tag, because a <c>.cfg</c> writes <c>&lt;cModelDiffTex&gt;x&lt;/cModelDiffTex&gt;</c>
+	/// while a <c>.prp</c> writes <c>&lt;cModelDiffTex&gt;x&lt;/&gt;</c>. Shipped values are authored
+	/// <c>.psd</c>/<c>.png</c> paths; the texture itself is <c>&lt;stem&gt;_0.dds</c>, the base mip of the
+	/// shipped chain. Without it the package holds a config whose materials resolve to nothing.
+	/// </summary>
+	[GeneratedRegex(@"<(c(?:Model|Prop)(?:Diff|Normal|Metallic)Tex)>([^<]*)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+	private static partial Regex MaterialTexture();
+
+	/// <summary>
+	/// Matches the text of a <c>FileName</c> or <c>MeshFileName</c> element in either shipped dialect:
+	/// a <c>.cfg</c> closes its tags (<c>&lt;FileName&gt;x&lt;/FileName&gt;</c>), a shipped <c>.prp</c>
+	/// does not (<c>&lt;MeshFileName&gt;x&lt;/&gt;</c>).
+	/// </summary>
+	[GeneratedRegex(@"<(?:Mesh)?FileName>\s*([^<\r\n]*)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+	private static partial Regex ConfigReference();
+
+	internal sealed record PlacementGraphic(
+		IReadOnlyList<string> Files,
+		IReadOnlyList<string> Meshes,
+		IReadOnlyList<string> Textures,
+		IReadOnlyList<string> Missing,
+		IReadOnlyList<string> Sections,
+		int UnreadReferences = 0)
+	{
+		/// <summary>A config path the data source does not hold.</summary>
+		public static PlacementGraphic Absent { get; } = new(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>());
+	}
+
+	private static bool TryParsePosition(string? text, out Float3 position)
+	{
+		position = default;
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return false;
+		}
+		// A raw FileDB float3 payload (the <Prop><Position> form) arrives as 24 hex digits, the same
+		// encoding as <Prop><Scale>; decode it through the same little-endian helper rather than
+		// failing the split below. No shipped island uses it today (0 of 301 in the scale audit), so
+		// this closes a latent gap, not an observed one.
+		if (text.Length == 24 && TryParseHexFloats(text, out float hx, out float hy, out float hz))
+		{
+			position = new Float3(hx, hy, hz);
+			return true;
+		}
+		string[] parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		if (parts.Length != 3
+			|| !float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
+			|| !float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
+			|| !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
+		{
+			return false;
+		}
+		position = new Float3(x, y, z);
+		return true;
+	}
+}
+
+/// <summary>
+/// One static placement that resolves to drawable geometry: the shipped config it selects, the
+/// meshes that config names, and the placement's stored world position and yaw (radians, the
+/// single <c>Direction</c> value the document carries).
+/// </summary>
+public sealed record IslandPlacementInstance(
+	string? Guid,
+	string? Variation,
+	string ConfigPath,
+	IReadOnlyList<string> Meshes,
+	Float3 Position,
+	float YawRadians,
+	Float3 Scale,
+	Quaternion Rotation,
+	Vector4 Color,
+	int PlacementIndex = -1,
+	string? SourcePosition = null,
+	string? SourceDirection = null,
+	string? SourceScale = null,
+	string? SourceOrientation = null,
+	string? ScaleOrigin = null);

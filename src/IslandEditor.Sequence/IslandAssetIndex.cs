@@ -1,0 +1,298 @@
+using System.Globalization;
+using System.Xml;
+using IslandEditor.Core.Localization;
+
+namespace IslandEditor.Sequence;
+
+/// <summary>Reads GUID-to-config variation vectors from the shipped <c>assets.xml</c> index.</summary>
+/// <remarks>
+/// The shipped document has exactly one place that names a graphic: a <c>&lt;Filename&gt;</c> element
+/// under <c>Asset/Values/Object/Variations/Item</c> (8,802 occurrences in the shipped
+/// <c>data/config/export/main/asset/assets.xml</c>, seven nesting depths, no other parent path). The
+/// asset's own <c>&lt;Template&gt;</c> and the element names directly under <c>&lt;Values&gt;</c> are
+/// kept so a record that names no graphic at all can be reported as such instead of as a failure.
+/// </remarks>
+public sealed class IslandAssetIndex
+{
+	public sealed record AssetRecord(
+		string? Template,
+		string? Name,
+		IReadOnlyList<string> ValuesSections,
+		IReadOnlyList<string> ConfigFiles)
+	{
+		/// <summary><c>Values/Mesh/OnlyVisibleInEditor</c>, declared in <c>properties-toolone.xml</c>.</summary>
+		public bool OnlyVisibleInEditor { get; init; }
+	}
+
+	private readonly Dictionary<string, List<AssetRecord>> _records;
+
+	private IslandAssetIndex(Dictionary<string, List<AssetRecord>> records)
+	{
+		_records = records;
+	}
+
+	/// <summary>Every retained record with the GUID it was found under, in document order.</summary>
+	public IEnumerable<(string Guid, AssetRecord Record)> Records =>
+		_records.SelectMany(pair => pair.Value.Select(record => (pair.Key, record)));
+
+	/// <summary>
+	/// Streams the shipped asset document and retains only the requested GUID records. The GUID path
+	/// is <c>Asset/Values/Standard/GUID</c>; the ordered config vector is
+	/// <c>Asset/Values/Object/Variations/Item/Filename</c>.
+	/// </summary>
+	public static IslandAssetIndex Read(Stream assetsXml, IEnumerable<string> guids)
+	{
+		HashSet<string> wanted = guids.ToHashSet(StringComparer.Ordinal);
+		return new IslandAssetIndex(wanted.Count == 0
+			? new Dictionary<string, List<AssetRecord>>(StringComparer.Ordinal)
+			: Parse(assetsXml, (guid, _) => guid != null && wanted.Contains(guid)));
+	}
+
+	/// <summary>
+	/// Reads the asset document and retains every record whose template, name or config-file list
+	/// contains <paramref name="token"/> (case-insensitive). This is how a content family is found
+	/// without typing its GUID: the shipped document is the source of both the match and the GUID.
+	/// </summary>
+	public static IslandAssetIndex ReadMatching(Stream assetsXml, string token)
+	{
+		return new IslandAssetIndex(Parse(assetsXml, (_, record) =>
+			ContainsToken(record.Template) || ContainsToken(record.Name) || record.ConfigFiles.Any(ContainsToken)));
+
+		bool ContainsToken(string? text) =>
+			text != null && text.Contains(token, StringComparison.OrdinalIgnoreCase);
+	}
+
+	private static Dictionary<string, List<AssetRecord>> Parse(Stream assetsXml, Func<string?, AssetRecord, bool> accept)
+	{
+		Dictionary<string, List<AssetRecord>> records = new(StringComparer.Ordinal);
+		XmlReaderSettings settings = new()
+		{
+			DtdProcessing = DtdProcessing.Prohibit,
+			IgnoreComments = true,
+			IgnoreWhitespace = true,
+			XmlResolver = null,
+		};
+		using XmlReader reader = XmlReader.Create(assetsXml, settings);
+		int assetDepth = -1;
+		int leafDepth = -1;
+		string leafName = string.Empty;
+		string? guid = null;
+		string? template = null;
+		string? name = null;
+		bool onlyVisibleInEditor = false;
+		List<string> valuesSections = new();
+		List<string> configFiles = new();
+		// Shipped assets.xml nests Asset elements inside Asset (8,088 nested elements inside 1,601
+		// of 104,190 records in the 1800 document), e.g.
+		// Asset/Values/ConstructionAI/UnlockReferenceAssets/Item/Asset. Those are references to other
+		// records, not definitions, so their contents are skipped rather than replacing the outer
+		// record's GUID, template and filename vector.
+		Stack<int> nestedAssets = new();
+		while (reader.Read())
+		{
+			if (reader.NodeType == XmlNodeType.Element)
+			{
+				if (reader.LocalName == "Asset")
+				{
+					if (assetDepth >= 0)
+					{
+						if (!reader.IsEmptyElement)
+						{
+							nestedAssets.Push(reader.Depth);
+						}
+						continue;
+					}
+					assetDepth = reader.IsEmptyElement ? -1 : reader.Depth;
+					guid = null;
+					template = null;
+					name = null;
+					onlyVisibleInEditor = false;
+					valuesSections = new List<string>();
+					configFiles = new List<string>();
+					continue;
+				}
+				if (assetDepth < 0 || nestedAssets.Count > 0)
+				{
+					continue;
+				}
+				int depth = reader.Depth;
+				if (depth == assetDepth + 2)
+				{
+					// Direct children of <Values>: the asset's own record of which subsystems it carries.
+					valuesSections.Add(reader.LocalName);
+					continue;
+				}
+				if (depth == assetDepth + 1 || depth == assetDepth + 3 || depth == assetDepth + 5)
+				{
+					// Leaf text of interest: Template, then Standard/Name, Standard/GUID and the
+					// variation Item/Filename. The text node is read on the next iteration.
+					leafName = reader.LocalName;
+					leafDepth = depth;
+				}
+				continue;
+			}
+			if (reader.NodeType != XmlNodeType.Text && reader.NodeType != XmlNodeType.CDATA)
+			{
+				if (reader.NodeType == XmlNodeType.EndElement && reader.LocalName == "Asset")
+				{
+					if (nestedAssets.Count > 0)
+					{
+						if (reader.Depth == nestedAssets.Peek())
+						{
+							nestedAssets.Pop();
+						}
+						continue;
+					}
+					if (reader.Depth == assetDepth)
+					{
+						AssetRecord record = new(template, name, valuesSections.ToArray(), configFiles.ToArray()) { OnlyVisibleInEditor = onlyVisibleInEditor };
+						if (guid != null && accept(guid, record))
+						{
+							if (!records.TryGetValue(guid, out List<AssetRecord>? matches))
+							{
+								matches = new List<AssetRecord>();
+								records.Add(guid, matches);
+							}
+							matches.Add(record);
+						}
+						assetDepth = -1;
+					}
+				}
+				continue;
+			}
+			if (assetDepth < 0 || nestedAssets.Count > 0 || reader.Depth != leafDepth + 1)
+			{
+				continue;
+			}
+			string text = reader.Value.Trim();
+			if (leafName == "Template" && leafDepth == assetDepth + 1)
+			{
+				template = text;
+			}
+			else if (leafName == "GUID" && leafDepth == assetDepth + 3)
+			{
+				guid = text;
+			}
+			else if (leafName == "OnlyVisibleInEditor" && leafDepth == assetDepth + 3 && valuesSections.Count > 0 && valuesSections[^1] == "Mesh")
+			{
+				onlyVisibleInEditor = text == "1";
+			}
+			else if (leafName == "Name" && leafDepth == assetDepth + 3)
+			{
+				name = text;
+			}
+			else if (leafName == "Filename" && leafDepth == assetDepth + 5)
+			{
+				string filename = text.Replace('\\', '/');
+				if (filename.Length > 0)
+				{
+					configFiles.Add(filename);
+				}
+			}
+		}
+		return records;
+	}
+
+	/// <summary>
+	/// Resolves the base asset's ordered filename vector using the serialized Variation value. A
+	/// SkinGuid requires the separate skin-GUID branch and is deliberately left unresolved.
+	/// </summary>
+	public IslandAssetResolution Resolve(AreaObjectPlacement placement)
+	{
+		if (string.IsNullOrWhiteSpace(placement.Guid))
+		{
+			return new IslandAssetResolution(placement.Guid, placement.Variation, null, "placement has no GUID");
+		}
+		if (placement.SkinGuids.Any(value => !string.IsNullOrWhiteSpace(value)))
+		{
+			return new IslandAssetResolution(placement.Guid, placement.Variation, null, "SkinGuid selection is not resolved");
+		}
+		if (!_records.TryGetValue(placement.Guid, out List<AssetRecord>? matches))
+		{
+			return new IslandAssetResolution(placement.Guid, placement.Variation, null, "GUID not found in assets.xml (runtime marker; no direct ConfigFilename)", NonGraphic: true);
+		}
+		if (matches.Count != 1)
+		{
+			return new IslandAssetResolution(placement.Guid, placement.Variation, null, $"assets.xml has {matches.Count} Asset records for this GUID");
+		}
+		AssetRecord record = matches[0];
+		if (record.OnlyVisibleInEditor)
+		{
+			return new IslandAssetResolution(
+				placement.Guid,
+				placement.Variation,
+				null,
+				$"asset is editor-only (Mesh/OnlyVisibleInEditor = 1, template {record.Template ?? "(none)"}, name '{record.Name}')",
+				NonGraphic: true,
+				Template: record.Template,
+				AssetName: record.Name,
+				ValuesSections: record.ValuesSections);
+		}
+		IReadOnlyList<string> files = record.ConfigFiles;
+		if (files.Count == 0)
+		{
+			// The shipped record names no file at all, so there is no graphic to resolve. The template
+			// and the <Values> children are reported verbatim: the record itself is the evidence.
+			string template = record.Template is { Length: > 0 } value ? value : "(none)";
+			string sections = record.ValuesSections.Count == 0 ? "(none)" : string.Join(", ", record.ValuesSections);
+			return new IslandAssetResolution(
+				placement.Guid,
+				placement.Variation,
+				null,
+				$"asset declares no graphic (template {template}, name '{record.Name}', <Values> children: {sections})",
+				NonGraphic: true,
+				Template: record.Template,
+				AssetName: record.Name,
+				ValuesSections: record.ValuesSections);
+		}
+
+		int variation = 0;
+		if (placement.Variation != null
+			&& !int.TryParse(placement.Variation, NumberStyles.Integer, CultureInfo.InvariantCulture, out variation))
+		{
+			return new IslandAssetResolution(placement.Guid, placement.Variation, null, "Variation is not an integer");
+		}
+		if (variation < 0)
+		{
+			return new IslandAssetResolution(placement.Guid, placement.Variation, null, "negative Variation follows the engine fallback branch");
+		}
+
+		int selected = variation % files.Count;
+		string config = files[selected];
+		// A placement variation may name a .cfg object config or a .prp prop descriptor; both are
+		// graphic resources the engine loads for that GUID (e.g. lamps and props select .prp).
+		if (!config.EndsWith(".cfg", StringComparison.OrdinalIgnoreCase)
+			&& !config.EndsWith(".prp", StringComparison.OrdinalIgnoreCase))
+		{
+			return new IslandAssetResolution(placement.Guid, placement.Variation, null, $"variation filename is neither .cfg nor .prp: {config}");
+		}
+		return new IslandAssetResolution(
+			placement.Guid,
+			placement.Variation,
+			config,
+			$"variation {variation} selects entry {selected}/{files.Count}",
+			Template: record.Template,
+			AssetName: record.Name,
+			ValuesSections: record.ValuesSections);
+	}
+}
+
+/// <summary>
+/// One placement's <c>assets.xml</c> outcome. <c>NonGraphic</c> marks a shipped asset record that
+/// names no file at all (an audio spot, for example): that is not a failure, it is an asset with
+/// nothing to draw. <c>Template</c>, <c>AssetName</c> and <c>ValuesSections</c> carry the shipped
+/// fields the decision was read from; the section names are what the content census counts, so a
+/// family the viewer does not consume (audio, particles) is reported instead of being absent.
+/// </summary>
+public sealed record IslandAssetResolution(
+	string? Guid,
+	string? Variation,
+	string? ConfigPath,
+	string Reason,
+	bool NonGraphic = false,
+	string? Template = null,
+	string? AssetName = null,
+	IReadOnlyList<string>? ValuesSections = null)
+{
+	public bool Resolved => ConfigPath != null;
+}

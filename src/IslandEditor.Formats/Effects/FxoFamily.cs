@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace IslandEditor.Formats.Effects;
+
+/// <summary>
+/// One effect's shipped Anno 1800 <c>.fxo</c> variants, indexed by their own <c>GlobalDefines</c> and
+/// <c>LocalDefines</c>. The defines are read out of the files, so a material's variant is found by comparing
+/// define sets; nothing about the filename hash is computed except <c>hash2</c>, the MD5 of the shipped <c>.fx</c>.
+/// </summary>
+public sealed class FxoFamily
+{
+	private readonly Dictionary<string, string> _pathByLocals = new(StringComparer.Ordinal);
+
+	/// <summary>Every local define name this family uses, without <c>=</c>.</summary>
+	public IReadOnlySet<string> Vocabulary { get; }
+
+	public int Variants => _pathByLocals.Count;
+
+	private FxoFamily(IEnumerable<(string Path, string[] Locals)> variants)
+	{
+		HashSet<string> vocabulary = new(StringComparer.Ordinal);
+		foreach ((string path, string[] locals) in variants)
+		{
+			foreach (string local in locals)
+			{
+				vocabulary.Add(local);
+			}
+			_pathByLocals[Key(locals)] = path;
+		}
+		Vocabulary = vocabulary;
+	}
+
+	private static string Key(IEnumerable<string> locals) => string.Join(';', locals.Distinct(StringComparer.Ordinal).OrderBy(name => name, StringComparer.Ordinal));
+
+	/// <summary>The variant built with exactly these local defines, or null when none shipped.</summary>
+	public string? Find(IEnumerable<string> locals) => _pathByLocals.GetValueOrDefault(Key(locals));
+
+	/// <summary>A line of the index file: path, tab, globals joined with ';', tab, locals joined with ';'.</summary>
+	internal static string IndexLine(string path, FxoDocument document) =>
+		$"{path}\t{string.Join(';', document.GlobalDefines)}\t{string.Join(';', document.LocalDefines)}";
+
+	/// <summary>
+	/// Loads the family, reusing <paramref name="indexPath"/> when it exists. <paramref name="globals"/> selects the
+	/// device and quality build; only variants it accepts are kept.
+	/// </summary>
+	public static FxoFamily Load(string hash2, IEnumerable<string> paths, Func<string, byte[]> read, Func<string, FxoDocument> parse, string indexPath, Func<IReadOnlySet<string>, bool> globals)
+	{
+		string[] lines;
+		if (File.Exists(indexPath))
+		{
+			lines = File.ReadAllLines(indexPath);
+		}
+		else
+		{
+			lines = paths
+				.Where(path => path.EndsWith(".fxo", StringComparison.OrdinalIgnoreCase)
+					&& string.Equals(Path.GetFileNameWithoutExtension(path).Split('_')[1], hash2, StringComparison.OrdinalIgnoreCase))
+				.Select(path => IndexLine(path, parse(path)))
+				.ToArray();
+			Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
+			File.WriteAllLines(indexPath, lines);
+		}
+		List<(string, string[])> kept = [];
+		foreach (string line in lines)
+		{
+			string[] fields = line.Split('\t');
+			if (fields.Length == 3 && globals(new HashSet<string>(fields[1].Split(';'), StringComparer.Ordinal)))
+			{
+				kept.Add((fields[0], fields[2].Split(';', StringSplitOptions.RemoveEmptyEntries).Select(local => local.TrimEnd('=')).ToArray()));
+			}
+		}
+		return new FxoFamily(kept);
+	}
+}

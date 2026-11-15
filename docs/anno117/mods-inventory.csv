@@ -1,0 +1,125 @@
+path,depth,files,bytes,kind
+-temp disable current mods,1,138358,5117448623,dir
+-temp disable current mods\-[Modding Tools] anno-117-guid-explorer,2,17,74659038,dir
+-temp disable current mods\-[Modding Tools] anno-117-guid-explorer\Build-GUIDExplorer.ps1,3,1,43822,file
+-temp disable current mods\-[Modding Tools] anno-117-guid-explorer\CHANGELOG.md,3,1,6643,file
+-temp disable current mods\-[Modding Tools] anno-117-guid-explorer\data,3,1,5641742,dir
+-temp disable current mods\-[Modding Tools] anno-117-guid-explorer\island-guid-map.txt,3,1,13747,file
+-temp disable current mods\-[Modding Tools] anno-117-guid-explorer\modinfo.json,3,1,789,file
+-temp disable current mods\-[Modding Tools] anno-117-guid-explorer\PRIORITY_SYSTEM.md,3,1,7504,file
+-temp disable current mods\-[Modding Tools] anno-117-guid-explorer\README.md,3,1,23791,file
+-temp disable current mods\-[Modding Tools] anno-117-guid-explorer\reference,3,9,68920711,dir
+-temp disable current mods\-[Modding Tools] anno-117-guid-explorer\Run.bat,3,1,289,file
+-temp disable current mods\-Mods Do Not Delete,2,123426,1534310718,dir
+-temp disable current mods\-Mods Do Not Delete\-[Gameplay] aggressive-pirate-raids,3,4,38322,dir
+-temp disable current mods\-Mods Do Not Delete\-[Gameplay] all-rivals-become-extreme-vadim,3,5,3973,dir
+-temp disable current mods\-Mods Do Not Delete\-[Gameplay] combat-ai-overhaul-vadim,3,4,38665,dir
+-temp disable current mods\-Mods Do Not Delete\[Content] roman-quay-ground-patterns.zip,3,1,835724,file
+-temp disable current mods\-Mods Do Not Delete\TESTS MODS,3,123412,1533394034,dir
+-temp disable current mods\.ubi,2,8,4060,dir
+-temp disable current mods\.ubi\free-farmfields-ubi,3,2,706,dir
+-temp disable current mods\.ubi\hot-reload-ubi,3,2,1009,dir
+-temp disable current mods\.ubi\infinite-material-ubi,3,2,1321,dir
+-temp disable current mods\.ubi\infinite-money-ubi,3,2,1024,dir
+-temp disable current mods\[Cheat] cheat-keybinds-serp,2,5,878404,dir
+-temp disable current mods\[Cheat] cheat-keybinds-serp\Cheat_Keybinds_Serp.png,3,1,851399,file
+-temp disable current mods\[Cheat] cheat-keybinds-serp\data,3,2,23528,dir
+-temp disable current mods\[Cheat] cheat-keybinds-serp\modinfo.json,3,1,1223,file
+-temp disable current mods\[Cheat] cheat-keybinds-serp\ReadMe.txt,3,1,2254,file
+-temp disable current mods\[Content] roman-quay-ground-patterns,2,647,3937839,dir
+-temp disable current mods\[Content] roman-quay-ground-patterns.zip,2,1,1680988,file
+-temp disable current mods\[Content] roman-quay-ground-patterns\data,3,643,3918402,dir
+-temp disable current mods\[Content] roman-quay-ground-patterns\MOD_DEVELOPMENT_GUIDE.md,3,1,10649,file
+-temp disable current mods\[Content] roman-quay-ground-patterns\modinfo.json,3,1,1037,file
+-temp disable current mods\[Content] roman-quay-ground-patterns\QUAY_PROP_INVESTIGATION.md,3,1,5091,file
+-temp disable current mods\[Content] roman-quay-ground-patterns\README.md,3,1,2660,file
+-temp disable current mods\[Content] roman-road-texture-variants,2,5744,30985754,dir
+-temp disable current mods\[Content] roman-road-texture-variants\data,3,5742,30968742,dir
+-temp disable current mods\[Content] roman-road-texture-variants\modinfo.json,3,1,638,file
+-temp disable current mods\[Content] roman-road-texture-variants\README.md,3,1,16374,file
+-temp disable current mods\[Gameplay] celtic-raider-captains,2,3,13498,dir
+-temp disable current mods\[Gameplay] celtic-raider-captains\.vscode,3,1,541,dir
+-temp disable current mods\[Gameplay] celtic-raider-captains\data,3,1,11596,dir
+-temp disable current mods\[Gameplay] celtic-raider-captains\modinfo.json,3,1,1361,file
+-temp disable current mods\[Gameplay] comprehensive-needs-boost,2,2,1360,dir
+-temp disable current mods\[Gameplay] comprehensive-needs-boost\data,3,1,625,dir
+-temp disable current mods\[Gameplay] comprehensive-needs-boost\modinfo.json,3,1,735,file
+-temp disable current mods\[Gameplay] depot-storage-increase,2,3,1623,dir
+-temp disable current mods\[Gameplay] depot-storage-increase\.vscode,3,1,541,dir
+-temp disable current mods\[Gameplay] depot-storage-increase\data,3,1,672,dir
+-temp disable current mods\[Gameplay] depot-storage-increase\modinfo.json,3,1,410,file
+-temp disable current mods\[Gameplay] factorybase-outputs-56x8,2,2,914,dir
+-temp disable current mods\[Gameplay] factorybase-outputs-56x8\data,3,1,430,dir
+-temp disable current mods\[Gameplay] factorybase-outputs-56x8\modinfo.json,3,1,484,file
+-temp disable current mods\[Gameplay] hippodrome-fast-races,2,3,8018,dir
+-temp disable current mods\[Gameplay] hippodrome-fast-races\data,3,1,3954,dir
+-temp disable current mods\[Gameplay] hippodrome-fast-races\modinfo.json,3,1,740,file
+-temp disable current mods\[Gameplay] hippodrome-fast-races\README.md,3,1,3324,file
+-temp disable current mods\[Gameplay] merypath-stronger,2,2,20573,dir
+-temp disable current mods\[Gameplay] merypath-stronger\data,3,1,20314,dir
+-temp disable current mods\[Gameplay] merypath-stronger\modinfo.json,3,1,259,file
+-temp disable current mods\[Gameplay] rc-warehouse-storage-tiered,2,2,1952,dir
+-temp disable current mods\[Gameplay] rc-warehouse-storage-tiered\data,3,1,1432,dir
+-temp disable current mods\[Gameplay] rc-warehouse-storage-tiered\modinfo.json,3,1,520,file
+-temp disable current mods\[Gameplay] ship-stack-limit-100,2,2,958,dir
+-temp disable current mods\[Gameplay] ship-stack-limit-100\data,3,1,347,dir
+-temp disable current mods\[Gameplay] ship-stack-limit-100\modinfo.json,3,1,611,file
+-temp disable current mods\[Gameplay] zoom-out-further-serp,2,2,12640,dir
+-temp disable current mods\[Gameplay] zoom-out-further-serp\data,3,1,11404,dir
+-temp disable current mods\[Gameplay] zoom-out-further-serp\modinfo.json,3,1,1236,file
+-temp disable current mods\[Graphics] celtic-lumberjack-trees,2,2,10056,dir
+-temp disable current mods\[Graphics] celtic-lumberjack-trees\data,3,1,9396,dir
+-temp disable current mods\[Graphics] celtic-lumberjack-trees\modinfo.json,3,1,660,file
+-temp disable current mods\[Graphics] natural-forests,2,98,18525530,dir
+-temp disable current mods\[Graphics] natural-forests\.vscode,3,1,541,dir
+-temp disable current mods\[Graphics] natural-forests\data,3,96,18524486,dir
+-temp disable current mods\[Graphics] natural-forests\modinfo.json,3,1,503,file
+-temp disable current mods\[Graphics] roman-lumberjack-trees,2,3,23449,dir
+-temp disable current mods\[Graphics] roman-lumberjack-trees\data,3,2,22914,dir
+-temp disable current mods\[Graphics] roman-lumberjack-trees\modinfo.json,3,1,535,file
+-temp disable current mods\[Irrigation Tweaks] larger-irrigation-vadim,2,2,1478,dir
+-temp disable current mods\[Irrigation Tweaks] larger-irrigation-vadim\data,3,1,871,dir
+-temp disable current mods\[Irrigation Tweaks] larger-irrigation-vadim\modinfo.json,3,1,607,file
+-temp disable current mods\[UI] taller-warehouse-storage-only_POWERSHELL,2,5,16514,dir
+-temp disable current mods\[UI] taller-warehouse-storage-only_POWERSHELL.zip,2,1,9215,file
+-temp disable current mods\[UI] taller-warehouse-storage-only_POWERSHELL\data,3,1,8511,dir
+-temp disable current mods\[UI] taller-warehouse-storage-only_POWERSHELL\modinfo.json,3,1,1329,file
+-temp disable current mods\[UI] taller-warehouse-storage-only_POWERSHELL\README.md,3,1,838,file
+-temp disable current mods\[UI] taller-warehouse-storage-only_POWERSHELL\set_height.bat,3,1,193,file
+-temp disable current mods\[UI] taller-warehouse-storage-only_POWERSHELL\set_height.ps1,3,1,5643,file
+-temp disable current mods\Anno_tools_for _AI_Agents,2,225,77324065,dir
+-temp disable current mods\Anno_tools_for _AI_Agents\.agents,3,2,25969,dir
+-temp disable current mods\Anno_tools_for _AI_Agents\FileDBReader,3,27,1038422,dir
+-temp disable current mods\Anno_tools_for _AI_Agents\RdaConsole,3,194,75276641,dir
+-temp disable current mods\Anno_tools_for _AI_Agents\README.md,3,1,16553,file
+-temp disable current mods\Anno_tools_for _AI_Agents\texconv.exe,3,1,966480,file
+-temp disable current mods\how-to.txt,2,1,1118,file
+-temp disable current mods\Obsidian - VolcanoEffect Phase03-01 (Mining+Gathering),2,3,2344,dir
+-temp disable current mods\Obsidian - VolcanoEffect Phase03-01 (Mining+Gathering)\data,3,1,788,dir
+-temp disable current mods\Obsidian - VolcanoEffect Phase03-01 (Mining+Gathering)\modinfo.json,3,1,783,file
+-temp disable current mods\Obsidian - VolcanoEffect Phase03-01 (Mining+Gathering)\README.md,3,1,773,file
+-temp disable current mods\Roman_Pools_v1.0.0_Release_Candidate,2,102,19240636,dir
+-temp disable current mods\Roman_Pools_v1.0.0_Release_Candidate\data,3,100,19238371,dir
+-temp disable current mods\Roman_Pools_v1.0.0_Release_Candidate\modinfo.json,3,1,742,file
+-temp disable current mods\Roman_Pools_v1.0.0_Release_Candidate\README.txt,3,1,1523,file
+-temp disable current mods\wm-island-native_wm_import_010941,2,8047,3355775881,dir
+-temp disable current mods\wm-island-native_wm_import_010941\data,3,8043,3355773203,dir
+-temp disable current mods\wm-island-native_wm_import_010941\MAPTEMPLATE_SESSION_BLOCKED.md,3,1,1146,file
+-temp disable current mods\wm-island-native_wm_import_010941\modinfo.json,3,1,375,file
+-temp disable current mods\wm-island-native_wm_import_010941\PLAYTEST_README.txt,3,1,905,file
+-temp disable current mods\wm-island-native_wm_import_010941\README.md,3,1,252,file
+.ubi,1,8,4060,dir
+.ubi\free-farmfields-ubi,2,2,706,dir
+.ubi\free-farmfields-ubi\data,3,1,295,dir
+.ubi\free-farmfields-ubi\modinfo.jsonc,3,1,411,file
+.ubi\hot-reload-ubi,2,2,1009,dir
+.ubi\hot-reload-ubi\data,3,1,564,dir
+.ubi\hot-reload-ubi\modinfo.jsonc,3,1,445,file
+.ubi\infinite-material-ubi,2,2,1321,dir
+.ubi\infinite-material-ubi\modinfo.jsonc,3,1,657,file
+.ubi\infinite-material-ubi\ubi,3,1,664,dir
+.ubi\infinite-money-ubi,2,2,1024,dir
+.ubi\infinite-money-ubi\modinfo.jsonc,3,1,610,file
+.ubi\infinite-money-ubi\ubi,3,1,414,dir
+how-to.txt,1,1,1118,file
+<TOTAL mods/ recursive>,0,138367,5117453801,dir

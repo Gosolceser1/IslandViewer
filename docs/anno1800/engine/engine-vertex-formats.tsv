@@ -1,0 +1,33 @@
+# shipped .rdata {char* name, char* format} vertex-format registry, 25 entries at 0x145f24520
+# entry count proved by the consumer's loop bound: 0x141d4cf62 `cmp r9d,0x19` (25), not 23
+# format field is at +8: 0x141d4d01e `mov rdx,qword [0x145f24520 + 2*index*8 + 8]`
+# bytes_computed = sum of unit widths f=4,h=2,d=8,b=1,c=1,u=2; NOT read from the file
+# u=2 is forced by NuggetsVertex: the .tmc terrain vertex is 16 B (141ddf2dd / 141ddf2e3) and the
+#   shipped technique declares VertexLayout = NuggetsVertex -> C4u(8) + C4c(4) + C4c(4) = 16
+# totals for rows without a proven consumer stride are INFERRED from that unit-width rule
+rdata_va	name	format	bytes_computed
+0x5f24520	ArrowVtx	P1f	4
+0x5f24530	BorderLineVtx	P3f_T1d_T1f	24
+0x5f24540	DebugVtx	P3f_C4c_T2f	24
+0x5f24550	DecalVertex	P3f_N3f_G3f_T2f_T1f_T1f_T1f	56
+0x5f24560	GhostConstructVtx	P4h_N4c_I4b	16
+0x5f24570	GUIxel	P3f_C4c_T2f_T2f	32
+0x5f24580	InlandWaterVertex	P3f_T4b_T4b_T4b_T2f_T3f_T1u	46
+0x5f24590	ModularBorderlineVertex	P3f_C4f	28
+0x5f245a0	NuggetsVertex	C4u_C4c_C4c	16
+0x5f245b0	OceanVertex	P2f	8
+0x5f245c0	PostEffectVertex	P3f_T2f	20
+0x5f245d0	QuadVertex	P2f	8
+0x5f245e0	SkyVertex	P3f_T1f	16
+0x5f245f0	StreetVertex	P3f_T3f_N3f	36
+0x5f24600	StreetOverlayVertex	C4c	4
+0x5f24610	StreetTangentVertex	G3f_B3f	24
+0x5f24620	UnderwaterVertex	P3f	12
+0x5f24630	VolumeLineVtx	P2f_T1f_T1u	14
+0x5f24640	WaterParticleVertex	P2f	8
+0x5f24650	WaterVertex	P2f	8
+0x5f24660	GISampleVertex	P3f_T2f_N3f	32
+0x5f24670	RouteVertex	P3f_N3f_T1f	28
+0x5f24680	BuildGridVertex	P2f	8
+0x5f24690	DecalOutlineVertex	P3f_C4c	16
+0x5f246a0	DClusterVertex	P1d_T1d	16

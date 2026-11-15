@@ -1,0 +1,14 @@
+shader_id	occurrences	files	viewer_family	verdict	example_path
+0	1263	420	Cloth	consistent: flags and sails carry cloth; also buildings	data/cdlc04/graphics/vehicles/command_ship/command_ship.cfg
+1	3506	2503	Model	consistent: buildings, ornamental, irrigation	data/cdlc05/graphics/buildings/ornamental/canal/irrigation_channel_ground.cfg
+2	165	163	Glass	partial: glass buildings carry cGlassReflectivity, and the same id is the terrain-decal shader (/landscape/terrain/decals/, cDiffuseOpacity, HEIGHT_MAP_ENABLED)	data/cdlc05/graphics/buildings/ornamental/markethall/markethall_01.cfg
+4	16	16	(UNMAPPED)	UNIMPLEMENTED: GameObjectShaders.For returns null and the object pass reports UnknownShader	data/dlc06/graphics/buildings/special/river_mine_colony_02/river_mine_pump_building.cfg
+5	575	474	(UNMAPPED)	UNIMPLEMENTED: GameObjectShaders.For returns null and the object pass reports UnknownShader; ships, irrigation channels, effects	data/cdlc04/graphics/vehicles/skinpack_ships_01/schooner/schooner.cfg
+6	619	188	TextureAtlas	consistent: skin/variation atlases (airships, ships)	data/cdlc04/graphics/vehicles/airship/airship.cfg
+7	217	169	Water	corroborated by path: irrigation channels and water planes	data/cdlc05/graphics/buildings/ornamental/canal/irrigation_channel_ground.cfg
+8	20611	5627	Model	dominant generic model id (5,627 files)	data/cdlc04/graphics/vehicles/airship/airship.cfg
+9	2	2	Flipbook	plausible: two inhabitant props	data/graphics/units/inhabitants/special/painter_with_easel/painter_with_easel_ap.cfg
+14	162	123	Interface	corroborated by path: data/graphics/ui/infolayer3d	data/dlc01/graphics/ui/infolayer3d/infolayer_a7_diving.cfg
+16	1	1	Interface	plausible: world-map 3D object	data/graphics/ui/3d_objects/world_map/world_map_01.cfg
+17	5	1	Interface	plausible: world-map 3D object	data/graphics/ui/3d_objects/world_map/world_map_01.cfg
+18	449	263	LowPoly	plausible: quest objects and irrigation crossings	data/cdlc05/graphics/buildings/ornamental/canal/irrigation_channel_crossing_01_middle.cfg

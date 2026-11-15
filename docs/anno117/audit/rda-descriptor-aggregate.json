@@ -1,0 +1,54 @@
+{
+ "archives": 42,
+ "blocks_hist": {
+  "1": 7,
+  "2": 7,
+  "4": 2,
+  "6": 2,
+  "9": 1,
+  "10": 1,
+  "11": 10,
+  "12": 3,
+  "16": 1,
+  "62": 2,
+  "65": 1,
+  "84": 1,
+  "101": 1,
+  "251": 1,
+  "2698": 1,
+  "20478": 1
+ },
+ "archives_one_block": 7,
+ "archives_multi_block": 35,
+ "first_desc_792": 8,
+ "first_desc_gt_792": 34,
+ "blocks_min": 1,
+ "blocks_max": 20478,
+ "entries_raw": 489576,
+ "entries_live_sized": 466328,
+ "entries_in_live_blocks": 466329,
+ "tombstone_blocks": 23247,
+ "empty_blocks": 446,
+ "member_bytes": 199785315023,
+ "padding_bytes": 310971735,
+ "dir_bytes": 274162560,
+ "desc_bytes": 768736,
+ "header_bytes": 33264,
+ "size_sum": 200371251318,
+ "budget_delta_all": [],
+ "chain_end_ok": 42,
+ "zero_length_entries_total": 23248,
+ "csize_range": [
+  0,
+  29610000
+ ],
+ "usize_range": [
+  0,
+  29610000
+ ],
+ "next_range": [
+  824,
+  28078532503
+ ],
+ "blocks_with_count_zero": 446
+}

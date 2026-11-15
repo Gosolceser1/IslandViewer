@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anno 1800 island IslandInfo documents. Generated from the editor's own alignment, over the 93 vanilla islands decoded earlier,
+     of each binary document with its interpreted XML (workspace/filedb-port/infer-1800.txt): each type is one
+     whose text reproduces every observed value. A path not listed here is written as hex. -->
+<FileDbSchema>
+  <Field Path="ActiveMapGrid/bits" Type="Int32" List="true" />
+  <Field Path="ActiveMapGrid/x" Type="Int32" />
+  <Field Path="ActiveMapGrid/y" Type="Int32" />
+  <Field Path="ActiveMapRect" Type="Int32" List="true" />
+  <Field Path="MapSize" Type="Int32" List="true" />
+  <Field Path="MapSource/SourceMap" Type="Utf16" />
+  <Field Path="ObjectMetaInfo/SlotObjects/None/None/ObjectGuid" Type="Int32" />
+  <Field Path="ObjectMetaInfo/SlotObjects/None/None/ObjectId" Type="Int64" />
+  <Field Path="ObjectMetaInfo/SlotObjects/None/None/Position" Type="Single" List="true" />
+  <Field Path="ObjectMetaInfo/SlotObjects/None/value/id" Type="Int16" />
+  <Field Path="Version/VersionList/None/FileTypeName" Type="Utf8" />
+  <Field Path="Version/VersionList/None/FileVersion" Type="Int32" />
+</FileDbSchema>

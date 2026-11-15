@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Anno 117 island IslandInfo documents (.a7minfo).
+  Measured, not copied: every <Field> below is present in the shipped 117 population with a payload
+  width the declared type accepts – 145/145 .a7m bundles plus every shipped .a7minfo / .a7tinfo
+  (docs/anno117/islands/ANNO117-SCHEMA-SET.md). A path that does not hold is absent here and stays hex.
+  1800 IslandInfo fields: kept 6/12; dropped 6.
+  117 carries no MapSize, ActiveMapRect or ObjectMetaInfo/SlotObjects record; those stay hex.
+-->
+<FileDbSchema>
+  <Field Path="ActiveMapGrid/bits" Type="Int32" List="true" />
+  <Field Path="ActiveMapGrid/x" Type="Int32" />
+  <Field Path="ActiveMapGrid/y" Type="Int32" />
+  <Field Path="MapSource/SourceMap" Type="Utf16" />
+  <Field Path="Version/VersionList/None/FileTypeName" Type="Utf8" />
+  <Field Path="Version/VersionList/None/FileVersion" Type="Int32" />
+</FileDbSchema>

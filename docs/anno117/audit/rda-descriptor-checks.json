@@ -1,0 +1,73 @@
+{
+ "header_nonzero_outside_magic_and_0x310": [],
+ "last_desc_at_eof": 42,
+ "last_desc_not_at_eof": [],
+ "csize_eq_usize": 24023,
+ "csize_ne_usize": [],
+ "desc_count_min_max": [
+  0,
+  52875
+ ],
+ "csize_range": [
+  0,
+  29610000
+ ],
+ "flag8_total": 23247,
+ "flag8_ok": 23247,
+ "flag8_bad": [],
+ "empty_total": 446,
+ "empty_ok": 446,
+ "empty_bad": [],
+ "empty_next_plus32": 291,
+ "zero_length_entries": [
+  [
+   "dlc01_provinces.rda",
+   "data/dlc01/provinces/roman/islands/pool/roman_dlc01_island_medium_01/_gamedata/roman_dlc01_island_medium_01/activemapimage.png",
+   0,
+   1782237658
+  ]
+ ],
+ "path_accidents": [
+  {
+   "archive": "file_browse_patterns.rda",
+   "desc_off": 10623808,
+   "u32_off": 8,
+   "value": 259280,
+   "text_head": "/\u0000c\u0000a\u0000c\u0000h\u0000e\u0000/\u0000w\u0000i\u0000n\u0000d\u0000x\u00001\u00002\u0000/\u00000\u0000f\u0000a\u00008\u00001\u0000"
+  },
+  {
+   "archive": "file_browse_patterns.rda",
+   "desc_off": 10623808,
+   "u32_off": 16,
+   "value": 259280,
+   "text_head": "/\u0000c\u0000a\u0000c\u0000h\u0000e\u0000/\u0000w\u0000i\u0000n\u0000d\u0000x\u00001\u00002\u0000/\u00000\u0000f\u0000a\u00008\u00001\u0000"
+  }
+ ],
+ "field_equals_dir_start": 0,
+ "field_backpointer_any": 84,
+ "blocks": 24023,
+ "entries": 489576,
+ "next_field_candidates": {
+  "0": {
+   "archives_ok": 0,
+   "steps": 84
+  },
+  "8": {
+   "archives_ok": 0,
+   "steps": 90
+  },
+  "16": {
+   "archives_ok": 0,
+   "steps": 90
+  },
+  "24": {
+   "archives_ok": 42,
+   "steps": 24065
+  }
+ },
+ "first_entry_roots": {
+  "data/": 23553,
+  "filebrowsercache/": 1,
+  "shared/": 23
+ }
+}

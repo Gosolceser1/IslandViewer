@@ -1,0 +1,138 @@
+option_index	option_name	settings_field	helper	renderer_field	tier	value	evidence_address
+0	Water	+0x1b0	0x14f8dc270	change flag bit 0x2	all	0x2	0x14f8dc38b
+0	Water	+0xec	0x14f8dc270	water feature byte (read 0x141de222c)	0	0	0x14f8dc324
+0	Water	+0xec	0x14f8dc270	water feature byte (read 0x141de222c)	1	0x1	0x14f8dc2f5
+0	Water	+0xec	0x14f8dc270	water feature byte (read 0x141de222c)	2	0x101	0x14f8dc2b4
+0	Water	+0xf0	0x14f8dc270	float scale (consumer not traced)	0	0.5	0x14f8dc35c
+0	Water	+0xf0	0x14f8dc270	float scale (consumer not traced)	1	0.5	0x14f8dc35c
+0	Water	+0xf0	0x14f8dc270	float scale (consumer not traced)	2	1.0	0x14f8dc2bd
+0	Water	+0xf4	0x14f8dc270	water feature bytes +0xf4/+0xf5 (0x141ec3b94)	0	0	0x14f8dc336
+0	Water	+0xf4	0x14f8dc270	water feature bytes +0xf4/+0xf5 (0x141ec3b94)	1	0x101	0x14f8dc2a6
+0	Water	+0xf4	0x14f8dc270	water feature bytes +0xf4/+0xf5 (0x141ec3b94)	2	0x101	0x14f8dc2a6
+0	Water	+0xf8	0x14f8dc270	water size, stored twice per record (0x141ec4587)	0	0	0x14f8dc33d
+0	Water	+0xf8	0x14f8dc270	water size, stored twice per record (0x141ec4587)	1	1536	0x14f8dc2fc
+0	Water	+0xf8	0x14f8dc270	water size, stored twice per record (0x141ec4587)	2	2048	0x14f8dc2c7
+0	Water	+0xfc	0x14f8dc270	water patch grid count, (n+1)^2 cells (0x141ec29e2)	0	32	0x14f8dc347
+0	Water	+0xfc	0x14f8dc270	water patch grid count, (n+1)^2 cells (0x141ec29e2)	1	64	0x14f8dc311
+0	Water	+0xfc	0x14f8dc270	water patch grid count, (n+1)^2 cells (0x141ec29e2)	2	128	0x14f8dc2e2
+0	Water	+0x100	0x14f8dc270	water extent threshold, compared at 0x141ec7afd	all	16.0	0x14f8dc28f
+1	Lighting	+0x1b0	0x14f8db900	change flag bit 0x4	all	0x4	0x14f8dba57
+1	Lighting	+0x1b0	0x14f8db900	change flag bit 0x10	all	0x10	0x14f8dba75
+1	Lighting	+0x1b0	0x14f8db900	change flag bit 0x4000	all	0x4000	0x14f8dba91
+1	Lighting	+0xe8	0x14f8db900	lighting gate bytes +0xe8/+0xe9 (0x141d8e8ac)	0	0x0000	0x14f8dba1e
+1	Lighting	+0xe8	0x14f8db900	lighting gate bytes +0xe8/+0xe9 (0x141d8e8ac)	1	0x0100	0x14f8db9d6
+1	Lighting	+0xe8	0x14f8db900	lighting gate bytes +0xe8/+0xe9 (0x141d8e8ac)	2	0x0101	0x14f8db96c
+1	Lighting	+0xe8	0x14f8db900	lighting gate bytes +0xe8/+0xe9 (0x141d8e8ac)	3	0x0101	0x14f8db96c
+1	Lighting	+0xea	0x14f8db900	shader define gate USE_COMPLEX_LIGHTING (0x141e7929c)	0	0	0x14f8dba27
+1	Lighting	+0xea	0x14f8db900	shader define gate USE_COMPLEX_LIGHTING (0x141e7929c)	1	1	0x14f8db95c
+1	Lighting	+0xea	0x14f8db900	shader define gate USE_COMPLEX_LIGHTING (0x141e7929c)	2	1	0x14f8db95c
+1	Lighting	+0xea	0x14f8db900	shader define gate USE_COMPLEX_LIGHTING (0x141e7929c)	3	1	0x14f8db95c
+1	Lighting	+0x124	0x14f8db900	shader define gate DISABLE_SSAO_SAMPLING (0x141eb0094)	0	0	0x14f8dba2e
+1	Lighting	+0x124	0x14f8db900	shader define gate DISABLE_SSAO_SAMPLING (0x141eb0094)	1	1	0x14f8db963
+1	Lighting	+0x124	0x14f8db900	shader define gate DISABLE_SSAO_SAMPLING (0x141eb0094)	2	1	0x14f8db963
+1	Lighting	+0x124	0x14f8db900	shader define gate DISABLE_SSAO_SAMPLING (0x141eb0094)	3	1	0x14f8db963
+1	Lighting	+0x154	0x14f8db900	SSAO NUM_DIRECTIONS (0x141da3fc0)	0	not written	0x14f8db9eb
+1	Lighting	+0x154	0x14f8db900	SSAO NUM_DIRECTIONS (0x141da3fc0)	1	6	0x14f8db9eb
+1	Lighting	+0x154	0x14f8db900	SSAO NUM_DIRECTIONS (0x141da3fc0)	2	8	0x14f8db975
+1	Lighting	+0x154	0x14f8db900	SSAO NUM_DIRECTIONS (0x141da3fc0)	3	8	0x14f8db975
+1	Lighting	+0x158	0x14f8db900	SSAO NUM_STEPS (0x141da3ff4)	0	not written	0x14f8db9fd
+1	Lighting	+0x158	0x14f8db900	SSAO NUM_STEPS (0x141da3ff4)	1	2	0x14f8db9fd
+1	Lighting	+0x158	0x14f8db900	SSAO NUM_STEPS (0x141da3ff4)	2	4	0x14f8db97f
+1	Lighting	+0x158	0x14f8db900	SSAO NUM_STEPS (0x141da3ff4)	3	4	0x14f8db97f
+1	Lighting	+0x15c	0x14f8db900	SSAO KERNEL_RADIUS (0x141da4028)	0	not written	0x14f8dba0f
+1	Lighting	+0x15c	0x14f8db900	SSAO KERNEL_RADIUS (0x141da4028)	1	2	0x14f8dba0f
+1	Lighting	+0x15c	0x14f8db900	SSAO KERNEL_RADIUS (0x141da4028)	2	4	0x14f8db989
+1	Lighting	+0x15c	0x14f8db900	SSAO KERNEL_RADIUS (0x141da4028)	3	4	0x14f8db989
+1	Lighting	+0x160	0x14f8db900	SSAO USE_ADAPTIVE_SAMPLING (0x141da4070)	0	not written	0x14f8dba15
+1	Lighting	+0x160	0x14f8db900	SSAO USE_ADAPTIVE_SAMPLING (0x141da4070)	1	0	0x14f8dba15
+1	Lighting	+0x160	0x14f8db900	SSAO USE_ADAPTIVE_SAMPLING (0x141da4070)	2	1	0x14f8db993
+1	Lighting	+0x160	0x14f8db900	SSAO USE_ADAPTIVE_SAMPLING (0x141da4070)	3	1	0x14f8db993
+1	Lighting	+0x194	0x14f8db900	shader define gate DISABLE_LSAO_SAMPLING (0x141e88b6b)	0	0x0000	0x14f8dba3e
+1	Lighting	+0x194	0x14f8db900	shader define gate DISABLE_LSAO_SAMPLING (0x141e88b6b)	1	0x0000	0x14f8dba3e
+1	Lighting	+0x194	0x14f8db900	shader define gate DISABLE_LSAO_SAMPLING (0x141e88b6b)	2	0x0001	0x14f8db9cd
+1	Lighting	+0x194	0x14f8db900	shader define gate DISABLE_LSAO_SAMPLING (0x141e88b6b)	3	0x0101	0x14f8db9b5
+2	Shadow	+0x1b0	0x14f8dcd00	change flag bit 0x8	all	0x8	0x14f8dceaf
+2	Shadow	+0x104	0x14f8dcd00	shadow block word (consumer not traced)	all	1	0x14f8dcd25
+2	Shadow	+0x108	0x14f8dcd00	shadow map edge, block sent to 0x141ea0790/0x141ea05d0	0	2048	0x14f8dce55
+2	Shadow	+0x108	0x14f8dcd00	shadow map edge, block sent to 0x141ea0790/0x141ea05d0	1	2560	0x14f8dce37
+2	Shadow	+0x108	0x14f8dcd00	shadow map edge, block sent to 0x141ea0790/0x141ea05d0	2	3072	0x14f8dcdfb
+2	Shadow	+0x108	0x14f8dcd00	shadow map edge, block sent to 0x141ea0790/0x141ea05d0	3	4096	0x14f8dcdd4
+2	Shadow	+0x108	0x14f8dcd00	shadow map edge, block sent to 0x141ea0790/0x141ea05d0	4	5120	0x14f8dcda9
+2	Shadow	+0x10c	0x14f8dcd00	shadow map edge (equals +0x108 at every tier)	0	2048	0x14f8dce5b
+2	Shadow	+0x10c	0x14f8dcd00	shadow map edge (equals +0x108 at every tier)	1	2560	0x14f8dce3d
+2	Shadow	+0x10c	0x14f8dcd00	shadow map edge (equals +0x108 at every tier)	2	3072	0x14f8dce11
+2	Shadow	+0x10c	0x14f8dcd00	shadow map edge (equals +0x108 at every tier)	3	4096	0x14f8dcde6
+2	Shadow	+0x10c	0x14f8dcd00	shadow map edge (equals +0x108 at every tier)	4	5120	0x14f8dcdaf
+2	Shadow	+0x110	0x14f8dcd00	shadow block dword (consumer not traced)	all	6	0x14f8dce84,0x14f8dcd8b
+2	Shadow	+0x114	0x14f8dcd00	shadow block dword (consumer not traced)	all	0	0x14f8dcd3b
+2	Shadow	+0x118	0x14f8dcd00	shadow byte flag, read 0x141f08482	all	1	0x14f8dcd42
+2	Shadow	+0x119	0x14f8dcd00	shadow byte flag, read 0x141de2389	0	0	0x14f8dce65
+2	Shadow	+0x119	0x14f8dcd00	shadow byte flag, read 0x141de2389	1	0	0x14f8dce65
+2	Shadow	+0x119	0x14f8dcd00	shadow byte flag, read 0x141de2389	2	1	0x14f8dcd71
+2	Shadow	+0x119	0x14f8dcd00	shadow byte flag, read 0x141de2389	3	1	0x14f8dcd71
+2	Shadow	+0x119	0x14f8dcd00	shadow byte flag, read 0x141de2389	4	1	0x14f8dcd71
+2	Shadow	+0x11c	0x14f8dcd00	float, consumer not traced	all	0.25	0x14f8dcd49
+2	Shadow	+0x120	0x14f8dcd00	shadow count, consumer not traced	0	2	0x14f8dce6c
+2	Shadow	+0x120	0x14f8dcd00	shadow count, consumer not traced	1	2	0x14f8dce6c
+2	Shadow	+0x120	0x14f8dcd00	shadow count, consumer not traced	2	3	0x14f8dce23
+2	Shadow	+0x120	0x14f8dcd00	shadow count, consumer not traced	3	3	0x14f8dcdec
+2	Shadow	+0x120	0x14f8dcd00	shadow count, consumer not traced	4	4	0x14f8dcdb9
+3	Terrain	+0x1b0	0x14f8dd560	change flag bit 0x20	all	0x20	0x14f8dd6c6
+3	Terrain	+0x164	0x14f8dd560	byte budget, scaled by +0xb0 (0x141eba893)	0	78643200	0x14f8dd680
+3	Terrain	+0x164	0x14f8dd560	byte budget, scaled by +0xb0 (0x141eba893)	1	167772160	0x14f8dd60e
+3	Terrain	+0x164	0x14f8dd560	byte budget, scaled by +0xb0 (0x141eba893)	2	209715200	0x14f8dd5a8
+3	Terrain	+0x168	0x14f8dd560	byte budget, scaled by +0xb0 (0x141eb98d9)	0	15728640	0x14f8dd693
+3	Terrain	+0x168	0x14f8dd560	byte budget, scaled by +0xb0 (0x141eb98d9)	1	20971520	0x14f8dd61f
+3	Terrain	+0x168	0x14f8dd560	byte budget, scaled by +0xb0 (0x141eb98d9)	2	26214400	0x14f8dd5ab
+3	Terrain	+0x16c	0x14f8dd560	powf(2.0, x) exponent, mip/LOD bias (0x141de3bdc)	0	0.0	0x14f8dd693
+3	Terrain	+0x16c	0x14f8dd560	powf(2.0, x) exponent, mip/LOD bias (0x141de3bdc)	1	-0.15	0x14f8dd626
+3	Terrain	+0x16c	0x14f8dd560	powf(2.0, x) exponent, mip/LOD bias (0x141de3bdc)	2	-0.3	0x14f8dd5b5
+3	Terrain	+0x170	0x14f8dd560	count written to [obj+0x1a8] (0x141da64d5)	0	2	0x14f8dd69e
+3	Terrain	+0x170	0x14f8dd560	count written to [obj+0x1a8] (0x141da64d5)	1	3	0x14f8dd63e
+3	Terrain	+0x170	0x14f8dd560	count written to [obj+0x1a8] (0x141da64d5)	2	5	0x14f8dd5bf
+3	Terrain	+0x174	0x14f8dd560	byte flags, read as bytes (0x141de7580)	0	0	0x14f8dd69e
+3	Terrain	+0x174	0x14f8dd560	byte flags, read as bytes (0x141de7580)	1	0x100	0x14f8dd651
+3	Terrain	+0x174	0x14f8dd560	byte flags, read as bytes (0x141de7580)	2	0x01010101	0x14f8dd5d5
+3	Terrain	+0x178	0x14f8dd560	byte flags, consumer not traced	0	0	0x14f8dd686
+3	Terrain	+0x178	0x14f8dd560	byte flags, consumer not traced	1	1	0x14f8dd663
+3	Terrain	+0x178	0x14f8dd560	byte flags, consumer not traced	2	0x101	0x14f8dd5e9
+3	Terrain	+0x17c	0x14f8dd560	three-state gate, CMP 0 at 0x141da6da9	0	0	0x14f8dd68d
+3	Terrain	+0x17c	0x14f8dd560	three-state gate, CMP 0 at 0x141da6da9	1	1	0x14f8dd676
+3	Terrain	+0x17c	0x14f8dd560	three-state gate, CMP 0 at 0x141da6da9	2	2	0x14f8dd5f1
+4	Texture	+0x1b0	0x141c35770 (inline)	change flag bit 0x40	all	0x40	0x141c359fd
+4	Texture	+0x180	0x141c35770 (inline)	texture start level 2-tier (0x141ec1830 walks it)	0	2	0x141c359eb
+4	Texture	+0x180	0x141c35770 (inline)	texture start level 2-tier (0x141ec1830 walks it)	1	1	0x141c359df
+4	Texture	+0x180	0x141c35770 (inline)	texture start level 2-tier (0x141ec1830 walks it)	2	0	0x141c359d3
+5	Anti-Aliasing	+0x1b0	0x141c35770 (inline)	change flag bit 0x80	all	0x80	0x141c358fb
+5	Anti-Aliasing	+0x60	0x141c35770 (inline)	copied slot, consumer 0x141c4264d	all	min(input, 3, ViewDistanceTierCount-1)	0x141c357f6
+6	SMAA	+0x64	0x141c35770 (inline)	copied slot, no change flag, consumer not found	all	input value	0x141c35975
+7	Shader	+0x1b0	0x141c35770 (inline)	change flag bit 0x100	all	0x100	0x141c3590b
+7	Shader	+0x68	0x141c35770 (inline)	copied slot, consumer 0x141e9867a	all	input value	0x141c3597b
+8	PostEffects	+0x1b0	0x141c35770 (inline)	change flag bit 0x200	all	0x200	0x141c35a54
+8	PostEffects	+0x184..+0x189	0x141c35770 (inline)	six byte flags = (tier != 0)	0	0,0,0,0,0,0	0x141c35a1e
+8	PostEffects	+0x184..+0x189	0x141c35770 (inline)	six byte flags = (tier != 0)	1	1,1,1,1,1,1	0x141c35a1e
+9	VSYNC	+0x1b0	0x141c35770 (inline)	change flag bit 0x400 (also set on first apply)	all	0x400	0x141c35923
+9	VSYNC	+0x70	0x141c35770 (inline)	copied slot, consumer 0x141c42670	all	input value	0x141c35985
+10	Object	+0x1b0	0x14f8da980	change flag bit 0x800	all	0x800	0x14f8daa80
+10	Object	+0x80	0x14f8da980	LOD level floor, level = max(level, +0x80) (0x141cc2057)	0	2	0x14f8daa4b
+10	Object	+0x80	0x14f8da980	LOD level floor, level = max(level, +0x80) (0x141cc2057)	1	1	0x14f8daa1d
+10	Object	+0x80	0x14f8da980	LOD level floor, level = max(level, +0x80) (0x141cc2057)	2	0	0x14f8da99f
+10	Object	+0x80	0x14f8da980	LOD level floor, level = max(level, +0x80) (0x141cc2057)	3	0	0x14f8da99f
+10	Object	+0x80	0x14f8da980	LOD level floor, level = max(level, +0x80) (0x141cc2057)	4	0	0x14f8da99f
+10	Object	+0x88	0x14f8da980	percent in 10240*(0.5+0.01*pct)*... (0x141da1013)	0	50	0x14f8daa51
+10	Object	+0x88	0x14f8da980	percent in 10240*(0.5+0.01*pct)*... (0x141da1013)	1	60	0x14f8daa2e
+10	Object	+0x88	0x14f8da980	percent in 10240*(0.5+0.01*pct)*... (0x141da1013)	2	70	0x14f8daa00
+10	Object	+0x88	0x14f8da980	percent in 10240*(0.5+0.01*pct)*... (0x141da1013)	3	85	0x14f8da9e3
+10	Object	+0x88	0x14f8da980	percent in 10240*(0.5+0.01*pct)*... (0x141da1013)	4	100	0x14f8da9b3
+10	Object	+0x8c	0x14f8da980	divisor f in (1+0.4/f^2) (0x141da103c)	0	3.0	0x14f8daa5b
+10	Object	+0x8c	0x14f8da980	divisor f in (1+0.4/f^2) (0x141da103c)	1	2.5	0x14f8daa34
+10	Object	+0x8c	0x14f8da980	divisor f in (1+0.4/f^2) (0x141da103c)	2	1.8	0x14f8daa06
+10	Object	+0x8c	0x14f8da980	divisor f in (1+0.4/f^2) (0x141da103c)	3	1.4	0x14f8da9e9
+10	Object	+0x8c	0x14f8da980	divisor f in (1+0.4/f^2) (0x141da103c)	4	1.0	0x14f8da9bd
+11	ViewDistance	+0x1b0	0x14f8db090	change flag bit 0x2000	all	0x2000	0x14f8db182
+11	ViewDistance	+0x90..+0xe7	0x14f8db090	QualityLevelN record copied from list at +0x198, stride 0x58	0..4	from list, not in exe	0x14f8db129
+11	ViewDistance	+0x98	0x14f8db090	ObjectViewDistance (record field, reader 0x141da6d90)	0..4	from list, not in exe	0x14f8db129
+11	ViewDistance	+0xb8	0x14f8db090	MinimumObjectSizeInPixels (record field)	0..4	from list, not in exe	0x14f8db129
+11	ViewDistance	+0xbc	0x14f8db090	PropFadeDistanceMultiplier (record field)	0..4	from list, not in exe	0x14f8db129
+12	FSRUpscaling	+0x1b0	0x141c35770 (inline)	change flag bit 0x8000	all	0x8000	0x141c35942
+12	FSRUpscaling	+0x7c	0x141c35770 (inline)	copied slot, consumer 0x141e854b0	all	input value	0x141c35992

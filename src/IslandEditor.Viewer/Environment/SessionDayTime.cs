@@ -1,0 +1,385 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Xml;
+using IslandEditor.Core.Games;
+using IslandEditor.Formats.FileDb;
+using IslandEditor.Sequence;
+
+namespace IslandEditor.Viewer;
+
+/// <summary>
+/// The renderer time of day of an island's session, from the shipped game configuration:
+/// <c>RandomIsland/FilePath</c> and <c>IslandRegion</c> → <c>RegionGoodFilter</c> (Region → session GUID) →
+/// the session asset's template → that template's <c>FixDayTime</c> (<c>templates.xml</c>) →
+/// <c>GameDaytimeToRendererDaytimeMapInfo</c> (<c>assets.xml</c>).
+/// <para>
+/// The linear form of the map is INFERRED: Moderate gives 0.484375 against an engine clock of about
+/// 0.4817 fitted from live colours and a live sun height that matches
+/// (docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md section 8d). The code that applies it and the effective
+/// <c>UseFixDayTime</c> of ordinary sessions are not recovered.
+/// </para>
+/// </summary>
+internal sealed class SessionDayTime
+{
+	private const string AssetsPath = "data/config/export/main/asset/assets.xml";
+	private const string TemplatesPath = "data/config/export/main/asset/templates.xml";
+
+	/// <summary><c>properties-toolone.xml</c> <c>DayNightFeature/FixTimes/Time</c>: "Time from 0 to 24".</summary>
+	private const float HoursPerDay = 24f;
+
+	private static readonly ConditionalWeakTable<IGameDataSource, SessionDayTime> Loaded = new();
+
+	private readonly Dictionary<string, string> _regionOfIsland = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, string> _regionOfGuid = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, HashSet<string>> _mapsOfIsland = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, string> _regionOfMap = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, string> _sessionOfRegion = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, string> _templateOfSession = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, float> _fixDayTimeOfTemplate = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, float> _map = new(StringComparer.Ordinal);
+
+	/// <summary>The time of day in [0, 1], or null with the reason in <paramref name="detail"/>.</summary>
+	public float? RendererTime(string islandBundlePath, out string detail)
+	{
+		string island = islandBundlePath.Replace('\\', '/');
+		if (!_regionOfIsland.TryGetValue(island, out string? region))
+		{
+			// An island outside the random pool is placed by a session map, and assets.xml gives that
+			// map's region (MapTemplate/TemplateFilename + TemplateRegion).
+			string[] regions = _mapsOfIsland.TryGetValue(island, out HashSet<string>? maps)
+				? maps.Where(_regionOfMap.ContainsKey).Select(map => _regionOfMap[map]).Distinct(StringComparer.Ordinal).ToArray()
+				: [];
+			if (regions.Length != 1)
+			{
+				detail = regions.Length == 0
+					? $"no RandomIsland record or session map with a region names {islandBundlePath}"
+					: $"session maps placing {islandBundlePath} disagree on the region ({string.Join(", ", regions)})";
+				return null;
+			}
+			region = regions[0];
+		}
+		if (!_sessionOfRegion.TryGetValue(region, out string? session))
+		{
+			detail = $"region {region}: no RegionGoodFilter entry names a session";
+			return null;
+		}
+		if (!_templateOfSession.TryGetValue(session, out string? template))
+		{
+			detail = $"region {region}: session asset {session} not found";
+			return null;
+		}
+		if (!_fixDayTimeOfTemplate.TryGetValue(template, out float gameHour))
+		{
+			detail = $"region {region}: template {template} declares no FixDayTime";
+			return null;
+		}
+		if (!_map.TryGetValue("GametimeSunriseStart", out float gameStart)
+			|| !_map.TryGetValue("GametimeSunsetStart", out float gameEnd)
+			|| !_map.TryGetValue("RendertimeSunriseStart", out float renderStart)
+			|| !_map.TryGetValue("RenderertimeSunsetStart", out float renderEnd)
+			|| gameEnd <= gameStart)
+		{
+			detail = "GameDaytimeToRendererDaytimeMapInfo is missing or empty";
+			return null;
+		}
+		if (gameHour < gameStart || gameHour > gameEnd)
+		{
+			detail = $"FixDayTime {gameHour} is outside the mapped day ({gameStart}..{gameEnd})";
+			return null;
+		}
+		float renderHour = renderStart + ((gameHour - gameStart) * (renderEnd - renderStart) / (gameEnd - gameStart));
+		detail = $"region {region}, session {session} ({template}), FixDayTime {gameHour.ToString(CultureInfo.InvariantCulture)}";
+		return renderHour / HoursPerDay;
+	}
+
+	/// <summary>Reads the configuration once per data source; a missing document leaves its tables empty.</summary>
+	public static SessionDayTime For(IGameDataSource source, GameProfile profile)
+	{
+		return Loaded.GetValue(source, s =>
+		{
+			using Stream assets = Open(s, AssetsPath);
+			using Stream templates = Open(s, TemplatesPath);
+			SessionDayTime result = Read(assets, templates);
+			// Scenario and event packs ship their own assets.xml; read after the main one so a record
+			// can inherit from its ScenarioBaseAssetGUID.
+			foreach (string pack in s.Paths.Where(IsScenarioAssets).ToArray())
+			{
+				result.ReadScenarioPack(new MemoryStream(s.Read(pack), writable: false));
+			}
+			// Every .a7tinfo is parsed to map an island to its session map. There are hundreds, they
+			// are independent, and parsing one is the cost (the merge below is a few dictionary
+			// writes), so parse them on all cores and merge in path order. Sequentially this was
+			// 2.2 s of the island load (stage terrain.ambient).
+			string[] infos = s.Paths.Where(p => p.EndsWith(".a7tinfo", StringComparison.OrdinalIgnoreCase)).ToArray();
+			FileDbDocument?[] parsed = new FileDbDocument?[infos.Length];
+			System.Threading.Tasks.Parallel.For(0, infos.Length, index =>
+			{
+				try
+				{
+					parsed[index] = FileDbDocument.Read(s.Read(infos[index]), profile.FileDb, infos[index]);
+				}
+				catch (Exception ex) when (ex is InvalidDataException or IOException or IndexOutOfRangeException)
+				{
+					// One unreadable session map must not hide the rest; the island then falls back to
+					// the document's own <Time>, which RendererTime reports.
+					parsed[index] = null;
+				}
+			});
+			for (int index = 0; index < infos.Length; index++)
+			{
+				if (parsed[index] is { } document)
+				{
+					result.ReadSessionMap(infos[index], document);
+				}
+			}
+			return result;
+		});
+	}
+
+	private static bool IsScenarioAssets(string path) =>
+		path.EndsWith("/config/export/main/asset/assets.xml", StringComparison.OrdinalIgnoreCase)
+		&& !path.Equals(AssetsPath, StringComparison.OrdinalIgnoreCase);
+
+	internal void ReadScenarioPack(Stream assets) => ReadAssets(assets);
+
+	/// <summary>The islands a session map places: <c>MapTemplate/TemplateElement/Element</c> <c>MapFilePath</c>.</summary>
+	private void ReadSessionMap(string infoPath, FileDbDocument document)
+	{
+		string map = infoPath[..^"info".Length].Replace('\\', '/');
+		foreach (FileDbNode node in document.Nodes())
+		{
+			if (string.Equals(node.Path, "MapTemplate/TemplateElement/Element", StringComparison.Ordinal)
+				&& node.Attribute("MapFilePath") is { } attribute
+				&& AmbientSettings.Decode(attribute.Content.ToArray()) is { } island)
+			{
+				AddSessionMap(map, island);
+			}
+		}
+	}
+
+	internal void AddSessionMap(string map, string island)
+	{
+		string key = island.Replace('\\', '/');
+		if (!_mapsOfIsland.TryGetValue(key, out HashSet<string>? maps))
+		{
+			_mapsOfIsland[key] = maps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		}
+		maps.Add(map.Replace('\\', '/'));
+	}
+
+	private static Stream Open(IGameDataSource source, string path)
+	{
+		return source.TryFind(path, out _) ? new MemoryStream(source.Read(path), writable: false) : Stream.Null;
+	}
+
+	internal static SessionDayTime Read(Stream assets, Stream templates)
+	{
+		SessionDayTime result = new();
+		if (assets.CanRead && assets != Stream.Null)
+		{
+			result.ReadAssets(assets);
+		}
+		if (templates.CanRead && templates != Stream.Null)
+		{
+			result.ReadTemplates(templates);
+		}
+		return result;
+	}
+
+	private static XmlReader CreateReader(Stream stream) => XmlReader.Create(stream, new XmlReaderSettings
+	{
+		DtdProcessing = DtdProcessing.Prohibit,
+		IgnoreComments = true,
+		IgnoreWhitespace = true,
+		XmlResolver = null,
+	});
+
+	private void ReadAssets(Stream assets)
+	{
+		using XmlReader reader = CreateReader(assets);
+		string? template = null;
+		string? guid = null;
+		string? baseGuid = null;
+		while (reader.Read())
+		{
+			if (reader.NodeType != XmlNodeType.Element)
+			{
+				continue;
+			}
+			switch (reader.LocalName)
+			{
+				case "Template":
+					template = Text(reader);
+					break;
+				case "GUID":
+					guid = Text(reader);
+					// The first GUID after a <Template> is that asset's own.
+					if (template != null)
+					{
+						if (template.StartsWith("Session", StringComparison.Ordinal) && guid != null)
+						{
+							_templateOfSession[guid] = template;
+						}
+						template = null;
+					}
+					break;
+				case "ScenarioBaseAssetGUID":
+					baseGuid = Text(reader);
+					break;
+				case "RandomIsland":
+					ReadRandomIsland(reader, guid, baseGuid);
+					baseGuid = null;
+					break;
+				case "RegionGoodFilter":
+					ReadRegionFilter(reader);
+					break;
+				case "MapTemplate":
+					ReadMapTemplate(reader);
+					break;
+				case "GameDaytimeToRendererDaytimeMapInfo":
+					ReadMap(reader);
+					break;
+			}
+		}
+	}
+
+	private void ReadRandomIsland(XmlReader reader, string? guid, string? baseGuid)
+	{
+		string? path = null;
+		string? region = null;
+		using XmlReader sub = reader.ReadSubtree();
+		while (sub.Read())
+		{
+			if (sub.NodeType == XmlNodeType.Element && sub.LocalName == "FilePath")
+			{
+				path = Text(sub);
+			}
+			else if (sub.NodeType == XmlNodeType.Element && sub.LocalName == "IslandRegion")
+			{
+				region = Text(sub);
+			}
+		}
+		if (region == null && baseGuid != null)
+		{
+			_regionOfGuid.TryGetValue(baseGuid, out region);
+		}
+		if (region != null && guid != null && baseGuid == null)
+		{
+			_regionOfGuid[guid] = region;
+		}
+		if (path != null && region != null)
+		{
+			_regionOfIsland[path.Replace('\\', '/')] = region;
+		}
+	}
+
+	private void ReadMapTemplate(XmlReader reader)
+	{
+		string? file = null;
+		string? enlarged = null;
+		string? region = null;
+		using XmlReader sub = reader.ReadSubtree();
+		while (sub.Read())
+		{
+			if (sub.NodeType == XmlNodeType.Element && sub.LocalName == "TemplateFilename")
+			{
+				file = Text(sub);
+			}
+			else if (sub.NodeType == XmlNodeType.Element && sub.LocalName == "EnlargedTemplateFilename")
+			{
+				enlarged = Text(sub);
+			}
+			else if (sub.NodeType == XmlNodeType.Element && sub.LocalName == "TemplateRegion")
+			{
+				region = Text(sub);
+			}
+		}
+		foreach (string? map in new[] { file, enlarged })
+		{
+			if (map != null && region != null)
+			{
+				_regionOfMap[map.Replace('\\', '/')] = region;
+			}
+		}
+	}
+
+	private void ReadRegionFilter(XmlReader reader)
+	{
+		string? session = null;
+		using XmlReader sub = reader.ReadSubtree();
+		while (sub.Read())
+		{
+			if (sub.NodeType != XmlNodeType.Element)
+			{
+				continue;
+			}
+			if (sub.LocalName == "Item")
+			{
+				session = null;
+			}
+			else if (sub.LocalName == "Icon")
+			{
+				session = Text(sub);
+			}
+			else if (sub.LocalName == "Region" && session != null && Text(sub) is { } region)
+			{
+				_sessionOfRegion[region] = session;
+			}
+		}
+	}
+
+	private void ReadMap(XmlReader reader)
+	{
+		using XmlReader sub = reader.ReadSubtree();
+		sub.Read(); // the map element itself
+		while (sub.Read())
+		{
+			if (sub.NodeType != XmlNodeType.Element)
+			{
+				continue;
+			}
+			string name = sub.LocalName; // Text() moves the reader off the element
+			if (Number(Text(sub)) is { } value)
+			{
+				_map[name] = value;
+			}
+		}
+	}
+
+	private void ReadTemplates(Stream templates)
+	{
+		using XmlReader reader = CreateReader(templates);
+		string? name = null;
+		while (reader.Read())
+		{
+			if (reader.NodeType != XmlNodeType.Element)
+			{
+				continue;
+			}
+			if (reader.LocalName == "Name")
+			{
+				name = Text(reader);
+			}
+			else if (reader.LocalName == "FixDayTime" && name != null && Number(Text(reader)) is { } hour)
+			{
+				_fixDayTimeOfTemplate[name] = hour;
+			}
+		}
+	}
+
+	/// <summary>The element's text, without moving past a child element.</summary>
+	private static string? Text(XmlReader reader)
+	{
+		if (reader.IsEmptyElement)
+		{
+			return null;
+		}
+		reader.Read();
+		return reader.NodeType == XmlNodeType.Text ? reader.Value.Trim() : null;
+	}
+
+	private static float? Number(string? text)
+	{
+		return float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? value : null;
+	}
+}

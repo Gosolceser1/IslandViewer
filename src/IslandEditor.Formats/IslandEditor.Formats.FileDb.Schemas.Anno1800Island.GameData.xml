@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anno 1800 island GameData documents. Generated from the editor's own alignment, over the 93 vanilla islands decoded earlier,
+     of each binary document with its interpreted XML (workspace/filedb-port/infer-1800.txt): each type is one
+     whose text reproduces every observed value. A path not listed here is written as hex. -->
+<FileDbSchema>
+  <XmlName Game="Delayed Construction" Xml="DelayedConstruction" />
+  <XmlName Game="Bus Activation" Xml="BusActivation" />
+  <Field Path="FileVersion" Type="Int32" />
+  <Field Path="GameSessionManager/AnimalManager/HerdAreas/None/BBox" Type="Int32" List="true" />
+  <Field Path="GameSessionManager/AnimalManager/HerdAreas/None/CellsCount" Type="Int32" />
+  <Field Path="GameSessionManager/AnimalManager/HerdAreas/None/ConstructionArea" Type="Bool" />
+  <Field Path="GameSessionManager/AnimalManager/HerdAreas/None/DangerPoints/None" Type="Int32" List="true" />
+  <Field Path="GameSessionManager/AnimalManager/HerdAreas/None/DangerPoints/size" Type="Int32" />
+  <Field Path="GameSessionManager/AnimalManager/HerdAreas/None/RandomPoint" Type="Int32" List="true" />
+  <Field Path="GameSessionManager/AnimalManager/HerdGrid/bits" Type="UInt8" List="true" />
+  <Field Path="GameSessionManager/AnimalManager/HerdGrid/x" Type="Int32" />
+  <Field Path="GameSessionManager/AnimalManager/HerdGrid/y" Type="Int32" />
+  <Field Path="GameSessionManager/AreaIDs/block/default" Type="Int8" List="true" />
+  <Field Path="GameSessionManager/AreaIDs/block/mode" Type="Int8" />
+  <Field Path="GameSessionManager/AreaIDs/block/values" Type="Int8" List="true" />
+  <Field Path="GameSessionManager/AreaIDs/block/x" Type="Int16" />
+  <Field Path="GameSessionManager/AreaIDs/block/y" Type="Int16" />
+  <Field Path="GameSessionManager/AreaIDs/SparseEnabled" Type="Bool" />
+  <Field Path="GameSessionManager/AreaIDs/val" Type="Int8" List="true" />
+  <Field Path="GameSessionManager/AreaIDs/x" Type="Int32" />
+  <Field Path="GameSessionManager/AreaIDs/y" Type="Int32" />
+  <Field Path="GameSessionManager/AreaManagerData/None" Type="Int16" />
+  <Field Path="GameSessionManager/AreaManagerData/None/ByteCount" Type="Int32" />
+  <Field Path="GameSessionManager/CameraSequenceManager/Sequence/Cam/BreakableFirstLastTangents" Type="Int8" List="true" />
+  <Field Path="GameSessionManager/CameraSequenceManager/Sequence/Cam/KeyframeTypeVisibility/None" Type="Bool" />
+  <Field Path="GameSessionManager/CameraSequenceManager/Sequence/Cam/Length" Type="Int32" />
+  <Field Path="GameSessionManager/CameraSequenceManager/Sequence/Cam/SameWeightFirstLastTangents" Type="Int8" List="true" />
+  <Field Path="GameSessionManager/CameraSequenceManager/Sequence/CamCount" Type="Int32" />
+  <Field Path="GameSessionManager/CameraSequenceManager/Sequence/CamerasAtTime/None" Type="Int32" />
+  <Field Path="GameSessionManager/CameraSequenceManager/Sequence/Length" Type="Int32" />
+  <Field Path="GameSessionManager/CameraSequenceManager/Sequence/Name" Type="Utf8" />
+  <Field Path="GameSessionManager/CameraSequenceManager/SequenceCount" Type="Int32" />
+  <Field Path="GameSessionManager/IrrigationManager/IsInitialized" Type="Bool" />
+  <Field Path="GameSessionManager/IrrigationManager/m_StaticTileGrid/block/default" Type="Int8" />
+  <Field Path="GameSessionManager/IrrigationManager/m_StaticTileGrid/block/mode" Type="Bool" />
+  <Field Path="GameSessionManager/IrrigationManager/m_StaticTileGrid/block/values" Type="Int8" List="true" />
+  <Field Path="GameSessionManager/IrrigationManager/m_StaticTileGrid/block/x" Type="Int16" />
+  <Field Path="GameSessionManager/IrrigationManager/m_StaticTileGrid/block/y" Type="Int16" />
+  <Field Path="GameSessionManager/IrrigationManager/m_StaticTileGrid/SparseEnabled" Type="Bool" />
+  <Field Path="GameSessionManager/IrrigationManager/m_StaticTileGrid/x" Type="Int32" />
+  <Field Path="GameSessionManager/IrrigationManager/m_StaticTileGrid/y" Type="Int32" />
+  <Field Path="GameSessionManager/RegrowManager/TreeMap/bits" Type="UInt8" List="true" />
+  <Field Path="GameSessionManager/RegrowManager/TreeMap/x" Type="Int32" />
+  <Field Path="GameSessionManager/RegrowManager/TreeMap/y" Type="Int32" />
+  <Field Path="GameSessionManager/SeasonManager/SeasonEndTime" Type="Int64" />
+  <Field Path="GameSessionManager/SeasonManager/SeasonStartTime" Type="Int64" />
+  <Field Path="GameSessionManager/SelectionManager/SelectionGroupController/StoredSelections/None/value/id" Type="Int16" />
+  <Field Path="GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/Projection/AspectRatio" Type="Int32" />
+  <Field Path="GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/Projection/FarClip" Type="Int32" />
+  <Field Path="GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/Projection/Flags" Type="Int32" />
+  <Field Path="GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/Projection/NearClip" Type="Single" />
+  <Field Path="GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/View/At" Type="Single" List="true" />
+  <Field Path="GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/View/Direction" Type="Single" List="true" />
+  <Field Path="GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/View/From" Type="Single" List="true" />
+  <Field Path="GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/View/Up" Type="Single" List="true" />
+  <Field Path="GameSessionManager/SessionSettings/GlobalAmbientName" Type="Utf16" />
+  <Field Path="GameSessionManager/SessionSettings/HasAirGrid" Type="Bool" />
+  <Field Path="GameSessionManager/SessionSettings/PlayableArea" Type="Int32" List="true" />
+  <Field Path="GameSessionManager/SessionSettings/TimeOfDay" Type="Int32" />
+  <Field Path="GameSessionManager/SessionSettings/VegetationPropSetName" Type="Utf8" />
+  <Field Path="GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/val/None/counts/None/None" Type="Int8" />
+  <Field Path="GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/val/None/counts/size" Type="Int32" />
+  <Field Path="GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/x" Type="Int32" />
+  <Field Path="GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/y" Type="Int32" />
+  <Field Path="GameSessionManager/SpawnAreaPoints/None" Type="Int8" />
+  <Field Path="GameSessionManager/SpawnAreaPoints/None/m_AreaPointGrid/None" Type="Int32" List="true" />
+  <Field Path="GameSessionManager/SpawnAreaPoints/None/m_AreaRect/None" Type="Int32" List="true" />
+  <Field Path="GameSessionManager/SpawnAreaPoints/None/m_XSize" Type="Int32" />
+  <Field Path="GameSessionManager/SpawnAreaPoints/None/m_YSize" Type="Int32" />
+  <Field Path="GameSessionManager/TerrainManager/HeightMap/Height" Type="Int32" />
+  <Field Path="GameSessionManager/TerrainManager/HeightMap/HeightMap" Type="UInt16" List="true" />
+  <Field Path="GameSessionManager/TerrainManager/HeightMap/Width" Type="Int32" />
+  <Field Path="GameSessionManager/TerrainManager/WorldSize" Type="Int32" List="true" />
+  <Field Path="GameSessionManager/WorldManager/AirBlockerGrid/bits" Type="UInt8" List="true" />
+  <Field Path="GameSessionManager/WorldManager/AirBlockerGrid/x" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/AirBlockerGrid/y" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/EnvironmentGrid/EnvironmentGRid/val" Type="Int8" List="true" />
+  <Field Path="GameSessionManager/WorldManager/EnvironmentGrid/EnvironmentGRid/x" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/EnvironmentGrid/EnvironmentGRid/y" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/RiverGrid/bits" Type="UInt8" List="true" />
+  <Field Path="GameSessionManager/WorldManager/RiverGrid/x" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/RiverGrid/y" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/m_QuayReplacementExecuted" Type="Bool" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/StreetID/val" Type="Int8" List="true" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/StreetID/x" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/StreetID/y" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/mode" Type="Bool" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/values/None/data" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/x" Type="Int16" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/y" Type="Int16" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/V2_VarMapData/SparseEnabled" Type="Bool" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/V2_VarMapData/x" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/V2_VarMapData/y" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/VarMapData/block/mode" Type="Bool" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/VarMapData/block/values/None/data" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/VarMapData/block/x" Type="Int16" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/VarMapData/block/y" Type="Int16" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/VarMapData/SparseEnabled" Type="Bool" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/VarMapData/x" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/StreetMap/VarMapData/y" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/Water/bits" Type="UInt8" List="true" />
+  <Field Path="GameSessionManager/WorldManager/Water/x" Type="Int32" />
+  <Field Path="GameSessionManager/WorldManager/Water/y" Type="Int32" />
+  <Document Path="GameSessionManager/AreaManagerData/None/Data" SizeField="ByteCount">
+    <Field Path="AreaObjectManager/EditorObject/objects/None/BezierPath/Path/BezierCurve/None/d" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/BezierPath/Path/BezierCurve/None/i" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/BezierPath/Path/BezierCurve/None/o" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/BezierPath/Path/BezierCurve/None/p" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/BezierPath/Path/BezierCurve/None/u0" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/BezierPath/Path/BezierCurve/None/w" Type="Single" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/BezierPath/Path/Maximum" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/BezierPath/Path/Minimum" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/BezierPath/Path/PathColor" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/BirdFlock/AnimalCount" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/BirdFlock/AreaExtents" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Direction" Type="Single" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/FeedbackController/CurrentSequence" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/FeedbackController/SequenceStartTime" Type="Int64" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/guid" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Herd/AnimalCount" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/ID" Type="Int64" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Mesh/Conditions" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Mesh/DyeColorDetail" Type="UInt8" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Mesh/Flags/flags" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Mesh/Orientation" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Mesh/Scale" Type="Single" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Mesh/SequenceData/CurrentSequenceID" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Mesh/SequenceData/CurrentSequenceStartTime" Type="Int64" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Mesh/SequenceData/Dirty" Type="Bool" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Mesh/SequenceData/IdleSequenceID" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/ObjectFolderID" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/ParticipantID/id" Type="Int16" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Position" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/QuestObject/ObjectWasVisible/None" Type="Bool" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/River/RenderFlags" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/River/RenderOrder" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/River/Turbidity" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/River/WaterColor" Type="Int32" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Selection/Detected" Type="Int16" List="true" />
+    <Field Path="AreaObjectManager/EditorObject/objects/None/Variation" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/AmbientMoodProvider/TimeBudget" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BezierPath/Path/BezierCurve/None/i" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BezierPath/Path/BezierCurve/None/o" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BezierPath/Path/BezierCurve/None/p" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BezierPath/Path/BezierCurve/None/u0" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BezierPath/Path/BezierCurve/None/w" Type="Single" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BezierPath/Path/Maximum" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BezierPath/Path/Minimum" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BezierPath/Path/TangentScale" Type="Single" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BirdFlock/AnimalCount" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BirdFlock/AreaExtents" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BuffFactory/AppliedBaseEffect/source/ObjectID" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BuffFactory/AppliedEffect/source/ObjectID" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/BuildingModule/CultureSlotIndex" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Collectable/Collector" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/CommandQueue/BasePosition" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/CommandQueue/BaseRotation" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/CommandQueue/StateParams/AttachObject/ObjectID" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/CommandQueue/StateParams/AttachRadius" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/CommandQueue/StateParams/Object/ObjectID" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/CommandQueue/StateParams/OptimalAttackMovementData/OptimalAngleWS" Type="Single" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/CommandQueue/StateParams/OptimalAttackMovementData/OptimalDistanceWS" Type="Single" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/CommandQueue/StateParams/Radius" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Direction" Type="Single" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/DynamicVariation/ConfigFilename" Type="Utf16" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/FeedbackController/CurrentSequence" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/FeedbackController/SequenceStartTime" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/guid" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/ID" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/ItemContainer/KamikazeDecal" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/LoadingPier/CurrentTradePartnerArray/None/ObjectID" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/LoadingPier/LoadingHarbourID" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/LoadingPier/LoadingPierDummies/None/Position" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/LoadingPier/LoadingPierDummies/None/RotationY" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Mesh/Conditions" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Mesh/DyeColor" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Mesh/DyeColorDetail" Type="UInt8" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Mesh/Flags/flags" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Mesh/Orientation" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Mesh/Scale" Type="Single" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Mesh/SequenceData/CurrentSequenceID" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Mesh/SequenceData/CurrentSequenceStartTime" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Mesh/SequenceData/Dirty" Type="Bool" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Mesh/SequenceData/IdleSequenceID" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/ModuleOwner/AdditionalModule/ObjectID" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/ModuleOwner/FertilizerModule/ObjectID" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/ModuleOwner/SlotIndexGenerator" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Monument/feedbackTextAmount" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Monument/lastReducedAttractivenessTimestamp" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/ObjectFolderID" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/ParticipantID/id" Type="Int16" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Position" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Prop/DisablePropGridHandling" Type="Bool" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Prop/Position" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/QuestObject/ObjectWasVisible/None" Type="Bool" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Residence7/ResidentCount" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Residence7/TimeBeforeRuinLeft" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/River/RenderFlags" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/River/RenderOrder" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/River/Turbidity" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/River/WaterColor" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Selection/Detected" Type="Int16" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/SoundEmitter/TimeBudget" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/UpgradeList/HasElectricity" Type="Bool" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Variation" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/ArrivalTimer" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/LastDeltaDirDelta" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/LastDirLogic" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/LastDirView" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/LastPos" Type="Int32" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/LastTickPos" Type="Int32" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/LastWaystepPos" Type="Int32" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/OldUnitID" Type="Int64" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/PreventDriftBack" Type="Bool" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/Reservation/Direction" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/Reservation/Position" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/Reservation/RectSize" Type="Int32" List="true" />
+    <Field Path="AreaObjectManager/GameObject/objects/None/Walking/Way/None" Type="Int32" />
+    <Field Path="AreaObjectManager/GameObjectIDCounter" Type="Int64" />
+    <Field Path="AreaObjectManager/NonGameObjectIDCounter" Type="Int64" />
+    <Field Path="AreaObjectManager/ObjectGroupCollection/ObjectGroups/None" Type="Utf8" />
+    <Field Path="AreaObjectManager/ObjectGroupCollection/ObjectGroups/None/GameObjects/None" Type="Int64" />
+    <Field Path="AreaObjectManager/ObjectGroupFilterCollection/Root/Filter/None/Filter/None/Filter/None/Filter/None/DifficultyFlags" Type="Int32" />
+    <Field Path="AreaObjectManager/ObjectGroupFilterCollection/Root/Filter/None/Filter/None/Filter/None/Filter/None/Filter/None/Filter/None/FolderID" Type="Int32" />
+    <Field Path="AreaObjectManager/ObjectGroupFilterCollection/Root/Filter/None/Filter/None/Filter/None/Filter/None/Filter/None/FolderID" Type="Int32" />
+    <Field Path="AreaObjectManager/ObjectGroupFilterCollection/Root/Filter/None/Filter/None/Filter/None/Filter/None/FolderID" Type="Int32" />
+    <Field Path="AreaObjectManager/ObjectGroupFilterCollection/Root/Filter/None/Filter/None/Filter/None/FolderID" Type="Int32" />
+    <Field Path="AreaObjectManager/ObjectGroupFilterCollection/Root/Filter/None/Filter/None/FolderID" Type="Int32" />
+    <Field Path="AreaObjectManager/ObjectGroupFilterCollection/Root/Filter/None/FolderID" Type="Int32" />
+    <Field Path="AreaObjectManager/Prop/objects/None/Direction" Type="Single" />
+    <Field Path="AreaObjectManager/Prop/objects/None/guid" Type="Int32" />
+    <Field Path="AreaObjectManager/Prop/objects/None/ID" Type="Int64" />
+    <Field Path="AreaObjectManager/Prop/objects/None/ObjectFolderID" Type="Int32" />
+    <Field Path="AreaObjectManager/Prop/objects/None/ParticipantID/id" Type="Int16" />
+    <Field Path="AreaObjectManager/Prop/objects/None/Position" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/Prop/objects/None/Prop/Color" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/Prop/objects/None/Prop/DisablePropGridHandling" Type="Bool" />
+    <Field Path="AreaObjectManager/Prop/objects/None/Prop/Position" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/Prop/objects/None/Prop/RenderFlags" Type="Int32" />
+    <Field Path="AreaObjectManager/Prop/objects/None/Prop/Rotation" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/Prop/objects/None/Prop/Scale" Type="Single" List="true" />
+    <Field Path="AreaObjectManager/Prop/objects/None/Variation" Type="Int32" />
+  </Document>
+</FileDbSchema>

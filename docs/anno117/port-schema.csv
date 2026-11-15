@@ -1,0 +1,408 @@
+document,element,parent,type,occurrences_1800,occurrences_117,verdict,conversion_note
+a7minfo,ActiveMapGrid,<root>,tag,301/301,145/145,same,copy; container
+a7minfo,ActiveMapRect,<root>,4x i32 / 4x f32,301/301,145/145,same,"direct copy; 4x i32 (x0,y0,x1,y1) in world units"
+a7minfo,AreaIndexes,<root>,tag,0/301,6/145,only in 117,117-only (6/145); drop for 1800
+a7minfo,AreaTiles,<root>,tag,0/301,74/145,only in 117,117-only (74/145); drop for 1800
+a7minfo,DefaultSessionGUID,<root>,i32/f32,0/301,6/145,only in 117,"117-only i32 root attribute (6/145, value 6627 on all 6); no 1800 counterpart, drop"
+a7minfo,MapSize,<root>,2x i32,301/301,145/145,same,"direct copy; world units, both axes equal in every sampled document"
+a7minfo,MapSource,<root>,tag,301/301,145/145,same,copy; container
+a7minfo,ObjectMetaInfo,<root>,tag,301/301,145/145,same,copy; container
+a7minfo,Version,<root>,tag,301/301,145/145,same,-
+a7minfo,bits,ActiveMapGrid,variable,301/301,145/145,same,recompute only if the grid size changes; length = y * align4(ceil(x/8))
+a7minfo,x,ActiveMapGrid,i32/f32,301/301,145/145,same,direct copy; = MapSize / 8
+a7minfo,y,ActiveMapGrid,i32/f32,301/301,145/145,same,direct copy; = MapSize / 8
+a7minfo,None,AreaIndexes,u16/i16,0/301,6/145,only in 117,117-only array of unnamed u16 indexes; drop for 1800
+a7minfo,None,AreaTiles,variable,0/301,74/145,only in 117,117-only array of unnamed u16/u32 tiles; drop for 1800
+a7minfo,SourceLayerGridName,MapSource,variable,43/301,13/145,same,"optional in both (1800 43/301, 117 13/145); copy when present"
+a7minfo,SourceLayerGridUUID,MapSource,uuid,43/301,13/145,same,"optional in both (1800 43/301, 117 13/145); copy when present"
+a7minfo,SourceMap,MapSource,variable,301/301,145/145,same,"rewrite the path for the target install (separator, root, extension)"
+a7minfo,RandomSlotObjects,ObjectMetaInfo,tag,0/301,145/145,only in 117,117-only container; 1800 has SlotObjects instead
+a7minfo,SlotObjects,ObjectMetaInfo,tag,301/301,0/145,only in 1800,1800-only container; 117 has RandomSlotObjects instead
+a7minfo,StartCoastDirection,ObjectMetaInfo,tag,0/301,145/145,only in 117,"117-only tag (value attribute 87/145); synthesize an empty tag when writing 117, drop for 1800"
+a7minfo,None,ObjectMetaInfo/RandomSlotObjects,i32/f32,0/301,94/145,only in 117,117-only unnamed 4-byte attribute on the container (227 records over 145 docs); no 1800 counterpart
+a7minfo,None,ObjectMetaInfo/RandomSlotObjects/None,tag,0/301,94/145,only in 117,"unnamed tag level, BBDom calls it None; pairs with 1800 SlotObjects/None"
+a7minfo,ObjectId,ObjectMetaInfo/RandomSlotObjects/None/None,2x i32,0/301,94/145,only in 117,117-side counterpart of SlotObjects ObjectId; copy
+a7minfo,Position,ObjectMetaInfo/RandomSlotObjects/None/None,3x f32,0/301,94/145,only in 117,117-side counterpart of SlotObjects Position; copy
+a7minfo,None,ObjectMetaInfo/SlotObjects,tag,153/301,0/145,only in 1800,1800-only unnamed tag level; the 117 shape has no extra level
+a7minfo,None,ObjectMetaInfo/SlotObjects/None,tag,153/301,0/145,only in 1800,no measured note
+a7minfo,value,ObjectMetaInfo/SlotObjects/None,tag,153/301,0/145,only in 1800,1800-only container tag
+a7minfo,ObjectGuid,ObjectMetaInfo/SlotObjects/None/None,i32/f32,153/301,0/145,only in 1800,1800-only i32 guid; no 117 counterpart
+a7minfo,ObjectId,ObjectMetaInfo/SlotObjects/None/None,2x i32,153/301,0/145,only in 1800,"copy; same field, i64 in both families"
+a7minfo,Position,ObjectMetaInfo/SlotObjects/None/None,3x f32,153/301,0/145,only in 1800,copy; 3x f32
+a7minfo,id,ObjectMetaInfo/SlotObjects/None/value,u16/i16,153/301,0/145,only in 1800,1800-only i16; drop
+a7minfo,value,ObjectMetaInfo/StartCoastDirection,i32/f32,0/301,87/145,only in 117,"117-only f32 coast direction; no 1800 counterpart, drop"
+a7minfo,VersionList,Version,tag,301/301,145/145,same,-
+a7minfo,None,Version/VersionList,tag,301/301,145/145,same,-
+a7minfo,FileTypeName,Version/VersionList/None,variable,301/301,145/145,same,"Utf8 (single byte) in BOTH games, not UTF-16; copy"
+a7minfo,FileVersion,Version/VersionList/None,i32/f32,301/301,145/145,same,copy; the 9 entries and their order are identical
+rd3d,Fog,<root>,variable,0/6,145/145,only in 117,"117-only root attribute (8,192 B at 128 WS, 51,200 B at 320 WS); drop for 1800"
+rd3d,PropGrid,<root>,tag,5/6,145/145,same,-
+rd3d,Terrain,<root>,tag,6/6,145/145,same,-
+rd3d,WaterFlow,<root>,tag,5/6,145/145,same,-
+rd3d,WaterInfos,<root>,tag,5/6,145/145,same,-
+rd3d,FileNames,PropGrid,tag,5/6,145/145,same,"copy the array; rewrite each path (117 .cfg, 1800 .prp/.brp) and keep it sorted"
+rd3d,Instances,PropGrid,tag,5/6,145/145,same,copy; array of unnamed elements
+rd3d,None,PropGrid/FileNames,variable,5/6,144/145,same,-
+rd3d,None,PropGrid/Instances,tag,5/6,144/145,same,-
+rd3d,AdaptTerrainHeight,PropGrid/Instances/None,u8/bool,5/6,91/145,same,"optional in both (117 91/145 docs, 1800 5/6); copy, 1800 default is 0"
+rd3d,Color,PropGrid/Instances/None,4x i32 / 4x f32,5/6,144/145,same,copy; 4x f32
+rd3d,Index,PropGrid/Instances/None,i32/f32,5/6,144/145,same,"copy; i32 index into FileNames, -1 when unresolved"
+rd3d,Position,PropGrid/Instances/None,3x f32,5/6,144/145,same,copy; 3x f32
+rd3d,Rotation,PropGrid/Instances/None,4x i32 / 4x f32,5/6,144/145,same,copy; 4x f32 quaternion
+rd3d,Scale,PropGrid/Instances/None,3x f32,5/6,144/145,same,copy; 3x f32
+rd3d,ActiveMap,Terrain,tag,5/6,145/145,same,-
+rd3d,AllNormalMapLevels,Terrain,tag,5/6,145/145,same,-
+rd3d,CoarseDisplacementMap,Terrain,tag,0/6,145/145,only in 117,117-only container
+rd3d,CoarseHeightMap,Terrain,tag,5/6,145/145,same,-
+rd3d,Flags,Terrain,i32/f32,1/6,14/145,same,"optional in both (1800 1/6, 117 14/145); i32; copy when present"
+rd3d,GridHeight,Terrain,i32/f32,6/6,145/145,same,copy; = 32 x MapSize in both
+rd3d,GridWidth,Terrain,i32/f32,6/6,145/145,same,copy; = 32 x MapSize in both
+rd3d,GritMap2,Terrain,tag,5/6,145/145,same,-
+rd3d,GritMapHeight,Terrain,i32/f32,6/6,145/145,same,copy; = GridWidth/16 in both
+rd3d,GritMapWidth,Terrain,i32/f32,6/6,145/145,same,copy; = GridWidth/16 in both
+rd3d,HeightPageBorderTexels,Terrain,i32/f32,6/6,145/145,same,copy; 8 in every sampled document
+rd3d,Levels,Terrain,tag,6/6,145/145,same,-
+rd3d,MaterialAlphas2,Terrain,variable,6/6,145/145,different width/type,TRANSFORM: u32 words of 6 x 5-bit alphas; raster (GridWidth/32)^2 words in 117 vs (GridWidth/16)^2 in 1800 - resample 2x per axis
+rd3d,MaterialIDBlockSize,Terrain,i32/f32,6/6,145/145,same,same value (2) in both; block edge in texels of the effective grid
+rd3d,MaterialIDs2,Terrain,variable,6/6,145/145,different width/type,"TRANSFORM: both games store u32 words of 6 x 5-bit material IDs (bits 30-31 clear, 4,096/4,096 and 16,384/16,384 words verified). The raster is (GridWidth/64)^2 words in 117 and (GridWidth/32)^2 in 1800, so it must be resampled 2x per axis. The 5-bit values are the material set's <Material><ID> (docs/anno1800/island/MATERIAL-ID-SPACE.md), so every value must ALSO be remapped through a 117<->1800 material-ID table. THAT TABLE DOES NOT EXIST."
+rd3d,MaterialMapHeight,Terrain,i32/f32,6/6,145/145,different value,TRANSFORM: 1800 = 117 / 4
+rd3d,MaterialMapWidth,Terrain,i32/f32,6/6,145/145,different value,"TRANSFORM: 1800 = 117 / 4 (117 = GridWidth/4, 1800 = GridWidth/16). The effective texel grid is MaterialMapWidth/8 in 117 and MaterialMapWidth in 1800, so both describe the same physical map"
+rd3d,MaterialSetFileName,Terrain,variable,2/6,145/145,different value,"LOSS on 117->1800: the field IS present in 117 (145/145, e.g. data/base/graphics/library/environment/material_sets/celtic_materialset_01.xml) but that root has 0 files in the 1800 install and the 1800 root (data/config/engine/material_sets/, 19 files) has 0 files in the 117 install. 1800 also makes the field optional (2/6) and defaults to terra_01.xml (0x141dd6ffb). Without a set the material IDs mean nothing; the engine's behaviour without one is not traced (INFERRED: wrong textures or a load failure)"
+rd3d,MaxMeshLevel,Terrain,i32/f32,0/6,145/145,only in 117,117-only; 12 on 145/145. The 1800 engine default is 8 (READER-RD3D-HEADER +0xdc)
+rd3d,MinMeshLevel,Terrain,i32/f32,6/6,145/145,same,copy; 2 in every sampled document
+rd3d,NodeSize,Terrain,i32/f32,6/6,145/145,same,copy; 32 in every sampled document
+rd3d,NodeSizeWS,Terrain,i32/f32,6/6,0/145,only in 1800,1800-only at Terrain level (value 1); 117 carries it per level only
+rd3d,NodesPerMeshCluster,Terrain,i32/f32,6/6,145/145,same,copy; 32 in every sampled document
+rd3d,NumMaterialCoverageLevels,Terrain,u8/bool,0/6,145/145,only in 117,"117-only u8 (4 on 144/145, 3 on 1); drop"
+rd3d,NumUsedMatBitsMips,Terrain,i32/f32,0/6,145/145,only in 117,117-only mip count (8..11 over 145); drop
+rd3d,PageSize,Terrain,i32/f32,6/6,145/145,same,copy; 512 in every sampled document
+rd3d,SlushMap,Terrain,tag,5/6,0/145,only in 1800,1800-only container
+rd3d,TintMapHeight,Terrain,i32/f32,6/6,0/145,only in 1800,1800-only; derive as GridWidth/8
+rd3d,TintMapLevels,Terrain,tag,5/6,145/145,same,-
+rd3d,TintMapWidth,Terrain,i32/f32,6/6,0/145,only in 1800,1800-only; derive as GridWidth/8 (measured 6/6). 117 has no counterpart
+rd3d,TintPageSize,Terrain,i32/f32,6/6,145/145,same,copy; 512 in every sampled document
+rd3d,TintsMap,Terrain,tag,5/6,0/145,only in 1800,1800-only container
+rd3d,UnitScale,Terrain,i32/f32,6/6,145/145,same,copy; 0.03125 in every sampled document
+rd3d,UsedMaterialBits,Terrain,variable,0/6,145/145,only in 117,"117-only packed material-bit mip chain; regenerate for the target, do not copy"
+rd3d,UsingSplitImageHeightMaps,Terrain,u8/bool,6/6,145/145,same,"copy; bool, true in every sampled document"
+rd3d,Version,Terrain,i32/f32,6/6,145/145,same,must be 2; both games ship 2
+rd3d,bits,Terrain/ActiveMap,variable,5/6,145/145,same,copy; same bitmap rule as .a7minfo ActiveMapGrid/bits
+rd3d,x,Terrain/ActiveMap,i32/f32,5/6,145/145,same,-
+rd3d,y,Terrain/ActiveMap,i32/f32,5/6,145/145,same,-
+rd3d,BaseTextureData,Terrain/AllNormalMapLevels,tag,5/6,0/145,only in 1800,no measured note
+rd3d,Levels,Terrain/AllNormalMapLevels,tag,5/6,145/145,same,-
+rd3d,height,Terrain/AllNormalMapLevels/BaseTextureData,i32/f32,5/6,0/145,only in 1800,1800-only
+rd3d,map,Terrain/AllNormalMapLevels/BaseTextureData,variable,5/6,0/145,only in 1800,"1800-only, 8 bytes/texel"
+rd3d,width,Terrain/AllNormalMapLevels/BaseTextureData,i32/f32,5/6,0/145,only in 1800,1800-only (GridWidth/32); 117 keeps a base texture under TintMapLevels only
+rd3d,None,Terrain/AllNormalMapLevels/Levels,tag,5/6,145/145,same,-
+rd3d,Flags,Terrain/AllNormalMapLevels/Levels/None,tag,5/6,145/145,same,-
+rd3d,height,Terrain/AllNormalMapLevels/Levels/None/Flags,i32/f32,5/6,145/145,same,-
+rd3d,map,Terrain/AllNormalMapLevels/Levels/None/Flags,variable,5/6,145/145,same,-
+rd3d,width,Terrain/AllNormalMapLevels/Levels/None/Flags,i32/f32,5/6,145/145,same,-
+rd3d,height,Terrain/CoarseDisplacementMap,i32/f32,0/6,145/145,only in 117,117-only
+rd3d,map,Terrain/CoarseDisplacementMap,variable,0/6,145/145,only in 117,117-only u8 map; drop for 1800
+rd3d,width,Terrain/CoarseDisplacementMap,i32/f32,0/6,145/145,only in 117,117-only; 1800 has no displacement map
+rd3d,height,Terrain/CoarseHeightMap,i32/f32,5/6,145/145,same,-
+rd3d,map,Terrain/CoarseHeightMap,variable,5/6,145/145,same,"copy; u16, (GridWidth/16+1)^2 samples in both"
+rd3d,width,Terrain/CoarseHeightMap,i32/f32,5/6,145/145,same,-
+rd3d,height,Terrain/GritMap2,i32/f32,5/6,145/145,same,-
+rd3d,map,Terrain/GritMap2,variable,5/6,145/145,same,"copy; i16, GridWidth/16 square"
+rd3d,width,Terrain/GritMap2,i32/f32,5/6,145/145,same,-
+rd3d,None,Terrain/Levels,tag,6/6,145/145,same,-
+rd3d,HasMeshArray,Terrain/Levels/None,tag,6/6,145/145,same,-
+rd3d,LevelSizeX,Terrain/Levels/None,i32/f32,6/6,145/145,same,recompute from MapSize if the level count changes
+rd3d,LevelSizeZ,Terrain/Levels/None,i32/f32,6/6,145/145,same,recompute from MapSize if the level count changes
+rd3d,MaxYArray,Terrain/Levels/None,tag,6/6,145/145,same,-
+rd3d,MinYArray,Terrain/Levels/None,tag,6/6,145/145,same,-
+rd3d,NodeSizeWS,Terrain/Levels/None,i32/f32,6/6,145/145,same,copy; 2^level in both
+rd3d,Version,Terrain/Levels/None,i32/f32,6/6,145/145,same,copy; 1 in both
+rd3d,bits,Terrain/Levels/None/HasMeshArray,variable,6/6,145/145,same,"copy; y * align4(ceil(x/8)) bytes, one bit per node"
+rd3d,x,Terrain/Levels/None/HasMeshArray,i32/f32,6/6,145/145,same,-
+rd3d,y,Terrain/Levels/None/HasMeshArray,i32/f32,6/6,145/145,same,-
+rd3d,height,Terrain/Levels/None/MaxYArray,i32/f32,6/6,145/145,same,-
+rd3d,map,Terrain/Levels/None/MaxYArray,variable,6/6,145/145,same,copy; i16
+rd3d,width,Terrain/Levels/None/MaxYArray,i32/f32,6/6,145/145,same,-
+rd3d,height,Terrain/Levels/None/MinYArray,i32/f32,6/6,145/145,same,-
+rd3d,map,Terrain/Levels/None/MinYArray,variable,6/6,145/145,same,"copy; i16, LevelSizeX x LevelSizeZ"
+rd3d,width,Terrain/Levels/None/MinYArray,i32/f32,6/6,145/145,same,-
+rd3d,height,Terrain/SlushMap,i32/f32,5/6,0/145,only in 1800,1800-only
+rd3d,map,Terrain/SlushMap,variable,5/6,0/145,only in 1800,"1800-only, 8 bytes/texel; no 117 source - synthesize or omit with a RenderOmission"
+rd3d,width,Terrain/SlushMap,i32/f32,5/6,0/145,only in 1800,1800-only (GridWidth/64); 117 has no slush map
+rd3d,BaseTextureData,Terrain/TintMapLevels,tag,5/6,145/145,same,-
+rd3d,Levels,Terrain/TintMapLevels,tag,5/6,145/145,same,-
+rd3d,height,Terrain/TintMapLevels/BaseTextureData,i32/f32,5/6,145/145,different width/type,different value: GridWidth/128 (117) vs GridWidth/32 (1800)
+rd3d,map,Terrain/TintMapLevels/BaseTextureData,variable,5/6,145/145,different width/type,"TRANSFORM: 8 bytes/texel in both, but the grid is 4x finer in 1800 - resample"
+rd3d,width,Terrain/TintMapLevels/BaseTextureData,i32/f32,5/6,145/145,different width/type,different value: GridWidth/128 (117) vs GridWidth/32 (1800) - resample 4x per axis
+rd3d,None,Terrain/TintMapLevels/Levels,tag,5/6,145/145,same,-
+rd3d,Flags,Terrain/TintMapLevels/Levels/None,tag,5/6,145/145,same,-
+rd3d,height,Terrain/TintMapLevels/Levels/None/Flags,i32/f32,5/6,145/145,same,-
+rd3d,map,Terrain/TintMapLevels/Levels/None/Flags,variable,5/6,145/145,same,-
+rd3d,width,Terrain/TintMapLevels/Levels/None/Flags,i32/f32,5/6,145/145,same,-
+rd3d,height,Terrain/TintsMap,i32/f32,5/6,0/145,only in 1800,1800-only
+rd3d,map,Terrain/TintsMap,variable,5/6,0/145,only in 1800,"1800-only, 8 bytes/texel; the same bytes appear in 1800 TintMapLevels/BaseTextureData - synthesize from it"
+rd3d,width,Terrain/TintsMap,i32/f32,5/6,0/145,only in 1800,1800-only (GridWidth/32); 117 has no TintsMap
+rd3d,height,WaterFlow,i32/f32,5/6,145/145,same,-
+rd3d,map,WaterFlow,variable,5/6,145/145,same,copy; identical bytes in the 128 WS pair
+rd3d,width,WaterFlow,i32/f32,5/6,145/145,same,-
+rd3d,height,WaterInfos,i32/f32,5/6,145/145,same,-
+rd3d,map,WaterInfos,variable,5/6,145/145,same,copy; identical bytes in the 128 WS pair
+rd3d,width,WaterInfos,i32/f32,5/6,145/145,same,-
+gamedata,FileVersion,<root>,i32/f32,2/2,2/2,same,"copy; 8 or 9 in 117, 8 in the 1800 sample"
+gamedata,GameSessionManager,<root>,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AIConstructionManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,AIUnitManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,ActiveTradeManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,AnimalManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,AreaIDs,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,AreaLinks,GameSessionManager,tag,2/2,0/2,only in 1800,manager name only in the 1800 sample; 117 has no such manager - synthesize only if the 117 engine has a class for it (not established)
+gamedata,AreaManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,AreaManagerData,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,BlueprintManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,CSelectionCursorManager,GameSessionManager,tag,0/2,2/2,only in 117,manager name only in the 117 sample; the 1800 manager registry (0x1402a4d80) has no such name - drop on export to 1800
+gamedata,CSlotManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,CameraManager,GameSessionManager,tag,0/2,2/2,only in 117,manager name only in the 117 sample; the 1800 manager registry (0x1402a4d80) has no such name - drop on export to 1800
+gamedata,CameraSequenceManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,CoopPingManager,GameSessionManager,tag,1/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,DiscoveryManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,GameObjectManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,IncidentManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,IrrigationManager,GameSessionManager,tag,1/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,IslandManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,ItemSessionManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,LoadingPierManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,MemorizeManager,GameSessionManager,tag,1/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,MessageManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,MilitaryManager,GameSessionManager,tag,2/2,0/2,only in 1800,manager name only in the 1800 sample; 117 has no such manager - synthesize only if the 117 engine has a class for it (not established)
+gamedata,MinimapManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,ObjectSpawnManager,GameSessionManager,tag,0/2,2/2,only in 117,manager name only in the 117 sample; the 1800 manager registry (0x1402a4d80) has no such name - drop on export to 1800
+gamedata,PathManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,RegrowManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,RomanizationManager,GameSessionManager,tag,0/2,2/2,only in 117,manager name only in the 117 sample; the 1800 manager registry (0x1402a4d80) has no such name - drop on export to 1800
+gamedata,SeasonManager,GameSessionManager,tag,0/2,2/2,only in 117,manager name only in the 117 sample; the 1800 manager registry (0x1402a4d80) has no such name - drop on export to 1800
+gamedata,SelectionManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,SessionCameraManager,GameSessionManager,tag,2/2,0/2,only in 1800,manager name only in the 1800 sample; 117 has no such manager - synthesize only if the 117 engine has a class for it (not established)
+gamedata,SessionCoastManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,SessionCooldownManager,GameSessionManager,tag,0/2,2/2,only in 117,manager name only in the 117 sample; the 1800 manager registry (0x1402a4d80) has no such name - drop on export to 1800
+gamedata,SessionEconomyManager,GameSessionManager,tag,1/2,0/2,only in 1800,manager name only in the 1800 sample; 117 has no such manager - synthesize only if the 117 engine has a class for it (not established)
+gamedata,SessionEffectManager,GameSessionManager,tag,0/2,2/2,only in 117,manager name only in the 117 sample; the 1800 manager registry (0x1402a4d80) has no such name - drop on export to 1800
+gamedata,SessionFreeAreaProductivityManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,SessionMiscRenderManager,GameSessionManager,tag,0/2,2/2,only in 117,manager name only in the 117 sample; the 1800 manager registry (0x1402a4d80) has no such name - drop on export to 1800
+gamedata,SessionParticipantManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,SessionRandomManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,SessionSettings,GameSessionManager,tag,2/2,2/2,same,copy; container
+gamedata,SessionSoundManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,SessionUnitManager,GameSessionManager,tag,0/2,2/2,only in 117,manager name only in the 117 sample; the 1800 manager registry (0x1402a4d80) has no such name - drop on export to 1800
+gamedata,SpawnAreaPoints,GameSessionManager,tag,2/2,0/2,only in 1800,manager name only in the 1800 sample; 117 has no such manager - synthesize only if the 117 engine has a class for it (not established)
+gamedata,StreetOverlayManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,TerrainManager,GameSessionManager,tag,2/2,2/2,same,copy; present in both
+gamedata,VisitorManager,GameSessionManager,tag,2/2,0/2,only in 1800,manager name only in the 1800 sample; 117 has no such manager - synthesize only if the 117 engine has a class for it (not established)
+gamedata,WeatherManager,GameSessionManager,tag,0/2,2/2,only in 117,manager name only in the 117 sample; the 1800 manager registry (0x1402a4d80) has no such name - drop on export to 1800
+gamedata,WorkforceTransferManager,GameSessionManager,tag,2/2,0/2,only in 1800,manager name only in the 1800 sample; 117 has no such manager - synthesize only if the 117 engine has a class for it (not established)
+gamedata,WorldManager,GameSessionManager,tag,2/2,2/2,same,manager present in both samples; copy verbatim
+gamedata,PlannedSettlements,GameSessionManager/AIConstructionManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,HerdAreas,GameSessionManager/AnimalManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,HerdGrid,GameSessionManager/AnimalManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,bits,GameSessionManager/AnimalManager/HerdGrid,variable,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,x,GameSessionManager/AnimalManager/HerdGrid,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,y,GameSessionManager/AnimalManager/HerdGrid,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,SparseEnabled,GameSessionManager/AreaIDs,u8/bool,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,block,GameSessionManager/AreaIDs,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,val,GameSessionManager/AreaIDs,variable,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,x,GameSessionManager/AreaIDs,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,y,GameSessionManager/AreaIDs,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,default,GameSessionManager/AreaIDs/block,u16/i16,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,mode,GameSessionManager/AreaIDs/block,u8/bool,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,values,GameSessionManager/AreaIDs/block,bytes[512],0/2,1/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,x,GameSessionManager/AreaIDs/block,u16/i16,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,y,GameSessionManager/AreaIDs/block,u16/i16,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AreaAqueductManager,GameSessionManager/AreaManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AreaObjectManager,GameSessionManager/AreaManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AreaPolygonObjectManager,GameSessionManager/AreaManager,tag,0/2,1/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AreaStreetManager,GameSessionManager/AreaManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AreaWallManager,GameSessionManager/AreaManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,GameObjectIDCounter,GameSessionManager/AreaManager/AreaObjectManager,2x i32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,NonGameObjectIDCounter,GameSessionManager/AreaManager/AreaObjectManager,2x i32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,QueuedDeletes,GameSessionManager/AreaManager/AreaObjectManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,RequiredHealthObjectUpdates,GameSessionManager/AreaManager/AreaWallManager,tag,0/2,1/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,None,GameSessionManager/AreaManagerData,u16/i16,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,ByteCount,GameSessionManager/AreaManagerData/None,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,Data,GameSessionManager/AreaManagerData/None,variable,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,SnapPartner,GameSessionManager/CSlotManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,EditorSavedCameraStates,GameSessionManager/CameraManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,Sequence,GameSessionManager/CameraSequenceManager,tag,1/2,1/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,SequenceCount,GameSessionManager/CameraSequenceManager,i32/f32,1/2,1/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,ActionCount,GameSessionManager/CameraSequenceManager/Sequence,i32/f32,0/2,1/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,CamCount,GameSessionManager/CameraSequenceManager/Sequence,i32/f32,1/2,1/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,Length,GameSessionManager/CameraSequenceManager/Sequence,i32/f32,1/2,1/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,Name,GameSessionManager/CameraSequenceManager/Sequence,variable,1/2,1/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,SequenceID,GameSessionManager/CameraSequenceManager/Sequence,i32/f32,0/2,1/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,DynamicObjectGroupCollection,GameSessionManager/GameObjectManager,tag,1/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,GameObjectLabelMap,GameSessionManager/GameObjectManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,None,GameSessionManager/GameObjectManager/GameObjectLabelMap,variable,1/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,m_StaticTileGrid,GameSessionManager/IrrigationManager,tag,1/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,SparseEnabled,GameSessionManager/IrrigationManager/m_StaticTileGrid,u8/bool,1/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AdditionalAreaEffects,GameSessionManager/ItemSessionManager,tag,1/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AdditionalSessionEffects,GameSessionManager/ItemSessionManager,tag,1/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AreaBuffs,GameSessionManager/ItemSessionManager,tag,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,DynamicRangeSources,GameSessionManager/ItemSessionManager,tag,1/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,ItemMap,GameSessionManager/ItemSessionManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,ProductItem,GameSessionManager/ItemSessionManager,tag,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,SessionBuffs,GameSessionManager/ItemSessionManager,tag,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,SetBuffs,GameSessionManager/ItemSessionManager,tag,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,TrackedPaths,GameSessionManager/ItemSessionManager,tag,1/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,UniqueItemExists,GameSessionManager/ItemSessionManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,StaticSpawnAreaGrids,GameSessionManager/ObjectSpawnManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,ForestChunkMap,GameSessionManager/RegrowManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,TreeMap,GameSessionManager/RegrowManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,SparseEnabled,GameSessionManager/RegrowManager/ForestChunkMap,u8/bool,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,x,GameSessionManager/RegrowManager/ForestChunkMap,i32/f32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,y,GameSessionManager/RegrowManager/ForestChunkMap,i32/f32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,bits,GameSessionManager/RegrowManager/TreeMap,variable,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,x,GameSessionManager/RegrowManager/TreeMap,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,y,GameSessionManager/RegrowManager/TreeMap,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,ActiveSeasonEffectIDs,GameSessionManager/SeasonManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,CurrentSeason,GameSessionManager/SeasonManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,NextSeason,GameSessionManager/SeasonManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,OverwriteSeasons,GameSessionManager/SeasonManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,SeasonEndTime,GameSessionManager/SeasonManager,2x i32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,SeasonStartTime,GameSessionManager/SeasonManager,2x i32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,UsedSeasons,GameSessionManager/SeasonManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AddedTime,GameSessionManager/SeasonManager/CurrentSeason,2x i32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AddedTime,GameSessionManager/SeasonManager/NextSeason,2x i32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,SelectionGroupController,GameSessionManager/SelectionManager,tag,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,UnselectableObjects,GameSessionManager/SelectionManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,EditorSavedCameraStates,GameSessionManager/SessionCameraManager,tag,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,MonumentEventArea,GameSessionManager/SessionCooldownManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,MonumentEventCooldown,GameSessionManager/SessionCooldownManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,GlobalAmbientName,GameSessionManager/SessionSettings,variable,2/2,2/2,same,"copy the value; rewrite the path root (117 data/base/config/engine/ambientsettings/, 1800 data/config/engine/ambientsettings/local/)"
+gamedata,HasAirGrid,GameSessionManager/SessionSettings,u8/bool,1/2,0/2,only in 1800,1800-only bool in the sample; 117 has no counterpart
+gamedata,PlayableArea,GameSessionManager/SessionSettings,4x i32 / 4x f32,2/2,2/2,same,copy; 4x i32
+gamedata,TimeOfDay,GameSessionManager/SessionSettings,i32/f32,1/2,0/2,only in 1800,1800-only f32 in the sample; 117 has no counterpart
+gamedata,VegetationPropSetName,GameSessionManager/SessionSettings,variable,2/2,2/2,same,copy; Utf8 in both (1800 schema GameData.xml)
+gamedata,AmbientMoodSoundHandler,GameSessionManager/SessionSoundManager,tag,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,EnvironmentHandler,GameSessionManager/SessionSoundManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,BattleTracker,GameSessionManager/SessionUnitManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,UnitCommandBuffer,GameSessionManager/SessionUnitManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,UnitSystem,GameSessionManager/SessionUnitManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,NextGroupBehaviorHandle,GameSessionManager/SessionUnitManager/UnitCommandBuffer,2x i32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,None,GameSessionManager/SpawnAreaPoints,u8/bool,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,m_XSize,GameSessionManager/SpawnAreaPoints/None,i32/f32,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,m_YSize,GameSessionManager/SpawnAreaPoints/None,i32/f32,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,DisplacementHeightMap,GameSessionManager/TerrainManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,HeightMap,GameSessionManager/TerrainManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,WorldSize,GameSessionManager/TerrainManager,2x i32,2/2,2/2,same,copy; 2x i32; present in both samples
+gamedata,Height,GameSessionManager/TerrainManager/DisplacementHeightMap,i32/f32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,HeightMap,GameSessionManager/TerrainManager/DisplacementHeightMap,variable,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,Width,GameSessionManager/TerrainManager/DisplacementHeightMap,i32/f32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,Height,GameSessionManager/TerrainManager/HeightMap,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,HeightMap,GameSessionManager/TerrainManager/HeightMap,variable,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,Width,GameSessionManager/TerrainManager/HeightMap,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,LastChristmasBoost,GameSessionManager/WeatherManager,2x i32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,NextWindChange,GameSessionManager/WeatherManager,2x i32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,WeatherEffects,GameSessionManager/WeatherManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,WindBlending,GameSessionManager/WeatherManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,WindDirection,GameSessionManager/WeatherManager,i32/f32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,EndTime,GameSessionManager/WeatherManager/WindBlending,2x i32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,StartDirection,GameSessionManager/WeatherManager/WindBlending,i32/f32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,StartTime,GameSessionManager/WeatherManager/WindBlending,2x i32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,TargetDirection,GameSessionManager/WeatherManager/WindBlending,i32/f32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,ParticipantData,GameSessionManager/WorkforceTransferManager,tag,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,AirBlockerGrid,GameSessionManager/WorldManager,tag,1/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,EnvironmentGrid,GameSessionManager/WorldManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,FordGrid,GameSessionManager/WorldManager,tag,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,RiverGrid,GameSessionManager/WorldManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,StreetMap,GameSessionManager/WorldManager,tag,2/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,Water,GameSessionManager/WorldManager,tag,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,bits,GameSessionManager/WorldManager/AirBlockerGrid,bytes[2048],1/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,x,GameSessionManager/WorldManager/AirBlockerGrid,i32/f32,1/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,y,GameSessionManager/WorldManager/AirBlockerGrid,i32/f32,1/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,bits,GameSessionManager/WorldManager/FordGrid,variable,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,x,GameSessionManager/WorldManager/FordGrid,i32/f32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,y,GameSessionManager/WorldManager/FordGrid,i32/f32,0/2,2/2,only in 117,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,bits,GameSessionManager/WorldManager/RiverGrid,variable,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,x,GameSessionManager/WorldManager/RiverGrid,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,y,GameSessionManager/WorldManager/RiverGrid,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,m_QuayReplacementExecuted,GameSessionManager/WorldManager/StreetMap,u8/bool,1/2,0/2,only in 1800,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,bits,GameSessionManager/WorldManager/Water,variable,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,x,GameSessionManager/WorldManager/Water,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+gamedata,y,GameSessionManager/WorldManager/Water,i32/f32,2/2,2/2,same,simulation field of a manager; copy verbatim - no island reader consumes it
+a7me,AnnoEditorLevel,<root>,text,258/258,89/89,same,-
+a7me,ChunkSize,AnnoEditorLevel,text,258/258,89/89,same,copy; 64 WS in both samples
+a7me,Chunks,AnnoEditorLevel,text,258/258,89/89,same,copy; one Column per chunk column
+a7me,Dimensions,AnnoEditorLevel,text,258/258,89/89,same,"copy; X/Z in world units, equals the .a7minfo MapSize"
+a7me,FileVersion,AnnoEditorLevel,text,258/258,89/89,same,"3 or 4 in 1800 (204/258 v3, 54/258 v4), 4 on 89/89 in 117"
+a7me,ScenarioGuid,AnnoEditorLevel,text,54/258,76/89,same,"present exactly on the FileVersion-4 documents in both games (117 76/89, 1800 54/258)"
+a7me,X,AnnoEditorLevel/ChunkSize,text,258/258,89/89,same,copy
+a7me,Z,AnnoEditorLevel/ChunkSize,text,258/258,89/89,same,copy
+a7me,Column,AnnoEditorLevel/Chunks,text,258/258,89/89,same,copy
+a7me,Chunk,AnnoEditorLevel/Chunks/Column,text,258/258,89/89,same,copy
+a7me,X,AnnoEditorLevel/Dimensions,text,258/258,89/89,same,copy
+a7me,Z,AnnoEditorLevel/Dimensions,text,258/258,89/89,same,copy
+a7tinfo,ElementCount,MapTemplate,i32/f32,93/93,51/51,same,recompute = number of TemplateElement children
+a7tinfo,EnlargementOffset,MapTemplate,i32/f32,0/93,30/51,only in 117,117-only (30/51); drop for 1800
+a7tinfo,InitialPlayableArea,MapTemplate,i32/f32,15/93,51/51,same,"present in both (117 51/51, 1800 15/93); copy when present"
+a7tinfo,IsEnlargedTemplate,MapTemplate,i32/f32,13/93,16/51,same,"present in both (117 16/51, 1800 13/93); copy when present"
+a7tinfo,IslandShift,MapTemplate,i32/f32,0/93,20/51,only in 117,117-only (20/51); drop for 1800
+a7tinfo,PlayableArea,MapTemplate,i32/f32,93/93,51/51,same,copy; 4x i32
+a7tinfo,RandomlyPlacedThirdParties,MapTemplate,i32/f32,93/93,51/51,same,copy; tag; 1800 also carries a None/value/id child
+a7tinfo,Size,MapTemplate,i32/f32,93/93,51/51,same,copy; 2x i32
+a7tinfo,TemplateElement,MapTemplate,i32/f32,26/93,21/51,same,copy; template field
+a7tinfo,None,MapTemplate/RandomlyPlacedThirdParties,i32/f32,1/93,0/51,only in 1800,copy; template field
+a7tinfo,id,MapTemplate/RandomlyPlacedThirdParties/None/value,i32/f32,1/93,0/51,only in 1800,copy; template field
+a7tinfo,ElementType,MapTemplate/TemplateElement,i32/f32,93/93,51/51,same,copy; template field
+a7tinfo,Config,MapTemplate/TemplateElement/Element,i32/f32,88/93,48/51,same,copy; template field
+a7tinfo,Difficulty,MapTemplate/TemplateElement/Element,i32/f32,88/93,48/51,same,copy; template field
+a7tinfo,FertilitiesPerAreaIndex,MapTemplate/TemplateElement/Element,i32/f32,0/93,17/51,only in 117,117-only
+a7tinfo,FertilityGuids,MapTemplate/TemplateElement/Element,i32/f32,26/93,21/51,same,copy; template field
+a7tinfo,FertilitySetGUIDs,MapTemplate/TemplateElement/Element,i32/f32,0/93,17/51,only in 117,117-only
+a7tinfo,IslandLabel,MapTemplate/TemplateElement/Element,i32/f32,24/93,20/51,same,copy; template field
+a7tinfo,IslandSize,MapTemplate/TemplateElement/Element,i32/f32,0/93,17/51,only in 117,117-only
+a7tinfo,Locked,MapTemplate/TemplateElement/Element,i32/f32,13/93,16/51,same,copy; template field
+a7tinfo,MapFilePath,MapTemplate/TemplateElement/Element,i32/f32,26/93,21/51,same,copy the reference; rewrite the path for the target install
+a7tinfo,MineSlotActivation,MapTemplate/TemplateElement/Element,i32/f32,0/93,21/51,only in 117,117-only; 1800 renamed it MineSlotMapping
+a7tinfo,MineSlotMapping,MapTemplate/TemplateElement/Element,i32/f32,25/93,0/51,only in 1800,1800-only; 117 renamed it MineSlotActivation
+a7tinfo,Position,MapTemplate/TemplateElement/Element,i32/f32,93/93,51/51,same,copy; template field
+a7tinfo,RandomIslandConfig,MapTemplate/TemplateElement/Element,i32/f32,26/93,21/51,same,copy; template field
+a7tinfo,RandomizeFertilities,MapTemplate/TemplateElement/Element,i32/f32,22/93,6/51,same,copy; template field
+a7tinfo,Rotation90,MapTemplate/TemplateElement/Element,i32/f32,26/93,21/51,same,copy; template field
+a7tinfo,Size,MapTemplate/TemplateElement/Element,i32/f32,88/93,48/51,same,copy; template field
+a7tinfo,Difficulty,MapTemplate/TemplateElement/Element/Config,i32/f32,88/93,48/51,same,copy; template field
+a7tinfo,Type,MapTemplate/TemplateElement/Element/Config,i32/f32,88/93,48/51,same,copy; template field
+a7tinfo,TypePerConstructionArea,MapTemplate/TemplateElement/Element/Config,i32/f32,0/93,29/51,only in 117,117-only
+a7tinfo,id,MapTemplate/TemplateElement/Element/Config/Type,i32/f32,88/93,47/51,same,copy; template field
+a7tinfo,id,MapTemplate/TemplateElement/Element/IslandSize/value,i32/f32,0/93,17/51,only in 117,copy; template field
+a7tinfo,None,MapTemplate/TemplateElement/Element/MineSlotMapping,i32/f32,9/93,0/51,only in 1800,copy; template field
+a7tinfo,value,MapTemplate/TemplateElement/Element/RandomIslandConfig,i32/f32,26/93,21/51,same,copy; template field
+a7tinfo,Type,MapTemplate/TemplateElement/Element/RandomIslandConfig/value,i32/f32,22/93,20/51,same,copy; template field
+a7tinfo,id,MapTemplate/TemplateElement/Element/RandomIslandConfig/value/Difficulty,i32/f32,26/93,21/51,same,copy; template field
+a7tinfo,id,MapTemplate/TemplateElement/Element/RandomIslandConfig/value/Type,i32/f32,14/93,6/51,same,copy; template field
+a7tinfo,None,MapTemplate/TemplateElement/Element/RandomIslandConfig/value/TypePerConstructionArea,i32/f32,0/93,17/51,only in 117,copy; template field
+a7tinfo,id,MapTemplate/TemplateElement/Element/RandomIslandConfig/value/TypePerConstructionArea/None/value,i32/f32,0/93,17/51,only in 117,copy; template field
+ctt,HeightMap,<root>,tag,1/1,1/2,same,copy; same document in both games
+ctt,Deltas,HeightMap,tag,1/1,1/2,same,"copy; container, 3 bands"
+ctt,Downsampled,HeightMap,tag,1/1,1/2,same,copy; container
+ctt,None,HeightMap/Deltas,tag,1/1,1/2,same,-
+ctt,Data,HeightMap/Deltas/None,tag,1/1,1/2,same,-
+ctt,QuantBits,HeightMap/Deltas/None,i32/f32,1/1,1/2,same,copy; the third band's record is absent in both games (engine default 8)
+ctt,ScaleFactor,HeightMap/Deltas/None,i32/f32,1/1,1/2,same,"copy; f32, 2048/1024/512 in both"
+ctt,height,HeightMap/Deltas/None/Data,i32/f32,1/1,1/2,same,-
+ctt,map,HeightMap/Deltas/None/Data,variable,1/1,1/2,same,"copy; u8, 528^2 / 264^2 / 132^2"
+ctt,width,HeightMap/Deltas/None/Data,i32/f32,1/1,1/2,same,-
+ctt,height,HeightMap/Downsampled,i32/f32,1/1,1/2,same,-
+ctt,map,HeightMap/Downsampled,bytes[8712],1/1,1/2,same,"copy; u16, 66x66 in every shipped page of both games"
+ctt,width,HeightMap/Downsampled,i32/f32,1/1,1/2,same,-
+tmc,Meshes,<root>,tag,2/2,3/3,same,copy; container
+tmc,height,Meshes,i32/f32,2/2,3/3,same,copy
+tmc,map,Meshes,tag,2/2,3/3,same,copy; unnamed tag level (BBDom calls it None)
+tmc,width,Meshes,i32/f32,2/2,3/3,same,copy
+tmc,None,Meshes/map,tag,2/2,3/3,same,copy; unnamed tag level (BBDom calls it None)
+tmc,GroundObjects,Meshes/map/None,tag,2/2,3/3,same,"tag present in both; 117's is always empty in the 3 pages decoded, 1800's carries batches"
+tmc,Indices,Meshes/map/None,variable,2/2,3/3,same,copy; i16 array
+tmc,UsedMaterialBits,Meshes/map/None,i32/f32,2/2,3/3,same,copy; i32
+tmc,Vertices,Meshes/map/None,variable,2/2,3/3,same,"copy; i16 array, 1,024 chunk nodes per page in both"
+tmc,None,Meshes/map/None/GroundObjects,tag,1/2,0/3,only in 1800,copy; unnamed tag level (BBDom calls it None)
+tmc,Coverages,Meshes/map/None/GroundObjects/None,variable,1/2,0/3,only in 1800,1800-only
+tmc,FileName,Meshes/map/None/GroundObjects/None,variable,1/2,0/3,only in 1800,"1800-only; drop when writing 117, synthesize when writing 1800"
+tmc,ID,Meshes/map/None/GroundObjects/None,i32/f32,1/2,0/3,only in 1800,1800-only
+tmc,PositionsXZ,Meshes/map/None/GroundObjects/None,variable,1/2,0/3,only in 1800,1800-only
+tmc,RotationsY,Meshes/map/None/GroundObjects/None,variable,1/2,0/3,only in 1800,1800-only

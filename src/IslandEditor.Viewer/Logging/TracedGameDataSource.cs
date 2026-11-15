@@ -1,0 +1,49 @@
+using System.Diagnostics;
+using IslandEditor.Sequence;
+
+namespace IslandEditor.Viewer;
+
+/// <summary>
+/// The game's own data source with every lookup and read written to <c>trace.tsv</c>. It adds no data
+/// and changes no result: an exception from the wrapped source is recorded and rethrown.
+/// </summary>
+internal sealed class TracedGameDataSource(IGameDataSource inner) : IGameDataSource
+{
+	public IEnumerable<string> Paths => inner.Paths;
+
+	public bool TryFind(string path, out GameSourceEntry entry)
+	{
+		bool found = inner.TryFind(path, out entry);
+		Log.Trace("data", "find", found ? "ok" : "MISS", path, found ? entry.Size : -1, detail: found ? $"archive {entry.Archive} offset {entry.Offset}" : "", caller: Caller());
+		return found;
+	}
+
+	public byte[] Read(string path) => Traced("read", path, () => inner.Read(path));
+
+	public byte[] ReadPrefix(string path, int count) => Traced("read-prefix", path, () => inner.ReadPrefix(path, count));
+
+	private static byte[] Traced(string op, string path, Func<byte[]> read)
+	{
+		string caller = Caller(2);
+		long start = Stopwatch.GetTimestamp();
+		try
+		{
+			byte[] bytes = read();
+			Log.LastRead = path;
+			Log.Trace("data", op, "ok", path, bytes.Length, Stopwatch.GetElapsedTime(start).TotalMilliseconds, caller: caller);
+			return bytes;
+		}
+		catch (Exception exception)
+		{
+			Log.Trace("data", op, "FAIL", path, -1, Stopwatch.GetElapsedTime(start).TotalMilliseconds, $"{exception.GetType().Name}: {exception.Message}", caller);
+			throw;
+		}
+	}
+
+	/// <summary>The method that called into this source, for the trace's caller column.</summary>
+	private static string Caller(int skip = 1)
+	{
+		System.Reflection.MethodBase? method = new StackFrame(skip + 1, false).GetMethod();
+		return method == null ? "" : $"{method.DeclaringType?.Name}.{method.Name}";
+	}
+}

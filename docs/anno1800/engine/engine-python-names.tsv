@@ -1,0 +1,7 @@
+file	name	offset	kind	confidence
+data/script/benchmark/test1.py	loadSession	223	py	confirmed
+data/script/benchmark/test1.py	onMenuOpened	638	py	confirmed
+data/script/benchmark/__pycache__/test1.cpython-35.pyc	loadSession	492	pyc	confirmed
+data/script/benchmark/__pycache__/test1.cpython-35.pyc	onMenuOpened	952	pyc	confirmed
+data/script/benchmark/__pycache__/bench.cpython-35.pyc	loadSession	830	pyc	confirmed
+data/script/benchmark/__pycache__/bench.cpython-35.pyc	onMenuOpened	2009	pyc	confirmed

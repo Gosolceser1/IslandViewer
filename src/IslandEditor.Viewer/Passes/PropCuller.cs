@@ -1,0 +1,147 @@
+using System.Numerics;
+
+namespace IslandEditor.Viewer.Passes;
+
+/// <summary>
+/// The engine's per-instance prop cull after the frustum test: the type- and category-scaled distance cull
+/// (<c>0x141d82d40</c>, <c>0x141da6f80</c>) and the screen-size cull (renderer.c 85370-85378). Pure arithmetic over
+/// the tier's shipped ObjectViewDistance / PropFadeDistanceMultiplier / MinimumObjectSizeInPixels
+/// (CEngineSettings +0x98 / +0xbc / +0xb8, parsed by FUN_141c72190; docs/anno1800/engine/ENGINE-VEGETATION.md §3.1).
+/// </summary>
+internal readonly struct PropCuller
+{
+	/// <summary>Prop type 7 "Decal Detail": its squared distance is scaled by DAT_14550de54 = 240 (renderer.c 270426).</summary>
+	public const int DecalDetailType = 7;
+
+	/// <summary>The decal-detail distance scale, DAT_14550de54 (renderer.c 270426).</summary>
+	public const float DecalDetailDistanceScale = 240f;
+
+	/// <summary>
+	/// The UTF-16 category names at <c>0x1451f17c0</c>, tried in this order. <c>0x141f06470</c> stores the index of
+	/// the first one found in the prop's path at record <c>+0x1c</c>. The island's prop installer <c>0x141eff420</c> passes
+	/// each PropGrid <c>FileName</c> (<c>141eff732</c>), and <c>0x141e91ed0</c> folds its case (<c>141e91f9e</c>) first.
+	/// </summary>
+	private static readonly string[] CategoryNames = ["grass", "bushes", "trees", "rocks", "quay", "water"];
+
+	/// <summary><c>141f064ac mov dword ptr [rbp+0x1c],6</c>: a prop whose path names no category.</summary>
+	public const int NoCategory = 6;
+
+	/// <summary>A <c>.cfg</c> MODEL: it has no <c>.prp</c> record and no scaling for it was established, so its distance stays raw.</summary>
+	public const int NotAProp = -1;
+
+	private const int TreesCategory = 2;
+	private const int RocksCategory = 3;
+	private const int QuayCategory = 4;
+
+	public static int CategoryOf(string path)
+	{
+		string folded = path.ToLowerInvariant();
+		for (int i = 0; i < CategoryNames.Length; i++)
+		{
+			if (folded.Contains(CategoryNames[i], StringComparison.Ordinal))
+			{
+				return i;
+			}
+		}
+		return NoCategory;
+	}
+
+	public enum Verdict
+	{
+		Draw,
+		CulledByDistance,
+		CulledByScreenSize,
+	}
+
+	private readonly float _objectViewDistanceSquared;
+	private readonly float _propFadeMultiplier;
+	private readonly float _minimumObjectSizeInPixels;
+	private readonly float _tanHalfFov;
+	private readonly float _halfViewportHeight;
+	private readonly bool _distanceCullsEnabled;
+
+	/// <param name="distanceCullsEnabled">
+	/// False for a headless screenshot: the whole-island fit distance can lie beyond ObjectViewDistance,
+	/// and applying the engine's distance fade there culled every prop, so a screenshot keeps only the
+	/// frustum cull (viewer rule).
+	/// </param>
+	public PropCuller(float objectViewDistance, float propFadeMultiplier, float minimumObjectSizeInPixels,
+		float verticalFov, int viewportHeight, bool distanceCullsEnabled)
+	{
+		_objectViewDistanceSquared = objectViewDistance * objectViewDistance;
+		_propFadeMultiplier = propFadeMultiplier;
+		_minimumObjectSizeInPixels = minimumObjectSizeInPixels;
+		// The engine uses its own camera's tan(fov/2) and half back-buffer height (DAT_14550d68c,
+		// DAT_14550ded8, renderer.c 85376-85378); this projection's equivalents are used here.
+		_tanHalfFov = MathF.Tan(verticalFov * 0.5f);
+		_halfViewportHeight = viewportHeight * 0.5f;
+		_distanceCullsEnabled = distanceCullsEnabled;
+	}
+
+	/// <summary>
+	/// Decides one instance. <paramref name="worldExtent"/> is the mesh's largest bounding-box axis,
+	/// <paramref name="instanceScale"/> the instance's largest absolute scale component.
+	/// </summary>
+	/// <param name="alwaysVisible">
+	/// The prop's <c>AlwaysVisible</c>: both callers of <c>0x141e50380</c> pass <c>bAllowCull = !(flags &amp; 1)</c>
+	/// (<c>0x141da7020</c>, <c>0x141d82e3f</c>), which turns a "not drawn" level into the last LOD and skips the size test.
+	/// </param>
+	/// <param name="category"><see cref="CategoryOf"/> for a <c>.prp</c>, <see cref="NotAProp"/> otherwise.</param>
+	public Verdict Classify(Vector3 position, Vector3 camera, int propType, float worldExtent, float instanceScale, bool alwaysVisible = false, int category = NotAProp)
+	{
+		if (!_distanceCullsEnabled || alwaysVisible)
+		{
+			return Verdict.Draw;
+		}
+		float distanceSquared = DistanceSquared(position, camera);
+		// The comparison is `scaled > ObjectViewDistance^2` (renderer.c 270434 -> 0x141e50380).
+		if (ScaledDistanceSquared(distanceSquared, propType, category) > _objectViewDistanceSquared)
+		{
+			return Verdict.CulledByDistance;
+		}
+		// 141d82e2d: a "quay" prop passes FLT_MAX (0x14550e03c) as its pixel size, so the size test never culls it.
+		if (category != QuayCategory && _minimumObjectSizeInPixels > 0f && distanceSquared > 0f
+			&& ProjectedPixels(worldExtent * instanceScale, distanceSquared) < _minimumObjectSizeInPixels)
+		{
+			return Verdict.CulledByScreenSize;
+		}
+		return Verdict.Draw;
+	}
+
+	/// <summary>
+	/// The mesh level of an instance <see cref="Classify"/> kept: <see cref="PropLod.Select"/> over the type-scaled
+	/// distance the same test uses. Culling is not allowed for an always-visible prop, nor in a screenshot.
+	/// </summary>
+	public int SelectLevel(Vector3 position, Vector3 camera, int propType, bool alwaysVisible, ReadOnlySpan<float> squaredLodDistances, int category = NotAProp)
+	{
+		return squaredLodDistances.IsEmpty
+			? 0
+			: PropLod.Select(squaredLodDistances, ScaledDistanceSquared(DistanceSquared(position, camera), propType, category), _distanceCullsEnabled && !alwaysVisible);
+	}
+
+	/// <summary>Summed in x, y, z order, as the original inline code did, so results are bit-identical.</summary>
+	private static float DistanceSquared(Vector3 a, Vector3 b)
+	{
+		float dx = a.X - b.X;
+		float dy = a.Y - b.Y;
+		float dz = a.Z - b.Z;
+		return (dx * dx) + (dy * dy) + (dz * dz);
+	}
+
+	/// <summary>
+	/// <c>141d82dff..141d82e37</c> and <c>141da6ff6..141da701b</c>: Decal Detail by 240; a prop in the trees or rocks
+	/// category stays raw; every other prop by PropFadeDistanceMultiplier (settings+0xbc).
+	/// </summary>
+	private float ScaledDistanceSquared(float distanceSquared, int propType, int category)
+	{
+		if (propType == DecalDetailType)
+		{
+			return distanceSquared * DecalDetailDistanceScale;
+		}
+		return category is NotAProp or TreesCategory or RocksCategory ? distanceSquared : distanceSquared * _propFadeMultiplier;
+	}
+
+	/// <summary>`extent * scale / (distance * tan(fov/2)) * halfHeight` (renderer.c 85370-85378).</summary>
+	private float ProjectedPixels(float worldSize, float distanceSquared) =>
+		worldSize / (MathF.Sqrt(distanceSquared) * _tanHalfFov) * _halfViewportHeight;
+}

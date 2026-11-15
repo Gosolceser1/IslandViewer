@@ -1,0 +1,349 @@
+using System.Globalization;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Xml.Linq;
+using IslandEditor.Core.Common;
+using IslandEditor.Core.Games;
+using IslandEditor.Formats.Archive;
+using IslandEditor.Sequence;
+
+namespace IslandEditor.Viewer;
+
+internal sealed record Options(string? GameFolder, string Island, string? Screenshot, int Width, int Height, bool Probe, bool Software, int? Level, string? DumpTint, string? DumpHeightPages, bool NoWater, bool NoTint, long? StreamBudgetBytes, int StreamWalkSteps, float? Yaw, float? Pitch, float? Distance, string? Target, string? StreamShots, bool DumpProps, bool NoProps, bool DumpLut, bool FailureMarkers, bool EyeAdaptation, bool ExplicitSize, bool TraceReader, int? BakeEdge, bool NoEventLog, bool DebugDevice, bool GpuValidation, string? DebugViewsPath, string? Quality, string? DebugDump, bool Wpf, bool Strict, int? TextureTier, int? TerrainTier, int? MsaaSamples, double? SceneSeconds, int WarmupFrames, bool HeightAgreement)
+{
+	public static Options Parse(string[] args)
+	{
+		string? game = null;
+		string? island = null;
+		string? screenshot = null;
+		int width = 3840;
+		int height = 2160;
+		bool explicitSize = false;
+		bool probe = false;
+		bool software = false;
+		bool noWater = false;
+		bool noTint = false;
+		long? streamBudgetBytes = null;
+		int streamWalkSteps = 0;
+		float? yaw = null;
+		float? pitch = null;
+		float? distance = null;
+		string? target = null;
+		string? streamShots = null;
+		bool dumpProps = false;
+		bool noProps = false;
+		bool wpf = false;
+		bool strict = false;
+		bool dumpLut = false;
+		bool failureMarkers = false;
+		bool eyeAdaptation = false;
+		bool traceReader = false;
+		bool noEventLog = false;
+		bool debugDevice = false;
+		bool gpuValidation = false;
+		bool heightAgreement = false;
+		string? debugViewsPath = null;
+		string? quality = null;
+		string? debugDump = null;
+		int? bakeEdge = null;
+		int? level = null;
+		int? textureTier = null;
+		int? terrainTier = null;
+		int? msaaSamples = null;
+		double? sceneSeconds = null;
+		int warmupFrames = 0;
+		string? dumpTint = null;
+		string? dumpHeightPages = null;
+		List<string> positional = new();
+		for (int i = 0; i < args.Length; i++)
+		{
+			switch (args[i])
+			{
+				case "--screenshot":
+					screenshot = args[++i];
+					break;
+				case "--size":
+					string[] parts = args[++i].Split('x');
+					width = int.Parse(parts[0], CultureInfo.InvariantCulture);
+					height = int.Parse(parts[1], CultureInfo.InvariantCulture);
+					if (width <= 0 || height <= 0)
+					{
+						throw new InvalidDataException($"--size needs positive numbers, got {width}x{height}");
+					}
+					explicitSize = true;
+					break;
+				case "--pitch":
+					pitch = float.Parse(args[++i], CultureInfo.InvariantCulture);
+					break;
+				case "--distance":
+					distance = float.Parse(args[++i], CultureInfo.InvariantCulture);
+					break;
+				case "--target":
+					target = RequireTarget(args[++i]);
+					break;
+				case "--level":
+					level = int.Parse(args[++i], CultureInfo.InvariantCulture);
+					break;
+				case "--quality":
+					quality = args[++i];
+					break;
+				case "--texture":
+					// Texture Quality: 0..2 or Low/Medium/High (TextureQuality, 0x141c359bc).
+					int tier = TextureQuality.ParseTier(args[++i]);
+					if (tier < 0)
+					{
+						throw new InvalidDataException($"--texture needs 0..2 or {string.Join("/", TextureQuality.Tiers)}, got '{args[i]}'");
+					}
+					textureTier = tier;
+					break;
+				case "--terrain":
+					// Terrain Quality: 0..2 or Low/Medium/High (TerrainQuality, 0x14f8dd560).
+					int terrain = TextureQuality.ParseTier(args[++i]);
+					if (terrain < 0)
+					{
+						throw new InvalidDataException($"--terrain needs 0..2 or {string.Join("/", TextureQuality.Tiers)}, got '{args[i]}'");
+					}
+					terrainTier = terrain;
+					break;
+				case "--shader":
+					// Shader Quality: 0..2 or Low/Medium/High, the shipped menu choices (SHADER_QUALITY, 0x141e98723).
+					int shader = TextureQuality.ParseTier(args[++i]);
+					if (shader < 0)
+					{
+						throw new InvalidDataException($"--shader needs 0..2 or {string.Join("/", TextureQuality.Tiers)}, got '{args[i]}'");
+					}
+					Dx12Viewer.ShaderQualityOverride = shader;
+					break;
+				case "--msaa":
+					// Anti-Aliasing: Off, 2x, 4x or 8x, the shipped menu choices.
+					int samples = AntiAliasing.ParseSamples(args[++i]);
+					if (samples < 0)
+					{
+						throw new InvalidDataException($"--msaa needs Off, 2x, 4x or 8x, got '{args[i]}'");
+					}
+					msaaSamples = samples;
+					break;
+				case "--debug-dump":
+					debugDump = args[++i];
+					break;
+				case "--debug-veg":
+					// Vegetation shading stage isolation (viewer diagnostic, prints what it does).
+					VegDiag.Set(args[++i]);
+					break;
+				case "--dump-tint":
+					dumpTint = args[++i];
+					break;
+				case "--dump-height-pages":
+					dumpHeightPages = args[++i];
+					break;
+				case "--height-agreement":
+					// Diagnostic: pre-synthesize every height page and run the .ctt vs CoarseHeightMap
+					// agreement report. It is the whole-island synthesis the per-page build removed,
+					// so it stays behind this flag rather than in the load path.
+					heightAgreement = true;
+					break;
+				case "--probe":
+					probe = true;
+					break;
+				case "--software":
+					software = true;
+					break;
+				case "--no-water":
+					noWater = true;
+					break;
+				case "--no-tint":
+					noTint = true;
+					break;
+				case "--stream-budget":
+					streamBudgetBytes = (long)(double.Parse(args[++i], CultureInfo.InvariantCulture) * 1024d * 1024d);
+					break;
+				case "--stream-walk":
+					streamWalkSteps = int.Parse(args[++i], CultureInfo.InvariantCulture);
+					break;
+				case "--yaw":
+					yaw = float.Parse(args[++i], CultureInfo.InvariantCulture);
+					break;
+				case "--stream-shots":
+					streamShots = args[++i];
+					break;
+				case "--dump-props":
+					dumpProps = true;
+					break;
+				case "--no-props":
+					noProps = true;
+					break;
+				case "--strict":
+					// Any RenderOmission / NOT FOUND / ERROR becomes a non-zero exit, like a warning treated as an error.
+					strict = true;
+					break;
+				case "--wpf":
+					// Present the D3D12 frame through WPF D3DImage (D3D12 -> D3D11 -> D3D9Ex bridge).
+					wpf = true;
+					break;
+				case "--dump-lut":
+					dumpLut = true;
+					break;
+				case "--failure-markers":
+					failureMarkers = true;
+					break;
+				case "--eye-adaptation":
+					eyeAdaptation = true;
+					break;
+				case "--scene-time" when i + 1 < args.Length:
+					// The scene instant a screenshot represents, in seconds. A still frame freezes it so
+					// the same command renders the same pixels twice; viewer input, not a game value.
+					sceneSeconds = double.Parse(args[++i], CultureInfo.InvariantCulture);
+					break;
+				case "--warmup" when i + 1 < args.Length:
+					warmupFrames = int.Parse(args[++i], CultureInfo.InvariantCulture);
+					break;
+				case "--bake-edge":
+					// Overrides the derived albedo/normal atlas edge (power of two, 512..8192). Unset
+					// means the island's own density decides, capped by the atlas budget.
+					bakeEdge = int.Parse(args[++i], CultureInfo.InvariantCulture);
+					break;
+				case "--no-event-log":
+					noEventLog = true;
+					break;
+				case "--log-window":
+					// Read before this parser runs (Program.AttachLogging): the engine-log console
+					// window is off by default, so a launch is one window. Accepted here so it is not
+					// an unknown option.
+					break;
+				case "--debug-device":
+					// D3D12 debug layer + InfoQueue drain; every validation message becomes a log line.
+					debugDevice = true;
+					break;
+				case "--gpu-validation":
+					// GPU-based validation is very slow; it implies the debug layer.
+					gpuValidation = true;
+					debugDevice = true;
+					break;
+				case "--debug-views":
+					// Writes tint / material-id / grit-cliff / height PNGs next to the beauty shot.
+					debugViewsPath = args[++i];
+					break;
+				case "--trace-reader":
+					// Prints, for every field an island reader returns, the document, the FileDB path
+					// and the raw bytes that were decoded — so a substituted value is visible as such.
+					traceReader = true;
+					break;
+				case "--game" when i + 1 < args.Length:
+					// --game 1800 | 117 | anno1800 | anno117 | <folder>. A game id resolves to that
+					// game's detected install, so a batch run never depends on which game is saved.
+					game = ResolveGame(args[++i]);
+					break;
+				case "--package":
+					// Refused by design: the viewer must read the game's own data. An extracted package
+					// in the repository is a different source, and rendering from it produced results
+					// that were not the shipped game.
+					throw new InvalidDataException(
+						"--package is not supported: the viewer reads only from <game>\\maindata. " +
+						"Launch with \"<game folder>\" <island>.");
+				case "--island":
+					island = args[++i];
+					break;
+				default:
+					// A mistyped flag used to fall through as a positional and became the game folder.
+					if (args[i].StartsWith("--", StringComparison.Ordinal))
+					{
+						throw new InvalidDataException($"unknown option '{args[i]}'");
+					}
+					positional.Add(args[i]);
+					break;
+			}
+		}
+		// A lone name that is not a folder is an island; the install is then found automatically.
+		if (game == null && (positional.Count > 1 || (positional.Count == 1 && Directory.Exists(positional[0]))))
+		{
+			game = positional[0];
+			positional.RemoveAt(0);
+		}
+		if (island == null && positional.Count > 0)
+		{
+			island = positional[0];
+		}
+		// A missing island is resolved by Main from the game's own index (FirstIslandStem), so a
+		// flag-only launch such as "--screenshot out.png" still renders a shipped island. No island
+		// name is a viewer constant.
+		return new Options(
+			game == null ? null : Path.GetFullPath(game),
+			island ?? "",
+			screenshot,
+			width,
+			height,
+			probe,
+			software,
+			level,
+			dumpTint,
+			dumpHeightPages,
+			noWater,
+			noTint,
+			streamBudgetBytes,
+			streamWalkSteps,
+			yaw,
+			pitch,
+			distance,
+			target,
+			streamShots,
+			dumpProps,
+			noProps,
+			dumpLut,
+			failureMarkers,
+			eyeAdaptation,
+			explicitSize,
+			traceReader,
+			bakeEdge,
+			noEventLog,
+			debugDevice,
+			gpuValidation,
+			debugViewsPath,
+			quality,
+			debugDump,
+			wpf,
+			strict,
+			textureTier,
+			terrainTier,
+			msaaSamples,
+			sceneSeconds,
+			warmupFrames,
+			heightAgreement);
+	}
+
+	/// <summary>Rejects a malformed <c>--target x,y,z</c> here; the camera used to ignore it silently.</summary>
+	private static string RequireTarget(string value)	{
+		string[] parts = value.Split(',');
+		if (parts.Length != 3 || parts.Any(part => !float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out _)))
+		{
+			throw new InvalidDataException($"--target needs x,y,z numbers, got '{value}'");
+		}
+		return value;
+	}
+
+	/// <summary>
+	/// <c>--game 1800</c> / <c>--game 117</c> names a game and resolves to the install found on this
+	/// machine; anything else is a folder path. A named game that is not installed is an error, not a
+	/// silent fallback to the other game.
+	/// </summary>
+	private static string ResolveGame(string value)
+	{
+		GameId? id = value.Trim().ToLowerInvariant() switch
+		{
+			"1800" or "anno1800" or "anno-1800" or "anno_1800" => GameId.Anno1800,
+			"117" or "anno117" or "anno-117" or "anno_117" or "pax-romana" or "paxromana" => GameId.Anno117,
+			_ => null,
+		};
+		if (id is not { } gameId)
+		{
+			return value;
+		}
+		GameProfile profile = GameProfiles.For(gameId);
+		string? folder = GameInstallLocator.Find(profile);
+		if (folder == null)
+		{
+			string variable = gameId == GameId.Anno1800 ? "ANNO1800_DIR" : "ANNO117_DIR";
+			throw new InvalidDataException($"NOT FOUND  --game {value}: no {profile.DisplayName} install was found (looked through {variable}, the saved choice, Steam, Ubisoft Connect and Epic)");
+		}
+		return folder;
+	}
+}

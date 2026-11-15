@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anno 1800 session map templates (.a7tinfo, root Content/MapTemplate).
+     Field paths and types are the community FileDBReader interpreter `a7tinfo.xml`
+     (anno-mods/FileDBReader wiki "Anno Fileformats: Map Templates"; the interpreter file ships with
+     the Anno modding tools). The interpreter's enum names are not reproduced here: a value that it
+     names ("Large", "Starter") is written as its number (2, 1), which is the stored value.
+     `MineSlotMapping/None` carries two types alternating by position (Int64 id, Int32 guid), which
+     this flat schema cannot express, so those two stay hex. -->
+<FileDbSchema>
+  <Field Path="MapTemplate/Size" Type="Int32" List="true" />
+  <Field Path="MapTemplate/PlayableArea" Type="Int32" List="true" />
+  <Field Path="MapTemplate/ElementCount" Type="Int32" />
+  <Field Path="MapTemplate/TemplateElement/ElementType" Type="Int32" />
+  <Field Path="MapTemplate/TemplateElement/Element/Config/Type/id" Type="Int16" />
+  <Field Path="MapTemplate/TemplateElement/Element/FertilityGuids" Type="Int32" List="true" />
+  <Field Path="MapTemplate/TemplateElement/Element/IslandLabel" Type="Utf8" />
+  <Field Path="MapTemplate/TemplateElement/Element/MapFilePath" Type="Utf16" />
+  <Field Path="MapTemplate/TemplateElement/Element/Position" Type="Int32" List="true" />
+  <Field Path="MapTemplate/TemplateElement/Element/RandomIslandConfig/value/Type/id" Type="Int16" />
+  <Field Path="MapTemplate/TemplateElement/Element/RandomIslandConfig/value/Difficulty/id" Type="Int16" />
+  <Field Path="MapTemplate/TemplateElement/Element/RandomizeFertilities" Type="UInt8" />
+  <Field Path="MapTemplate/TemplateElement/Element/Rotation90" Type="UInt8" />
+  <Field Path="MapTemplate/TemplateElement/Element/Size" Type="Int16" />
+</FileDbSchema>

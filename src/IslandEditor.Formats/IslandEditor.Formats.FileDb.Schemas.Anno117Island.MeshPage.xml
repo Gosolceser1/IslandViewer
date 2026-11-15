@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Anno 117 island chunk-mesh pages (.tmc, one FileDB document per terrain cluster).
+  Measured, not copied: every <Field> below is present in the shipped 117 population with a payload
+  width the declared type accepts – 145/145 .a7m bundles plus every shipped .a7minfo / .a7tinfo
+  (docs/anno117/islands/ANNO117-SCHEMA-SET.md). A path that does not hold is absent here and stays hex.
+  1800 MeshPage fields: kept 5/10; dropped 5.
+  All 33,802 shipped mesh pages use only these five paths; 117 carries no
+  Meshes/map/None/GroundObjects array (1800 embeds placed ground objects per cluster),
+  so those five 1800 fields are absent.
+-->
+<FileDbSchema>
+  <Field Path="Meshes/height" Type="Int32" />
+  <Field Path="Meshes/map/None/Indices" Type="Int16" List="true" />
+  <Field Path="Meshes/map/None/UsedMaterialBits" Type="Int32" />
+  <Field Path="Meshes/map/None/Vertices" Type="Int16" List="true" />
+  <Field Path="Meshes/width" Type="Int32" />
+</FileDbSchema>

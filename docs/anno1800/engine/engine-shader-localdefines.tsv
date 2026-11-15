@@ -1,0 +1,103 @@
+family	condition	define	value	evidence_address	matched_rows
+terrain	always (vector initialiser)	TERRAIN_BAKED_TEX_SIZE	512	0x141da5a2a LEA R9,[0x1451fd3c0] (u32 512); 0x141da5a31 name; 0x141da5a40 CALL FUN_141e09d10	288
+terrain	technique-set flag +0x29	DIFFUSE_ENABLED		0x141da5a5a CMP byte [RDI+0x29],0; 0x141da5a7a LEA RDX,[0x1451eac70]	288
+terrain	settings+0x174	BUMP_ENABLED		0x141da5b07 CMP byte [R14+0x174],0; 0x141da5b28 LEA RDX,[0x145200778]	288
+terrain	technique-set +0x2a AND settings+0x175	NORMAL_ENABLED		0x141da5bb5 CMP [RDI+0x2a]; 0x141da5bbf CMP [R14+0x175]; 0x141da5be0 LEA RDX,[0x1451ec8f0]	288
+terrain	technique-set +0x2b AND settings+0x176	PARALLAX_ENABLED		0x141da5c6d CMP [RDI+0x2b]; 0x141da5c77 CMP [R14+0x176]; 0x141da5c98 LEA RDX,[0x145200760]	288
+terrain	technique-set +0x2c AND settings+0x177	SELF_SHADOWING_ENABLED		0x141da5d25 CMP [RDI+0x2c]; 0x141da5d2f CMP [R14+0x177]; 0x141da5d50 LEA RDX,[0x145200748]	288
+terrain	technique-set flag +0x2d	TINT_MAP_ENABLED		0x141da5ddd CMP [RDI+0x2d]; 0x141da5df1 LEA RDX,[0x145200730]	288
+terrain	technique-set flag +0x2e	GRIT_ENABLED		0x141da5e7e CMP [RDI+0x2e]; 0x141da5e92 LEA RDX,[0x1452007d0]	288
+terrain	technique-set +0x2f AND settings+0x178	CAVITY_MAP_ENBLED		0x141da5f1f CMP [RDI+0x2f]; 0x141da5f29 CMP [R14+0x178]; 0x141da5f41 LEA RDX,[0x1452007b8]	288
+terrain	technique-set +0x30 == 0	DISABLE_CLUSTERED_SHADING		0x141da5fce CMP byte [RDI+0x30],0; 0x141da5fe2 LEA RDX,[0x145200798]	288
+terrain	technique-set flag +0x31	SHOW_WIREFRAME		0x141da606f CMP [RDI+0x31]; 0x141da6083 LEA RDX,[0x145200788]	288
+terrain	technique-set flag +0x32	SHOW_TERRAIN_SLOPES		0x141da6110 CMP [RDI+0x32]; 0x141da6124 LEA RDX,[0x145200258]	288
+terrain	technique-set flag +0x33	SHOW_TERRAIN_ELEVATION		0x141da61b1 CMP [RDI+0x33]; 0x141da61c5 LEA RDX,[0x145200240]	288
+terrain	technique-set flag +0x34	USE_FACE_NORMALS		0x141da6247 CMP [RDI+0x34]; 0x141da624d LEA RDX,[0x145200228]; 0x141da6258 CALL FUN_141cb03f0	288
+terrain_africa	always (vector initialiser)	TERRAIN_BAKED_TEX_SIZE	512	0x141da5a2a LEA R9,[0x1451fd3c0] (u32 512); 0x141da5a31 name; 0x141da5a40 CALL FUN_141e09d10	288
+terrain_africa	technique-set flag +0x29	DIFFUSE_ENABLED		0x141da5a5a CMP byte [RDI+0x29],0; 0x141da5a7a LEA RDX,[0x1451eac70]	288
+terrain_africa	settings+0x174	BUMP_ENABLED		0x141da5b07 CMP byte [R14+0x174],0; 0x141da5b28 LEA RDX,[0x145200778]	288
+terrain_africa	technique-set +0x2a AND settings+0x175	NORMAL_ENABLED		0x141da5bb5 CMP [RDI+0x2a]; 0x141da5bbf CMP [R14+0x175]; 0x141da5be0 LEA RDX,[0x1451ec8f0]	288
+terrain_africa	technique-set +0x2b AND settings+0x176	PARALLAX_ENABLED		0x141da5c6d CMP [RDI+0x2b]; 0x141da5c77 CMP [R14+0x176]; 0x141da5c98 LEA RDX,[0x145200760]	288
+terrain_africa	technique-set +0x2c AND settings+0x177	SELF_SHADOWING_ENABLED		0x141da5d25 CMP [RDI+0x2c]; 0x141da5d2f CMP [R14+0x177]; 0x141da5d50 LEA RDX,[0x145200748]	288
+terrain_africa	technique-set flag +0x2d	TINT_MAP_ENABLED		0x141da5ddd CMP [RDI+0x2d]; 0x141da5df1 LEA RDX,[0x145200730]	288
+terrain_africa	technique-set flag +0x2e	GRIT_ENABLED		0x141da5e7e CMP [RDI+0x2e]; 0x141da5e92 LEA RDX,[0x1452007d0]	288
+terrain_africa	technique-set +0x2f AND settings+0x178	CAVITY_MAP_ENBLED		0x141da5f1f CMP [RDI+0x2f]; 0x141da5f29 CMP [R14+0x178]; 0x141da5f41 LEA RDX,[0x1452007b8]	288
+terrain_africa	technique-set +0x30 == 0	DISABLE_CLUSTERED_SHADING		0x141da5fce CMP byte [RDI+0x30],0; 0x141da5fe2 LEA RDX,[0x145200798]	288
+terrain_africa	technique-set flag +0x31	SHOW_WIREFRAME		0x141da606f CMP [RDI+0x31]; 0x141da6083 LEA RDX,[0x145200788]	288
+terrain_africa	technique-set flag +0x32	SHOW_TERRAIN_SLOPES		0x141da6110 CMP [RDI+0x32]; 0x141da6124 LEA RDX,[0x145200258]	288
+terrain_africa	technique-set flag +0x33	SHOW_TERRAIN_ELEVATION		0x141da61b1 CMP [RDI+0x33]; 0x141da61c5 LEA RDX,[0x145200240]	288
+terrain_africa	technique-set flag +0x34	USE_FACE_NORMALS		0x141da6247 CMP [RDI+0x34]; 0x141da624d LEA RDX,[0x145200228]; 0x141da6258 CALL FUN_141cb03f0	288
+terrain_arctic	always (vector initialiser)	TERRAIN_BAKED_TEX_SIZE	512	0x141da5a2a LEA R9,[0x1451fd3c0] (u32 512); 0x141da5a31 name; 0x141da5a40 CALL FUN_141e09d10	288
+terrain_arctic	technique-set flag +0x29	DIFFUSE_ENABLED		0x141da5a5a CMP byte [RDI+0x29],0; 0x141da5a7a LEA RDX,[0x1451eac70]	288
+terrain_arctic	settings+0x174	BUMP_ENABLED		0x141da5b07 CMP byte [R14+0x174],0; 0x141da5b28 LEA RDX,[0x145200778]	288
+terrain_arctic	technique-set +0x2a AND settings+0x175	NORMAL_ENABLED		0x141da5bb5 CMP [RDI+0x2a]; 0x141da5bbf CMP [R14+0x175]; 0x141da5be0 LEA RDX,[0x1451ec8f0]	288
+terrain_arctic	technique-set +0x2b AND settings+0x176	PARALLAX_ENABLED		0x141da5c6d CMP [RDI+0x2b]; 0x141da5c77 CMP [R14+0x176]; 0x141da5c98 LEA RDX,[0x145200760]	288
+terrain_arctic	technique-set +0x2c AND settings+0x177	SELF_SHADOWING_ENABLED		0x141da5d25 CMP [RDI+0x2c]; 0x141da5d2f CMP [R14+0x177]; 0x141da5d50 LEA RDX,[0x145200748]	288
+terrain_arctic	technique-set flag +0x2d	TINT_MAP_ENABLED		0x141da5ddd CMP [RDI+0x2d]; 0x141da5df1 LEA RDX,[0x145200730]	288
+terrain_arctic	technique-set flag +0x2e	GRIT_ENABLED		0x141da5e7e CMP [RDI+0x2e]; 0x141da5e92 LEA RDX,[0x1452007d0]	288
+terrain_arctic	technique-set +0x2f AND settings+0x178	CAVITY_MAP_ENBLED		0x141da5f1f CMP [RDI+0x2f]; 0x141da5f29 CMP [R14+0x178]; 0x141da5f41 LEA RDX,[0x1452007b8]	288
+terrain_arctic	technique-set +0x30 == 0	DISABLE_CLUSTERED_SHADING		0x141da5fce CMP byte [RDI+0x30],0; 0x141da5fe2 LEA RDX,[0x145200798]	288
+terrain_arctic	technique-set flag +0x31	SHOW_WIREFRAME		0x141da606f CMP [RDI+0x31]; 0x141da6083 LEA RDX,[0x145200788]	288
+terrain_arctic	technique-set flag +0x32	SHOW_TERRAIN_SLOPES		0x141da6110 CMP [RDI+0x32]; 0x141da6124 LEA RDX,[0x145200258]	288
+terrain_arctic	technique-set flag +0x33	SHOW_TERRAIN_ELEVATION		0x141da61b1 CMP [RDI+0x33]; 0x141da61c5 LEA RDX,[0x145200240]	288
+terrain_arctic	technique-set flag +0x34	USE_FACE_NORMALS		0x141da6247 CMP [RDI+0x34]; 0x141da624d LEA RDX,[0x145200228]; 0x141da6258 CALL FUN_141cb03f0	288
+terrain_baking	settings+0x174 OR settings+0x176 OR settings+0x177	BAKE_HEIGHT_MAP		0x141de897c CMP [RAX+0x174]; 0x141de8985 CMP [RAX+0x176]; 0x141de898e CMP [RAX+0x177]; 0x141de899a LEA R8,[0x145201bd0]	288
+terrain_baking	settings+0x175	BAKE_NORMAL_MAP		0x141de89b7 CMP [RAX+0x175]; 0x141de89c8 LEA R8,[0x145201f88]	288
+terrain_compress	vector read from the serialized LocalDefines table	TERRAIN_COMPRESS_THREAD_GROUPS_X=8;TERRAIN_COMPRESS_THREAD_GROUPS_Y=8;HEIGHT_COMPRESS_DELTA_COUNT=3	8;8;3	EffectFile+0xa0 (table after GlobalDefines)	96
+particle	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	1632
+ambient_ssao	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	192
+water_ocean	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	192
+borderline	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+copy	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+debug	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+debug_overdraw	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+debug_post	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+decal_generate_detail	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+distance_cluster	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+distance_cluster_atlas_packer	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+environment	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+generate_mips	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+gui_font	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+gui_icon	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+light	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+misc	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+misc_arrow	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+model_culler	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_aa_bloom	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_blur	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_cas	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_colorgrade	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_colorize	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_debugview	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_depth_of_field	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_fisheye	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_godrays	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_lensflare	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_mirage	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_motionblur	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_overdraw	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_radialblur	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_snowdrift	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_ssr	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_vignette	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+posteffect_worldend	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+probe_gi	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+prop_culler	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+prop_generate	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+prop_visibility	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+shadow	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+sky	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+street	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+underwater	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+underwater_builder	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+undiscovered	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+undiscovered_blur	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+water_cluster_flow	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+water_effects	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+water_inland_water	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+water_physical_waves	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+water_reflection	serialized LocalDefines table equals the vector (MD5 match)	<all local defines, in table order>	<as serialized>	EffectFile+0xa0 (table after GlobalDefines)	96
+prop_plant	partial: only the variants whose vector equals the serialized table	<all local defines, in table order>	<as serialized>	EffectFile+0xa0; other variants need an input not in the container	192/6336
+decal_pbr	partial: only the variants whose vector equals the serialized table	<all local defines, in table order>	<as serialized>	EffectFile+0xa0; other variants need an input not in the container	96/5184
+model_lowpoly	partial: only the variants whose vector equals the serialized table	<all local defines, in table order>	<as serialized>	EffectFile+0xa0; other variants need an input not in the container	288/1440
+cloth	partial: only the variants whose vector equals the serialized table	<all local defines, in table order>	<as serialized>	EffectFile+0xa0; other variants need an input not in the container	96/1056

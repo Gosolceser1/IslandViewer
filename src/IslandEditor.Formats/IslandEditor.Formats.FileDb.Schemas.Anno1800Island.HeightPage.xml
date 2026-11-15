@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anno 1800 island HeightPage documents. Generated from the editor's own alignment, over the 93 vanilla islands decoded earlier,
+     of each binary document with its interpreted XML (workspace/filedb-port/infer-1800.txt): each type is one
+     whose text reproduces every observed value. A path not listed here is written as hex. -->
+<FileDbSchema>
+  <Field Path="HeightMap/Deltas/None/Data/height" Type="Int32" />
+  <Field Path="HeightMap/Deltas/None/Data/map" Type="UInt8" List="true" />
+  <Field Path="HeightMap/Deltas/None/Data/width" Type="Int32" />
+  <Field Path="HeightMap/Deltas/None/QuantBits" Type="Int32" />
+  <Field Path="HeightMap/Deltas/None/ScaleFactor" Type="Single" />
+  <Field Path="HeightMap/Downsampled/height" Type="Int32" />
+  <Field Path="HeightMap/Downsampled/map" Type="UInt16" List="true" />
+  <Field Path="HeightMap/Downsampled/width" Type="Int32" />
+</FileDbSchema>

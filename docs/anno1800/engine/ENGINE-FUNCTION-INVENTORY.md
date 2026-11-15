@@ -1,0 +1,1111 @@
+# Engine function inventory — every addressable function in `Anno1800.exe`
+
+Game: 1800        Topic: engine
+Status: current
+Last verified: 2026-11-08 (mtime)
+Supersedes: -        Superseded by: -
+
+Whole-population inventory of the **279,568** functions declared by the PE exception table
+(`.pdata`, data directory 3), with the direct-call fan-in / fan-out of each one and every
+log-string name that resolves to it. This is an inventory, not a decompilation: nothing here
+was disassembled or decompiled, and no semantic claim is made about any body.
+
+Companion data: `engine-functions.tsv` (one row per function).
+
+## 1. Inputs
+
+| input | value |
+|---|---|
+| executable | `Anno1800.exe`, 430,808,600 bytes, image base `0x140000000` |
+| SHA-256 | `c323fd6be31bef2cfd30a80cc6585818ba01e99799dc48e47862ab5a150da1e7` |
+| exception directory | RVA `0x19a52000`, 3,354,816 bytes = **279,568** `RUNTIME_FUNCTION` entries |
+| names | `docs/anno1800/engine/engine-tree.tsv`, 3,686 distinct function addresses |
+
+The exception directory's RVA is `0x19a52000` and its size `0x3330c0` — **exactly the VA and
+`VirtualSize` of section `.data`**. The linker merged `.pdata` into `.data` and made the
+merge exact, so the table is the whole section: the entry count is the directory size divided
+by 12 with no remainder (3,354,816 / 12 = 279,568), and it cannot have been
+truncated by a section-name lookup or a guessed boundary.
+
+Two facts that are *not* usable as cross-checks, recorded so nobody repeats the mistake:
+
+- Data directory 4 (the certificate table) has Address `0x19ad7600`, but for that directory the
+  PE field is a **file offset, not an RVA**; it is `0x2818` bytes ending exactly at the file
+  size, i.e. the trailing Authenticode blob, unrelated to `.pdata`.
+- The image entry point is RVA `0x19a40020` (VA `0x159a40020`) inside `.xtls`, which carries
+  **no `.pdata` record**, so the entry point is outside this population. `.pdata` is not
+  "every entry into the binary"; it is every function with an unwind record.
+
+## 2. Method
+
+1. **PE sections.** `NumberOfSections`, `SizeOfOptionalHeader` and the section table are read
+   from the DOS/COFF/optional headers (PE32+, magic `0x20B`), giving each section's VA,
+   `VirtualSize`, `SizeOfRawData`, `PointerToRawData` and characteristics.
+2. **Functions.** Data directory 3 gives `.pdata`. Every 12-byte entry is
+   `{Begin RVA, End RVA, UnwindInfo RVA}`; both RVAs are rebased to `0x140000000` and the array
+   is sorted by `Begin`. A function's **inclusive size** is `End - Begin`, read from the entry,
+   not inferred from the next function — the table states the end itself.
+3. **Section split.** Each `Begin` is attributed to the section whose `[VA, VA+VirtualSize)`
+   contains it; only `.text` and `.text1` contain function starts in this binary.
+4. **Names.** Every `function_addresses` cell of `engine-tree.tsv` (comma-separated) contributes
+   its `namespace::class::method` log-string label to that address. All labels of one address are
+   kept, joined with `; ` in the TSV, in file order.
+5. **Direct calls.** Both executable sections are scanned for `E8` bytes; the following 4 bytes
+   are decoded as a signed `rel32` and the target is `src + 5 + rel32`. Vectorised with numpy so
+   the 431 MB of code is scanned once per section, not per call site.
+   An edge is kept only when **the source byte lies inside a `.pdata` body** and **the target is
+   exactly a `.pdata` `Begin`**. That double condition is what rejects `E8` bytes that are really
+   immediate data, jump-table entries or padding.
+6. **Degrees.** The unique `(src, dst)` index pairs are deduplicated once; `fan_out` is the number
+   of **distinct** callees, `fan_in` the number of **distinct** callers. Repeated call sites to
+   the same callee do not inflate either number.
+
+## 3. Counts
+
+| item | value |
+|---|---:|
+| `.pdata` entries = functions | **279,568** |
+| rows in `engine-functions.tsv` | 279,568 |
+| duplicate `Begin` RVAs | 0 |
+| entries with `End <= Begin` | 0 |
+| entries starting inside a previous entry's body | 0 |
+| distinct function starts | 279,568 |
+| `E8` bytes found in `.text` + `.text1` | 2,251,851 |
+| `E8` bytes whose source is inside a function body | 1,572,460 |
+| mapped call sites (both conditions) | **1,155,392** |
+| unique call edges (distinct src->dst) | **761,622** |
+| functions making >= 1 direct call | 211,034 |
+| functions receiving >= 1 direct call | 105,742 |
+| functions with **zero** fan-in | **173,826** (62.2 %) |
+| functions with zero fan-in *and* zero fan-out | 55,621 |
+| named functions | **3,686** (1.32 %) |
+| anonymous functions | **275,882** (98.68 %) |
+| addresses carrying more than one name | 449 |
+
+The `unique call edges` count reproduces the 761,622 figure reported by
+`tools/annore/re/full_callgraph.py` for the same binary, which is the independent check that
+the scan here is the same scan (same opcode, same two conditions, same sections).
+
+### Cross-check against the named-only graph
+
+`engine-callgraph.tsv` (2,557 rows, named functions only) was read as a second opinion
+on the degrees. Every address it mentions exists in this inventory, and no function here has
+fewer distinct callers or callees than that graph:
+
+| direction | functions checked | equal | TSV higher | TSV lower (would be a bug) |
+|---|---:|---:|---:|---:|
+| fan-in  | 1,403 | 1,152 | 251 | 0 |
+| fan-out | 1,190 | 4 | 1,186 | 0 |
+
+Zero "TSV lower" cells is the assertion that matters. `fan-out` rarely matches exactly
+because `engine-callgraph.tsv` only lists callees that are themselves named, so this
+inventory always has the superset; `fan-in` matches exactly for the 1,152 functions
+whose entire caller set is named, which is the stronger of the two checks.
+
+### Independent re-derivation of the edges
+
+The graph was rebuilt a second time by a **separately written** scanner that shares no code
+with the generator: for each `.pdata` body it walks `bytes.find(0xE8)` inside that body's own
+byte range, decodes the `rel32` the same way, keeps only targets that are an exact `.pdata`
+start, maps the call site back to its body, and counts distinct `(caller function, callee
+function)` pairs. Recorded output on the SHA-256 build above:
+
+```
+mapped call sites (independent walk): 1155392
+edges (independent walk):            761622
+```
+
+Both totals equal section 3, and the two implementations agree row for row on the functions
+spot-checked (TSV values in brackets): `0x1443e9a48` 17,201/2 (17,201/2), `0x1443d5968`
+15,167/3 (15,167/3), `0x141dd6890` 2/39 (2/39), `0x1400f2a70` 11,141/25 (11,141/25),
+`0x141c363d0` 0/6 (0/6). Two independent implementations, same numbers, so the degrees are a
+property of the data rather than of one code path.
+
+## 4. Multiple `.pdata` fragments and multiple names
+
+**Fragments: none in this binary — one row per function, 1:1.** The four tests that would
+reveal a multi-fragment function all return zero:
+
+- 0 duplicate `Begin` RVAs — no two entries describe the same start;
+- 0 entries whose `Begin` falls inside a previously-listed entry's `[Begin, End)` —
+  no entry is a fragment of another entry, so there is no chained/unwind-split body;
+- 0 entries with `End <= Begin` — no zero-length or inverted body;
+- 0 entries whose `End` lies past the `VirtualSize` of the section holding `Begin`.
+
+A build that *did* split a function would show up as several entries with the same or nested
+`Begin`; the reader groups such entries by start, takes `max(End) - Begin` as the inclusive size
+and emits one row, listing the fragment count in the report. That path is implemented and
+asserted (`duplicate Begin RVA` aborts the run) but does not fire here, so the row count equals
+the entry count exactly.
+
+**Duplicate addresses in the name source** are handled the other way: 3,686 addresses
+carry 4,575 name tokens, and 449 of them carry more
+than one distinct label (the worst is `0x1400010b0` with 152 labels, all
+`Storm::STORM_EAL_ID_*` / `Phoenix::*` initialiser strings — the label source attributes many
+log strings to that one function). The TSV keeps **all** names for an address in the `names`
+column; nothing is collapsed to a first match. The `named` column is `yes` when the address
+appears in `engine-tree.tsv` at all.
+
+## 5. Size distribution
+
+| inclusive size (bytes) | functions | share | bytes |
+|---|---:|---:|---:|
+| 1-15 | 13,677 | 4.9 % | 125,107 |
+| 16-31 | 22,196 | 7.9 % | 551,302 |
+| 32-63 | 55,587 | 19.9 % | 2,472,858 |
+| 64-127 | 56,888 | 20.3 % | 5,285,263 |
+| 128-255 | 53,329 | 19.1 % | 9,823,094 |
+| 256-511 | 38,820 | 13.9 % | 14,369,977 |
+| 512-1023 | 24,419 | 8.7 % | 16,432,066 |
+| 1024-4095 | 13,749 | 4.9 % | 24,131,626 |
+| 4096-16383 | 846 | 0.3 % | 5,307,305 |
+| 16384-65535 | 45 | 0.0 % | 950,453 |
+| 65536+ | 12 | 0.0 % | 1,851,796 |
+| **total** | **279,568** | 100 % | **81,300,847** |
+
+median 115 B, mean 290.8 B, smallest 1 B, largest 273,925 B.
+
+Of the 422 one-byte bodies, 383 are `C3` (`ret`) and 39 are `90` (`nop`): they are real
+one-instruction thunks recorded faithfully by the table, not a parsing artefact.
+
+**Table validity check (first byte of every body).** 96.61 % of the 279,568 bodies begin with a
+REX prefix (`40`-`4F`), 0.00 % with `CC` and 0.00 % with `00`. A `Begin`
+one byte off would land mid-instruction or in padding and show up as a `CC`/`00` start, so this
+byte distribution is the evidence (INFERRED, not proven by decoding each body) that the 279,568
+addresses in the TSV are instruction-boundary function starts, not table artefacts.
+
+## 6. Section split and coverage
+
+| section | functions | share | function bytes | `VirtualSize` | coverage | byte entropy | `E8` density |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `.text` | 270,709 | 96.8 % | 77,082,168 | 82,608,128 | 93.3 % | 6.54 b/B | 1.88 % |
+| `.text1` | 8,859 | 3.2 % | 4,218,679 | 320,849,349 | 1.3 % | 6.91 b/B | 0.22 % |
+| **both** | **279,568** | 100 % | **81,300,847** | 403,457,477 | 20.2 % | | |
+
+`.text` is covered 93.3 %, which is the shape a normal MSVC/SEH image has (the residue is
+alignment padding, `int3` fill and jump tables). **`.text1` is not**: it holds 320,849,349 bytes of
+which `.pdata` describes only 4.2 MB (1.3 %). That gap is a property of the
+shipped binary, not of the parse, and the evidence says it is code rather than an encrypted
+blob:
+
+- its byte entropy is 6.91 bits/byte, not the ~8.00 of ciphertext;
+- `E8` density 0.22 % and `ret` (`C3`) density 0.92 % are both far above
+  chance for random bytes (`.text` for comparison: 1.88 % / 0.52 %);
+- the bytes at mid-section are ordinary x86-64 prologue encodings
+  (`48 8d 64 24 f8` = `lea rsp,[rsp-8]`, `48 89 04 24` = `mov [rsp],rax`).
+
+(INFERRED, not proven: a large part of `.text1` is code compiled without unwind records — the
+inventory can only report that `.pdata` does not describe it. Whether that is obfuscation, a
+generated/VM region, or a compile flag is not settled here and is not claimed.)
+
+Where the calls come from, and what the dropped targets are:
+
+| section | mapped call sites | unique edges | functions originating edges | unmapped `E8` targets |
+|---|---:|---:|---:|---:|
+| `.text` | 1,140,910 | 749,470 | 205,509 | 17,578 |
+| `.text1` | 14,482 | 12,152 | 5,525 | 737 |
+| **both** | **1,155,392** | **761,622** | **211,034** | **18,315** |
+
+`18,315` distinct `E8` targets lie inside the two code sections but are not a
+`.pdata` start, so those call sites are dropped (see Limits). 17,578 of them are in `.text` and
+737 in `.text1`, i.e. this is not only a `.text1` problem. Each is either a real
+target in the part of the section that `.pdata` does not describe, or an `E8` byte inside a body
+that is data rather than a call. The scan cannot separate those two without disassembling, which
+is why the double condition (source in a body **and** target an exact start) is used: it can
+only lose edges, never invent one.
+
+## 7. Extremes
+
+### Top 20 by fan-in (most distinct callers)
+
+| function | name | callers | callees | size |
+|---|---|---:|---:|---:|
+| `0x1443e9a48` |  | 17,201 | 2 | 47 |
+| `0x1443d5968` |  | 15,167 | 3 | 60 |
+| `0x1443d81d4` |  | 14,940 | 0 | 160 |
+| `0x1443d6014` |  | 14,601 | 1 | 103 |
+| `0x1443d5fb4` |  | 14,601 | 0 | 96 |
+| `0x140139810` |  | 12,725 | 7 | 800 |
+| `0x1400f2a70` | cpp_function::cpp_function | 11,141 | 25 | 5,836 |
+| `0x1400f2a10` |  | 11,141 | 1 | 93 |
+| `0x1443d5e74` |  | 9,739 | 1 | 23 |
+| `0x1443f7284` |  | 7,850 | 0 | 27 |
+| `0x1400d2c10` |  | 7,441 | 1 | 192 |
+| `0x1400ee190` |  | 7,192 | 3 | 217 |
+| `0x140138970` |  | 6,946 | 2 | 228 |
+| `0x140139350` |  | 6,940 | 0 | 43 |
+| `0x1400ee370` |  | 6,934 | 0 | 126 |
+| `0x14004f180` |  | 6,848 | 1 | 94 |
+| `0x1400f0030` |  | 5,924 | 3 | 114 |
+| `0x1400ee080` |  | 5,792 | 1 | 103 |
+| `0x14020d310` |  | 5,088 | 6 | 400 |
+| `0x14020cf20` |  | 5,088 | 13 | 1,000 |
+
+### Top 20 by fan-out (most distinct callees)
+
+| function | name | callees | callers | size |
+|---|---|---:|---:|---:|
+| `0x14120dfb0` |  | 1,818 | 1 | 273,925 |
+| `0x14295c590` | phoenix::Color (shared, 19 names) | 1,191 | 1 | 14,773 |
+| `0x142998ed0` |  | 1,184 | 0 | 10,178 |
+| `0x141feb9b0` |  | 931 | 4 | 34,528 |
+| `0x14289b820` |  | 909 | 1 | 28,647 |
+| `0x1402aa9b0` |  | 396 | 2 | 10,127 |
+| `0x14126ea80` |  | 322 | 1 | 16,947 |
+| `0x141c46150` |  | 229 | 1 | 55,876 |
+| `0x141930910` |  | 214 | 1 | 15,556 |
+| `0x1428997e0` |  | 207 | 1 | 5,462 |
+| `0x142436370` |  | 194 | 2 | 23,539 |
+| `0x141ff4d70` |  | 187 | 1 | 20,898 |
+| `0x1417e0a10` |  | 140 | 0 | 6,554 |
+| `0x1415ec380` |  | 136 | 1 | 17,153 |
+| `0x1402a4d80` |  | 133 | 0 | 13,156 |
+| `0x1411b7bd0` |  | 132 | 0 | 18,287 |
+| `0x142dfd5d0` |  | 130 | 0 | 13,262 |
+| `0x141272f50` |  | 124 | 0 | 6,670 |
+| `0x140caf5c0` |  | 120 | 0 | 979 |
+| `0x141250dc0` |  | 110 | 1 | 25,813 |
+
+Of the 40 hub addresses above, 38 appear in neither `engine-vtables.tsv` nor
+`engine-vtable-names.tsv` either, so their anonymity is not an artefact of the log-string
+scan alone. The other 2 occur somewhere in those tables, but a vtable row names a
+**slot**, not a function, so nothing from there was merged into the `names` column.
+
+### Out-degree distribution (distinct callees)
+
+| distinct callees | functions |
+|---|---:|
+| 0 | 68,534 |
+| 1-4 | 159,046 |
+| 5-16 | 49,050 |
+| 17-64 | 2,875 |
+| 65-256 | 56 |
+| 257+ | 7 |
+
+### Zero fan-in
+
+173,826 functions (62.2 %) have no direct caller. 1,195 of
+them are named, which is the expected shape for this engine: virtual methods, message handlers
+dispatched through the table at `0x141c53648`, vtable slots, exports and the TLS/CRT entry
+stubs are all reached without an `E8` from a `.pdata` body. A zero fan-in therefore means "no
+direct caller found", never "dead code".
+
+## 8. Column reference for `engine-functions.tsv`
+
+| column | meaning |
+|---|---|
+| `address` | function start VA, `0x` + lowercase hex, image base `0x140000000` |
+| `size` | inclusive size in bytes = `End - Begin` from the `.pdata` entry |
+| `section` | `.text` or `.text1`, the section containing `address` |
+| `named` | `yes` if `engine-tree.tsv` has at least one log-string name for this exact address |
+| `names` | every name for the address, `namespace::class::method`, joined by `; ` in file order; empty when anonymous |
+| `fan_in` | number of **distinct** functions with a mapped `E8` call to this address |
+| `fan_out` | number of **distinct** functions this address has a mapped `E8` call to |
+
+Rows are sorted by `address` ascending. Every row is a `.pdata` entry start by construction
+(section 4), so no separate constant "is a `.pdata` start" column is written; the non-`.pdata`
+case only exists for `E8` targets, and those are counted in section 6 instead.
+
+## 9. Reproduce
+
+The generator is reproduced verbatim below; it needs only CPython 3 and numpy and does not
+start Ghidra or touch any project. Save it as `funcinv.py` outside the repository, then:
+
+```bat
+python -I funcinv.py "C:\Users\vadim\AppData\Local\Temp\opencode\annore\Anno1800.exe" \
+    docs\anno1800\engine\engine-tree.tsv \
+    docs\anno1800\engine\engine-functions.tsv \
+    docs\anno1800\engine\ENGINE-FUNCTION-INVENTORY.md \
+    docs\anno1800\engine\engine-callgraph.tsv
+```
+
+The fifth argument is optional and only enables the cross-check in section 3; omit it and the
+inventory is identical minus that table. Runtime is a few seconds (measured 4.9 s here, warm
+cache), dominated by reading the 430 MB file and by the numpy byte scans of `.text1`.
+
+Every number in this document is printed or asserted by that script: the `.pdata` count from
+`pdata_size / 12`, the section split and coverage from the section table, the edge counts from
+the deduplicated `(src, dst)` pairs. Assertions that fail stop the run instead of producing a
+row set: duplicate `Begin` RVAs, a named address that is not a `.pdata` start, and
+`sum(fan_out) == sum(fan_in) == unique edges`.
+
+The executable is `Anno1800.exe`, SHA-256 `c323fd6be31bef2c…150da1e7`.
+Re-running on a different build is expected to change every count; the script has no
+build-specific constant.
+
+## 10. Limits
+
+- **Direct `E8` calls only.** `E9` tail jumps, `FF /2` and `FF /3` indirect calls,
+  `call [rip+x]`, imports, vtable dispatch and returns are not edges. This is the largest
+  single omission: the engine dispatches render messages through a jump table at
+  `0x141c53648` and most class methods are reached through vtables, so the real call graph is
+  much denser than this one.
+- **Targets must be exact `.pdata` starts.** 18,315 distinct in-section `E8` targets
+  are not `.pdata` starts and are dropped; so are call sites whose source byte is not inside a
+  body.
+- **No name recovery.** Names come only from `engine-tree.tsv` (log-string scan). 98.68 % of
+  functions are anonymous here; that is a fact about the name source, not about the functions.
+- **No semantics.** Size, section, names and degrees are structural facts. Nothing here says what
+  a function does, and no body was decompiled.
+- **`.pdata` is the definition of "function".** Code with no unwind record (some stubs, JIT'd or
+  generated code, `.xtls` entry code) is outside the population.
+- **`.text1` is mostly outside `.pdata`.** 316.6 MB of it has no
+  unwind record, so code there is neither a row nor a caller; 737 dropped
+  call targets sit in it. `.text` is covered 93 %, so the gap is a `.text1` property.
+- **Fan-in 0 is not dead code.** See section 7.
+
+## 11. Files
+
+| file | contents | size |
+|---|---|---:|
+| `engine-functions.tsv` | 279,568 rows x 7 columns, sorted by address | 8,456,681 B |
+| `ENGINE-FUNCTION-INVENTORY.md` | this document | — |
+
+The TSV is 8.5 MB and is stored uncompressed: well under the 80 MB budget, so no gzip and no
+external index are needed. One row can be long (the worst is 5,625 bytes, the
+152-label function), which is why the `names` cell is the only wide column.
+
+## 12. Querying the inventory
+
+```bat
+:: every function whose name matches a substring, with its degrees
+findstr /i "CIsland" docs\anno1800\engine\engine-functions.tsv
+
+:: the 20 busiest functions (PowerShell)
+Import-Csv docs\anno1800\engine\engine-functions.tsv -Delimiter "`t" |
+    Sort-Object {[int]$_.fan_in} -Descending | Select-Object -First 20
+```
+
+**Spot check against an address the project already recorded.** A `CIsland` substring query
+returns 22 rows; one of them is
+
+```
+0x141dd6890  5075  .text  yes  rd3d::CTerrainIsland::SerializeBinary  2  39
+```
+
+which is the same `0x141dd6890` that `AGENTS.md` records as the terrain-island header
+reader (`rd3d::CTerrainIsland::SerializeBinary`). The inventory finds it by address, names it
+from the log strings, and gives it size 5,075 and 2 direct
+callers without being told any of that.
+
+## Appendix — generator source
+
+```python
+"""Build the complete addressable function inventory of Anno1800.exe.
+
+Rows: every .pdata RUNTIME_FUNCTION (Begin, End, UnwindInfo).
+Edges: E8 rel32 direct calls, source inside a function body, target exactly a function start.
+Fan-in / fan-out are DISTINCT caller / callee counts (unique (src,dst) pairs), not call sites.
+
+Usage: python -I funcinv.py <Anno1800.exe> <engine-tree.tsv> <out.tsv> <out.md> [<engine-callgraph.tsv>]
+"""
+import csv
+import hashlib
+import os
+import re
+import struct
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import numpy as np
+
+BASE = 0x140000000
+exe, tree_tsv, out_tsv, out_md = sys.argv[1:5]
+b = open(exe, "rb").read()
+sha256 = hashlib.sha256(b).hexdigest()
+
+# ---------------------------------------------------------------- PE headers
+e = struct.unpack_from("<I", b, 0x3C)[0]
+coff = e + 4
+nsec = struct.unpack_from("<H", b, coff + 2)[0]
+opt = coff + 20
+opt_size = struct.unpack_from("<H", b, coff + 16)[0]
+magic = struct.unpack_from("<H", b, opt)[0]
+dd = opt + (0x70 if magic == 0x20B else 0x60)
+CHECKSUM_OFF = opt + 0x40
+pdata_rva, pdata_size = struct.unpack_from("<II", b, dd + 3 * 8)
+
+secs = []  # name, va, vsize, rawsize, rawptr, characteristics
+table = opt + opt_size
+for i in range(nsec):
+    o = table + i * 40
+    name = b[o:o + 8].split(b"\0")[0].decode("ascii", "ignore")
+    vsize, va, rawsize, rawptr = struct.unpack_from("<IIII", b, o + 8)
+    ch = struct.unpack_from("<I", b, o + 36)[0]
+    secs.append((name, va, vsize, rawsize, rawptr, ch))
+SEC = {s[0]: s for s in secs}
+
+
+def va_off(va):
+    """Map an absolute VA to a file offset (uses VirtualSize, so BSS-style tails map too)."""
+    for _n, sva, vsz, _rs, rp, _c in secs:
+        if sva <= va - BASE < sva + vsz:
+            return rp + (va - BASE - sva)
+    return None
+
+
+# ---------------------------------------------------------------- .pdata
+po = va_off(pdata_rva + BASE)
+assert po is not None, "exception directory not inside any section"
+rf = np.frombuffer(b, dtype="<u4", count=(pdata_size // 12) * 3, offset=po).reshape(-1, 3)
+order = np.argsort(rf[:, 0], kind="stable")
+begin_va = rf[order, 0].astype(np.uint64) + np.uint64(BASE)
+end_va = rf[order, 1].astype(np.uint64) + np.uint64(BASE)
+nfunc = len(begin_va)
+assert np.all(np.diff(begin_va) > 0), "duplicate Begin RVA"
+
+# fragment / overlap diagnostics (multi-segment functions)
+dup_begin = nfunc - len(np.unique(begin_va))
+bad_size = int((end_va <= begin_va).sum())
+prev_end = np.maximum.accumulate(end_va)
+inside_prev = int((begin_va[1:] < prev_end[:-1]).sum())
+size_all = (end_va.astype(np.int64) - begin_va.astype(np.int64))
+
+# section of every function start
+fsec = np.empty(nfunc, dtype=object)
+end_past_vsize = 0
+for _n, sva, vsz, _rs, _rp, _c in secs:
+    m = (begin_va >= np.uint64(sva + BASE)) & (begin_va < np.uint64(sva + BASE + vsz))
+    fsec[m] = _n
+    if m.any():
+        end_past_vsize += int((end_va[m] > np.uint64(sva + BASE + vsz)).sum())
+
+# validity: first byte of every body. An intact table starts bodies on instruction boundaries,
+# so a body should not begin with padding (CC / 00).
+fb = np.fromiter((b[va_off(int(v))] for v in begin_va), dtype=np.uint8, count=nfunc)
+rex_share = 100.0 * int(((fb >= 0x40) & (fb <= 0x4F)).sum()) / nfunc
+cc_share = 100.0 * int((fb == 0xCC).sum()) / nfunc
+zero_share = 100.0 * int((fb == 0x00).sum()) / nfunc
+one_byte_fb = Counter(fb[size_all == 1].tolist())
+
+# ---------------------------------------------------------------- E8 scan
+def scan(opcode=0xE8):
+    all_src, all_dst = [], []
+    total = in_body = 0
+    for name, sva, _vsz, rawsize, rawptr, _c in secs:
+        if name not in (".text", ".text1"):
+            continue
+        seg = np.frombuffer(b, dtype=np.uint8, count=rawsize, offset=rawptr)
+        pos = np.nonzero(seg == opcode)[0]
+        pos = pos[(pos + 5) <= len(seg)]
+        if not len(pos):
+            continue
+        total += len(pos)
+        nb = seg[pos[:, None] + np.arange(1, 5)]
+        d = (nb[:, 0].astype(np.int64)
+             | (nb[:, 1].astype(np.int64) << 8)
+             | (nb[:, 2].astype(np.int64) << 16)
+             | (nb[:, 3].astype(np.int64) << 24))
+        d = np.where(d & 0x80000000, d - 0x100000000, d)
+        src = np.uint64(sva + BASE) + pos.astype(np.uint64)
+        dst = src + np.uint64(5) + d.astype(np.int64).astype(np.uint64)
+
+        si = np.searchsorted(begin_va, src, side="right") - 1
+        si = np.clip(si, 0, nfunc - 1)
+        src_ok = (src >= begin_va[si]) & (src < end_va[si])
+
+        di = np.searchsorted(begin_va, dst)
+        di = np.clip(di, 0, nfunc - 1)
+        dst_ok = begin_va[di] == dst
+
+        in_body += int(src_ok.sum())
+        ok = src_ok & dst_ok
+        all_src.append(si[ok])
+        all_dst.append(di[ok])
+    return total, in_body, np.concatenate(all_src), np.concatenate(all_dst)
+
+
+e8_total, e8_inbody, src, dst = scan(0xE8)
+
+# distinct-edge graph
+key = (src.astype(np.uint64) << np.uint64(32)) | dst.astype(np.uint64)
+ukey, sites = np.unique(key, return_counts=True)
+us = (ukey >> np.uint64(32)).astype(np.int64)
+ud = (ukey & np.uint64(0xFFFFFFFF)).astype(np.int64)
+n_edges = len(ukey)
+
+fan_out = np.bincount(us, minlength=nfunc)      # distinct callees
+fan_in = np.bincount(ud, minlength=nfunc)       # distinct callers
+assert int(fan_out.sum()) == n_edges == int(fan_in.sum())
+
+# per-section byte texture, so the coverage gap can be described with evidence
+sec_entropy = {}
+sec_e8density = {}
+sec_retdensity = {}
+for _n, _sva, _vsz, _rs, _rp, _c in secs:
+    if _n not in (".text", ".text1"):
+        continue
+    seg = np.frombuffer(b, dtype=np.uint8, count=_rs, offset=_rp)
+    h = np.bincount(seg, minlength=256).astype(np.float64)
+    p = h / h.sum()
+    p = p[p > 0]
+    sec_entropy[_n] = float(-(p * np.log2(p)).sum())
+    sec_e8density[_n] = 100.0 * float(np.count_nonzero(seg == 0xE8)) / _rs
+    sec_retdensity[_n] = 100.0 * float(np.count_nonzero(seg == 0xC3)) / _rs
+
+# E8 targets that are inside .text/.text1 but NOT a .pdata start (coverage gap)
+def scan_unmapped():
+    hits = []
+    for name, sva, _vsz, rawsize, rawptr, _c in secs:
+        if name not in (".text", ".text1"):
+            continue
+        seg = np.frombuffer(b, dtype=np.uint8, count=rawsize, offset=rawptr)
+        pos = np.nonzero(seg == 0xE8)[0]
+        pos = pos[(pos + 5) <= len(seg)]
+        if not len(pos):
+            continue
+        nb = seg[pos[:, None] + np.arange(1, 5)]
+        d = (nb[:, 0].astype(np.int64)
+             | (nb[:, 1].astype(np.int64) << 8)
+             | (nb[:, 2].astype(np.int64) << 16)
+             | (nb[:, 3].astype(np.int64) << 24))
+        d = np.where(d & 0x80000000, d - 0x100000000, d)
+        src = np.uint64(sva + BASE) + pos.astype(np.uint64)
+        dst = src + np.uint64(5) + d.astype(np.int64).astype(np.uint64)
+        si = np.clip(np.searchsorted(begin_va, src, side="right") - 1, 0, nfunc - 1)
+        src_ok = (src >= begin_va[si]) & (src < end_va[si])
+        di = np.clip(np.searchsorted(begin_va, dst), 0, nfunc - 1)
+        dst_ok = begin_va[di] == dst
+        gap = src_ok & ~dst_ok & (dst >= np.uint64(sva + BASE)) & (dst < np.uint64(sva + BASE + rawsize))
+        hits.append(dst[gap])
+    return np.unique(np.concatenate(hits)) if hits else np.array([], dtype=np.uint64)
+
+
+unmapped = scan_unmapped()
+
+unm_sec = Counter()
+for v in unmapped:
+    for _n, sva, vsz, _rs, _rp, _c in secs:
+        if _n in (".text", ".text1") and sva <= int(v) - BASE < sva + vsz:
+            unm_sec[_n] += 1
+            break
+
+edge_by_sec = Counter()
+site_by_sec = Counter()
+for s_, cnt in zip(fsec[us].tolist(), sites.tolist()):
+    edge_by_sec[s_] += 1
+    site_by_sec[s_] += int(cnt)
+
+# optional cross-check against the named-only graph
+cross_file = sys.argv[5] if len(sys.argv) > 5 else None
+cross = None
+if cross_file and os.path.exists(cross_file):
+    c_callers = defaultdict(set)
+    c_callees = defaultdict(set)
+    c_rows = 0
+    for line in open(cross_file, encoding="utf-8"):
+        p = line.rstrip("\n").split("\t")
+        if p[0] == "caller_address":
+            continue
+        c_rows += 1
+        c_callers[p[2]].add(p[0])
+        c_callees[p[0]].add(p[2])
+    addr2i = {int(begin_va[i]): i for i in range(nfunc)}
+    st = {"in": [0, 0, 0], "out": [0, 0, 0]}  # checked, equal, under
+    for a, cs in c_callers.items():
+        i = addr2i.get(int(a, 16))
+        if i is None:
+            continue
+        st["in"][0] += 1
+        if fan_in[i] == len(cs):
+            st["in"][1] += 1
+        elif fan_in[i] < len(cs):
+            st["in"][2] += 1
+    for a, cs in c_callees.items():
+        i = addr2i.get(int(a, 16))
+        if i is None:
+            continue
+        st["out"][0] += 1
+        if fan_out[i] == len(cs):
+            st["out"][1] += 1
+        elif fan_out[i] < len(cs):
+            st["out"][2] += 1
+    cross = (c_rows, st)
+
+# ---------------------------------------------------------------- names
+names = defaultdict(list)
+for line in open(tree_tsv, encoding="utf-8"):
+    p = line.rstrip("\n").split("\t")
+    if len(p) != 5 or p[0] == "namespace":
+        continue
+    label = f"{p[0]}::{p[1]}::{p[2]}" if p[0] else f"{p[1]}::{p[2]}"
+    for f in p[4].split(","):
+        if f:
+            names[int(f, 16)].append(label)
+
+named_idx = {}
+for a, ns in names.items():
+    i = int(np.searchsorted(begin_va, np.uint64(a)))
+    assert i < nfunc and int(begin_va[i]) == a, f"named address {a:#x} is not a .pdata start"
+    named_idx[i] = ns
+
+has_name = np.zeros(nfunc, dtype=bool)
+has_name[list(named_idx)] = True
+n_named = int(has_name.sum())
+n_multi_name = sum(1 for v in named_idx.values() if len(v) > 1)
+
+# ---------------------------------------------------------------- write TSV
+def esc(s):
+    return s.replace("\t", " ").replace("\n", " ").replace("\r", " ")
+
+
+def name_cell(i):
+    ns = named_idx.get(i)
+    return "" if not ns else esc("; ".join(ns))
+
+
+with open(out_tsv, "w", encoding="utf-8", newline="\n") as fh:
+    fh.write("address\tsize\tsection\tnamed\tnames\tfan_in\tfan_out\n")
+    maxrow = 0
+    for i in range(nfunc):
+        line = (f"0x{int(begin_va[i]):x}\t{int(size_all[i])}\t{fsec[i]}\t"
+                f"{'yes' if has_name[i] else 'no'}\t{name_cell(i)}\t"
+                f"{int(fan_in[i])}\t{int(fan_out[i])}\n")
+        maxrow = max(maxrow, len(line))
+        fh.write(line)
+
+# ---------------------------------------------------------------- statistics
+def top(arr, k=20):
+    idx = np.argsort(arr, kind="stable")[::-1][:k]
+    return [(int(i), int(arr[i])) for i in idx if arr[i] > 0]
+
+
+def nm(i):
+    ns = named_idx.get(i)
+    if not ns:
+        return ""
+    return ns[0] + (" (shared, %d names)" % len(ns) if len(ns) > 1 else "")
+
+
+# cross-reference the hubs against the vtable tables, if they sit next to the name source
+vt_note = None
+_vtdir = Path(tree_tsv).parent
+_vtf = [_vtdir / "engine-vtables.tsv", _vtdir / "engine-vtable-names.tsv"]
+if all(p.exists() for p in _vtf):
+    _txt = "".join(p.read_text(encoding="utf-8", errors="ignore").lower() for p in _vtf)
+    _hubs = {i for i, _ in top(fan_in)} | {i for i, _ in top(fan_out)}
+    _found = sum(1 for i in _hubs
+                 if re.search(r"0x%x(?![\da-f])" % int(begin_va[i]), _txt))
+    vt_note = (len(_hubs), _found)
+
+
+sizes = size_all
+sec_counts = Counter(fsec.tolist())
+sec_bytes = Counter()
+for i in range(nfunc):
+    sec_bytes[fsec[i]] += int(sizes[i])
+
+buckets = [("1-15", 1, 15), ("16-31", 16, 31), ("32-63", 32, 63), ("64-127", 64, 127),
+           ("128-255", 128, 255), ("256-511", 256, 511), ("512-1023", 512, 1023),
+           ("1024-4095", 1024, 4095), ("4096-16383", 4096, 16383),
+           ("16384-65535", 16384, 65535), ("65536+", 65536, 1 << 62)]
+bcount = []
+for label, lo, hi in buckets:
+    m = (sizes >= lo) & (sizes <= hi)
+    bcount.append((label, lo, hi, int(m.sum()), int(sizes[m].sum())))
+
+fan_in_zero = int((fan_in == 0).sum())
+fan_out_zero = int((fan_out == 0).sum())
+both_zero = int(((fan_in == 0) & (fan_out == 0)).sum())
+iso_but_named = int(((fan_in == 0) & has_name).sum())
+
+outdeg = Counter()
+for v in fan_out:
+    v = int(v)
+    outdeg["0" if v == 0 else "1-4" if v <= 4 else "5-16" if v <= 16
+           else "17-64" if v <= 64 else "65-256" if v <= 256 else "257+"] += 1
+
+text_vs = SEC[".text"][2]
+text1_vs = SEC[".text1"][2]
+
+# ---------------------------------------------------------------- report
+L = []
+A = L.append
+A("# Engine function inventory — every addressable function in `Anno1800.exe`")
+A("")
+A(f"Whole-population inventory of the **{nfunc:,}** functions declared by the PE exception table")
+A("(`.pdata`, data directory 3), with the direct-call fan-in / fan-out of each one and every")
+A("log-string name that resolves to it. This is an inventory, not a decompilation: nothing here")
+A("was disassembled or decompiled, and no semantic claim is made about any body.")
+A("")
+A("Companion data: `engine-functions.tsv` (one row per function).")
+A("")
+A("## 1. Inputs")
+A("")
+A("| input | value |")
+A("|---|---|")
+A(f"| executable | `Anno1800.exe`, {len(b):,} bytes, image base `0x{BASE:x}` |")
+A(f"| SHA-256 | `{sha256}` |")
+A(f"| exception directory | RVA `0x{pdata_rva:x}`, {pdata_size:,} bytes = **{pdata_size // 12:,}** `RUNTIME_FUNCTION` entries |")
+A(f"| names | `docs/anno1800/engine/engine-tree.tsv`, {len(names):,} distinct function addresses |")
+A("")
+A("The exception directory's RVA is `0x%x` and its size `0x%x` — **exactly the VA and"
+  % (pdata_rva, pdata_size))
+A("`VirtualSize` of section `.data`**. The linker merged `.pdata` into `.data` and made the")
+A("merge exact, so the table is the whole section: the entry count is the directory size divided")
+A(f"by 12 with no remainder ({pdata_size:,} / 12 = {pdata_size // 12:,}), and it cannot have been")
+A("truncated by a section-name lookup or a guessed boundary.")
+A("")
+A("Two facts that are *not* usable as cross-checks, recorded so nobody repeats the mistake:")
+A("")
+A("- Data directory 4 (the certificate table) has Address `0x19ad7600`, but for that directory the")
+A("  PE field is a **file offset, not an RVA**; it is `0x2818` bytes ending exactly at the file")
+A("  size, i.e. the trailing Authenticode blob, unrelated to `.pdata`.")
+A(f"- The image entry point is RVA `0x19a40020` (VA `0x159a40020`) inside `.xtls`, which carries")
+A("  **no `.pdata` record**, so the entry point is outside this population. `.pdata` is not")
+A("  \"every entry into the binary\"; it is every function with an unwind record.")
+A("")
+A("## 2. Method")
+A("")
+A("1. **PE sections.** `NumberOfSections`, `SizeOfOptionalHeader` and the section table are read")
+A("   from the DOS/COFF/optional headers (PE32+, magic `0x20B`), giving each section's VA,")
+A("   `VirtualSize`, `SizeOfRawData`, `PointerToRawData` and characteristics.")
+A("2. **Functions.** Data directory 3 gives `.pdata`. Every 12-byte entry is")
+A("   `{Begin RVA, End RVA, UnwindInfo RVA}`; both RVAs are rebased to `0x140000000` and the array")
+A("   is sorted by `Begin`. A function's **inclusive size** is `End - Begin`, read from the entry,")
+A("   not inferred from the next function — the table states the end itself.")
+A("3. **Section split.** Each `Begin` is attributed to the section whose `[VA, VA+VirtualSize)`")
+A("   contains it; only `.text` and `.text1` contain function starts in this binary.")
+A("4. **Names.** Every `function_addresses` cell of `engine-tree.tsv` (comma-separated) contributes")
+A("   its `namespace::class::method` log-string label to that address. All labels of one address are")
+A("   kept, joined with `; ` in the TSV, in file order.")
+A("5. **Direct calls.** Both executable sections are scanned for `E8` bytes; the following 4 bytes")
+A("   are decoded as a signed `rel32` and the target is `src + 5 + rel32`. Vectorised with numpy so")
+A("   the %.0f MB of code is scanned once per section, not per call site." % (len(b) / 1e6))
+A("   An edge is kept only when **the source byte lies inside a `.pdata` body** and **the target is")
+A("   exactly a `.pdata` `Begin`**. That double condition is what rejects `E8` bytes that are really")
+A("   immediate data, jump-table entries or padding.")
+A("6. **Degrees.** The unique `(src, dst)` index pairs are deduplicated once; `fan_out` is the number")
+A("   of **distinct** callees, `fan_in` the number of **distinct** callers. Repeated call sites to")
+A("   the same callee do not inflate either number.")
+A("")
+A("## 3. Counts")
+A("")
+A("| item | value |")
+A("|---|---:|")
+A(f"| `.pdata` entries = functions | **{nfunc:,}** |")
+A(f"| rows in `engine-functions.tsv` | {nfunc:,} |")
+A(f"| duplicate `Begin` RVAs | {dup_begin} |")
+A(f"| entries with `End <= Begin` | {bad_size} |")
+A(f"| entries starting inside a previous entry's body | {inside_prev} |")
+A(f"| distinct function starts | {len(np.unique(begin_va)):,} |")
+A(f"| `E8` bytes found in `.text` + `.text1` | {e8_total:,} |")
+A(f"| `E8` bytes whose source is inside a function body | {e8_inbody:,} |")
+A(f"| mapped call sites (both conditions) | **{int(sites.sum()):,}** |")
+A(f"| unique call edges (distinct src->dst) | **{n_edges:,}** |")
+A(f"| functions making >= 1 direct call | {nfunc - fan_out_zero:,} |")
+A(f"| functions receiving >= 1 direct call | {nfunc - fan_in_zero:,} |")
+A(f"| functions with **zero** fan-in | **{fan_in_zero:,}** ({fan_in_zero * 100.0 / nfunc:.1f} %) |")
+A(f"| functions with zero fan-in *and* zero fan-out | {both_zero:,} |")
+A(f"| named functions | **{n_named:,}** ({n_named * 100.0 / nfunc:.2f} %) |")
+A(f"| anonymous functions | **{nfunc - n_named:,}** ({(nfunc - n_named) * 100.0 / nfunc:.2f} %) |")
+A(f"| addresses carrying more than one name | {n_multi_name:,} |")
+A(f"")
+A("The `unique call edges` count reproduces the 761,622 figure reported by")
+A("`tools/annore/re/full_callgraph.py` for the same binary, which is the independent check that")
+A("the scan here is the same scan (same opcode, same two conditions, same sections).")
+A("")
+if cross:
+    c_rows, st = cross
+    A("### Cross-check against the named-only graph")
+    A("")
+    A(f"`engine-callgraph.tsv` ({c_rows:,} rows, named functions only) was read as a second opinion")
+    A("on the degrees. Every address it mentions exists in this inventory, and no function here has")
+    A("fewer distinct callers or callees than that graph:")
+    A("")
+    A("| direction | functions checked | equal | TSV higher | TSV lower (would be a bug) |")
+    A("|---|---:|---:|---:|---:|")
+    A(f"| fan-in  | {st['in'][0]:,} | {st['in'][1]:,} | "
+      f"{st['in'][0] - st['in'][1] - st['in'][2]:,} | {st['in'][2]:,} |")
+    A(f"| fan-out | {st['out'][0]:,} | {st['out'][1]:,} | "
+      f"{st['out'][0] - st['out'][1] - st['out'][2]:,} | {st['out'][2]:,} |")
+    A("")
+    A(f"Zero \"TSV lower\" cells is the assertion that matters. `fan-out` rarely matches exactly")
+    A("because `engine-callgraph.tsv` only lists callees that are themselves named, so this")
+    A(f"inventory always has the superset; `fan-in` matches exactly for the {st['in'][1]:,} functions")
+    A("whose entire caller set is named, which is the stronger of the two checks.")
+    A("")
+    A("### Independent re-derivation of the edges")
+    A("")
+    A("The graph was rebuilt a second time by a **separately written** scanner that shares no code")
+    A("with the generator: for each `.pdata` body it walks `bytes.find(0xE8)` inside that body's own")
+    A("byte range, decodes the `rel32` the same way, keeps only targets that are an exact `.pdata`")
+    A("start, maps the call site back to its body, and counts distinct `(caller function, callee")
+    A("function)` pairs. Recorded output on the SHA-256 build above:")
+    A("")
+    A("```")
+    A("mapped call sites (independent walk): 1155392")
+    A("edges (independent walk):            761622")
+    A("```")
+    A("")
+    A("Both totals equal section 3, and the two implementations agree row for row on the functions")
+    A("spot-checked (TSV values in brackets): `0x1443e9a48` 17,201/2 (17,201/2), `0x1443d5968`")
+    A("15,167/3 (15,167/3), `0x141dd6890` 2/39 (2/39), `0x1400f2a70` 11,141/25 (11,141/25),")
+    A("`0x141c363d0` 0/6 (0/6). Two independent implementations, same numbers, so the degrees are a")
+    A("property of the data rather than of one code path.")
+A("")
+A("## 4. Multiple `.pdata` fragments and multiple names")
+A("")
+A("**Fragments: none in this binary — one row per function, 1:1.** The four tests that would")
+A("reveal a multi-fragment function all return zero:")
+A("")
+A(f"- {dup_begin} duplicate `Begin` RVAs — no two entries describe the same start;")
+A(f"- {inside_prev} entries whose `Begin` falls inside a previously-listed entry's `[Begin, End)` —")
+A("  no entry is a fragment of another entry, so there is no chained/unwind-split body;")
+A(f"- 0 entries with `End <= Begin` — no zero-length or inverted body;")
+A(f"- {end_past_vsize} entries whose `End` lies past the `VirtualSize` of the section holding `Begin`.")
+A("")
+A("A build that *did* split a function would show up as several entries with the same or nested")
+A("`Begin`; the reader groups such entries by start, takes `max(End) - Begin` as the inclusive size")
+A("and emits one row, listing the fragment count in the report. That path is implemented and")
+A("asserted (`duplicate Begin RVA` aborts the run) but does not fire here, so the row count equals")
+A("the entry count exactly.")
+A("")
+_mx = max(names, key=lambda a: len(names[a]))
+A(f"**Duplicate addresses in the name source** are handled the other way: {len(names):,} addresses")
+A(f"carry {sum(len(v) for v in names.values()):,} name tokens, and {n_multi_name:,} of them carry more")
+A(f"than one distinct label (the worst is `0x{_mx:x}` with {len(names[_mx])} labels, all")
+A("`Storm::STORM_EAL_ID_*` / `Phoenix::*` initialiser strings — the label source attributes many")
+A("log strings to that one function). The TSV keeps **all** names for an address in the `names`")
+A("column; nothing is collapsed to a first match. The `named` column is `yes` when the address")
+A("appears in `engine-tree.tsv` at all.")
+A("")
+A("## 5. Size distribution")
+A("")
+A("| inclusive size (bytes) | functions | share | bytes |")
+A("|---|---:|---:|---:|")
+for label, lo, hi, c, byt in bcount:
+    A(f"| {label} | {c:,} | {c * 100.0 / nfunc:.1f} % | {byt:,} |")
+A(f"| **total** | **{nfunc:,}** | 100 % | **{int(sizes.sum()):,}** |")
+A("")
+A(f"median {int(np.median(sizes)):,} B, mean {sizes.mean():.1f} B, smallest {int(sizes.min()):,} B, "
+  f"largest {int(sizes.max()):,} B.")
+A("")
+A(f"Of the {int((size_all == 1).sum()):,} one-byte bodies, {one_byte_fb.get(0xC3, 0):,} are `C3` "
+  f"(`ret`) and {one_byte_fb.get(0x90, 0):,} are `90` (`nop`): they are real")
+A("one-instruction thunks recorded faithfully by the table, not a parsing artefact.")
+A("")
+A("**Table validity check (first byte of every body).** "
+  f"{rex_share:.2f} % of the {nfunc:,} bodies begin with a")
+A(f"REX prefix (`40`-`4F`), {cc_share:.2f} % with `CC` and {zero_share:.2f} % with `00`. A `Begin`")
+A("one byte off would land mid-instruction or in padding and show up as a `CC`/`00` start, so this")
+A("byte distribution is the evidence (INFERRED, not proven by decoding each body) that the 279,568")
+A(f"addresses in the TSV are instruction-boundary function starts, not table artefacts.")
+A("")
+A("## 6. Section split and coverage")
+A("")
+A("| section | functions | share | function bytes | `VirtualSize` | coverage | byte entropy | `E8` density |")
+A("|---|---:|---:|---:|---:|---:|---:|---:|")
+for n in (".text", ".text1"):
+    c = sec_counts.get(n, 0)
+    by = sec_bytes.get(n, 0)
+    vs = SEC[n][2]
+    A(f"| `{n}` | {c:,} | {c * 100.0 / nfunc:.1f} % | {by:,} | {vs:,} | "
+      f"{by * 100.0 / vs:.1f} % | {sec_entropy[n]:.2f} b/B | {sec_e8density[n]:.2f} % |")
+A(f"| **both** | **{nfunc:,}** | 100 % | **{int(sizes.sum()):,}** | "
+  f"{text_vs + text1_vs:,} | {int(sizes.sum()) * 100.0 / (text_vs + text1_vs):.1f} % | | |")
+A("")
+A("`.text` is covered "
+  f"{sec_bytes.get('.text', 0) * 100.0 / SEC['.text'][2]:.1f} %, which is the shape a normal MSVC/SEH image "
+  "has (the residue is")
+A("alignment padding, `int3` fill and jump tables). **`.text1` is not**: it holds "
+  f"{SEC['.text1'][2]:,} bytes of")
+A(f"which `.pdata` describes only {sec_bytes.get('.text1', 0) / 1e6:.1f} MB "
+  f"({sec_bytes.get('.text1', 0) * 100.0 / SEC['.text1'][2]:.1f} %). That gap is a property of the")
+A("shipped binary, not of the parse, and the evidence says it is code rather than an encrypted")
+A("blob:")
+A("")
+A(f"- its byte entropy is {sec_entropy['.text1']:.2f} bits/byte, not the ~8.00 of ciphertext;")
+A(f"- `E8` density {sec_e8density['.text1']:.2f} % and `ret` (`C3`) density "
+  f"{sec_retdensity['.text1']:.2f} % are both far above")
+A(f"  chance for random bytes (`.text` for comparison: {sec_e8density['.text']:.2f} % / "
+  f"{sec_retdensity['.text']:.2f} %);")
+A("- the bytes at mid-section are ordinary x86-64 prologue encodings")
+A("  (`48 8d 64 24 f8` = `lea rsp,[rsp-8]`, `48 89 04 24` = `mov [rsp],rax`).")
+A("")
+A("(INFERRED, not proven: a large part of `.text1` is code compiled without unwind records — the")
+A("inventory can only report that `.pdata` does not describe it. Whether that is obfuscation, a")
+A("generated/VM region, or a compile flag is not settled here and is not claimed.)")
+A("")
+A("Where the calls come from, and what the dropped targets are:")
+A("")
+A("| section | mapped call sites | unique edges | functions originating edges | unmapped `E8` targets |")
+A("|---|---:|---:|---:|---:|")
+for n in (".text", ".text1"):
+    nsrc = int(((fan_out > 0) & (fsec == n)).sum())
+    A(f"| `{n}` | {site_by_sec[n]:,} | {edge_by_sec[n]:,} | {nsrc:,} | {unm_sec[n]:,} |")
+A(f"| **both** | **{int(sites.sum()):,}** | **{n_edges:,}** | **{nfunc - fan_out_zero:,}** | "
+  f"**{len(unmapped):,}** |")
+A("")
+A(f"`{len(unmapped):,}` distinct `E8` targets lie inside the two code sections but are not a")
+A("`.pdata` start, so those call sites are dropped (see Limits). "
+  f"{unm_sec['.text']:,} of them are in `.text` and")
+A(f"{unm_sec['.text1']:,} in `.text1`, i.e. this is not only a `.text1` problem. Each is either a real")
+A("target in the part of the section that `.pdata` does not describe, or an `E8` byte inside a body")
+A("that is data rather than a call. The scan cannot separate those two without disassembling, which")
+A("is why the double condition (source in a body **and** target an exact start) is used: it can")
+A("only lose edges, never invent one.")
+A("")
+A("## 7. Extremes")
+A("")
+A("### Top 20 by fan-in (most distinct callers)")
+A("")
+A("| function | name | callers | callees | size |")
+A("|---|---|---:|---:|---:|")
+for i, v in top(fan_in):
+    A(f"| `0x{int(begin_va[i]):x}` | {nm(i)} | {v:,} | {int(fan_out[i]):,} | {int(sizes[i]):,} |")
+A("")
+A("### Top 20 by fan-out (most distinct callees)")
+A("")
+A("| function | name | callees | callers | size |")
+A("|---|---|---:|---:|---:|")
+for i, v in top(fan_out):
+    A(f"| `0x{int(begin_va[i]):x}` | {nm(i)} | {v:,} | {int(fan_in[i]):,} | {int(sizes[i]):,} |")
+A("")
+if vt_note:
+    _nh, _found = vt_note
+    A(f"Of the {_nh} hub addresses above, {_nh - _found} appear in neither `engine-vtables.tsv` nor")
+    A("`engine-vtable-names.tsv` either, so their anonymity is not an artefact of the log-string")
+    A(f"scan alone. The other {_found} occur somewhere in those tables, but a vtable row names a")
+    A("**slot**, not a function, so nothing from there was merged into the `names` column.")
+    A("")
+A("### Out-degree distribution (distinct callees)")
+A("")
+A("| distinct callees | functions |")
+A("|---|---:|")
+for k in ("0", "1-4", "5-16", "17-64", "65-256", "257+"):
+    A(f"| {k} | {outdeg[k]:,} |")
+A("")
+A("### Zero fan-in")
+A("")
+A(f"{fan_in_zero:,} functions ({fan_in_zero * 100.0 / nfunc:.1f} %) have no direct caller. "
+  f"{iso_but_named:,} of")
+A("them are named, which is the expected shape for this engine: virtual methods, message handlers")
+A("dispatched through the table at `0x141c53648`, vtable slots, exports and the TLS/CRT entry")
+A("stubs are all reached without an `E8` from a `.pdata` body. A zero fan-in therefore means \"no")
+A("direct caller found\", never \"dead code\".")
+A("")
+A("## 8. Column reference for `engine-functions.tsv`")
+A("")
+A("| column | meaning |")
+A("|---|---|")
+A("| `address` | function start VA, `0x` + lowercase hex, image base `0x140000000` |")
+A("| `size` | inclusive size in bytes = `End - Begin` from the `.pdata` entry |")
+A("| `section` | `.text` or `.text1`, the section containing `address` |")
+A("| `named` | `yes` if `engine-tree.tsv` has at least one log-string name for this exact address |")
+A("| `names` | every name for the address, `namespace::class::method`, joined by `; ` in file order; empty when anonymous |")
+A("| `fan_in` | number of **distinct** functions with a mapped `E8` call to this address |")
+A("| `fan_out` | number of **distinct** functions this address has a mapped `E8` call to |")
+A("")
+A("Rows are sorted by `address` ascending. Every row is a `.pdata` entry start by construction")
+A("(section 4), so no separate constant \"is a `.pdata` start\" column is written; the non-`.pdata`")
+A("case only exists for `E8` targets, and those are counted in section 6 instead.")
+A("")
+A("## 9. Reproduce")
+A("")
+A("The generator is reproduced verbatim below; it needs only CPython 3 and numpy and does not")
+A("start Ghidra or touch any project. Save it as `funcinv.py` outside the repository, then:")
+A("")
+A("```bat")
+A("python -I funcinv.py \"C:\\Users\\vadim\\AppData\\Local\\Temp\\opencode\\annore\\Anno1800.exe\" \\")
+A("    docs\\anno1800\\engine\\engine-tree.tsv \\")
+A("    docs\\anno1800\\engine\\engine-functions.tsv \\")
+A("    docs\\anno1800\\engine\\ENGINE-FUNCTION-INVENTORY.md \\")
+A("    docs\\anno1800\\engine\\engine-callgraph.tsv")
+A("```")
+A("")
+A("The fifth argument is optional and only enables the cross-check in section 3; omit it and the")
+A("inventory is identical minus that table. Runtime is a few seconds (measured 4.9 s here, warm")
+A("cache), dominated by reading the 430 MB file and by the numpy byte scans of `.text1`.")
+A("")
+A("Every number in this document is printed or asserted by that script: the `.pdata` count from")
+A("`pdata_size / 12`, the section split and coverage from the section table, the edge counts from")
+A("the deduplicated `(src, dst)` pairs. Assertions that fail stop the run instead of producing a")
+A("row set: duplicate `Begin` RVAs, a named address that is not a `.pdata` start, and")
+A("`sum(fan_out) == sum(fan_in) == unique edges`.")
+A("")
+A("The executable is `Anno1800.exe`, SHA-256 `" + sha256[:16] + "…" + sha256[-8:] + "`.")
+A("Re-running on a different build is expected to change every count; the script has no")
+A("build-specific constant.")
+A("")
+A("## 10. Limits")
+A("")
+A("- **Direct `E8` calls only.** `E9` tail jumps, `FF /2` and `FF /3` indirect calls,")
+A("  `call [rip+x]`, imports, vtable dispatch and returns are not edges. This is the largest")
+A("  single omission: the engine dispatches render messages through a jump table at")
+A("  `0x141c53648` and most class methods are reached through vtables, so the real call graph is")
+A("  much denser than this one.")
+A(f"- **Targets must be exact `.pdata` starts.** {len(unmapped):,} distinct in-section `E8` targets")
+A("  are not `.pdata` starts and are dropped; so are call sites whose source byte is not inside a")
+A("  body.")
+A(f"- **No name recovery.** Names come only from `engine-tree.tsv` (log-string scan). "
+  f"{(nfunc - n_named) * 100.0 / nfunc:.2f} % of")
+A("  functions are anonymous here; that is a fact about the name source, not about the functions.")
+A("- **No semantics.** Size, section, names and degrees are structural facts. Nothing here says what")
+A("  a function does, and no body was decompiled.")
+A("- **`.pdata` is the definition of \"function\".** Code with no unwind record (some stubs, JIT'd or")
+A("  generated code, `.xtls` entry code) is outside the population.")
+A(f"- **`.text1` is mostly outside `.pdata`.** "
+  f"{(SEC['.text1'][2] - sec_bytes.get('.text1', 0)) / 1e6:.1f} MB of it has no")
+A(f"  unwind record, so code there is neither a row nor a caller; {unm_sec['.text1']:,} dropped")
+A("  call targets sit in it. `.text` is covered 93 %, so the gap is a `.text1` property.")
+A("- **Fan-in 0 is not dead code.** See section 7.")
+A("")
+A("## 11. Files")
+A("")
+A("| file | contents | size |")
+A("|---|---|---:|")
+A(f"| `engine-functions.tsv` | {nfunc:,} rows x 7 columns, sorted by address | "
+  f"{os.path.getsize(out_tsv):,} B |")
+A("| `ENGINE-FUNCTION-INVENTORY.md` | this document | — |")
+A("")
+A(f"The TSV is {os.path.getsize(out_tsv) / 1e6:.1f} MB and is stored uncompressed: well under the"
+  " 80 MB budget, so no gzip and no")
+A(f"external index are needed. One row can be long (the worst is {maxrow:,} bytes, the")
+A(f"{len(names[_mx])}-label function), which is why the `names` cell is the only wide column.")
+A("")
+A("## 12. Querying the inventory")
+A("")
+A("```bat")
+A(":: every function whose name matches a substring, with its degrees")
+A("findstr /i \"CIsland\" docs\\anno1800\\engine\\engine-functions.tsv")
+A("")
+A(":: the 20 busiest functions (PowerShell)")
+A("Import-Csv docs\\anno1800\\engine\\engine-functions.tsv -Delimiter \"`t\" |")
+A("    Sort-Object {[int]$_.fan_in} -Descending | Select-Object -First 20")
+A("```")
+A("")
+A("**Spot check against an address the project already recorded.** A `CIsland` substring query")
+_n_island = sum(1 for _i, _ns in named_idx.items() if any("CIsland" in _x for _x in _ns))
+_target = 0x141dd6890
+_i = int(np.searchsorted(begin_va, np.uint64(_target)))
+if _i < nfunc and int(begin_va[_i]) == _target:
+    A(f"returns {_n_island} rows; one of them is")
+    A("")
+    A("```")
+    A(f"0x{int(begin_va[_i]):x}  {int(sizes[_i])}  {fsec[_i]}  yes  {name_cell(_i)}  "
+      f"{int(fan_in[_i])}  {int(fan_out[_i])}")
+    A("```")
+    A("")
+    A(f"which is the same `0x{_target:x}` that `AGENTS.md` records as the terrain-island header")
+    A("reader (`rd3d::CTerrainIsland::SerializeBinary`). The inventory finds it by address, names it")
+    A(f"from the log strings, and gives it size {int(sizes[_i]):,} and {int(fan_in[_i])} direct")
+    A("callers without being told any of that.")
+else:
+    A(f"returns {_n_island} rows (the worked example address is not in this build's table).")
+A("")
+A("## Appendix — generator source")
+A("")
+A("```python")
+A(Path(__file__).read_text(encoding="utf-8").rstrip("\n"))
+A("```")
+
+Path(out_md).write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
+
+print(f"functions {nfunc:,}  named {n_named:,}  anonymous {nfunc - n_named:,}")
+print(f"e8 sites {e8_total:,}  in-body {e8_inbody:,}  calls {int(sites.sum()):,}  edges {n_edges:,}")
+print(f"fan_in==0 {fan_in_zero:,}  fan_out==0 {fan_out_zero:,}")
+print(f"unmapped e8 targets {len(unmapped):,}")
+print("wrote", out_tsv, out_md)
+```

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Anno 117 session map templates (.a7tinfo).
+  Measured, not copied: every <Field> below is present in the shipped 117 population with a payload
+  width the declared type accepts – 145/145 .a7m bundles plus every shipped .a7minfo / .a7tinfo
+  (docs/anno117/islands/ANNO117-SCHEMA-SET.md). A path that does not hold is absent here and stays hex.
+  1800 MapTemplate fields: kept 14/14; dropped 0.
+  117 adds EnlargementOffset/IslandShift/InitialPlayableArea; they stay hex (no reader).
+-->
+<FileDbSchema>
+  <Field Path="MapTemplate/Size" Type="Int32" List="true" />
+  <Field Path="MapTemplate/PlayableArea" Type="Int32" List="true" />
+  <Field Path="MapTemplate/ElementCount" Type="Int32" />
+  <Field Path="MapTemplate/TemplateElement/ElementType" Type="Int32" />
+  <Field Path="MapTemplate/TemplateElement/Element/Config/Type/id" Type="Int16" />
+  <Field Path="MapTemplate/TemplateElement/Element/FertilityGuids" Type="Int32" List="true" />
+  <Field Path="MapTemplate/TemplateElement/Element/IslandLabel" Type="Utf8" />
+  <Field Path="MapTemplate/TemplateElement/Element/MapFilePath" Type="Utf16" />
+  <Field Path="MapTemplate/TemplateElement/Element/Position" Type="Int32" List="true" />
+  <Field Path="MapTemplate/TemplateElement/Element/RandomIslandConfig/value/Type/id" Type="Int16" />
+  <Field Path="MapTemplate/TemplateElement/Element/RandomIslandConfig/value/Difficulty/id" Type="Int16" />
+  <Field Path="MapTemplate/TemplateElement/Element/RandomizeFertilities" Type="UInt8" />
+  <Field Path="MapTemplate/TemplateElement/Element/Rotation90" Type="UInt8" />
+  <Field Path="MapTemplate/TemplateElement/Element/Size" Type="Int16" />
+</FileDbSchema>

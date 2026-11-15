@@ -1,0 +1,494 @@
+name	prp_elements	prp_files	cfg_elements	cfg_files	reader	field	evidence	base
+ABSOLUTE_TERRAIN_ADAPTION	0	0	24833	6089	no		FX parameter	ABSOLUTE_TERRAIN_ADAPTION
+ADJUST_TO_TERRAIN_HEIGHT	0	0	26921	6776	no		EXE literal	ADJUST_TO_TERRAIN_HEIGHT
+ALPHA_BLEND_ENABLED	0	0	5774	1710	yes	ObjectMaterial.AlphaBlend	EXE literal	ALPHA_BLEND_ENABLED
+ARCTIC_SHADING_ENABLED	0	0	43	43	no		EXE literal	ARCTIC_SHADING_ENABLED
+ATLAS_ENABLED	0	0	10	10	no			
+ATMOSPHERE_REFLECTION_ENABLED	0	0	5	1	no		FX parameter	ATMOSPHERE_REFLECTION_ENABLED
+AdaptTerrainHeight	0	0	22213	3240	no		EXE literal	AdaptTerrainHeight
+AdditionalData	0	0	651	651	no			
+Alignment	0	0	1429	631	no		EXE literal	Alignment
+AllowLocalWind	0	0	1251	415	no		EXE literal	AllowLocalWind
+AllowYScale	0	0	7561	2675	no		EXE literal	AllowYScale
+Alpha	0	0	5869	1402	no		EXE literal	Alpha
+AlwaysVisible	3403	3403	5732	1320	yes	PropDescriptor.AlwaysVisible	EXE literal	AlwaysVisible
+AnimationID	0	0	32306	1823	no		EXE literal	AnimationID
+AnimationMode	0	0	4309	1191	no		EXE literal	AnimationMode
+AnimationTime	0	0	4309	1191	no		EXE literal	AnimationTime
+Animations	0	0	5998	1818	no		EXE literal	Animations
+ApplyAlways	0	0	3400	1236	yes	ObjectModel.InvisibleAtStart	EXE literal	ApplyAlways
+ApplyRandomOffset	0	0	1199	484	no		EXE literal	ApplyRandomOffset
+Arctic	92	92	43	43	no		EXE literal	Arctic
+Atlas	0	0	1206	375	no		EXE literal	Atlas
+BackFace	541	533	0	0	no			
+BaseOffset	0	0	1917	726	no		EXE literal	BaseOffset
+Billboards	0	0	5	5	no		EXE literal	Billboards
+BoneID	0	0	6585	781	no		EXE literal	BoneID
+CLOUDS_ENABLED	0	0	6	1	no		FX parameter	CLOUDS_ENABLED
+CUT_OUT_TERRAIN	0	0	591	484	yes	ObjectMaterial.Cutout	FX parameter	CUT_OUT_TERRAIN
+CUT_OUT_WATER	0	0	591	484	yes	ObjectMaterial.Cutout	FX parameter	CUT_OUT_WATER
+CastShadows	0	0	1917	726	no		EXE literal	CastShadows
+Center.x	0	0	7927	7927	no		EXE literal	Center.x
+Center.y	0	0	7927	7927	no		EXE literal	Center.y
+Center.z	0	0	7927	7927	no		EXE literal	Center.z
+Clothes	0	0	415	415	no		EXE literal	Clothes
+Clouds	0	0	1	1	no			
+ClusteredShading	0	0	1917	726	no		EXE literal	ClusteredShading
+CollisionIndex	0	0	595	197	no		EXE literal	CollisionIndex
+CollisionType	0	0	352	207	no		EXE literal	CollisionType
+Collisions	0	0	207	207	no		EXE literal	Collisions
+Color	0	0	5869	1402	no		EXE literal	Color
+Color.a	0	0	5597	1236	yes	ObjectModel.InvisibleAtStart	EXE literal	Color.a
+Color.b	0	0	5597	1236	no		EXE literal	Color.b
+Color.g	0	0	5597	1236	no		EXE literal	Color.g
+Color.r	0	0	5597	1236	no		EXE literal	Color.r
+Color0.b	326	326	0	0	no		FX parameter	Color0
+Color0.g	326	326	0	0	no		FX parameter	Color0
+Color0.r	326	326	0	0	no		FX parameter	Color0
+Color1.b	255	255	0	0	no		FX parameter	Color1
+Color1.g	255	255	0	0	no		FX parameter	Color1
+Color1.r	255	255	0	0	no		FX parameter	Color1
+Color2.b	144	144	0	0	no		FX parameter	Color2
+Color2.g	144	144	0	0	no		FX parameter	Color2
+Color2.r	144	144	0	0	no		FX parameter	Color2
+Color3.b	59	59	0	0	no		FX parameter	Color3
+Color3.g	59	59	0	0	no		FX parameter	Color3
+Color3.r	59	59	0	0	no		FX parameter	Color3
+Color4.b	30	30	0	0	no			
+Color4.g	30	30	0	0	no			
+Color4.r	30	30	0	0	no			
+Color5.b	6	6	0	0	no			
+Color5.g	6	6	0	0	no			
+Color5.r	6	6	0	0	no			
+Color6.b	2	2	0	0	no			
+Color6.g	2	2	0	0	no			
+Color6.r	2	2	0	0	no			
+Color7.b	2	2	0	0	no			
+Color7.g	2	2	0	0	no			
+Color7.r	2	2	0	0	no			
+Color8.b	2	2	0	0	no			
+Color8.g	2	2	0	0	no			
+Color8.r	2	2	0	0	no			
+Color9.b	1	1	0	0	no			
+Color9.g	1	1	0	0	no			
+Color9.r	1	1	0	0	no			
+ColorGraph	0	0	1917	726	no		EXE literal	ColorGraph
+Colors	3403	3403	5	5	yes	PropDescriptor.Colors	EXE literal	Colors
+Common	2931	1960	25215	6629	no		EXE literal	Common
+Condition	0	0	9863	2096	no		EXE literal	Condition
+Conditions	0	0	54455	5638	no		EXE literal	Conditions
+Config	0	0	261955	7927	no		EXE literal	Config
+ConfigType	0	0	261955	7927	yes	ObjectConfig node type	EXE literal	ConfigType
+Count	3403	3403	10	5	yes	PropDescriptor.Colors.Count	EXE literal	Count
+DAMAGE_IMPACTION_EFFECT	0	0	6	4	no			
+DETAIL_MAP_ENABLED	0	0	217	169	no		FX parameter	DETAIL_MAP_ENABLED
+DIFFUSE_ENABLED	2919	1948	26478	6669	yes	ObjectMaterial.DiffuseEnabled	EXE literal	DIFFUSE_ENABLED
+DISABLE_ALPHA_TO_COVERAGE	150	148	0	0	no			
+DISABLE_PLANT_GLOSSINESS	494	486	0	0	no		EXE literal	DISABLE_PLANT_GLOSSINESS
+DISABLE_PLANT_SSAO	99	97	0	0	no			
+DOUBLE_SIDED	541	533	0	0	yes	PropMaterial.DoubleSided	EXE literal	DOUBLE_SIDED
+DYE_MASK_ENABLED	206	206	22006	5754	no		FX parameter	DYE_MASK_ENABLED
+Damage	0	0	6	4	no		EXE literal	Damage
+DarkenAtNight	0	0	5405	1170	no		EXE literal	DarkenAtNight
+Decals	0	0	2570	2570	no		EXE literal	Decals
+DelayFadeOut	0	0	5783	1358	no		EXE literal	DelayFadeOut
+DetailAlphaRef	0	0	3533	2530	no		EXE literal	DetailAlphaRef
+DetailColorKey	0	0	3533	2530	no		EXE literal	DetailColorKey
+DetailColorTolerance	0	0	3533	2530	no		EXE literal	DetailColorTolerance
+DetailDensity	0	0	3533	2530	no		EXE literal	DetailDensity
+DetailMap	0	0	212	164	no			
+DetailMeshEmpty	0	0	3533	2530	no		EXE literal	DetailMeshEmpty
+DetailScaleRange	0	0	3533	2530	no		EXE literal	DetailScaleRange
+DetailTemplateFileName	0	0	3533	2530	no		EXE literal	DetailTemplateFileName
+Diffuse.a	0	0	1917	726	no		EXE literal	Diffuse.a
+Diffuse.b	0	0	1917	726	no		EXE literal	Diffuse.b
+Diffuse.g	0	0	1917	726	no		EXE literal	Diffuse.g
+Diffuse.r	0	0	1917	726	no		EXE literal	Diffuse.r
+DisableEffects	0	0	27767	4230	no		EXE literal	DisableEffects
+DisableReviveDistance	2424	2087	21316	4748	no		EXE literal	DisableReviveDistance
+DistanceEnd	0	0	480	207	no		EXE literal	DistanceEnd
+DistanceStart	0	0	480	207	no		EXE literal	DistanceStart
+DoubleSided	0	0	133	28	no			
+Drag	0	0	7927	7927	no		EXE literal	Drag
+ENABLE_ARCTIC_SHADING	92	92	0	0	no		EXE literal	ENABLE_ARCTIC_SHADING
+ENABLE_PLANT_CAMERA_BOUND_LIGHT	2	2	0	0	no			
+ENABLE_SHADOW_NOISE	99	97	0	0	no			
+ENABLE_TERRAIN_MATERIAL	233	233	0	0	yes	PropMaterial.TerrainMaterial	FX parameter	ENABLE_TERRAIN_MATERIAL
+EXCLUDE_FROM_SSR_ENABLED	206	206	1313	621	no			
+EarlyPass	0	0	5869	1402	no		EXE literal	EarlyPass
+EnableReflection	2809	2809	0	0	no		EXE literal	EnableReflection
+EndDamage	0	0	609	177	no		EXE literal	EndDamage
+EndScale	0	0	609	177	no		EXE literal	EndScale
+EndTime	0	0	44429	2949	no		EXE literal	EndTime
+Environment	206	206	24494	6524	no		EXE literal	Environment
+Extent.x	0	0	7927	7927	no		EXE literal	Extent.x
+Extent.y	0	0	7927	7927	no		EXE literal	Extent.y
+Extent.z	0	0	7927	7927	no		EXE literal	Extent.z
+Extents.x	0	0	3631	2592	yes	ObjectDecal.ExtentX	EXE literal	Extents.x
+Extents.y	0	0	3631	2592	no		EXE literal	Extents.y
+Extents.z	0	0	3631	2592	yes	ObjectDecal.ExtentZ	EXE literal	Extents.z
+FADE_OUT_SHADOW	494	486	0	0	no		FX parameter	FADE_OUT_SHADOW
+FARM_FIELD_WIND	506	498	0	0	no		FX parameter	FARM_FIELD_WIND
+FLOW_MAP_ENABLED	0	0	217	169	no		FX parameter	FLOW_MAP_ENABLED
+FOAM_ENABLED	0	0	5	1	no		FX parameter	FOAM_ENABLED
+FORCE_ALPHA_BLEND	2427	1464	0	0	no		EXE literal	FORCE_ALPHA_BLEND
+FRAME_BLEND_MODE	0	0	2	2	no		FX parameter	FRAME_BLEND_MODE
+FadeDuration	0	0	3573	2570	no		EXE literal	FadeDuration
+FadeTime	0	0	1199	484	no		EXE literal	FadeTime
+Falloff	0	0	1917	726	no		EXE literal	Falloff
+FileName	0	0	129120	7400	yes	ObjectModel/Prop/File.FileName	EXE literal	FileName
+Files	0	0	2354	2354	no		EXE literal	Files
+Flags	0	0	52670	3487	no		EXE literal	Flags
+FlowMap	0	0	212	164	no			
+Foam	0	0	5	1	no			
+ForceHighResShadow	3403	3403	0	0	no		EXE literal	ForceHighResShadow
+ForceZPrePass	3023	3023	0	0	no		EXE literal	ForceZPrePass
+GLOW_ENABLED	2427	1464	24916	6622	yes	PropMaterial.Glow	FX parameter	GLOW_ENABLED
+GUID	0	0	5342	510	no		EXE literal	GUID
+General	0	0	5	1	no		EXE literal	General
+Glow	2427	1464	24916	6622	no		EXE literal	Glow
+GraphDuration	0	0	1917	726	no		EXE literal	GraphDuration
+Gravity	0	0	1251	415	no		EXE literal	Gravity
+HEIGHT_MAP_ENABLED	0	0	20031	5173	no		EXE literal	HEIGHT_MAP_ENABLED
+HasDetails	0	0	3533	2530	no		EXE literal	HasDetails
+Height	0	0	133	28	no		EXE literal	Height
+ICE_SNOW_ENABLED	0	0	43	43	no		EXE literal	ICE_SNOW_ENABLED
+INVERSE_LOGO_COLORING	0	0	1206	375	no		FX parameter	INVERSE_LOGO_COLORING
+IgnoreRuinState	0	0	18054	5144	no		EXE literal	IgnoreRuinState
+Indestructible	3403	3403	0	0	no		EXE literal	Indestructible
+Indices	0	0	28390	2256	no		EXE literal	Indices
+IsEmitterBound	0	0	5869	1402	no		EXE literal	IsEmitterBound
+LATE_PRE_DEPTH	206	206	1313	621	no			
+LINEAR_SHADOW_INTERPOLATION_ENABLED	286	286	1313	621	no			
+LOGO_ATLAS_ENABLED	0	0	1258	415	no		FX parameter	LOGO_ATLAS_ENABLED
+Length	0	0	226	137	no		EXE literal	Length
+LensFlare	0	0	1917	726	no		EXE literal	LensFlare
+LightTexture	0	0	1917	726	no		EXE literal	LightTexture
+Lights	0	0	726	726	no		EXE literal	Lights
+LineSize	0	0	1251	415	no		EXE literal	LineSize
+LocalWindDirection	0	0	1251	415	no		EXE literal	LocalWindDirection
+LoopCount	0	0	37200	1818	no		EXE literal	LoopCount
+Looped	0	0	33109	4230	no		EXE literal	Looped
+MANUAL_SUN_SPEC_ENABLED	0	0	5	1	no		FX parameter	MANUAL_SUN_SPEC_ENABLED
+METALLIC_TEX_ENABLED	2427	1464	24898	6620	yes	PropMaterial.MetallicEnabled	EXE literal	METALLIC_TEX_ENABLED
+Mass	0	0	7927	7927	no		EXE literal	Mass
+MaterialLODInfos	0	0	5678	2256	no		EXE literal	MaterialLODInfos
+MeshCenter.x	0	0	7927	7927	no		EXE literal	MeshCenter.x
+MeshCenter.y	0	0	7927	7927	no		EXE literal	MeshCenter.y
+MeshCenter.z	0	0	7927	7927	no		EXE literal	MeshCenter.z
+MeshExtent.x	0	0	7927	7927	no		EXE literal	MeshExtent.x
+MeshExtent.y	0	0	7927	7927	no		EXE literal	MeshExtent.y
+MeshExtent.z	0	0	7927	7927	no		EXE literal	MeshExtent.z
+MeshFileName	3403	3403	0	0	yes	PropDescriptor.MeshFileName	EXE literal	MeshFileName
+MeshRadius	0	0	7927	7927	no		EXE literal	MeshRadius
+ModelID	0	0	39117	1942	no		EXE literal	ModelID
+Models	0	0	5933	5933	no		EXE literal	Models
+Multiply	0	0	5597	1236	no		EXE literal	Multiply
+NIGHT_GLOW_ENABLED	206	206	20736	5700	no		FX parameter	NIGHT_GLOW_ENABLED
+NORMAL_ENABLED	2427	1464	26538	6736	yes	PropMaterial.ModelNormalEnabled	EXE literal	NORMAL_ENABLED
+NORMAL_MAP_ENABLED	522	514	0	0	yes	PropMaterial.NormalMapEnabled	FX parameter	NORMAL_MAP_ENABLED
+Name	0	0	82353	7711	yes	ObjectMaterial.Name (diagnostics)	EXE literal	Name
+NoFog	0	0	133	28	no			
+NumBonesPerVertex	0	0	27591	6850	no		EXE literal	NumBonesPerVertex
+OceanWaveTexture	0	0	212	164	no			
+OnStreets	0	0	3573	2570	no		EXE literal	OnStreets
+Oscillation	0	0	1429	631	no		EXE literal	Oscillation
+PARALLAX_ENABLED	0	0	1	1	no		EXE literal	PARALLAX_ENABLED
+PARALLAX_MAPPING_ENABLED	0	0	19889	5037	no		FX parameter	PARALLAX_MAPPING_ENABLED
+PLANET_ENABLED	0	0	1	1	no		FX parameter	PLANET_ENABLED
+PLANET_WATER_NORMAL_ENABLED	0	0	5	1	no		FX parameter	PLANET_WATER_NORMAL_ENABLED
+PROP_TINT_ENABLED	494	486	0	0	no		FX parameter	PROP_TINT_ENABLED
+ParticleID	0	0	2515	444	no		EXE literal	ParticleID
+Particles	0	0	1402	1402	no		EXE literal	Particles
+Phi	0	0	1917	726	no		EXE literal	Phi
+Planet	0	0	1	1	no		EXE literal	Planet
+Points	0	0	5	5	no		EXE literal	Points
+Position.x	0	0	93382	5917	yes	ObjectModel/Prop/File.Position	EXE literal	Position.x
+Position.y	0	0	93382	5917	yes	ObjectModel/Prop/File.Position	EXE literal	Position.y
+Position.z	0	0	93382	5917	yes	ObjectModel/Prop/File.Position	EXE literal	Position.z
+PropContainers	0	0	3634	3634	no		EXE literal	PropContainers
+Props	0	0	8853	3433	no		EXE literal	Props
+RIPPLES_ENABLED	0	0	1258	415	no		FX parameter	RIPPLES_ENABLED
+Radius	0	0	8153	7927	no		EXE literal	Radius
+Range	0	0	1917	726	no		EXE literal	Range
+ReceiveShadows	0	0	5869	1402	no		EXE literal	ReceiveShadows
+Reflection	0	0	5	1	no		EXE literal	Reflection
+RenderPropertyFlags	0	0	7927	7927	no		EXE literal	RenderPropertyFlags
+RestartEffects	0	0	12769	2416	no		EXE literal	RestartEffects
+RimEffect	0	0	1258	415	no			
+Ripples	0	0	1258	415	no			
+Rotation.w	0	0	93382	5917	yes	ObjectModel/Prop/File.Rotation	EXE literal	Rotation.w
+Rotation.x	0	0	94811	5944	yes	ObjectModel/Prop/File.Rotation	EXE literal	Rotation.x
+Rotation.y	0	0	94811	5944	yes	ObjectModel/Prop/File.Rotation	EXE literal	Rotation.y
+Rotation.z	0	0	94811	5944	yes	ObjectModel/Prop/File.Rotation	EXE literal	Rotation.z
+RotationSpeed	0	0	1429	631	no		EXE literal	RotationSpeed
+SCALE_BY_VERTEX_LUMINANCE	23	23	0	0	no			
+SCAO_ENABLED	9	9	861	494	no			
+SELF_SHADOWING_ENABLED	0	0	19964	5106	no		EXE literal	SELF_SHADOWING_ENABLED
+SEPARATE_AO_TEXTURE	206	206	20734	5700	no		FX parameter	SEPARATE_AO_TEXTURE
+SPEC_OCCLUSION_TEX_ENABLED	204	204	796	272	no			
+SPEC_OCCLUSION_USE_2ND_UV	204	204	796	272	no			
+Scale	0	0	78329	5738	yes	ObjectModel.Scale (uniform)	EXE literal	Scale
+Scale.x	0	0	52253	3433	yes	ObjectModel/Prop/File.Scale	EXE literal	Scale.x
+Scale.y	0	0	52253	3433	yes	ObjectModel/Prop/File.Scale	EXE literal	Scale.y
+Scale.z	0	0	52253	3433	yes	ObjectModel/Prop/File.Scale	EXE literal	Scale.z
+ScaleEnd	0	0	480	207	no		EXE literal	ScaleEnd
+ScaleStart	0	0	480	207	no		EXE literal	ScaleStart
+SequenceID	0	0	27767	4230	no		EXE literal	SequenceID
+Sequences	0	0	4230	4230	no		EXE literal	Sequences
+ShaderID	0	0	27591	6850	no		EXE literal	ShaderID
+ShadowNoise	97	95	0	0	no			
+ShinySpots	97	95	0	0	no			
+SimplygonFlags	0	0	1656	1656	no		EXE literal	SimplygonFlags
+SkeletonID	0	0	6585	781	no		EXE literal	SkeletonID
+SoftParticlesEnabled	0	0	5869	1402	no		EXE literal	SoftParticlesEnabled
+Speed	0	0	27767	4230	no		EXE literal	Speed
+SpringEnabled	0	0	1429	631	no		EXE literal	SpringEnabled
+SpringMax	0	0	1429	631	no		EXE literal	SpringMax
+SpringMin	0	0	1429	631	no		EXE literal	SpringMin
+SpringOffset	0	0	1429	631	no		EXE literal	SpringOffset
+StartDamage	0	0	609	177	no		EXE literal	StartDamage
+StartInvisible	0	0	3400	1236	yes	ObjectModel.InvisibleAtStart	EXE literal	StartInvisible
+StartScale	0	0	609	177	no		EXE literal	StartScale
+StartTime	0	0	44429	2949	no		EXE literal	StartTime
+State	0	0	5597	1236	no		EXE literal	State
+SunSpecular	0	0	5	1	no			
+TEXTURE_ATLAS_ENABLED	0	0	609	178	no		FX parameter	TEXTURE_ATLAS_ENABLED
+TerrainAdaption	541	533	27046	6677	no			
+TerrainIntegration	233	233	0	0	no			
+TerrainMaterial	233	233	0	0	no			
+TexCoords.w	0	0	3573	2570	no		EXE literal	TexCoords.w
+TexCoords.x	0	0	3573	2570	no		EXE literal	TexCoords.x
+TexCoords.y	0	0	3573	2570	no		EXE literal	TexCoords.y
+TexCoords.z	0	0	3573	2570	no		EXE literal	TexCoords.z
+TextureAtlas	0	0	5869	1402	no		EXE literal	TextureAtlas
+TextureVolume	0	0	1917	726	no		EXE literal	TextureVolume
+Theta	0	0	1917	726	no		EXE literal	Theta
+TiledTint	492	484	0	0	no			
+Time	0	0	5597	1236	no		EXE literal	Time
+TimeScale	0	0	5869	1402	no		EXE literal	TimeScale
+TimeSlice	0	0	1199	484	no		EXE literal	TimeSlice
+Track	0	0	40828	2951	no		EXE literal	Track
+TrackElement	0	0	44429	2949	no		EXE literal	TrackElement
+TrackID	0	0	40828	2951	no		EXE literal	TrackID
+Transformer	0	0	43126	5702	no		EXE literal	Transformer
+Transparency	504	496	0	0	no		EXE literal	Transparency
+Type	3405	3405	49919	4902	yes	PropDescriptor.Type	EXE literal	Type
+USE_SMALL_WAVE_TEXTURE	0	0	212	164	no		FX parameter	USE_SMALL_WAVE_TEXTURE
+USE_TERRAIN_TINT	92	92	0	0	yes	PropDescriptor.UseTerrainTint	FX parameter	USE_TERRAIN_TINT
+UniqueSimulation	0	0	1251	415	no		EXE literal	UniqueSimulation
+UseDepthBias	0	0	5869	1402	no		EXE literal	UseDepthBias
+UseVeryHighDepthBias	0	0	1635	318	no		EXE literal	UseVeryHighDepthBias
+VERTEX_COLORED_TERRAIN_ADAPTION	0	0	25762	6636	no		FX parameter	VERTEX_COLORED_TERRAIN_ADAPTION
+VERTEX_COLOR_FOAM	0	0	217	169	no		FX parameter	VERTEX_COLOR_FOAM
+VariationEnabled	0	0	9248	3634	no		EXE literal	VariationEnabled
+VariationProbability	0	0	9248	3634	no		EXE literal	VariationProbability
+VertexFormat	3403	3403	27591	6850	yes	PropDescriptor.VertexFormat	EXE literal	VertexFormat
+Volume	0	0	1917	726	no		EXE literal	Volume
+WATER_CUTOUT_ENABLED	0	0	20016	5254	no		FX parameter	WATER_CUTOUT_ENABLED
+WAVE_NOISE_TEX_ENABLED	0	0	5	1	no		FX parameter	WAVE_NOISE_TEX_ENABLED
+WAVE_TEXTURE_USES_2ND_UVS	0	0	5	1	no		FX parameter	WAVE_TEXTURE_USES_2ND_UVS
+WIND_RIPPLES_ENABLED	1188	857	15603	3924	no		FX parameter	WIND_RIPPLES_ENABLED
+WaveHeights	0	0	5	1	no			
+WaveScales	0	0	5	1	no			
+Waves	0	0	5	1	no			
+Width	0	0	133	28	no		EXE literal	Width
+Wind	504	496	0	0	no		EXE literal	Wind
+WindImpact	0	0	5869	1402	no		EXE literal	WindImpact
+WindRipples	1188	857	15603	3924	no			
+WindStrength	0	0	1251	415	no		EXE literal	WindStrength
+c.a	0	0	2262	156	no		EXE literal	c.a
+c.b	0	0	2262	156	no		EXE literal	c.b
+c.g	0	0	2262	156	no		EXE literal	c.g
+c.r	0	0	2262	156	no		EXE literal	c.r
+cAdaptToTerrainNormal	233	233	0	0	yes	PropMaterial.AdaptToTerrainNormal	FX parameter	cAdaptToTerrainNormal
+cAdjustToTerrainHeight	0	0	574	473	no		FX parameter	cAdjustToTerrainHeight
+cAlignOnWater	19	19	0	0	yes	PropMaterial.AlignOnWater	FX parameter	cAlignOnWater
+cAlignToTerrainNormal	776	768	0	0	no		FX parameter	cAlignToTerrainNormal
+cAlphaRef	1899	1891	2548	1009	yes	PropMaterial.AlphaRef	FX parameter	cAlphaRef
+cAmbientOcclusion	206	206	1301	619	no			
+cBackFaceTranslucency	97	95	0	0	no			
+cBaseReflectivity	0	0	212	164	no		FX parameter	cBaseReflectivity
+cBlendDuration	0	0	2	2	no		FX parameter	cBlendDuration
+cBoostTerrainTinting	494	486	0	0	yes	PropDescriptor.BoostTerrainTint	FX parameter	cBoostTerrainTinting
+cClothDiffuseTex	0	0	1250	414	yes	ObjectMaterial.DiffusePath	FX parameter	cClothDiffuseTex
+cClothDyeMask	0	0	464	59	no		FX parameter	cClothDyeMask
+cClothNormalTex	0	0	1186	354	yes	ObjectMaterial.NormalPath	FX parameter	cClothNormalTex
+cClothRippleTex	0	0	652	120	no		FX parameter	cClothRippleTex
+cCloudAnimationSpeed	0	0	1	1	no		FX parameter	cCloudAnimationSpeed
+cCloudHeightTex	0	0	1	1	no		FX parameter	cCloudHeightTex
+cCloudLightingDepth	0	0	1	1	no		FX parameter	cCloudLightingDepth
+cCloudLightingFalloff	0	0	1	1	no		FX parameter	cCloudLightingFalloff
+cCloudLightingIntensity	0	0	1	1	no		FX parameter	cCloudLightingIntensity
+cCloudLightingPuffynessFalloff	0	0	1	1	no		FX parameter	cCloudLightingPuffynessFalloff
+cCloudMovementSpeed	0	0	1	1	no		FX parameter	cCloudMovementSpeed
+cCloudReflectParallax	0	0	5	1	no		FX parameter	cCloudReflectParallax
+cCloudSpeed	0	0	5	1	no		FX parameter	cCloudSpeed
+cCloudTexScale	0	0	5	1	no		FX parameter	cCloudTexScale
+cCloudTintColor.b	0	0	1	1	no		FX parameter	cCloudTintColor
+cCloudTintColor.g	0	0	1	1	no		FX parameter	cCloudTintColor
+cCloudTintColor.r	0	0	1	1	no		FX parameter	cCloudTintColor
+cCloudsHeight	0	0	1	1	no		FX parameter	cCloudsHeight
+cDepthBias	19	19	0	0	yes	PropMaterial.DepthBias	FX parameter	cDepthBias
+cDiffuseColor.b	4193	3222	26991	6843	yes	PropMaterial.DiffuseColor	FX parameter	cDiffuseColor
+cDiffuseColor.g	4193	3222	26991	6843	yes	PropMaterial.DiffuseColor	FX parameter	cDiffuseColor
+cDiffuseColor.r	4193	3222	26991	6843	yes	PropMaterial.DiffuseColor	FX parameter	cDiffuseColor
+cDiffuseColorLowPoly.b	0	0	3	1	no			
+cDiffuseColorLowPoly.g	0	0	3	1	no			
+cDiffuseColorLowPoly.r	0	0	3	1	no			
+cDiffuseOpacity	0	0	67	67	no		EXE literal	cDiffuseOpacity
+cDiffuseTerrainMixContrast	80	80	0	0	no			
+cDiffuseTex	0	0	5	1	no		FX parameter	cDiffuseTex
+cDyeMask	0	0	313	132	no		EXE literal	cDyeMask
+cDynamicEnvironment	206	206	1313	621	no			
+cEdgeAlphaIntensity	99	97	0	0	no			
+cEmissiveColor.b	2427	1464	24916	6622	yes	PropMaterial.Emissive	FX parameter	cEmissiveColor
+cEmissiveColor.g	2427	1464	24916	6622	yes	PropMaterial.Emissive	FX parameter	cEmissiveColor
+cEmissiveColor.r	2427	1464	24916	6622	yes	PropMaterial.Emissive	FX parameter	cEmissiveColor
+cEnvironmentBoundingBox.w	206	206	24494	6524	no		FX parameter	cEnvironmentBoundingBox
+cEnvironmentBoundingBox.x	206	206	24494	6524	no		FX parameter	cEnvironmentBoundingBox
+cEnvironmentBoundingBox.y	206	206	24494	6524	no		FX parameter	cEnvironmentBoundingBox
+cEnvironmentBoundingBox.z	206	206	24494	6524	no		FX parameter	cEnvironmentBoundingBox
+cFlipBackfaceNormal	120	118	0	0	no			
+cFlowNormalIntensity	0	0	217	169	no		FX parameter	cFlowNormalIntensity
+cFlowSpeed	0	0	217	169	no		FX parameter	cFlowSpeed
+cFoamDistortIntensity	0	0	5	1	no		FX parameter	cFoamDistortIntensity
+cFoamDistortSpeed	0	0	5	1	no		FX parameter	cFoamDistortSpeed
+cFoamMaskTex	0	0	5	1	no		FX parameter	cFoamMaskTex
+cFoamTileTex	0	0	5	1	no		FX parameter	cFoamTileTex
+cFoamTiling	0	0	5	1	no		FX parameter	cFoamTiling
+cFrameDuration	0	0	2	2	no		FX parameter	cFrameDuration
+cGlassDistortion	0	0	1	1	no			
+cGlassReflectivity	0	0	85	84	no		FX parameter	cGlassReflectivity
+cGlossiness	127	125	0	0	no		FX parameter	cGlossiness
+cGlossinessFactor	225	225	6837	3651	yes	ObjectMaterial.GlossinessFactor	EXE literal	cGlossinessFactor
+cGlossinessLowPoly	0	0	3	1	no			
+cGlow	0	0	446	262	no		FX parameter	cGlow
+cGlowLowPoly	0	0	3	1	no			
+cGritEffect	80	80	0	0	no			
+cGritEffectSlopeThreshold	80	80	0	0	no			
+cGritSkirtHeight	80	80	0	0	no			
+cHeightFactor	0	0	67	67	no		EXE literal	cHeightFactor
+cHeightMap	0	0	13702	4011	no		EXE literal	cHeightMap
+cHorizonColor.b	0	0	5	1	no		FX parameter	cHorizonColor
+cHorizonColor.g	0	0	5	1	no		FX parameter	cHorizonColor
+cHorizonColor.r	0	0	5	1	no		FX parameter	cHorizonColor
+cIcyness	0	0	43	43	no		EXE literal	cIcyness
+cInvertGritEffect	80	80	0	0	no			
+cLeafWindDeflection	150	148	0	0	no			
+cMaxCloudLightingPuffyness	0	0	1	1	no		FX parameter	cMaxCloudLightingPuffyness
+cMetallic	206	206	1301	619	no			
+cMetallicLowPoly	0	0	449	263	no		FX parameter	cMetallicLowPoly
+cMixTerrainTexWithDiffuse	80	80	0	0	no			
+cModelDiffTex	2425	1462	25277	6693	yes	PropMaterial.DiffusePath	EXE literal	cModelDiffTex
+cModelMetallicTex	2425	1462	24838	6562	yes	PropMaterial.MetallicPath	EXE literal	cModelMetallicTex
+cModelNormalTex	2425	1462	25223	6641	yes	PropMaterial.NormalPath/ModelNormalPath	EXE literal	cModelNormalTex
+cModelShadowBias	206	206	1313	621	no			
+cModelSpecOcclusionTex	110	110	433	154	no			
+cNightGlowIntensity	0	0	1	1	no		FX parameter	cNightGlowIntensity
+cNightGlowMap	0	0	1942	1175	no		EXE literal	cNightGlowMap
+cNormalEqualize	97	95	0	0	no			
+cNormalSkirtHeight	233	233	0	0	yes	PropMaterial.NormalSkirtHeight	FX parameter	cNormalSkirtHeight
+cNormalTex	0	0	5	1	no		FX parameter	cNormalTex
+cNumFrames	0	0	2	2	no		FX parameter	cNumFrames
+cOpacity	225	225	5381	3126	yes	PropMaterial.Opacity	EXE literal	cOpacity
+cParallaxScale	0	0	19964	5106	no		FX parameter	cParallaxScale
+cParallaxStrength	0	0	1	1	no		FX parameter	cParallaxStrength
+cPerpendicularFade	0	0	10	10	no			
+cPlanetCloudTex	0	0	5	1	no		FX parameter	cPlanetCloudTex
+cPlanetDayDiffTex	0	0	1	1	no		FX parameter	cPlanetDayDiffTex
+cPlanetDistance	0	0	1	1	no		FX parameter	cPlanetDistance
+cPlanetHeight	0	0	1	1	no		FX parameter	cPlanetHeight
+cPlanetNightDiffTex	0	0	1	1	no		FX parameter	cPlanetNightDiffTex
+cPlanetNormalGloss	0	0	1	1	no		FX parameter	cPlanetNormalGloss
+cPlanetTintColor.b	0	0	1	1	no		FX parameter	cPlanetTintColor
+cPlanetTintColor.g	0	0	1	1	no		FX parameter	cPlanetTintColor
+cPlanetTintColor.r	0	0	1	1	no		FX parameter	cPlanetTintColor
+cPropArcticSpecTex	21	21	0	0	no		FX parameter	cPropArcticSpecTex
+cPropDiffuseTex	1944	1936	0	0	yes	PropMaterial.DiffusePath	EXE literal	cPropDiffuseTex
+cPropNormalTex	698	690	0	0	yes	PropMaterial.NormalPath	EXE literal	cPropNormalTex
+cPropTerrainArcticSpecTex	40	40	0	0	no		FX parameter	cPropTerrainArcticSpecTex
+cPropTerrainDiffuseTex	232	232	0	0	yes	PropMaterial.TerrainDiffusePath	FX parameter	cPropTerrainDiffuseTex
+cPropTerrainNormalTex	232	232	0	0	yes	PropMaterial.TerrainNormalPath	FX parameter	cPropTerrainNormalTex
+cPropTintIntensity	494	486	0	0	no		FX parameter	cPropTintIntensity
+cPropTintTex	38	38	0	0	no		FX parameter	cPropTintTex
+cPropTintTiling	494	486	0	0	no		FX parameter	cPropTintTiling
+cRimColor.b	0	0	1258	415	no		FX parameter	cRimColor
+cRimColor.g	0	0	1258	415	no		FX parameter	cRimColor
+cRimColor.r	0	0	1258	415	no		FX parameter	cRimColor
+cRimIntensity	0	0	1258	415	no		FX parameter	cRimIntensity
+cRippleNormalIntensity	0	0	1258	415	no		FX parameter	cRippleNormalIntensity
+cRippleSpeed	0	0	1233	391	no		FX parameter	cRippleSpeed
+cRippleTiling	0	0	1258	415	no		FX parameter	cRippleTiling
+cSeparateAOTex	187	187	20646	5625	no		EXE literal	cSeparateAOTex
+cShadowAlphaRef	494	486	0	0	yes	PropMaterial.ShadowAlphaRef	FX parameter	cShadowAlphaRef
+cShadowDensity	99	97	0	0	no			
+cShadowNoise	99	97	0	0	no			
+cShadowNoiseNear	97	95	0	0	no			
+cShadowNoiseNearDistance	97	95	0	0	no			
+cShadowNoiseSize	99	97	0	0	no			
+cShallowFade	0	0	5	1	no		FX parameter	cShallowFade
+cSmallWaveTexScale	0	0	212	164	no		FX parameter	cSmallWaveTexScale
+cSnowness	0	0	43	43	no		EXE literal	cSnowness
+cSpecularColor.b	19	19	1258	415	no		FX parameter	cSpecularColor
+cSpecularColor.g	19	19	1258	415	no		FX parameter	cSpecularColor
+cSpecularColor.r	19	19	1258	415	no		FX parameter	cSpecularColor
+cSubSurfaceDepth	92	92	0	0	no		FX parameter	cSubSurfaceDepth
+cSubSurfaceDistortion	92	92	0	0	no		FX parameter	cSubSurfaceDistortion
+cSubSurfaceTex	7	7	0	0	no		FX parameter	cSubSurfaceTex
+cSubSurfaceTiling	92	92	0	0	no		FX parameter	cSubSurfaceTiling
+cSunLitSpot	97	95	0	0	no			
+cSunLitSpotSize	97	95	0	0	no			
+cSunReflectSpot	97	95	0	0	no			
+cSunReflectSpotSize	97	95	0	0	no			
+cSunSpecAzimuthAngle	0	0	5	1	no		FX parameter	cSunSpecAzimuthAngle
+cSunSpecPolarAngle	0	0	5	1	no		FX parameter	cSunSpecPolarAngle
+cTerrainTexRepetition	233	233	0	0	yes	PropMaterial.TerrainRepetition	FX parameter	cTerrainTexRepetition
+cTerrainTintIntensity	543	535	0	0	yes	PropDescriptor.TerrainTintIntensity	FX parameter	cTerrainTintIntensity
+cTexCoordRatio	0	0	1	1	no		FX parameter	cTexCoordRatio
+cTexCoordScale	0	0	1	1	no		FX parameter	cTexCoordScale
+cTexScrollSpeed	206	206	20748	5702	no		FX parameter	cTexScrollSpeed
+cTexScrollSpeed.x	0	0	2	2	no		FX parameter	cTexScrollSpeed
+cTexScrollSpeed.y	0	0	2	2	no		FX parameter	cTexScrollSpeed
+cTintColor.b	0	0	1	1	no			
+cTintColor.g	0	0	1	1	no			
+cTintColor.r	0	0	1	1	no			
+cTranslucency	97	95	0	0	no			
+cTrunkWindDeflection	150	148	0	0	no			
+cUseLocalEnvironmentBox	206	206	24494	6524	no		FX parameter	cUseLocalEnvironmentBox
+cUseTerrainGrit	481	481	700	418	yes	PropMaterial.UseTerrainGrit	FX parameter	cUseTerrainGrit
+cUseTerrainTinting	848	840	24736	6504	yes	PropDescriptor.UseTerrainTint	FX parameter	cUseTerrainTinting
+cWaterDepth	0	0	217	169	no		FX parameter	cWaterDepth
+cWaterDepthFade	0	0	217	169	no		FX parameter	cWaterDepthFade
+cWaterDetailNormTex	0	0	215	167	no		FX parameter	cWaterDetailNormTex
+cWaterDetailTex	0	0	215	167	no		FX parameter	cWaterDetailTex
+cWaterDistortion	0	0	217	169	no		FX parameter	cWaterDistortion
+cWaterFlowTex	0	0	192	154	no		FX parameter	cWaterFlowTex
+cWaterFoam	0	0	217	169	no		FX parameter	cWaterFoam
+cWaterTexScale	0	0	217	169	no		FX parameter	cWaterTexScale
+cWaveAngle	0	0	5	1	no		FX parameter	cWaveAngle
+cWaveHeightA	0	0	5	1	no		FX parameter	cWaveHeightA
+cWaveHeightB	0	0	5	1	no		FX parameter	cWaveHeightB
+cWaveHeightC	0	0	5	1	no		FX parameter	cWaveHeightC
+cWaveNoiseTex	0	0	5	1	no		FX parameter	cWaveNoiseTex
+cWaveScaleA	0	0	5	1	no		FX parameter	cWaveScaleA
+cWaveScaleB	0	0	5	1	no		FX parameter	cWaveScaleB
+cWaveScaleC	0	0	5	1	no		FX parameter	cWaveScaleC
+cWaveSpeed	0	0	5	1	no		FX parameter	cWaveSpeed
+cWaveStretch	0	0	5	1	no		FX parameter	cWaveStretch
+cWaveTotalHeight	0	0	5	1	no		FX parameter	cWaveTotalHeight
+cWaveTotalScale	0	0	5	1	no		FX parameter	cWaveTotalScale
+cWindColorBoost	506	498	0	0	no		FX parameter	cWindColorBoost
+cWindRippleMeshIntensity	1188	857	15603	3924	no		FX parameter	cWindRippleMeshIntensity
+cWindRippleNormalIntensity	1188	857	15603	3924	no		FX parameter	cWindRippleNormalIntensity
+cWindRippleSpeed	1188	857	15603	3924	no		FX parameter	cWindRippleSpeed
+cWindRippleTex	648	617	10254	2693	no		EXE literal	cWindRippleTex
+cWindRippleTiling	1188	857	15603	3924	no		FX parameter	cWindRippleTiling
+cZenithColor.b	0	0	5	1	no		FX parameter	cZenithColor
+cZenithColor.g	0	0	5	1	no		FX parameter	cZenithColor
+cZenithColor.r	0	0	5	1	no		FX parameter	cZenithColor
+i	0	0	53227	2350	no		EXE literal	i
+t	0	0	2262	156	no		EXE literal	t
+x	0	0	16468	3313	no		EXE literal	x
+y	0	0	16468	3313	no		EXE literal	y
+z	0	0	12935	3313	no		EXE literal	z

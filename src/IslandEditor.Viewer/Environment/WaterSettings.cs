@@ -1,0 +1,138 @@
+using System.Globalization;
+using System.Numerics;
+using IslandEditor.Core.Games;
+using IslandEditor.Formats.FileDb;
+using IslandEditor.Sequence;
+
+namespace IslandEditor.Viewer;
+
+/// <summary>
+/// Resolves the water plane from the shipped ambient document. The one parser for the
+/// <c>&lt;Water&gt;</c> block is <see cref="AmbientWater"/>; this class only selects the values the
+/// surface pass consumes and reports the ones the document does not carry.
+///
+/// <para>
+/// The colour is the document's own triple. The engine gamma-decodes it (<c>pow(x, 2.2)</c>,
+/// <c>functions.fxh:107 GammaToLinear</c>, stored by <c>0x141daaf70</c> at <c>141dab15d</c> /
+/// <c>141dab1b9</c>), so the plane stores the decoded value and the pass uploads it as linear.
+/// </para>
+/// </summary>
+public static class WaterSettings
+{
+	public static WaterPlane? Load(GameIsland island, IGameDataSource source, GameProfile profile, TerrainMesh mesh)
+	{
+		string gamedataPath = island.BundlePath + "|gamedata.data";
+		if (!source.TryFind(gamedataPath, out _))
+		{
+			Log.NotFound("NF-WATER", "water.gamedata", "gamedata.data (water colour); the water plane is not drawn");
+			return null;
+		}
+		FileDbDocument gamedata = FileDbDocument.Read(source.Read(gamedataPath), profile.FileDb, gamedataPath);
+		AmbientWater? ambient = AmbientWater.Read(source, profile, gamedata);
+		if (ambient?.Name == null)
+		{
+			Log.NotFound("NF-WATER", "water.ambient", "GlobalAmbientName in gamedata.data; the water plane is not drawn");
+			return null;
+		}
+		if (ambient.Path == null)
+		{
+			GamePathTable paths = profile.Paths;
+			Log.NotFound("NF-WATER", "water.ambient", $"ambient {paths.GamePath(paths.AmbientLocalFile(ambient.Name))}; the water plane is not drawn");
+			return null;
+		}
+		if (ambient.Deep is not { } deep)
+		{
+			Log.NotFound("NF-WATER", "water.deep", $"<Water><WaterColorDeep> in {ambient.Path}; the water plane is not drawn");
+			return null;
+		}
+
+		// A1/A2 of docs/anno1800/engine/WATER-CROSS-REFERENCE.md: the engine gamma-decodes both
+		// colours with pow(x, 2.2) at 0x141dab15d / 0x141dab1b9.
+		Vector3 linearDeep = GammaToLinear(deep);
+		Vector3 linearShallow = GammaToLinear(ambient.Shallow ?? deep);
+		float viewDepth = ambient.ViewDepth ?? 0f;
+		float x = mesh.GridWorldX > 0f ? mesh.GridWorldX : mesh.Max.X;
+		float z = mesh.GridWorldZ > 0f ? mesh.GridWorldZ : mesh.Max.Z;
+		float minX = MathF.Min(0f, mesh.Min.X);
+		float minZ = MathF.Min(0f, mesh.Min.Z);
+		// The wave simulation's constant block: the same document's <Wave*> fields, scaled by the
+		// engine's own factors (docs/anno1800/engine/WATER-FFT-PORT.md §2). Null when a field is
+		// missing, and then the chain does not run (the omission is printed by the factory).
+		OceanFftConstants? fft = OceanFftConstants.From(ambient, 0.0);
+		WaterPlane plane = new(
+			linearDeep,
+			linearShallow,
+			viewDepth,
+			minX,
+			MathF.Max(x, mesh.Max.X),
+			minZ,
+			MathF.Max(z, mesh.Max.Z),
+			ambient.Path + " <Water><WaterColorDeep>",
+			ambient.LightDepth ?? 0f,
+			ambient.Absorption ?? 0f,
+			fft,
+			ambient.CausticsIntensity);
+
+		if (ambient.CausticsIntensity is null)
+		{
+			Log.Omission("RO-WATER", "water.caustics", $"<CausticsIntensity> is not in {ambient.Path}, so the caustics term (water_ocean.fx:511-513) has no strength and the seabed shows no light pattern");
+		}
+		else
+		{
+			Console.WriteLine($"water    caustics cCausticsIntensity {ambient.CausticsIntensity:0.###} from {ambient.Path} <CausticsIntensity> (cbPerFrame cCausticsIntensity; capture 100367 reads 0.5 on a colony region, Moderate 1.0 per REGION-WATER.md)");
+		}
+
+		if (ambient.LightDepth is null || ambient.Absorption is null)
+		{
+			Log.Omission("RO-WATER", "water.absorption", $"<LightDepth> or <Absorption> is not in {ambient.Path}, so the seabed is seen with no light absorption (water_ocean.fx:517). The missing <Absorption> is also cAbsorption, the exponent scale of the same line's pow(abs(1 - lightDepth), ...): with it absent the exponent is 0 and the base is 0 on the open ocean (lightDepth saturates to 1), which is pow(0, 0) = NaN in HLSL, so Shaders/Water.hlsl uses the neutral identity 1 (no extinction, the value pow(x, 0) already returns for x > 0) instead of letting the NaN turn the sea black. 117 ships <AbsorptionShallow> / <AbsorptionSmoothness> here and its own absorption model (constants_water.fxh:34,38); neither is fed to the 1800 expression");
+		}
+		if (ambient.ViewDepth is null or <= 0f)
+		{
+			Log.Omission("RO-WATER", "water.viewdepth", "<Water><ViewDepth> is not in the ambient document, so the surface keeps the deep colour and the shallow shelf is not blended");
+		}
+		Console.WriteLine($"water    deep ({linearDeep.X:0.###}, {linearDeep.Y:0.###}, {linearDeep.Z:0.###})  shallow ({linearShallow.X:0.###}, {linearShallow.Y:0.###}, {linearShallow.Z:0.###})  ViewDepth {viewDepth:0.###}  from {plane.Source}  (sRGB -> linear pow(x, 2.2), 0x141dab15d)");
+		Console.WriteLine($"water    footprint {plane.MinX:0.##}..{plane.MaxX:0.##} x {plane.MinZ:0.##}..{plane.MaxZ:0.##} (the quad is centred on the camera and reaches its far plane; viewer rule, the engine ocean is unbounded)");
+		Log.Info("water.open-ocean",
+			"water    open sea: the viewer binds the island's own WaterInfos grid, so outside that footprint there is no cell and Shaders/Water.hlsl WaterInfo returns the deep end of the r channel (1) with 0 for the coastal terms; r is the small/large wave-set switch of the shipped FFT blend (functions_water.fxh:47-50, :79), so the open sea runs on the ocean FFT's large-wave displacement and gradient maps. The engine's map is session-wide at 2 m (cWaterInfoCoord = 1/session size), so it has real cells over the open sea; binding only the island block is a viewer rule (docs/anno1800/water/DATA-DESIGN.md), and the layer mask that rejects cells (0x141dd9610) is unread, so mask-rejected cells read (0,0,0,0) rather than the shipped fill");
+		Console.WriteLine($"water    waves <WaveSize> {Show(ambient.WaveSize)}  <WaveAmplitude> {Show(ambient.WaveAmplitude)}  <WaveChoppiness> {Show(ambient.WaveChoppiness)}  <WindDamping> {Show(ambient.WindDamping)}  <WindStrength> {Show(ambient.WindStrength)}  <WaveSeed> {Show(ambient.WaveSeed)}  from {ambient.Path}");
+		Log.Omission("RO-WATER-FFT", "water.fft.heights",
+			"water fft: the OceanWaveHeights downsample/blur chain (water_ocean.fx:963-1027, cWaveHeightsFFT) is not built - the shipped surface never samples its own output, so the target has no consumer (WATER-CROSS-REFERENCE.md E6)");
+		Log.Omission("RO-WATER", "water.reflection.sky",
+			"the sky half of the reflection is the scattering function evaluated along the reflected view (sky.fx:46-55) plus the fake cloud reflection (water_ocean.fx:374-400, cNoiseTex2) WHEN the session draws no sky of its own, because the engine's cSkyRenderTarget cube (the scattered sky plus the physical sky box) is not bound; a session whose own atmosphere pass draws the sky (Anno 117's PhysicalSkyPS, printed as 'reflected sky: this frame's own sky') reflects that image instead, so this substitution applies to 1800 only; the planar reflection map IS bound and sampled (RT_REFLECTION_MAP_COLOR at t9, RT_REFLECTION_MAP_DEPTH at t10, Dx12Viewer.Rendering.Dx12Viewer.Reflection), so this approximation is what the surface reflects only where that map has no terrain - its alpha is 0 there (the shipped blur's step(0.001, a) test, water_reflection.fx:79-80) - and, with ISLAND_NO_WATER_REFLECTION=1, everywhere (water_ocean.fx:429, the #else arm)");
+		Log.Omission("RO-WATER", "water.sunDisc",
+			"the reflected sky is the scattering function (sky.fx:46-55) evaluated along the reflected view; its sun disc is left out of the reflection because the engine samples cSkyRenderTarget at LOD roughness * 4 (water_ocean.fx:366), where the disc is a broad glow rather than a sub-pixel term");
+		// cUVBase needs no per-frame upload for this surface, and its zero is a derivation rather than a
+		// stand-in, so it is not an omission:
+		//   engine: cUVBase = patchOrigin / (cDisplacementScale * cOceanPatchLength) * cPerlinSize
+		//           (0x141d1af35 DIVSS / 0x141d1af3d MULSS / 0x141d1af47 MOVSS [perCall+0x10c],
+		//            0x141d1af4f MOVSS [perCall+0x108]; ANNO1800-WATER-CONSTANTS-TRACE.md section 4)
+		//           = patchOrigin * (1/16) * 2.6 = patchOrigin * cUVScale * cPerlinSize, because
+		//           cDisplacementScale * cOceanPatchLength = (1/256) * 4096 = 16.
+		//   capture: frame100367 has cUVBase (353.6, 403.0) for a patch at world (2176, 0, 2480):
+		//           2176 * 0.0625 * 2.6 = 353.6 and 2480 * 0.0625 * 2.6 = 403.0.
+		//   shader:  perlinCoords = uvCoords * cPerlinSize + cUVBase (water_ocean.fx:139) with
+		//           uvCoords = posLocal.xz * cUVScale + cUVOffset (:129) and positionWS = posLocal +
+		//           patchOrigin (cMtxOceanWorld is the identity translated by the patch origin, section 4),
+		//           so uvCoords = (world.xz - patchOrigin) * cUVScale + cUVOffset and the two terms
+		//           telescope to (world.xz * cUVScale + cUVOffset) * cPerlinSize. That is exactly what
+		//           Shaders/Water.hlsl evaluates with its world-anchored uvCoords and cUVBase = 0, so the
+		//           perlin field is continuous in world space and identical to the engine's for every
+		//           patch origin.
+		Log.Info("water.perlin.base",
+			$"water    perlin base: cUVBase = 0 is the exact value for this world-anchored surface, not a stand-in - the engine's per-patch cUVBase = patchOrigin x cUVScale x cPerlinSize (0x141d1af47, {plane.Source}) telescopes with its patch-local uvCoords into (world x cUVScale + cUVOffset) x cPerlinSize, which is the shader's expression at cUVBase = 0 (capture frame100367: cUVBase (353.6, 403.0) = (2176, 2480) x 0.0625 x 2.6). A patch cascade would have to supply, per patch, its origin (2176, 0, 2480) -> cUVBase = origin x 0.1625, cMtxOceanLocal (x/z x patchSize/(settings+0xfc >> level), y 0), cMtxOceanWorld (identity + origin) and cLocalEye; cPerlinMovement = -0.3 x cWaveTime is already the same for every patch (0x141d1af5f, measured 159.0618 -> -47.7233)");
+		return plane;
+	}
+
+	private static Vector3 GammaToLinear(Vector3 srgb)
+	{
+		return new Vector3(
+			MathF.Pow(MathF.Max(srgb.X, 0f), 2.2f),
+			MathF.Pow(MathF.Max(srgb.Y, 0f), 2.2f),
+			MathF.Pow(MathF.Max(srgb.Z, 0f), 2.2f));
+	}
+
+	private static string Show(float? value)
+	{
+		return value.HasValue ? value.Value.ToString("0.######", CultureInfo.InvariantCulture) : "NOT FOUND";
+	}
+}

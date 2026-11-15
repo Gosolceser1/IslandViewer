@@ -1,0 +1,65 @@
+key	struct_offset	kind	code_default	xml_value	evidence
+FileSystem.InitFileVersion	0x2d8	int	16	absent	r8@0x140a6f7d8 +0x2d8; key 0x1450582c8; call 0x1400c3ae0; def 0x140a6d376=0x10; loader gate 0x140a6e1a5 cmp [rsi+0x2d8],0x10
+FileSystem.PreferLocalFiles	0x08	bool	false	absent	r8@0x140a6f7ee +0x8; key 0x1450ff390; call 0x1400c4110; def 0x140a6d380=cl (ecx=0 at 0x140a6d227)
+RenderEngine.Adapter	0x0c	int	0	absent	r8@0x140a6f847 +0xc; key 0x1450ff388; call 0x1400c3ae0; def 0x140a6d383=ecx
+RenderEngine.DeviceType	0x10	string	DX11	absent	r8@0x140a6f85a +0x10; key 0x1450ff378; call 0x1400c3e50; def 0x140a6d3a0 lea->0x14509db68 len 4 call 0x14004f460
+RenderEngine.PreloadConfigs	0x30	bool	true	absent	r8@0x140a6f86d +0x30; key 0x1450ff368; call 0x1400c4110; def 0x140a6d3af word 0x101 byte0
+RenderEngine.EnableShaderCache	0x31	bool	true	absent	r8@0x140a6f880 +0x31; key 0x1450ff730; call 0x1400c4110; def 0x140a6d3af word 0x101 byte1
+RenderEngine.DisablePublicShaderCache	0x32	bool	true	absent	r8@0x140a6f893 +0x32; key 0x1450ff710; call 0x1400c4110; def 0x140a6d3c2=1
+RenderEngine.EnablePropLoading	0x33	bool	true	absent	r8@0x140a6f8a6 +0x33; key 0x1450ff6f8; call 0x1400c4110; def 0x140a6d3b5 dword 1 byte0
+RenderEngine.LoadRenderDocDLL	0x34	bool	false	absent	r8@0x140a6f8b9 +0x34; key 0x1450ff6e0; call 0x1400c4110; def 0x140a6d3b5 dword 1 byte1
+RenderEngine.DisableTMMU	0x35	bool	false	absent	r8@0x140a6f8cc +0x35; key 0x1450ff6d0; call 0x1400c4110; def 0x140a6d3b5 dword 1 byte2
+RenderEngine.EnableAnimationPruning	0x36	bool	false	absent	r8@0x140a6f8df +0x36; key 0x1450ff6b8; call 0x1400c4110; def 0x140a6d3b5 dword 1 byte3
+RenderEngine.EnableGeneratedConfigs	0x37	bool	true	absent	r8@0x140a6f8f2 +0x37; key 0x1450ff6a0; call 0x1400c4110; def 0x140a6d3bc word 0x101 byte0
+RenderEngine.LightBoundToCamera	0x38	bool	true	absent	r8@0x140a6f905 +0x38; key 0x1450ff688; call 0x1400c4110; def 0x140a6d3bc word 0x101 byte1
+Window.ScreenXSize	0xe8	int	runtime: client-rect width	absent	r8@0x140a6f9a5 +0xe8; key 0x1450ff670; call 0x1400c3ae0; def 0x140a6d3fb GetDesktopWindow + 0x140a6d409 GetClientRect -> 0x140a6d417 store
+Window.ScreenYSize	0xec	int	runtime: client-rect height	absent	r8@0x140a6f9bb +0xec; key 0x1450ff660; call 0x1400c3ae0; def 0x140a6d425 store (rect bottom-top)
+Window.RefreshRate	0xf0	int	0	absent	r8@0x140a6f9d1 +0xf0; key 0x1450ff650; call 0x1400c3ae0; def 0x140a6d3eb=ebx
+Window.FullscreenType	0xf4	int	1	absent	r8@0x140a6f9e7 +0xf4; key 0x1450ff640; call 0x1400c3ae0; def 0x140a6d3f1=1
+Window.NoWindowFrame	0xf8	bool	false	absent	r8@0x140a6f9fd +0xf8; key 0x1450ff630; call 0x1400c4110; def 0x140a6d42b word 0x100 byte0
+Window.Resizeable	0xf9	bool	true	absent	r8@0x140a6fa13 +0xf9; key 0x1450ff620; call 0x1400c4110; def 0x140a6d42b word 0x100 byte1
+Window.Gamma	0xfc	float	1	absent	key 0x1450ff618 (hand-parse rsi@0x140a6fa40); node->strtod 0x1400c4490 -> 0x140a6fab8 store; def 0x140a6d434=0x3f800000
+Gameplay.TextLanguage	0x100	string	English	absent	r8@0x140a6fb65 +0x100; key 0x145070610; call 0x1400c3fb0; def 0x140a6d452 [0x1452d0f60]->0x1450516b8 "English" call 0x140057310
+Gameplay.AudioLanguage	0x120	string	English (copy of TextLanguage)	absent	r8@0x140a6fb7b +0x120; key 0x145070620; call 0x1400c3fb0; def 0x140a6d461 cmp r14,rsi then wide copy 0x140a6d46a
+Gameplay.ExtendedCameraDistance	0x140	bool	false	absent	r8@0x140a6fb91 +0x140; key 0x1450ff818; call 0x1400c4110; def 0x140a6d58f=0
+Gameplay.AutoSaveInterval	0x144	int	0	absent	key 0x145070550 (hand-parse rsi@0x140a6fbbe); def 0x140a6d596=ebx
+Gameplay.DefaultStampsWritten	0x148	bool	false	absent	r8@0x140a6fc64 +0x148; key 0x1450ff800; call 0x1400c4110; def 0x140a6d59c=0
+Sound.MasterVolume	0x14c	int	100	absent	key 0x1450ff7e8 (hand-parse rsi@0x140a6fcd7); def 0x140a6d5a3=0x64
+Sound.MusicVolume	0x150	int	100	absent	key 0x1450ff7d8 (hand-parse rsi@0x140a6fd8b); def 0x140a6d5ad=0x64
+Sound.UIVolume	0x154	int	100	absent	key 0x1450ff7c8 (hand-parse rsi@0x140a6fe4b); def 0x140a6d5b7=0x64
+Sound.VoiceVolume	0x158	int	100	absent	key 0x1450ff7b8 (hand-parse rsi@0x140a6ff0b); def 0x140a6d5c1=0x64
+Sound.SFXVolume	0x15c	int	100	absent	key 0x1450ff7a8 (hand-parse rsi@0x140a6ffcb); def 0x140a6d5cb=0x64
+Sound.SoundAPI	0x160	string	Default	absent	r8@0x140a70074 +0x160; key 0x1450ff798; call 0x1400c3fb0; def 0x140a6d5f6 len 7 call 0x14004e610
+UI.UseHighResUITextures	0x180	bool	false	absent	r8@0x140a700cc +0x180; key 0x1450ff780; call 0x1400c4110; def 0x140a6d602 word 0 byte0
+Capture.Autostart	0x181	bool	false	absent	r8@0x140a70128 +0x181; key 0x1450ff768; call 0x1400c4110; def 0x140a6d602 word 0 byte1
+Capture.FixedFPS	0x184	int	30	absent	r8@0x140a7013e +0x184; key 0x1450ff758; call 0x1400c3ae0; def 0x140a6d60b=0x1e
+Capture.Prefix	0x188	string	Frame_	absent	r8@0x140a70154 +0x188; key 0x1450ff74c; call 0x1400c3fb0; def 0x140a6d636 call 0x14004e610
+Capture.Format	0x1a8	string	bmp	absent	r8@0x140a7016a +0x1a8; key 0x1450ff744; call 0x1400c3fb0; def 0x140a6d663 call 0x14004e610
+Capture.VideoCompression	0x1c8	int	100	absent	r8@0x140a70180 +0x1c8; key 0x1450ff9e0; call 0x1400c3da0; def 0x140a6d66f=0x64
+Capture.ScreenshotFormat	0x1d0	string	jpg	absent	r8@0x140a70196 +0x1d0; key 0x1450ff9c8; call 0x1400c3fb0; def 0x140a6d69a call 0x14004e610
+Debugging.EnableFailureHighlighting	0x1f0	bool	false	absent	r8@0x140a701f2 +0x1f0; key 0x1450ff998; call 0x1400c4110; def 0x140a6d6a6=0
+Debugging.FailureConfigFileName	0x1f8	string	data/graphics/effects/failure/failure_config.cfg	absent	r8@0x140a70208 +0x1f8; key 0x1450ff980; call 0x1400c3fb0; def 0x140a6d6ce len 48 call 0x14004e610
+Debugging.FailureTextureFileName	0x218	string	data/graphics/effects/failure/failure_texture.png	absent	r8@0x140a7021e +0x218; key 0x1450ff968; call 0x1400c3fb0; def 0x140a6d6f5 len 51 call 0x14004e610
+Debugging.EnableTestDataHighlighting	0x238	bool	false	absent	r8@0x140a70234 +0x238; key 0x1450ff948; call 0x1400c4110; def 0x140a6d704=0
+Debugging.TestDataTextureFileName	0x240	string	data/graphics/effects/failure/test_data_texture.png	absent	r8@0x140a7024a +0x240; key 0x1450ff930; call 0x1400c3fb0; def 0x140a6d728 len 0x33 call 0x14004e610
+Debugging.TestDataConfigFileName	0x260	string	data/graphics/effects/failure/test_data_config.cfg	absent	r8@0x140a70260 +0x260; key 0x1450ff918; call 0x1400c3fb0; def 0x140a6d751 len 0x32 call 0x14004e610
+Debugging.TestDataConfigColor	0x280	int	0xFF00FFFF	absent	r8@0x140a70276 +0x280; key 0x1450ff900; call 0x1400c3da0; def 0x140a6d760=0xff00ffff
+Debugging.EnableFindHardcodedStringMode	0x284	bool	false	absent	r8@0x140a7028c +0x284; key 0x1450ff8e0; call 0x1400c4110; def 0x140a6d771 word 0 byte0
+Debugging.GetTextsFromToolOne	0x285	bool	false	absent	r8@0x140a702a2 +0x285; key 0x1450ff8c8; call 0x1400c4110; def 0x140a6d771 word 0 byte1
+Debugging.DebugInfoServerPort	0x288	int	1800	absent	r8@0x140a702b8 +0x288; key 0x1450ff8b0; call 0x1400c3da0; def 0x140a6d77a=0x708
+Debugging.DebugInfoServerName	0x290	string	Anno 7	absent	r8@0x140a702ce +0x290; key 0x1450ff898; call 0x1400c3fb0; def 0x140a6d79f len 6 call 0x14004e610
+Debugging.PauseCallInThreadDuringLoading	0x2b3	bool	false	absent	r8@0x140a702e4 +0x2b3; key 0x1450ff878; call 0x1400c4110; def 0x140a6d7ae dword 0x1000101 byte3
+Debugging.DisableInputWhenClientIsNotFocused	0x2b4	bool	false	absent	r8@0x140a702fa +0x2b4; key 0x1450ff850; call 0x1400c4110; def 0x140a6d7b8 word 0
+es.ViewDistance	vds+0x00	float	n/a (shipped data)	450/500/550/650/750	0x141c721b8 key 0x14515fe80; 0x141c721c2 call 0x140090960; r8=obj+0; default.xml QualityLevel0..4
+es.ObjectViewDistance	vds+0x08	float	n/a (shipped data)	375/425/450/525/600	0x141c721cb key 0x1451e9028; r8=obj+8 (0x141c721c7); default.xml
+es.ClusterStartDistance	vds+0x10	float	n/a (shipped data)	180/180/190/200/200	0x141c721de key 0x1451e9058; r8=obj+0x10; default.xml
+es.ClusterViewDistance	vds+0x18	float	n/a (shipped data)	400/450/500/575/675	0x141c721f4 key 0x1451e9040; r8=obj+0x18 (0x141c721ed); default.xml
+es.TerrainCacheSizeFactor	vds+0x20	float	n/a (shipped data)	1.05/1.15/1.25/1.40/1.55	0x141c72207 key 0x1451e9088; r8=obj+0x20; default.xml
+es.DClusterCacheSizeFactor	vds+0x24	float	n/a (shipped data)	1.00/1.10/1.20/1.40/1.60	0x141c7221a key 0x1451e9070; r8=obj+0x24; default.xml
+es.MinimumObjectSizeInPixels	vds+0x28	float	n/a (shipped data)	12/12/10/8/6	0x141c7222d key 0x1451e90c0; r8=obj+0x28; default.xml
+es.PropFadeDistanceMultiplier	vds+0x2c	float	n/a (shipped data)	120/50/30/20/20	0x141c72240 key 0x1451e90a0; r8=obj+0x2c; default.xml
+es.LODDistances.LOD0	vds+0x30	float	n/a (shipped data)	0/0/20/20/30	0x141c72252 key 0x1451e90e8; 0x141c7226b r14=obj+0x30; 0x141c72283 key 0x1451e90dc LOD%d; default.xml
+es.LODDistances.LOD1	vds+0x34	float	n/a (shipped data)	0/20/40/50/60	0x141c72252 key 0x1451e90e8; 0x141c72283 key 0x1451e90dc LOD%d index 1; default.xml
+es.LODDistances.LOD2	vds+0x38	float	n/a (shipped data)	40/40/70/90/100	0x141c72252 key 0x1451e90e8; 0x141c72283 key 0x1451e90dc LOD%d index 2; default.xml
+es.LODDistances.LOD3	vds+0x3c	float	n/a (shipped data)	110/130/150/180/200	0x141c72252 key 0x1451e90e8; 0x141c72283 key 0x1451e90dc LOD%d index 3; default.xml
+es.LODDistances.LOD4	vds+0x40	float	n/a (shipped data)	375/425/450/525/600	0x141c72252 key 0x1451e90e8; 0x141c72283 key 0x1451e90dc LOD%d index 4; default.xml

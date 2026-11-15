@@ -1,0 +1,147 @@
+{
+ "140d01120": [
+  "bezier_path_component_serialize_Path",
+  "CONFIRMED",
+  "vtable 0x145123cb0 slot 19; 0x140d011a8 cmp byte [rdx+0x40],0: ==0 WriteBegin(\"Path\")+0x141fb7bc0+WriteEnd, else select-chunk 0x14009c350+0x141fb7bc0; then bounds 0x141fb5d50 + tessellate 0x141fb6420"
+ ],
+ "140d010d0": [
+  "bezier_path_component_name",
+  "CONFIRMED",
+  "vtable 0x145123cb0 slot 8; builds the string \"BezierPath\" (0x14511c6d8). NOT table-dispatched via 0x159ac1330: that address is its .pdata RUNTIME_FUNCTION"
+ ],
+ "140d01110": [
+  "bezier_path_component_type_id",
+  "OBSERVED",
+  "vtable 0x145123cb0 slot 20: mov eax,0x17a; ret"
+ ],
+ "140d01020": [
+  "bezier_path_component_dtor",
+  "CONFIRMED",
+  "vtable 0x145123cb0 slot 0; resets +0x10 to the curve vtable 0x1450fd6d0, frees 0x80 bytes"
+ ],
+ "141fb7bc0": [
+  "bezier_curve_fields_serialize",
+  "CONFIRMED",
+  "both directions on archive+0x40 (NOT a parser only); TangentScale +0x20 default [0x14550d5e0]=1/6, SegmentMinimum +0x24 [0x14550d580]=0.1, SegmentThreshold +0x28 [0x14550d460]=0.001, Minimum +0x50, Maximum +0x5c, Closed +0x2c, points (read arm 0x141fb9490 per point, write arm 0x141fb8a00), PathColor +0x30 0xffff00ff; write arm skips a float equal to its default within FLT_EPSILON"
+ ],
+ "141fb8a00": [
+  "bezier_points_write",
+  "CONFIRMED",
+  "write arm of the point list (reached only when archive+0x40 == 0 from 0x141fb7bc0 at 0x141fb8306); WriteBegin(\"BezierCurve\") then 0x141fb5480 per point"
+ ],
+ "141fb9490": [
+  "bezier_point_node_serialize",
+  "CONFIRMED",
+  "one point node, tag \"\" (0x14504cb43, written as <None>), both directions on +0x40, body 0x141fb5480"
+ ],
+ "141fb5480": [
+  "bezier_point_fields_serialize",
+  "CONFIRMED",
+  "p +0x00, i +0x0C, o +0x18 (vec3 0x14009a690), d +0x24 (0x140099f60), w +0x2C (float, default 0), u0 +0x30"
+ ],
+ "141fb86f0": [
+  "bezier_points_resize",
+  "INFERRED",
+  "resizes the point vector to the child count on read"
+ ],
+ "141fb5c30": [
+  "bezier_add_point",
+  "CONFIRMED",
+  "0x141fb5ce4 add qword [rcx+0x10],0x3c; then bounds 0x141fb5d50 and tessellate 0x141fb6420"
+ ],
+ "141fb5bc0": [
+  "bezier_add_point_wrapper",
+  "OBSERVED",
+  "calls 0x141fb5c30"
+ ],
+ "141fb5d50": [
+  "bezier_bounds_recompute",
+  "CONFIRMED",
+  "FLT_MAX / -FLT_MAX init, minss/maxss over the 0x3C-stride points"
+ ],
+ "141fb5e80": [
+  "bezier_tangents_update",
+  "CONFIRMED",
+  "Closed +0x2c, 0x3C stride, TangentScale +0x20, sqrtss/sqrtf; called only by the tessellator"
+ ],
+ "141fb6420": [
+  "bezier_tessellate",
+  "CONFIRMED",
+  "24-byte approximation vector (add [r13+0x40],0x18), sqrt, reads +0x18 and next +0x3c; calls 0x141fb5e80 and 0x141fb71d0"
+ ],
+ "141fb71d0": [
+  "bezier_subdivide",
+  "INFERRED",
+  "recursive (calls itself), sqrtf, 24-byte entries"
+ ],
+ "141fb69f0": [
+  "bezier_eval_position",
+  "INFERRED",
+  "+0x68 length, 24-byte entries, lookups 0x141fb7000/0x141fb70c0; 16 callers"
+ ],
+ "141fb6b50": [
+  "bezier_eval_direction",
+  "INFERRED",
+  "+0x68, sqrt x6, Closed/TangentScale reads; 7 callers"
+ ],
+ "141fb7000": [
+  "bezier_approx_lookup_a",
+  "INFERRED",
+  "24-byte entries, calls 0x141fb7180"
+ ],
+ "141fb70c0": [
+  "bezier_approx_lookup_b",
+  "INFERRED",
+  "24-byte entries, calls 0x141fb7180"
+ ],
+ "141fb7180": [
+  "bezier_approx_binary_search",
+  "INFERRED",
+  "search over +0x38"
+ ],
+ "141fb8350": [
+  "bezier_u0_bracket_fetch",
+  "CONFIRMED",
+  "lookups 0x141fb7000/0x141fb70c0, then copies [point+0x30] 8 B + [point+0x38] 4 B of the bracketing points (imul 0x3c); was listed as 'sampler'"
+ ],
+ "141fb5130": [
+  "bezier_angle_helper",
+  "OBSERVED",
+  "acos, sqrt x8"
+ ],
+ "141fb9550": [
+  "bezier_json_dump",
+  "OBSERVED",
+  "strings \"data\", \"e\", \"{ \\\"type\\\": \""
+ ],
+ "141fb4e10": [
+  "bezier_fn_141fb4e10",
+  "UNVERIFIED",
+  "touches +0x20/+0x2c/+0x38/+0x40; NOT Reset (no default stores)"
+ ],
+ "14fb9ea80": [
+  "bezier_path_props_serialize",
+  "CONFIRMED",
+  "CreatedInPathEditor -> &arg1[2], TransformOnlyStartPoint -> arg1+0x11, StartPositionDummyName -> arg1[3]; via thunk 0x142076c10"
+ ],
+ "140eb51a0": [
+  "curve_sampler_u0_lerp",
+  "CONFIRMED",
+  "calls 0x141fb8350 at 0x140eb551a, three-component lerp 0x140eb5531..0x140eb557a, then direction 0x141fb6b50 at 0x140eb558b"
+ ],
+ "141fb5b10": [
+  "bezier_reset",
+  "CONFIRMED",
+  "resize(0) 0x141fb86f0, empties +0x38/+0x40; +0x20=0x3e2aaaab, +0x24=0x3dcccccd, +0x28=0x3a83126f, +0x2c=0, +0x30=0xffff00ff, +0x68=0, +0x50..+0x58=0, +0x5c/+0x60=[0x14550d868]=1.0, +0x64=0x3f800000; 23 callers"
+ ],
+ "141fb5aa0": [
+  "bezier_curve_ctor",
+  "CONFIRMED",
+  "stores vtable 0x1450fd6d0 (.?AVRYJ), zeroes +0x8/+0x10/+0x18/+0x38/+0x40/+0x48, calls Reset 0x141fb5b10"
+ ],
+ "140d00fc0": [
+  "bezier_path_component_ctor",
+  "CONFIRMED",
+  "component ctor: vtable 0x145123cb0, curve vtable 0x1450fd6d0 at +0x10, Reset (0x140d01008)"
+ ]
+}

@@ -1,0 +1,238 @@
+class_code	vtable	slots	named_slots	semantic_name	owner_votes	evidence
+KSO	0x144eebed8	47	1	halo	1/1	slot 35=0x1444f1760 halo::CInfoTip_HeadlineBehaviourObject
+LUT	0x144efbc28	3	1	rdgs::CPropertyAttackable	1/1	slot 2=0x144597b00 rdgs::CPropertyAttackable::ActivateSelfHealTick
+LYE	0x144efdd28	6	1	rdui	1/1	slot 1=0x1444af630 rdui::CBtnContinueDetailsObject
+MAH	0x144eff470	4	1	rdui	1/1	slot 2=0x1445fe120 rdui::CBuildingUpgradeObject
+MCF	0x144f23ed0	122	1	rdgs::CIncidentManager	1/1	slot 103=0x1446f5ec0 rdgs::CIncidentManager::CreateIncident
+CFU	0x144f2a540	104	1	JobSendRemoteLog	1/1	slot 95=0x14471a400 JobSendRemoteLog::reportOutcome
+MOD	0x144f4a870	2	1	rdui	1/1	slot 0=0x1447ea3a0 rdui::COMOilCoalHabourMainObject
+MRZ	0x144f4daa8	6	1	rd3d::CParticleRenderer	1/1	slot 2=0x1448167a0 rd3d::CParticleRenderer::GetParticlePerConfigDataBuffer
+NGK	0x145053368	9	1	ios_base	1/1	slot 8=0x1400cef10 ios_base::badbit
+NRE	0x14505d0f0	35	1	rdnet::CUbiServicesController	1/1	slot 3=0x140127e30 rdnet::CUbiServicesController::Update
+NRK	0x14505da40	104	1	JobSendRemoteLog	1/1	slot 95=0x14471a400 JobSendRemoteLog::reportOutcome
+NOX	0x14505dde8	6	1	rdnet::CStormLogger	1/1	slot 3=0x1401162a0 rdnet::CStormLogger::OnLog
+CFY	0x145060268	7	1	rdnet::CBufferedSerializer	1/1	slot 5=0x1400fa580 rdnet::CBufferedSerializer::Read
+NTL	0x1450602c8	13	1	rdnet::CConnectionTo	1/1	slot 6=0x1400f93a0 rdnet::CConnectionTo::OnFailure
+NTQ	0x145060338	13	1	rdnet::CConnectionTo	1/1	slot 6=0x1400f93a0 rdnet::CConnectionTo::OnFailure
+NTO	0x1450603a8	13	1	rdnet::CConnectionTo	1/1	slot 6=0x1400f93a0 rdnet::CConnectionTo::OnFailure
+NTU	0x145060430	13	1	rdnet::CConnectionTo	1/1	slot 6=0x1400f93a0 rdnet::CConnectionTo::OnFailure
+NTT	0x1450604a0	13	1	rdnet::CConnectionTo	1/1	slot 6=0x1400f93a0 rdnet::CConnectionTo::OnFailure
+NTW	0x145060510	13	1	rdnet::CConnectionTo	1/1	slot 6=0x1400f93a0 rdnet::CConnectionTo::OnFailure
+NTV	0x145060580	13	1	rdnet::CConnectionTo	1/1	slot 6=0x1400f93a0 rdnet::CConnectionTo::OnFailure
+OEE	0x14506ad50	10	1	rdps::CRewardsClient	1/1	slot 5=0x1401d7f10 rdps::CRewardsClient::Tick
+OGE	0x14506ed58	42	1	rdgs::CPathPlannerCallbacks	1/1	slot 41=0x1402151a0 rdgs::CPathPlannerCallbacks::UncheckedTraceSyncArgStore
+OGG	0x14506f178	13	1	rdnet::CConnectionTo	1/1	slot 6=0x1400f93a0 rdnet::CConnectionTo::OnFailure
+OGH	0x14506f1e8	13	1	rdnet::CConnectionTo	1/1	slot 6=0x1400f93a0 rdnet::CConnectionTo::OnFailure
+OGS	0x14506f358	7	1	rdgs::CResourceCollectionEvent	1/1	slot 1=0x14020bfa0 rdgs::CResourceCollectionEvent::FromJson
+ONO	0x145078350	51	1	rdgs::CSessionMessageManager	1/1	slot 48=0x140261530 rdgs::CSessionMessageManager::SessionGameTick
+PHG	0x1450b7528	6	1	rdgs::CModManager	1/1	slot 2=0x140455430 rdgs::CModManager::InitModio
+	0x1450bc5b8	6	1	rdui	1/1	slot 2=0x1403878d0 rdui::CCustomizeModeRotation
+PVD	0x1450bcf80	57	1	rdgs::CMetaGameManager	1/1	slot 11=0x1403655a0 rdgs::CMetaGameManager::MetaGameTick
+PVD	0x1450bd160	1	1	rdgs::CGameSessionLoader	1/1	slot 0=0x140725470 rdgs::CGameSessionLoader::LoadGameSessionInternal
+PVC	0x1450c01d8	44	1	rdgs::CGameEventManager	1/1	slot 12=0x1403370d0 rdgs::CGameEventManager::PausePersistentMetaGameTick
+PUK	0x1450c24d8	44	1	events	1/1	slot 12=0x14031ea90 events::UplayActionUnlockedEvent
+QCA	0x1450c5478	5	1	rdgs::CSessionLoaderJob	1/1	slot 2=0x140731c40 rdgs::CSessionLoaderJob::Execute
+PVE	0x1450c55f0	1	1	rdgs::CGameSessionLoader	1/1	slot 0=0x140725470 rdgs::CGameSessionLoader::LoadGameSessionInternal
+QEC	0x1450cfdb8	3	1	rdgs::CTradeRouteManager	1/1	slot 1=0x1408268e0 rdgs::CTradeRouteManager::CreateRentedShipTransferRoute
+QQM	0x1450d94e8	56	1	CSoundInterfaceImpl	1/1	slot 1=0x140768310 CSoundInterfaceImpl::m_WriteBufferCriticalSection
+RJP	0x1450e9b28	52	1	rdgs::CPathManager	1/1	slot 48=0x1408cbaa0 rdgs::CPathManager::SessionGameTick
+RJJ	0x1450ea0a0	52	1	rdgs::CMilitaryManager	1/1	slot 48=0x1408b7140 rdgs::CMilitaryManager::SessionGameTick
+RJX	0x1450eb2d0	3	1	rdgs::CAreaLoader	1/1	slot 2=0x140aff650 rdgs::CAreaLoader::CreateAreaContext
+RFB	0x1450ebe18	70	2	rdgs::CCameraSequenceManager	2/2	slot 67=0x140876600 rdgs::CCameraSequenceManager::OnCameraSequenceStartGame; slot 68=0x140876b20 rdgs::CCameraSequenceManager::OnCameraSequenceStopGame
+RHV	0x1450ec620	54	2	rdgs::CAIUnitManager	2/2	slot 52=0x14085e7f0 rdgs::CAIUnitManager::RegisterUnit; slot 53=0x14085f940 rdgs::CAIUnitManager::UnregisterUnit
+RTU	0x1450ee778	12	2	rdgs::CPreconditionTriggerDescription	1/2	slot 6=0x140a53f60 rdgs::CPreconditionTriggerDescription::CreateAssetSubTrigger; slot 10=0x140a587c0 rdgs::CTriggerDescription::CreateSingleCondition2
+RTN	0x1450ee7e0	12	2	rdgs::CTriggerDescription	2/2	slot 6=0x140a59680 rdgs::CTriggerDescription::CreateAssetSubTrigger; slot 10=0x140a587c0 rdgs::CTriggerDescription::CreateSingleCondition2
+RWD	0x1450f2bb8	45	1	rdgs::CParticipantManager	1/1	slot 23=0x1409b6620 rdgs::CParticipantManager::InitAfterSerialize
+RVR	0x1450f3ab8	46	2	rdgs::CMetaGameObjectManager	2/2	slot 21=0x1409a89f0 rdgs::CMetaGameObjectManager::SerializeBinary; slot 45=0x1409a7c20 rdgs::CMetaGameObjectManager::DeleteGameObject
+RSY	0x1450f3f18	37	2	rdgs::CLogisticNode	2/2	slot 26=0x1410ed540 rdgs::CLogisticNode::RemoveReservedAmount; slot 35=0x1410f3790 rdgs::CLogisticNode::CreateTransporterImpl
+RSY	0x1450f4048	36	4	rdgs::CLogisticNode	4/4	slot 15=0x1410efaa0 rdgs::CLogisticNode::OnPrepareSendTransporter; slot 16=0x1410f01d0 rdgs::CLogisticNode::OnSendTransporter; slot 17=0x1410f04c0 rdgs::CLogisticNode::OnReceiveTransporter; slot 23=0x1410f13a0 rdgs::CLogisticNode::OnLogisticConnectionChanged
+RSY	0x1450f4170	26	1	rdgs::CLogisticNode	1/1	slot 21=0x1410eb7f0 rdgs::CLogisticNode::ReserveAllStorageAmount
+RWE	0x1450f4d80	45	1	rdgs::CConditionManager	1/1	slot 21=0x14098d880 rdgs::CConditionManager::SerializeBinary
+RVG	0x1450f6018	49	1	rdgs::CAreaTransporterManager	1/1	slot 47=0x1409820f0 rdgs::CAreaTransporterManager::AreaGameTick
+RTV	0x1450fb4a8	12	2	rdgs::CTriggerDescription	2/2	slot 6=0x140a59680 rdgs::CTriggerDescription::CreateAssetSubTrigger; slot 10=0x140a587c0 rdgs::CTriggerDescription::CreateSingleCondition2
+RYH	0x1450fb510	12	2	rdgs::CTriggerDescription	2/2	slot 6=0x140a59680 rdgs::CTriggerDescription::CreateAssetSubTrigger; slot 10=0x140a587c0 rdgs::CTriggerDescription::CreateSingleCondition2
+RYG	0x1450fb690	12	2	rdgs::CQuestPreconditionTriggerDescription	1/2	slot 6=0x140a544c0 rdgs::CQuestPreconditionTriggerDescription::CreateAssetSubTrigger; slot 10=0x140a587c0 rdgs::CTriggerDescription::CreateSingleCondition2
+DLY	0x145102570	16	1	rdgs::CActionMenuVisibility	1/1	slot 7=0x140aa3b20 rdgs::CActionMenuVisibility::OnExecute
+SEW	0x145104950	32	2	rdgs::IIncident	2/2	slot 2=0x140ab9890 rdgs::IIncident::OnStop; slot 6=0x140aba110 rdgs::IIncident::AddBuilding
+SEX	0x145104a58	35	2	rdgs::IIncident	1/2	slot 6=0x140aba110 rdgs::IIncident::AddBuilding; slot 33=0x140ac7fd0 rdgs::CIncidentRiot::ChangeMobState
+SEM	0x145104b78	32	2	rdgs::IIncident	2/2	slot 2=0x140ab9890 rdgs::IIncident::OnStop; slot 6=0x140aba110 rdgs::IIncident::AddBuilding
+SEV	0x145104c80	32	3	rdgs::IIncident	2/3	slot 2=0x140ab9890 rdgs::IIncident::OnStop; slot 6=0x140aba110 rdgs::IIncident::AddBuilding; slot 25=0x140ac3af0 rdgs::CIncidentExplosion::OnBuildingAdded
+SEU	0x145104d88	32	2	rdgs::IIncident	2/2	slot 2=0x140ab9890 rdgs::IIncident::OnStop; slot 6=0x140aba110 rdgs::IIncident::AddBuilding
+SEN	0x145104e90	32	2	rdgs::IIncident	2/2	slot 2=0x140ab9890 rdgs::IIncident::OnStop; slot 6=0x140aba110 rdgs::IIncident::AddBuilding
+SJQ	0x145106be8	26	2	rdgs::CLogisticNode	2/2	slot 17=0x1410e8fe0 rdgs::CLogisticNode::ReserveStorageSpace; slot 21=0x1410eb7f0 rdgs::CLogisticNode::ReserveAllStorageAmount
+SJQ	0x145106cc0	36	4	rdgs::CLogisticNode	4/4	slot 15=0x1410efaa0 rdgs::CLogisticNode::OnPrepareSendTransporter; slot 16=0x1410f01d0 rdgs::CLogisticNode::OnSendTransporter; slot 17=0x1410f04c0 rdgs::CLogisticNode::OnReceiveTransporter; slot 23=0x1410f13a0 rdgs::CLogisticNode::OnLogisticConnectionChanged
+SJQ	0x145106de8	43	1	rdgs::CLogisticNode	1/1	slot 35=0x1410f3790 rdgs::CLogisticNode::CreateTransporterImpl
+RJW	0x145106f48	3	1	rdgs::CAreaLoader	1/1	slot 2=0x140aff650 rdgs::CAreaLoader::CreateAreaContext
+SQR	0x14510a298	11	6	rdgs::CEventRouter	6/6	slot 1=0x140bac430 rdgs::CEventRouter::OnSessionEvent; slot 2=0x140bad010 rdgs::CEventRouter::OnPeerEvent; slot 3=0x140bac940 rdgs::CEventRouter::OnPeerEvent; slot 5=0x140bad670 rdgs::CEventRouter::OnDeSyncDetected
+TZJ	0x145115ac8	36	2	rdgs::CPropertyResidence7	2/2	slot 30=0x140da0480 rdgs::CPropertyResidence7::CreateOrUpdateOutgoingConnection; slot 31=0x140da0aa0 rdgs::CPropertyResidence7::RemoveOutgoingConnection
+TZF	0x1451180d8	52	2	rdgs::CPropertyFactory7	2/2	slot 30=0x140d4e940 rdgs::CPropertyFactory7::CreateOrUpdateOutgoingConnection; slot 31=0x140d4f4e0 rdgs::CPropertyFactory7::RemoveOutgoingConnection
+CZG	0x145122638	52	2	rdgs::CPropertyFactory7	2/2	slot 30=0x140d4e940 rdgs::CPropertyFactory7::CreateOrUpdateOutgoingConnection; slot 31=0x140d4f4e0 rdgs::CPropertyFactory7::RemoveOutgoingConnection
+DMC	0x1451234d8	10	1	rdgs::CActionAddGoodsToItemContainer	1/1	slot 7=0x140a92e90 rdgs::CActionAddGoodsToItemContainer::OnExecute
+UFN	0x145123530	24	1	rdgs::CMetaPropertyInteraction	1/1	slot 17=0x140d249a0 rdgs::CMetaPropertyInteraction::ExecuteAttractivenessBuilding
+CJK	0x145123e70	26	1	rdgs::CPropertyAttackable	1/1	slot 25=0x140ced560 rdgs::CPropertyAttackable::OnDestruct
+ULO	0x145125ce0	25	1	rdgs::CPropertyWalking	1/1	slot 4=0x140de0390 rdgs::CPropertyWalking::InitAfterSerialize
+UMA	0x1451260e8	36	1	rdgs::CAIUnitManager	1/1	slot 11=0x140dd2f20 rdgs::CAIUnitManager::CreateNewRouteTask
+VCG	0x1451419e0	7	1	rdgs::CConditionBankruptcy	1/1	slot 4=0x141011570 rdgs::CConditionBankruptcy::MetaGameTick
+VHU	0x1451484d8	52	4	rdgs::CPropertyMonument	2/4	slot 2=0x14108fdf0 rdgs::CPropertyMonument::Init; slot 30=0x140d4e940 rdgs::CPropertyFactory7::CreateOrUpdateOutgoingConnection; slot 31=0x140d4f4e0 rdgs::CPropertyFactory7::RemoveOutgoingConnection; slot 44=0x141091670 rdgs::CPropertyMonument::OnProductionFinish
+VIS	0x145149130	36	2	rdgs::CLogisticNode	2/2	slot 26=0x1410ed540 rdgs::CLogisticNode::RemoveReservedAmount; slot 35=0x1410f3790 rdgs::CLogisticNode::CreateTransporterImpl
+VIS	0x145149258	36	4	rdgs::CLogisticNode	4/4	slot 15=0x1410efaa0 rdgs::CLogisticNode::OnPrepareSendTransporter; slot 16=0x1410f01d0 rdgs::CLogisticNode::OnSendTransporter; slot 17=0x1410f04c0 rdgs::CLogisticNode::OnReceiveTransporter; slot 23=0x1410f13a0 rdgs::CLogisticNode::OnLogisticConnectionChanged
+VIS	0x145149380	26	7	rdgs::CLogisticNode	7/7	slot 17=0x1410e8fe0 rdgs::CLogisticNode::ReserveStorageSpace; slot 18=0x1410e9900 rdgs::CLogisticNode::AddStorageAmount; slot 19=0x1410ea5a0 rdgs::CLogisticNode::RemoveStorageAmount; slot 20=0x1410eaef0 rdgs::CLogisticNode::ReserveStorageAmount
+VIF	0x145149a10	27	2	rdgs::CPropertyIncidentResolver	2/2	slot 1=0x1410444e0 rdgs::CPropertyIncidentResolver::InitSelf; slot 2=0x141043f30 rdgs::CPropertyIncidentResolver::Init
+EAQ	0x14514b7c0	6	3	rdgs::CTrain	3/3	slot 2=0x1410fa110 rdgs::CTrain::HandleNextWaypoint; slot 3=0x1410fa850 rdgs::CTrain::PrepareLeaveWaypoint; slot 4=0x1410fc0a0 rdgs::CTrain::AddOrder
+EAP	0x14514b7f8	6	2	rdgs::CTransporter	2/2	slot 3=0x1410fdf50 rdgs::CTransporter::PrepareLeaveWaypoint; slot 4=0x141101670 rdgs::CTransporter::AddOrder
+RSO	0x14514b830	37	2	rdgs::CLogisticNode	2/2	slot 26=0x1410ed540 rdgs::CLogisticNode::RemoveReservedAmount; slot 35=0x1410f3790 rdgs::CLogisticNode::CreateTransporterImpl
+RSO	0x14514b960	36	4	rdgs::CLogisticNode	4/4	slot 15=0x1410efaa0 rdgs::CLogisticNode::OnPrepareSendTransporter; slot 16=0x1410f01d0 rdgs::CLogisticNode::OnSendTransporter; slot 17=0x1410f04c0 rdgs::CLogisticNode::OnReceiveTransporter; slot 23=0x1410f13a0 rdgs::CLogisticNode::OnLogisticConnectionChanged
+RSO	0x14514ba88	26	1	rdgs::CLogisticNode	1/1	slot 21=0x1410eb7f0 rdgs::CLogisticNode::ReserveAllStorageAmount
+RSN	0x14514bb60	36	2	rdgs::CLogisticNode	2/2	slot 26=0x1410ed540 rdgs::CLogisticNode::RemoveReservedAmount; slot 35=0x1410f3790 rdgs::CLogisticNode::CreateTransporterImpl
+RSN	0x14514bc88	36	4	rdgs::CLogisticNode	4/4	slot 15=0x1410efaa0 rdgs::CLogisticNode::OnPrepareSendTransporter; slot 16=0x1410f01d0 rdgs::CLogisticNode::OnSendTransporter; slot 17=0x1410f04c0 rdgs::CLogisticNode::OnReceiveTransporter; slot 23=0x1410f13a0 rdgs::CLogisticNode::OnLogisticConnectionChanged
+RSN	0x14514bdb0	26	7	rdgs::CLogisticNode	7/7	slot 17=0x1410e8fe0 rdgs::CLogisticNode::ReserveStorageSpace; slot 18=0x1410e9900 rdgs::CLogisticNode::AddStorageAmount; slot 19=0x1410ea5a0 rdgs::CLogisticNode::RemoveStorageAmount; slot 20=0x1410eaef0 rdgs::CLogisticNode::ReserveStorageAmount
+SJV	0x14514be90	43	2	rdgs::CLogisticNode	2/2	slot 26=0x1410ed540 rdgs::CLogisticNode::RemoveReservedAmount; slot 35=0x1410f3790 rdgs::CLogisticNode::CreateTransporterImpl
+SJV	0x14514bff0	36	4	rdgs::CLogisticNode	4/4	slot 15=0x1410efaa0 rdgs::CLogisticNode::OnPrepareSendTransporter; slot 16=0x1410f01d0 rdgs::CLogisticNode::OnSendTransporter; slot 17=0x1410f04c0 rdgs::CLogisticNode::OnReceiveTransporter; slot 23=0x1410f13a0 rdgs::CLogisticNode::OnLogisticConnectionChanged
+SJV	0x14514c118	26	4	rdgs::CLogisticNode	2/4	slot 17=0x1410e8fe0 rdgs::CLogisticNode::ReserveStorageSpace; slot 18=0x1410df360 rdgs::CAreaEconomy::AddStorageAmount; slot 19=0x1410df710 rdgs::CAreaEconomy::RemoveStorageAmount; slot 21=0x1410eb7f0 rdgs::CLogisticNode::ReserveAllStorageAmount
+VPP	0x14516be98	14	1	rdgs::CCommandCollect	1/1	slot 4=0x1413b7db0 rdgs::CCommandCollect::Tick
+VZK	0x145179c38	10	1	rdgs::CActionTriggerPopup	1/1	slot 7=0x1415473f0 rdgs::CActionTriggerPopup::OnExecute
+VZM	0x145179c90	16	1	rdgs::CActionTriggerTextBook	1/1	slot 7=0x1415477d0 rdgs::CActionTriggerTextBook::OnExecute
+VZX	0x145179d18	10	1	rdgs::CActionPlaySound	1/1	slot 7=0x141534c10 rdgs::CActionPlaySound::OnExecute
+VZZ	0x145179d70	12	1	rdgs::CActionPlayMovie	1/1	slot 7=0x141534830 rdgs::CActionPlayMovie::OnExecute
+VZV	0x145179dd8	10	1	rdgs::CActionPlayCameraSequence	1/1	slot 7=0x1415344c0 rdgs::CActionPlayCameraSequence::OnExecute
+VZU	0x145179e30	8	1	rdgs::CActionNotification	1/1	slot 7=0x1415333e0 rdgs::CActionNotification::OnExecute
+DFQ	0x14519cfc8	3	1	rdgs::ISquad	1/1	slot 1=0x1418d6820 rdgs::ISquad::TickAICalculations
+WNH	0x14519cfe8	3	1	rdgs::ISquad	1/1	slot 1=0x1418d6820 rdgs::ISquad::TickAICalculations
+DFP	0x14519d008	3	1	rdgs::CHumanSquad	1/1	slot 1=0x1418d45d0 rdgs::CHumanSquad::TickAICalculations
+XOX	0x1451af398	10	1	rdgs::CActionTriggerMinimapPing	1/1	slot 7=0x141547030 rdgs::CActionTriggerMinimapPing::OnExecute
+XOZ	0x1451af3f0	10	1	rdgs::CActionUnloadSession	1/1	slot 7=0x141b0f750 rdgs::CActionUnloadSession::OnExecute
+DLZ	0x1451af448	8	1	rdgs::CActionUnlockAsset	1/1	slot 7=0x141b0fcc0 rdgs::CActionUnlockAsset::OnExecute
+XPA	0x1451af490	14	1	rdgs::CActionUnlockIrrigationTypeForIsland	1/1	slot 7=0x141b10270 rdgs::CActionUnlockIrrigationTypeForIsland::OnExecute
+XPB	0x1451af508	8	1	rdgs::CActionWinGame	1/1	slot 7=0x141b10950 rdgs::CActionWinGame::OnExecute
+DMA	0x1451af550	12	1	rdgs::CActionSendUbisoftEvent	1/1	slot 7=0x141538660 rdgs::CActionSendUbisoftEvent::OnExecute
+XNZ	0x1451af5b8	12	1	rdgs::CActionOverwriteSeason	1/1	slot 7=0x1415338c0 rdgs::CActionOverwriteSeason::OnExecute
+XOB	0x1451af620	10	1	rdgs::CActionSetNewSeasonPool	1/1	slot 7=0x141539dc0 rdgs::CActionSetNewSeasonPool::OnExecute
+XOD	0x1451af678	10	1	rdgs::CActionMoveCameraSequence	1/1	slot 7=0x140aa4a10 rdgs::CActionMoveCameraSequence::OnExecute
+XQX	0x1451af6f8	12	1	rdgs::CActionSetIslandReservation	1/1	slot 7=0x141539ae0 rdgs::CActionSetIslandReservation::OnExecute
+XPT	0x1451af760	10	1	rdgs::CActionSetObjectGUID	1/1	slot 7=0x14153a590 rdgs::CActionSetObjectGUID::OnExecute
+XPV	0x1451af7b8	12	1	rdgs::CActionSetObjectHitpoints	1/1	slot 7=0x14153ad50 rdgs::CActionSetObjectHitpoints::OnExecute
+XPX	0x1451af820	8	1	rdgs::CActionSetObjectPosition	1/1	slot 7=0x14153b790 rdgs::CActionSetObjectPosition::OnExecute
+XPZ	0x1451af868	10	1	rdgs::CActionSetObjectVariation	1/1	slot 7=0x14153c3b0 rdgs::CActionSetObjectVariation::OnExecute
+XQB	0x1451af8c0	20	1	rdgs::CActionSetObjectVisibility	1/1	slot 7=0x14153cad0 rdgs::CActionSetObjectVisibility::OnExecute
+XQD	0x1451af968	10	1	rdgs::CActionSetObjectVisualDamage	1/1	slot 7=0x14153d1e0 rdgs::CActionSetObjectVisualDamage::OnExecute
+XQF	0x1451af9c0	15	1	rdgs::CActionSetQuestPoolEnablement	1/1	slot 7=0x14153d6f0 rdgs::CActionSetQuestPoolEnablement::OnExecute
+XQH	0x1451afa40	8	1	rdgs::CActionSetSelection	1/1	slot 7=0x14153de10 rdgs::CActionSetSelection::OnExecute
+XPE	0x1451afa88	14	1	rdgs::CActionSetWeather	1/1	slot 7=0x14153e2c0 rdgs::CActionSetWeather::OnExecute
+DMB	0x1451afb00	30	1	rdgs::CActionSpawnObjects	1/1	slot 7=0x14153e810 rdgs::CActionSpawnObjects::OnExecute
+XPH	0x1451afbf8	8	1	rdgs::CActionSpeechBubble	1/1	slot 7=0x141542720 rdgs::CActionSpeechBubble::OnExecute
+XPJ	0x1451afc40	10	1	rdgs::CActionStartFestival	1/1	slot 7=0x141542ab0 rdgs::CActionStartFestival::OnExecute
+XPL	0x1451afc98	24	1	rdgs::CActionStartIncident	1/1	slot 7=0x1415430e0 rdgs::CActionStartIncident::OnExecute
+XPN	0x1451afd60	18	1	rdgs::CActionStartObjectSequence	1/1	slot 7=0x141543cd0 rdgs::CActionStartObjectSequence::OnExecute
+XPP	0x1451afdf8	22	1	rdgs::CActionStartQuest	1/1	slot 7=0x141544320 rdgs::CActionStartQuest::OnExecute
+XOP	0x1451aff18	10	1	rdgs::CActionStopIncident	1/1	slot 7=0x141545940 rdgs::CActionStopIncident::OnExecute
+XOR	0x1451aff70	8	1	rdgs::CActionStopObjectMovement	1/1	slot 7=0x141545f50 rdgs::CActionStopObjectMovement::OnExecute
+XOT	0x1451affb8	12	1	rdgs::CActionTimerAddTime	1/1	slot 7=0x141546530 rdgs::CActionTimerAddTime::OnExecute
+XOV	0x1451b0020	12	1	rdgs::CActionTimerPause	1/1	slot 7=0x1415469d0 rdgs::CActionTimerPause::OnExecute
+XRS	0x1451b0088	10	1	rdgs::CActionExecuteScript	1/1	slot 7=0x140aa0260 rdgs::CActionExecuteScript::OnExecute
+XRU	0x1451b00e0	16	1	rdgs::CActionFinishMemorization	1/1	slot 7=0x140aa07e0 rdgs::CActionFinishMemorization::OnExecute
+XRW	0x1451b0168	16	1	rdgs::CActionForceDiplomaticRelation	1/1	slot 7=0x140aa0e10 rdgs::CActionForceDiplomaticRelation::OnExecute
+EAO	0x1451b01f0	18	1	rdgs::CActionForceNewspaper	1/1	slot 7=0x140aa1750 rdgs::CActionForceNewspaper::OnExecute
+XRZ	0x1451b0288	16	1	rdgs::CActionHostileTakeover	1/1	slot 7=0x140aa24c0 rdgs::CActionHostileTakeover::OnExecute
+XSB	0x1451b0310	10	1	rdgs::CActionLoadSession	1/1	slot 7=0x140aa2d40 rdgs::CActionLoadSession::OnExecute
+XQY	0x1451b0368	8	1	rdgs::CActionLockAsset	1/1	slot 7=0x140aa31d0 rdgs::CActionLockAsset::OnExecute
+XRA	0x1451b03b0	8	1	rdgs::CActionLoseGame	1/1	slot 7=0x140aa35a0 rdgs::CActionLoseGame::OnExecute
+XRE	0x1451b04d0	14	1	rdgs::CActionMoveObject	1/1	slot 7=0x140aa57a0 rdgs::CActionMoveObject::OnExecute
+XRI	0x1451b05b0	12	1	rdgs::CActionPauseBuilding	1/1	slot 7=0x141534090 rdgs::CActionPauseBuilding::OnExecute
+XRK	0x1451b0618	12	1	rdgs::CActionQueueNewspaperArticle	1/1	slot 7=0x141534fb0 rdgs::CActionQueueNewspaperArticle::OnExecute
+EAM	0x1451b0680	14	1	rdgs::CActionRegisterTrigger	1/1	slot 7=0x141535780 rdgs::CActionRegisterTrigger::OnExecute
+XQI	0x1451b06f8	8	1	rdgs::CActionRemoveFertility	1/1	slot 7=0x1415360d0 rdgs::CActionRemoveFertility::OnExecute
+XQK	0x1451b0740	10	1	rdgs::CActionRemoveTrees	1/1	slot 7=0x141536560 rdgs::CActionRemoveTrees::OnExecute
+XQM	0x1451b0798	8	1	rdgs::CActionReplaceItem	1/1	slot 7=0x141537000 rdgs::CActionReplaceItem::OnExecute
+XQO	0x1451b07e0	8	1	rdgs::CActionResetBasin	1/1	slot 7=0x1415377d0 rdgs::CActionResetBasin::OnExecute
+EWW	0x1451b0828	8	1	rdgs::CActionResetTrigger	1/1	slot 7=0x141538210 rdgs::CActionResetTrigger::OnExecute
+XQR	0x1451b0870	12	1	rdgs::CActionSetAudioState	1/1	slot 7=0x141538d80 rdgs::CActionSetAudioState::OnExecute
+XQT	0x1451b08d8	12	1	rdgs::CActionSetCamera	1/1	slot 7=0x141539130 rdgs::CActionSetCamera::OnExecute
+XQV	0x1451b0940	14	1	rdgs::CActionSetIslandName	1/1	slot 7=0x141539620 rdgs::CActionSetIslandName::OnExecute
+XTU	0x1451b09b8	8	1	rdgs::CActionBankrupt	1/1	slot 7=0x140a97ac0 rdgs::CActionBankrupt::OnExecute
+XTW	0x1451b0a00	10	1	rdgs::CActionBindItemToQuest	1/1	slot 7=0x140a97e90 rdgs::CActionBindItemToQuest::OnExecute
+XSU	0x1451b0a58	18	1	rdgs::CActionBuff	1/1	slot 7=0x140a982a0 rdgs::CActionBuff::OnExecute
+XSW	0x1451b0af0	14	1	rdgs::CActionBuildObject	1/1	slot 7=0x140a98720 rdgs::CActionBuildObject::OnExecute
+XSY	0x1451b0b68	16	1	rdgs::CActionChangeIncident	1/1	slot 7=0x140a994a0 rdgs::CActionChangeIncident::OnExecute
+FAH	0x1451b0bf0	12	1	rdgs::CActionChangeParticipant	1/1	slot 7=0x140a99ae0 rdgs::CActionChangeParticipant::OnExecute
+XTB	0x1451b0c58	10	1	rdgs::CActionChangeSkin	1/1	slot 7=0x140a9a4e0 rdgs::CActionChangeSkin::OnExecute
+CJI	0x1451b0cb0	14	1	rdgs::CActionDelayedActions	1/1	slot 7=0x140a9ad10 rdgs::CActionDelayedActions::OnExecute
+XTE	0x1451b0d28	16	1	rdgs::CActionDeleteItem	1/1	slot 7=0x140a9b960 rdgs::CActionDeleteItem::OnExecute
+XTG	0x1451b0db0	10	1	rdgs::CActionDeleteObjects	1/1	slot 7=0x140a9c140 rdgs::CActionDeleteObjects::OnExecute
+XSD	0x1451b0e08	14	1	rdgs::CActionDeleteStreets	1/1	slot 7=0x140a9c430 rdgs::CActionDeleteStreets::OnExecute
+XSF	0x1451b0e80	12	1	rdgs::CActionDiscoverIsland	1/1	slot 7=0x140a9cc70 rdgs::CActionDiscoverIsland::OnExecute
+XSH	0x1451b0ee8	16	1	rdgs::CActionDiscoverParticipant	1/1	slot 7=0x140a9d3c0 rdgs::CActionDiscoverParticipant::OnExecute
+XSJ	0x1451b0f70	10	1	rdgs::CActionEmptyFiniteResource	1/1	slot 7=0x140a9d870 rdgs::CActionEmptyFiniteResource::OnExecute
+XSL	0x1451b0fc8	12	1	rdgs::CActionEnableQuest	1/1	slot 7=0x140a9de30 rdgs::CActionEnableQuest::OnExecute
+XSN	0x1451b1030	10	1	rdgs::CActionEnableTicks	1/1	slot 7=0x140a9e280 rdgs::CActionEnableTicks::OnExecute
+XSP	0x1451b1088	14	1	rdgs::CActionEndQuest	1/1	slot 7=0x140a9e730 rdgs::CActionEndQuest::OnExecute
+XRO	0x1451b1168	8	1	rdgs::CActionExecuteActionByChance	1/1	slot 7=0x140a9f810 rdgs::CActionExecuteActionByChance::OnExecute
+XRQ	0x1451b11b0	18	1	rdgs::CActionExecuteDiplomaticAction	1/1	slot 7=0x140a9fcb0 rdgs::CActionExecuteDiplomaticAction::OnExecute
+XTO	0x1451b1458	14	1	rdgs::CActionAddReputation	1/1	slot 7=0x140a96570 rdgs::CActionAddReputation::OnExecute
+XTQ	0x1451b14d0	12	1	rdgs::CActionAddResource	1/1	slot 7=0x140a96b50 rdgs::CActionAddResource::OnExecute
+XTS	0x1451b1538	20	1	rdgs::CActionApplyMemorization	1/1	slot 7=0x140a971e0 rdgs::CActionApplyMemorization::OnExecute
+YSC	0x1451d71d8	16	1	rdgs::CActionTriggerTextPopup	1/1	slot 7=0x141b0f390 rdgs::CActionTriggerTextPopup::OnExecute
+ZDX	0x1451ec688	31	2	rd3d::CDevice3D	2/2	slot 4=0x141cd0f40 rd3d::CDevice3D::Reset; slot 7=0x141cd1130 rd3d::CDevice3D::OnPresentFailed
+ZEA	0x1451f19e8	11	1	rd3d::CMessageQueue	1/1	slot 5=0x141c363d0 rd3d::CMessageQueue::Resize
+ZED	0x1451f1a60	11	1	rd3d::CMessageQueue	1/1	slot 5=0x141c363d0 rd3d::CMessageQueue::Resize
+ZGI	0x1451f21d8	22	1	CWebCore	1/1	slot 15=0x141db8d90 CWebCore::m_CustomResources
+ZFQ	0x1451f2690	3	1	rd3d::CFrameBuffer12	1/1	slot 1=0x141d60be0 rd3d::CFrameBuffer12::Create
+ZHY	0x1451f2af8	5	2	rd3d::CGUIFontWin	2/2	slot 1=0x141d6b8a0 rd3d::CGUIFontWin::Create; slot 2=0x141d6bce0 rd3d::CGUIFontWin::Release
+ZFT	0x1451f32b0	9	2	rd3d::CPermanentGPUDescriptorPool12	2/2	slot 5=0x141d5bbb0 rd3d::CPermanentGPUDescriptorPool12::AllocateGPUDescriptors; slot 6=0x141d5c270 rd3d::CPermanentGPUDescriptorPool12::AllocateGPUDescriptors
+ZFM	0x1451f34e0	30	2	rd3d::CCommandManager12	2/2	slot 2=0x141d55a80 rd3d::CCommandManager12::PreCreate; slot 3=0x141d55e00 rd3d::CCommandManager12::Create
+ZFB	0x1451f38f0	7	1	rdui	1/1	slot 6=0x141d4e1a0 rdui::CWatermarkTextObject
+ZFP	0x1451f3b70	31	3	rd3d::CDevice3D12	3/3	slot 1=0x141d44780 rd3d::CDevice3D12::Create; slot 4=0x141d44ef0 rd3d::CDevice3D12::Reset; slot 17=0x141d45900 rd3d::CDevice3D12::CreateFrameBuffers
+ZFN	0x1451f3d10	82	2	rd3d::CTransientGPUDescriptorPool12	2/2	slot 17=0x141d3aea0 rd3d::CTransientGPUDescriptorPool12::AllocateGPUDescriptor; slot 18=0x141d3b220 rd3d::CTransientGPUDescriptorPool12::AllocateGPUDescriptor
+ZIP	0x1451f40f8	11	1	rd3d::CVertexBuffer11	1/1	slot 1=0x141d36ca0 rd3d::CVertexBuffer11::Create
+ZIT	0x1451f4288	11	1	rd3d::CIndexBuffer11	1/1	slot 1=0x141d31940 rd3d::CIndexBuffer11::Create
+ZJB	0x1451f4338	3	1	rd3d::CFrameBuffer11	1/1	slot 1=0x141d30d90 rd3d::CFrameBuffer11::Create
+ZIR	0x1451f4500	22	2	rd3d::CStructuredBuffer11	1/2	slot 14=0x141d34170 rd3d::CStructuredBuffer11::Create; slot 15=0x141db8d90 CWebCore::m_CustomResources
+ZIY	0x1451f4b98	22	1	rd3d::CByteAddressBuffer11	1/1	slot 14=0x141d2fe90 rd3d::CByteAddressBuffer11::Create
+ZJA	0x1451f5210	31	2	rd3d::CDevice3D11	2/2	slot 1=0x141d1fea0 rd3d::CDevice3D11::Create; slot 4=0x141d21240 rd3d::CDevice3D11::Reset
+ZOX	0x1451fa4e0	15	1	rd3d::CSession	1/1	slot 5=0x141dbdec0 rd3d::CSession::ProcessResource
+ZIS	0x1451fa8b8	22	1	CWebCore	1/1	slot 15=0x141db8d90 CWebCore::m_CustomResources
+BADK	0x145206730	18	1	rd3d::CUndiscoveredManager	1/1	slot 3=0x141ec1fa0 rd3d::CUndiscoveredManager::Create
+ZRC	0x1452069c0	29	2	nu::CNuggetsAPIImpl	2/2	slot 4=0x141d098f0 nu::CNuggetsAPIImpl::LogError; slot 25=0x141d09fb0 nu::CNuggetsAPIImpl::SerializeRawArray
+BADS	0x145208810	18	1	CConfigManager	1/1	slot 3=0x141e55bb0 CConfigManager::m_pPropertyCriticalSection
+BAEM	0x1452a0610	21	3	CBloombergInterface	2/3	slot 1=0x141f640f0 Settings::GameSettings::SetVersionInfo; slot 8=0x141f64620 CBloombergInterface::ConnectionVerification; slot 9=0x141f64670 CBloombergInterface::DeadLockDetected
+BAEF	0x1452a06c0	9	2	Data	1/2	slot 3=0x1440401c0 Data::IsIncludedForSubType; slot 8=0x14403a560 File::Delete
+BAEE	0x1452a0710	9	1	Data	1/1	slot 3=0x1440401c0 Data::IsIncludedForSubType
+BAEK	0x1452a0760	9	2	Data	1/2	slot 3=0x1440401c0 Data::IsIncludedForSubType; slot 8=0x14403a560 File::Delete
+BAEH	0x1452a07b0	9	1	Data	1/1	slot 3=0x1440401c0 Data::IsIncludedForSubType
+BAEL	0x1452a0800	9	1	Data	1/1	slot 3=0x1440401c0 Data::IsIncludedForSubType
+BAEG	0x1452a0850	9	2	Data	1/2	slot 3=0x1440401c0 Data::IsIncludedForSubType; slot 8=0x14403a560 File::Delete
+BAEI	0x1452a08a0	9	1	Data	1/1	slot 3=0x1440401c0 Data::IsIncludedForSubType
+BAEA	0x1452a08f0	9	1	Data	1/1	slot 3=0x1440401c0 Data::IsIncludedForSubType
+BAEJ	0x1452a0940	9	1	Data	1/1	slot 3=0x1440401c0 Data::IsIncludedForSubType
+BATM	0x1452c0f58	9	1	rdui	1/1	slot 1=0x142104000 rdui::CProgessRadialObject
+FXE	0x1452fc850	18	1	rdui::CUiCore	1/1	slot 9=0x1423c0e40 rdui::CUiCore::SetIsEnabled
+BFTL	0x145349a40	32	1	Storm	1/1	slot 30=0x144185de0 Storm::STORM_EAL_ID_ENGINE_HANDLER_REF_ID
+BRCL	0x145499dd0	3	2	CAkIOHookBlockingImpl	2/2	slot 1=0x14401b400 CAkIOHookBlockingImpl::Open; slot 2=0x14401a610 CAkIOHookBlockingImpl::Open
+BRDZ	0x14549aae8	8	1	rdlf::CFeedbackElementContainer	1/1	slot 2=0x14402dfa0 rdlf::CFeedbackElementContainer::CreateWayStepList
+BAEB	0x14549bb00	9	2	Data	1/2	slot 3=0x1440401c0 Data::IsIncludedForSubType; slot 8=0x14403a560 File::Delete
+BREM	0x14549bc20	6	1	ReportCrash	1/1	slot 3=0x14403b2e0 ReportCrash::GetHash
+BREK	0x14549bc58	11	1	File	1/1	slot 8=0x14403a560 File::Delete
+BREI	0x14549bcb8	11	1	File	1/1	slot 8=0x14403a560 File::Delete
+BREW	0x14549c968	9	1	Data	1/1	slot 3=0x1440401c0 Data::IsIncludedForSubType
+BREX	0x14549cc68	18	1	AttributeWriter	1/1	slot 13=0x14404f530 AttributeWriter::ValidateKey
+BRFA	0x14549cd00	16	1	AttributeWriter	1/1	slot 13=0x14404f210 AttributeWriter::ValidateKey
+BAEC	0x14549cd88	9	1	Data	1/1	slot 3=0x1440401c0 Data::IsIncludedForSubType
+BREY	0x14549cdd8	7	2	MarkerVariableLengthWriter	2/2	slot 3=0x14404f660 MarkerVariableLengthWriter::Write; slot 4=0x14404f620 MarkerVariableLengthWriter::Write
+BREZ	0x14549ce18	5	2	HttpVariableLengthWriter	2/2	slot 3=0x14404f2d0 HttpVariableLengthWriter::Write; slot 4=0x14404f280 HttpVariableLengthWriter::Write
+BREL	0x14549d428	11	1	File	1/1	slot 8=0x14403a560 File::Delete
+BRFD	0x14549d6f0	2	1	ReportCrashBuilder	1/1	slot 1=0x144042010 ReportCrashBuilder::WriteCustomInformation
+BRHU	0x14549f4f8	2	1	ReportFlagBuilder	1/1	slot 1=0x1440462a0 ReportFlagBuilder::WriteCustomInformation
+BRHZ	0x1454a1128	6	2	CrashAnalyser	2/2	slot 1=0x144048290 CrashAnalyser::GetData; slot 4=0x144047bb0 CrashAnalyser::PlatformInitialize
+	0x1454a1508	8	1	File	1/1	slot 3=0x14404adf0 File::RenameFile
+	0x1454a1598	8	3	ConnectionManager::FileConnection	2/3	slot 2=0x14404a960 ConnectionManager::FileConnection::OpenConnection; slot 3=0x14404abe0 File::RenameFile; slot 4=0x14404acf0 ConnectionManager::FileConnection::VerifyConnection
+BRIJ	0x1454a1bf8	2	1	IFileWatcher	1/1	slot 1=0x14404bee0 IFileWatcher::ScanFolders
+BRIP	0x1454a3810	7	2	MarkerVariableLengthWriter	2/2	slot 3=0x14404f660 MarkerVariableLengthWriter::Write; slot 4=0x14404f620 MarkerVariableLengthWriter::Write
+BRIM	0x1454a3850	5	1	HttpXmlWriter	1/1	slot 2=0x144052cb0 HttpXmlWriter::WriteElement
+BRIP	0x1454a3880	5	1	XmlHelper	1/1	slot 2=0x144053720 XmlHelper::WriteCustomAttribute
+BRIR	0x1454a3960	9	1	Data	1/1	slot 3=0x1440401c0 Data::IsIncludedForSubType
+BRIS	0x1454a3e20	9	1	Rasterizer	1/1	slot 2=0x14404f750 Rasterizer::Initialize
+BRIY	0x1454a48e8	7	1	File	1/1	slot 4=0x1440525e0 File::WriteFile
+BRJI	0x1454a7470	45	1	CryptoPP	1/1	slot 8=0x1440688c0 CryptoPP::ByteArrayParameter
+BRUY	0x1454b1a10	48	1	rdgs::CPropertyAttackable	1/1	slot 27=0x14411b8b0 rdgs::CPropertyAttackable::CheckCatchFireAndApply
+BRVO	0x1454b1f78	12	1	rdgs::CPassiveTradeController	1/1	slot 3=0x144122760 rdgs::CPassiveTradeController::RemoveOffer
+BFTN	0x1454b9fb8	32	1	Storm	1/1	slot 30=0x144185de0 Storm::STORM_EAL_ID_ENGINE_HANDLER_REF_ID
+BFTI	0x1454cde88	32	1	Storm	1/1	slot 30=0x144185de0 Storm::STORM_EAL_ID_ENGINE_HANDLER_REF_ID

@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>IslandEditor.Formats</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>annotations</Nullable>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>14.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
+  </PropertyGroup>
+  <PropertyGroup>
+    <RootNamespace />
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.GameData.xml" />
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.HeightPage.xml" />
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.IslandInfo.xml" />
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.MeshPage.xml" />
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.Rd3d.xml" />
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.MapTemplate.xml" />
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno117Island.GameData.xml" />
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno117Island.HeightPage.xml" />
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno117Island.IslandInfo.xml" />
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno117Island.MeshPage.xml" />
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno117Island.Rd3d.xml" />
+    <None Remove="IslandEditor.Formats.FileDb.Schemas.Anno117Island.MapTemplate.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.GameData.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.GameData.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.HeightPage.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.HeightPage.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.IslandInfo.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.IslandInfo.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.MeshPage.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.MeshPage.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.Rd3d.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.Rd3d.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.MapTemplate.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno1800Island.MapTemplate.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno117Island.GameData.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno117Island.GameData.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno117Island.HeightPage.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno117Island.HeightPage.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno117Island.IslandInfo.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno117Island.IslandInfo.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno117Island.MeshPage.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno117Island.MeshPage.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno117Island.Rd3d.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno117Island.Rd3d.xml" />
+    <EmbeddedResource Include="IslandEditor.Formats.FileDb.Schemas.Anno117Island.MapTemplate.xml" LogicalName="IslandEditor.Formats.FileDb.Schemas.Anno117Island.MapTemplate.xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\IslandEditor.Core\IslandEditor.Core.csproj" />
+    <Reference Include="AnnoMods.BBDom">
+      <HintPath>$(MSBuildThisFileDirectory)..\..\third_party\AnnoMods.BBDom.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

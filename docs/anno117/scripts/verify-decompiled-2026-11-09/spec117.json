@@ -1,0 +1,187 @@
+{
+ "14227e220": [
+  "bezier_curve_dtor",
+  "CONFIRMED",
+  "slot 0 of the BezierCurve vtable 0x1455c2520; frees the vectors"
+ ],
+ "142280f20": [
+  "bezier_point_serialize",
+  "CONFIRMED",
+  "per-point fields p +0x00, i +0x0C, o +0x18, d +0x24, w +0x2C (default 0), u0 +0x30"
+ ],
+ "14a3d0370": [
+  "bezier_points_serialize",
+  "CONFIRMED",
+  "point list, both directions (find-tag 0x14042d550 / write-tag 0x14042d0f0), resize 0x142280980; reached via thunk 0x1422806f0 from 0x142ca4ab0"
+ ],
+ "142c96f40": [
+  "bezier_curve_group_serialize",
+  "CONFIRMED",
+  "branches on archive+0x40: ==0 writes the tag, else finds it; both arms call 0x142ca4ab0"
+ ],
+ "142c907a0": [
+  "bezier_path_component_serialize_Path",
+  "CONFIRMED",
+  "vtable 0x1457275e8 slot 21; serializes the \"Path\" group (curve at +0x10), then bounds 0x14227e570 + tessellate 0x14227ebb0"
+ ],
+ "142c906f0": [
+  "bezier_path_component_dtor",
+  "CONFIRMED",
+  "vtable 0x1457275e8 slot 0"
+ ],
+ "142c90750": [
+  "bezier_path_component_name_thunk",
+  "CONFIRMED",
+  "vtable 0x1457275e8 slot 10 -> JMP 0x14d888d20 = std::string(\"BezierPath\")"
+ ],
+ "14d885cc0": [
+  "bezier_path_component_ctor",
+  "CONFIRMED",
+  "installs vtable 0x1457275e8 and the BezierCurve vtable 0x1455c2520 at +0x10, then Reset"
+ ],
+ "140e86880": [
+  "bezier_curve_make_shared",
+  "CONFIRMED",
+  "control block (counts 1/1), BezierCurve vtable 0x1455c2520, Reset"
+ ],
+ "140e84dd0": [
+  "bezier_curve_make_two_point",
+  "CONFIRMED",
+  "make_shared then AddPoint 0x14227e330 twice"
+ ],
+ "1440f8320": [
+  "lua_wrap_Reset",
+  "CONFIRMED",
+  "Luau C wrapper: member pointer from upvalue 0xffffd8ed, self check, call"
+ ],
+ "1440f8400": [
+  "lua_wrap_AddPoint",
+  "CONFIRMED",
+  "decodes arguments (0x144102080), calls the bound impl, pushes the index (0x140e7aa90)"
+ ],
+ "1440f85d0": [
+  "lua_wrap_DeletePoint",
+  "CONFIRMED",
+  "Luau C wrapper (same pattern)"
+ ],
+ "1440f8720": [
+  "lua_wrap_CalculateApproximation",
+  "CONFIRMED",
+  "Luau C wrapper (same pattern)"
+ ],
+ "1440f87a0": [
+  "lua_wrap_GetApproximationPosition",
+  "CONFIRMED",
+  "Luau C wrapper (same pattern)"
+ ],
+ "1440f89a0": [
+  "lua_wrap_GetApproximationDirection",
+  "CONFIRMED",
+  "Luau C wrapper (same pattern)"
+ ],
+ "1440f8fc0": [
+  "lua_wrap_TangentScale_set",
+  "CONFIRMED",
+  "Luau C wrapper (same pattern)"
+ ],
+ "1440e0ef0": [
+  "lua_bind_Closed_property",
+  "CONFIRMED",
+  "registers the \"Closed\" property (LEA 0x14552f2ec) on the BezierPath class"
+ ],
+ "1440e56e0": [
+  "lua_BezierPath_call_ctor",
+  "INFERRED",
+  "BezierPath __call (bound at 0x1440d5735); calls Reset 0x14227e2a0 at 0x1440e57eb"
+ ],
+ "14050eee0": [
+  "get_Length",
+  "CONFIRMED",
+  "VMOVSS XMM0,[RCX+0x68]"
+ ],
+ "142c8aa00": [
+  "get_CurvePointCount",
+  "CONFIRMED",
+  "(end-begin)/60 via 0x8888888888888889"
+ ],
+ "142cd47c0": [
+  "get_ApproximationPointCount",
+  "CONFIRMED",
+  "(+0x40-+0x38)/24 via 0x2aaaaaaaaaaaaaab"
+ ],
+ "140be9a30": [
+  "get_TangentScale",
+  "CONFIRMED",
+  "VMOVSS XMM0,[RCX+0x20]"
+ ],
+ "14063e050": [
+  "get_Minimum",
+  "CONFIRMED",
+  "LEA RAX,[RCX+0x50]"
+ ],
+ "1428b9cd0": [
+  "get_Maximum",
+  "CONFIRMED",
+  "LEA RAX,[RCX+0x5c]"
+ ],
+ "14227fa80": [
+  "bezier_subdivide",
+  "INFERRED",
+  "recursive (calls itself), sqrtf; arg2 is a 0x30-byte cubic segment (four vec3), not a point"
+ ],
+ "14227fa30": [
+  "bezier_approx_binary_search",
+  "CONFIRMED",
+  "halving search over the 24-byte entries at +0x38"
+ ],
+ "14a3cee00": [
+  "bezier_approx_lookup_a",
+  "INFERRED",
+  "thunk target of 0x14227f8c0; calls 0x14227fa30"
+ ],
+ "14a3cfcb0": [
+  "bezier_approx_lookup_b",
+  "INFERRED",
+  "thunk target of 0x14227f970; calls 0x14227fa30"
+ ],
+ "1433c3b00": [
+  "owner_ctor_vt14578b5c0",
+  "OBSERVED",
+  "class with vtable 0x14578b5c0, BezierCurve at +0x18, Reset"
+ ],
+ "1436645b0": [
+  "owner_ctor_vt1457d36c0",
+  "OBSERVED",
+  "class with vtable 0x1457d36c0, BezierCurve at +0xa8, Reset"
+ ],
+ "14362a450": [
+  "owner_tessellate_plus_a8",
+  "OBSERVED",
+  "tessellates the curve at (*(this+0x88))+0xa8"
+ ],
+ "143629700": [
+  "race_track_path_build",
+  "OBSERVED",
+  "references \"race_track\"; bounds + tessellate"
+ ],
+ "142d6db70": [
+  "curve_map_find_or_insert",
+  "OBSERVED",
+  "unordered_map keyed by a 4-byte id (FNV-1a-64), node holds a curve"
+ ],
+ "142280350": [
+  "bezier_u0_bracket_fetch",
+  "CONFIRMED",
+  "segment lookups 0x14227f8c0/0x14227f970, then copies [point+0x30] 8 B + [point+0x38] 4 B of the two bracketing points (imul 0x3c)"
+ ],
+ "143c68550": [
+  "curve_sampler_u0_lerp",
+  "CONFIRMED",
+  "calls 0x142280350 at 0x143c6892b, lerps u0 (1-t)a+tb at 0x143c68968..0x143c6899d, then direction 0x14227f480, x/z normalise"
+ ],
+ "143c68060": [
+  "u0_sampler_caller",
+  "OBSERVED",
+  "calls 0x143c68550; reached from 0x14317b290 (vtable 0x145775db0 slot 66)"
+ ]
+}

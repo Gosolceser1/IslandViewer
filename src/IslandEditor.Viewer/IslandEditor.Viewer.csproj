@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>x64</Platforms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>IslandViewer</AssemblyName>
+    <RootNamespace>IslandEditor.Viewer</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- UseWPF switches the SDK's implicit-using set and drops System.IO; the rendering and
+         logging code uses Stream/TextWriter/StreamWriter throughout. -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Vortice.Direct3D12">
+      <HintPath>..\..\third_party\Vortice.Direct3D12.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.DXGI">
+      <HintPath>..\..\third_party\Vortice.DXGI.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.Dxc">
+      <HintPath>..\..\third_party\Vortice.Dxc.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.DirectX">
+      <HintPath>..\..\third_party\Vortice.DirectX.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.Mathematics">
+      <HintPath>..\..\third_party\Vortice.Mathematics.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpGen.Runtime">
+      <HintPath>..\..\third_party\SharpGen.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpGen.Runtime.COM">
+      <HintPath>..\..\third_party\SharpGen.Runtime.COM.dll</HintPath>
+    </Reference>
+    <ProjectReference Include="..\IslandEditor.Core\IslandEditor.Core.csproj" />
+    <ProjectReference Include="..\IslandEditor.Formats\IslandEditor.Formats.csproj" />
+    <ProjectReference Include="..\IslandEditor.Sequence\IslandEditor.Sequence.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\third_party\dxcompiler.dll" Link="dxcompiler.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\third_party\dxil.dll" Link="dxil.dll" CopyToOutputDirectory="PreserveNewest" />
+    <!-- DirectX 12 Agility SDK runtime (Microsoft.Direct3D.D3D12, redistributable per its
+         "distributable files.txt"), loaded through a device factory by Rendering/AgilityRuntime.cs. -->
+    <None Include="..\..\third_party\D3D12AgilitySDK\1.620.1\D3D12Core.dll" Link="D3D12\D3D12Core.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\third_party\D3D12AgilitySDK\1.620.1\d3d12SDKLayers.dll" Link="D3D12\d3d12SDKLayers.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Shaders\*.hlsl" LogicalName="IslandEditor.Viewer.Shaders.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="StbImageSharp" Version="2.30.16" />
+    <!-- D3D12 -> D3D11 -> D3D9Ex bridge for WPF D3DImage (D3DImage only accepts an
+         IDirect3DSurface9, so the D3D12 frame is copied through a shared surface). -->
+    <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
+    <PackageReference Include="Vortice.Direct3D9" Version="3.8.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="IslandEditor.Tests" />
+  </ItemGroup>
+</Project>

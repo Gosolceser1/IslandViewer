@@ -1,0 +1,18 @@
+kind,value,references
+prop.resource,"data/graphics/props/earth/flowers_earth/maps/flower_earth_diff.psd",255
+prop.resource,"data/graphics/dummy_andy/anno7_stuff/palmtree.psd",8
+placement.missing,"1000083: data/graphics/ui/placeholder/fishshoal lionfish.cfg is named by the shipped documents and is not present in this data source",6
+placement.missing,"120243: data/dlc06/graphics/buildings/storytelling/fortress/fortress_square_01_02.cfg names data/dlc06/graphics/buildings/storytelling/fortress/rdm/fortress_square_01_02_lod0.rdm (named by data/dlc06/graphics/buildings/storytelling/fortress/fortress_square_01_02.cfg), which this data source does not hold",6
+prop.resource,"data/addon01/graphics/props/shared_textures/prop_atlas_2k_diff.psd",6
+prop.resource,"data/addon01/graphics/buildings/residence/residence_colony02_tier01/maps/residence_colony02_01_diff.psd",4
+prop.resource,"data/addon01/graphics/props/fences/farm_field_fences/maps/colony_02_farm_fence_01_diff.psd",3
+prop.resource,"data/addon01/graphics/props/shared_textures/prop_atlas_2k_diff.jpg",3
+placement.missing,"1000080: data/graphics/ui/placeholder/fishshoal frogfish.cfg is named by the shipped documents and is not present in this data source",2
+placement.missing,"1000081: data/graphics/ui/placeholder/fishshoal blowfish.cfg is named by the shipped documents and is not present in this data source",2
+gamedata.placementconfig,"test_data\graphics\dummy\david\market\props\Basket.cfg",1
+gamedata.placementconfig,"test_data\graphics\dummy_bjoern\cutout_sphere.cfg",1
+placement.missing,"1000077: data/graphics/ui/placeholder/fishshoal mantaray.cfg is named by the shipped documents and is not present in this data source",1
+placement.missing,"1000079: data/graphics/ui/placeholder/fishshoal jellyfish.cfg is named by the shipped documents and is not present in this data source",1
+placement.missing,"1000101: data/dev/graphics/placeholder/placeholder.cfg is named by the shipped documents and is not present in this data source",1
+placement.missing,"1000101: test_data/graphics/dummy/david/market/props/Basket.cfg is named by the shipped documents and is not present in this data source",1
+placement.missing,"1000101: test_data/graphics/dummy_bjoern/cutout_sphere.cfg is named by the shipped documents and is not present in this data source",1

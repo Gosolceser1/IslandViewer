@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anno 1800 island MeshPage documents. Generated from the editor's own alignment, over the 93 vanilla islands decoded earlier,
+     of each binary document with its interpreted XML (workspace/filedb-port/infer-1800.txt): each type is one
+     whose text reproduces every observed value. A path not listed here is written as hex. -->
+<FileDbSchema>
+  <Field Path="Meshes/height" Type="Int32" />
+  <Field Path="Meshes/map/None/GroundObjects/None/Coverages" Type="UInt8" List="true" />
+  <Field Path="Meshes/map/None/GroundObjects/None/FileName" Type="Utf16" />
+  <Field Path="Meshes/map/None/GroundObjects/None/ID" Type="Int32" />
+  <Field Path="Meshes/map/None/GroundObjects/None/PositionsXZ" Type="Single" List="true" />
+  <Field Path="Meshes/map/None/GroundObjects/None/RotationsY" Type="UInt8" List="true" />
+  <Field Path="Meshes/map/None/Indices" Type="Int16" List="true" />
+  <Field Path="Meshes/map/None/UsedMaterialBits" Type="Int32" />
+  <Field Path="Meshes/map/None/Vertices" Type="Int16" List="true" />
+  <Field Path="Meshes/width" Type="Int32" />
+</FileDbSchema>

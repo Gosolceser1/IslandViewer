@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Anno 117 island Rd3d documents (rd3d.data, the FileDB v3 member of the .a7m RDA bundle).
+  Measured, not copied: every <Field> below is present in the shipped 117 population with a payload
+  width the declared type accepts – 145/145 .a7m bundles plus every shipped .a7minfo / .a7tinfo
+  (docs/anno117/islands/ANNO117-SCHEMA-SET.md). A path that does not hold is absent here and stays hex.
+  1800 Rd3d fields: kept 64/76; dropped 12.
+  117 drops SlushMap and TintsMap (absent on 145/145) and has no Terrain/NodeSizeWS or
+  Terrain/TintMapWidth|TintMapHeight: the same values live at Terrain/Levels/None/NodeSizeWS
+  and Terrain/TintMapLevels/BaseTextureData/width. Both stay hex and the readers report them.
+-->
+<FileDbSchema>
+  <Field Path="PropGrid/FileNames/None" Type="Utf16" />
+  <Field Path="PropGrid/Instances/None/AdaptTerrainHeight" Type="Bool" />
+  <Field Path="PropGrid/Instances/None/Color" Type="Single" List="true" />
+  <Field Path="PropGrid/Instances/None/Index" Type="Int32" />
+  <Field Path="PropGrid/Instances/None/Position" Type="Single" List="true" />
+  <Field Path="PropGrid/Instances/None/Rotation" Type="Single" List="true" />
+  <Field Path="PropGrid/Instances/None/Scale" Type="Single" List="true" />
+  <Field Path="Terrain/ActiveMap/bits" Type="UInt8" List="true" />
+  <Field Path="Terrain/ActiveMap/x" Type="Int32" />
+  <Field Path="Terrain/ActiveMap/y" Type="Int32" />
+  <Field Path="Terrain/AllNormalMapLevels/Levels/None/Flags/height" Type="Int32" />
+  <Field Path="Terrain/AllNormalMapLevels/Levels/None/Flags/map" Type="Int8" List="true" />
+  <Field Path="Terrain/AllNormalMapLevels/Levels/None/Flags/width" Type="Int32" />
+  <Field Path="Terrain/CoarseHeightMap/height" Type="Int32" />
+  <Field Path="Terrain/CoarseHeightMap/map" Type="Int16" List="true" />
+  <Field Path="Terrain/CoarseHeightMap/width" Type="Int32" />
+  <Field Path="Terrain/Flags" Type="Int32" />
+  <Field Path="Terrain/GridHeight" Type="Int32" />
+  <Field Path="Terrain/GridWidth" Type="Int32" />
+  <Field Path="Terrain/GritMap2/height" Type="Int32" />
+  <Field Path="Terrain/GritMap2/map" Type="Int16" List="true" />
+  <Field Path="Terrain/GritMap2/width" Type="Int32" />
+  <Field Path="Terrain/GritMapHeight" Type="Int32" />
+  <Field Path="Terrain/GritMapWidth" Type="Int32" />
+  <Field Path="Terrain/HeightPageBorderTexels" Type="Int32" />
+  <Field Path="Terrain/Levels/None/HasMeshArray/bits" Type="UInt8" List="true" />
+  <Field Path="Terrain/Levels/None/HasMeshArray/x" Type="Int32" />
+  <Field Path="Terrain/Levels/None/HasMeshArray/y" Type="Int32" />
+  <Field Path="Terrain/Levels/None/LevelSizeX" Type="Int32" />
+  <Field Path="Terrain/Levels/None/LevelSizeZ" Type="Int32" />
+  <Field Path="Terrain/Levels/None/MaxYArray/height" Type="Int32" />
+  <Field Path="Terrain/Levels/None/MaxYArray/map" Type="Int16" List="true" />
+  <Field Path="Terrain/Levels/None/MaxYArray/width" Type="Int32" />
+  <Field Path="Terrain/Levels/None/MinYArray/height" Type="Int32" />
+  <Field Path="Terrain/Levels/None/MinYArray/map" Type="Int16" List="true" />
+  <Field Path="Terrain/Levels/None/MinYArray/width" Type="Int32" />
+  <Field Path="Terrain/Levels/None/NodeSizeWS" Type="Int32" />
+  <Field Path="Terrain/Levels/None/Version" Type="Int32" />
+  <Field Path="Terrain/MaterialAlphas2" Type="Int32" List="true" />
+  <Field Path="Terrain/MaterialIDBlockSize" Type="Int32" />
+  <Field Path="Terrain/MaterialIDs2" Type="Int32" List="true" />
+  <Field Path="Terrain/MaterialMapHeight" Type="Int32" />
+  <Field Path="Terrain/MaterialMapWidth" Type="Int32" />
+  <Field Path="Terrain/MaterialSetFileName" Type="Utf16" />
+  <Field Path="Terrain/MinMeshLevel" Type="Int32" />
+  <Field Path="Terrain/NodeSize" Type="Int32" />
+  <Field Path="Terrain/NodesPerMeshCluster" Type="Int32" />
+  <Field Path="Terrain/PageSize" Type="Int32" />
+  <Field Path="Terrain/TintMapLevels/BaseTextureData/height" Type="Int32" />
+  <Field Path="Terrain/TintMapLevels/BaseTextureData/map" Type="Int16" List="true" />
+  <Field Path="Terrain/TintMapLevels/BaseTextureData/width" Type="Int32" />
+  <Field Path="Terrain/TintMapLevels/Levels/None/Flags/height" Type="Int32" />
+  <Field Path="Terrain/TintMapLevels/Levels/None/Flags/map" Type="Int8" List="true" />
+  <Field Path="Terrain/TintMapLevels/Levels/None/Flags/width" Type="Int32" />
+  <Field Path="Terrain/TintPageSize" Type="Int32" />
+  <Field Path="Terrain/UnitScale" Type="Single" />
+  <Field Path="Terrain/UsingSplitImageHeightMaps" Type="Bool" />
+  <Field Path="Terrain/Version" Type="Int32" />
+  <Field Path="WaterFlow/height" Type="Int32" />
+  <Field Path="WaterFlow/map" Type="Int16" List="true" />
+  <Field Path="WaterFlow/width" Type="Int32" />
+  <Field Path="WaterInfos/height" Type="Int32" />
+  <Field Path="WaterInfos/map" Type="Int16" List="true" />
+  <Field Path="WaterInfos/width" Type="Int32" />
+</FileDbSchema>

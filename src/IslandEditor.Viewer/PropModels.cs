@@ -185,191 +185,31 @@ public sealed partial class PropScene
 				continue;
 			}
 
-			PropDescriptor? descriptor = PropDescriptor.Read(Encoding.UTF8.GetString(source.Read(descriptorPath)), descriptorPath, out string error);
-			if (descriptor == null)
-			{
-				unresolved.Add($"{descriptorPath}: {error}");
-				models.Add(PropModel.Empty(declared));
-				continue;
-			}
-			descriptors++;
-
-			if (!source.TryFind(descriptor.MeshFileName, out _))
-			{
-				unresolved.Add($"{descriptorPath}: mesh {descriptor.MeshFileName} NOT FOUND");
-				models.Add(PropModel.Empty(declared));
-				continue;
-			}
-			RdmMesh? mesh = RdmMesh.Read(source.Read(descriptor.MeshFileName), descriptor.MeshFileName, out string meshError);
-			if (mesh == null)
-			{
-				unresolved.Add($"{descriptor.MeshFileName}: {meshError}");
-				models.Add(PropModel.Empty(declared));
-				continue;
-			}
-			meshes++;
-			RdmMesh shippedMesh = mesh;
-
-			// The mesh instance names which of the descriptor's materials it uses (meshInfo+0x08,
-			// RdmMesh.MaterialIndex). Binding Materials[0] unconditionally silently drew the wrong
-			// material on the shipped meshes whose first instance carries index 1.
-			PropMaterial material = PropMaterial.Default;
-			if (descriptor.Materials.Count == 0)
-			{
-				// The .prp declares no <Material> at all: the neutral white/opaque record draws the
-				// mesh untextured. Nothing shipped says what to bind, so it is counted and reported.
-				propsWithoutMaterial++;
-			}
-			if (descriptor.Materials.Count > 0)
-			{
-				int materialIndex = mesh.MaterialIndex;
-				if (materialIndex >= 0 && materialIndex < descriptor.Materials.Count)
-				{
-					material = descriptor.Materials[materialIndex];
-					if (materialIndex != 0)
-					{
-						materialIndexBound++;
-					}
-				}
-				else
-				{
-					material = descriptor.Materials[0];
-					materialIndexOutOfRange.Add(
-						$"{descriptorPath}: mesh instance material index {materialIndex} but the descriptor declares {descriptor.Materials.Count} material(s); Materials[0] used");
-				}
-			}
-			string? diffuse = ResolveTexture(source, material.DiffusePath);
-			if (material.DiffusePath != null)
-			{
-				if (diffuse != null) diffuseResolved++; else diffuseMissing++;
-			}
-			if (mesh.Instances.Count > 1
-				&& mesh.Instances.Select(instance => instance.MaterialIndex).Distinct().Count() > 1
-				&& reportedMultiInstanceProps.Add(descriptor.MeshFileName))
-			{
-				// The PropGrid path keeps one PropModel (one material) per descriptor; a .rdm whose
-				// instances bind different materials would need the placement path's per-instance
-				// split, which the PropGrid instance mapping (one FileIndex per prop) does not carry.
-				Console.WriteLine($"RenderOmission  {descriptor.MeshFileName}: this .rdm carries {mesh.Instances.Count} mesh instances with differing material indices (meshInfo+0x08: {string.Join(", ", mesh.Instances.Select(instance => instance.MaterialIndex))}) but the PropGrid prop draw binds one material per prop (Materials[{mesh.MaterialIndex}]); the per-instance material split the placement path applies is not applied here");
-			}
-
-			// ENABLE_TERRAIN_MATERIAL is a Terrain-effect define (prop_terrain.fx:112-118); both terrain
-			// textures must resolve, else the prop keeps its own diffuse and the gap is counted.
-			string? terrainDiffuse = null;
-			string? terrainNormal = null;
-			if (string.Equals(descriptor.Type, "Terrain", StringComparison.Ordinal) && material.TerrainMaterial)
-			{
-				terrainDiffuse = ResolveTexture(source, material.TerrainDiffusePath);
-				terrainNormal = ResolveTexture(source, material.TerrainNormalPath);
-				if (terrainDiffuse == null || terrainNormal == null)
-				{
-					terrainMaterialMissing.Add($"{descriptorPath}: cPropTerrainDiffuseTex {material.TerrainDiffusePath ?? "(none)"} -> {terrainDiffuse ?? "NOT FOUND"}, cPropTerrainNormalTex {material.TerrainNormalPath ?? "(none)"} -> {terrainNormal ?? "NOT FOUND"}");
-					terrainDiffuse = null;
-					terrainNormal = null;
-				}
-				else
-				{
-					terrainMaterialResolved++;
-					if (material.TerrainRepetition is null)
-					{
-						terrainRepetitionDefaulted++;
-					}
-				}
-			}
-
-			// cPropNormalTex. The Terrain effect samples it unconditionally (prop_terrain.fx:388, no
-			// define) and decodes it as normalize(mul(n.rbg, (T, N, B))) with VS-negated tangents
-			// (:372-373, :405-412) - algebraically x*T + y*B + z*N, the decode PropPS already runs for
-			// SimplePBR (prop_simple_pbr.fx:165-166). Plant gates the map on NORMAL_MAP_ENABLED
-			// (prop_plant.fx:72-78, default false) and decodes x*T + y*B + z*N (:583-595) with tangents
-			// NOT negated (:452-454); PropVS negates for every family, so a Plant mesh is uploaded with
-			// pre-negated tangents and the two negations cancel.
-			string? propNormal = null;
-			bool isTerrain = string.Equals(descriptor.Type, "Terrain", StringComparison.Ordinal);
-			bool isPlant = string.Equals(descriptor.Type, "Plant", StringComparison.Ordinal);
-			if (isPlant)
-			{
-				if (mesh.Vertices.Length > 0 && mesh.Vertices[0].HasColor0) plantMaskMeshes++; else plantNoMaskMeshes++;
-			}
-			if ((isTerrain || (isPlant && material.NormalMapEnabled)) && !string.IsNullOrEmpty(material.NormalPath))
-			{
-				propNormal = ResolveTexture(source, material.NormalPath);
-				if (propNormal != null)
-				{
-					if (isPlant) { plantPropNormalResolved++; mesh = NegateTangents(mesh); } else terrainPropNormalResolved++;
-				}
-				else if (isPlant) plantPropNormalMissing++; else terrainPropNormalMissing++;
-			}
-			// SimplePBR: the model effect's own switch and packing. prop_simple_pbr.fx has no normal
-			// sampling of its own — its pixel shader fills a PSModelInput and calls psPbrDefault
-			// (:215-238), so the map is gated by NORMAL_ENABLED (:83,107,164,224) and packed like
-			// cModelNormalTex: xy = tangent normal, z rebuilt, b = glow, a = gloss
-			// (model_common.fxh:392-460). PropGlossEncoding already returns the model value
-			// (1 + cGlossinessFactor) for this family, so binding it here is enough.
-			bool isModelFamily = !isTerrain && !isPlant;
-			if (isModelFamily && material.ModelNormalEnabled)
-			{
-				if (string.IsNullOrEmpty(material.ModelNormalPath))
-				{
-					simplePropNormalNoKey++;
-				}
-				else
-				{
-					propNormal = ResolveTexture(source, material.ModelNormalPath);
-					if (propNormal != null)
-					{
-						simplePropNormalResolved++;
-					}
-					else
-					{
-						simplePropNormalMissing++;
-					}
-				}
-			}
-			// Metallic: the model effect gates cModelMetallicTex on METALLIC_TEX_ENABLED, the same
-			// rule the .cfg reader applies (ObjectConfig.cs:326), and a shipped SimplePBR .prp
-			// writes the key. The PropGrid path used to parse the path and drop it.
-			string? propMetallic = null;
-			if (isModelFamily && material.MetallicEnabled)
-			{
-				if (string.IsNullOrEmpty(material.MetallicPath))
-				{
-					simplePropMetallicNoKey++;
-				}
-				else
-				{
-					propMetallic = ResolveTexture(source, material.MetallicPath);
-					if (propMetallic != null)
-					{
-						simplePropMetallicResolved++;
-					}
-					else
-					{
-						simplePropMetallicMissing++;
-					}
-				}
-			}
-
-			models.Add(new PropModel
-			{
-				DeclaredPath = declared,
-				DescriptorPath = descriptorPath,
-				Type = descriptor.Type,
-				AlwaysVisible = descriptor.AlwaysVisible,
-				TypeFromPropDocument = true,
-				Colors = descriptor.Colors,
-				UseTerrainTint = descriptor.UseTerrainTint,
-				TerrainTintIntensity = descriptor.TerrainTintIntensity,
-				BoostTerrainTint = descriptor.BoostTerrainTint,
-				Mesh = mesh,
-				LevelMeshes = ReadLevelMeshes(source, descriptor.MeshFileName, level => ReferenceEquals(mesh, shippedMesh) ? level : NegateTangents(level)),
-				Material = material,
-				DiffusePath = diffuse,
-				NormalPath = propNormal,
-				MetallicPath = propMetallic,
-				TerrainDiffusePath = terrainDiffuse,
-				TerrainNormalPath = terrainNormal,
-			});
+			PrpDocumentLoad prpLoad = LoadPrpDocument(source, declared, descriptorPath, reportedMultiInstanceProps);
+			models.Add(prpLoad.Model);
+			unresolved.AddRange(prpLoad.Unresolved);
+			terrainMaterialMissing.AddRange(prpLoad.TerrainMaterialMissing);
+			materialIndexOutOfRange.AddRange(prpLoad.MaterialIndexOutOfRange);
+			descriptors += prpLoad.Counters.Descriptors;
+			meshes += prpLoad.Counters.Meshes;
+			propsWithoutMaterial += prpLoad.Counters.PropsWithoutMaterial;
+			materialIndexBound += prpLoad.Counters.MaterialIndexBound;
+			diffuseResolved += prpLoad.Counters.DiffuseResolved;
+			diffuseMissing += prpLoad.Counters.DiffuseMissing;
+			terrainMaterialResolved += prpLoad.Counters.TerrainMaterialResolved;
+			terrainPropNormalResolved += prpLoad.Counters.TerrainPropNormalResolved;
+			terrainPropNormalMissing += prpLoad.Counters.TerrainPropNormalMissing;
+			plantMaskMeshes += prpLoad.Counters.PlantMaskMeshes;
+			plantNoMaskMeshes += prpLoad.Counters.PlantNoMaskMeshes;
+			plantPropNormalResolved += prpLoad.Counters.PlantPropNormalResolved;
+			plantPropNormalMissing += prpLoad.Counters.PlantPropNormalMissing;
+			simplePropNormalResolved += prpLoad.Counters.SimplePropNormalResolved;
+			simplePropNormalMissing += prpLoad.Counters.SimplePropNormalMissing;
+			simplePropNormalNoKey += prpLoad.Counters.SimplePropNormalNoKey;
+			simplePropMetallicResolved += prpLoad.Counters.SimplePropMetallicResolved;
+			simplePropMetallicMissing += prpLoad.Counters.SimplePropMetallicMissing;
+			simplePropMetallicNoKey += prpLoad.Counters.SimplePropMetallicNoKey;
+			terrainRepetitionDefaulted += prpLoad.Counters.TerrainRepetitionDefaulted;
 		}
 
 		// Extra parts of a multi-part 117 prop document get their model index after the per-file

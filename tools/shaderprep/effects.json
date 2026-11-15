@@ -1,0 +1,4640 @@
+{
+ "fx/ambient_ssao.fx": [
+  {
+   "technique": "LinearizeDepth",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csLinearizeDepth"
+    }
+   ]
+  },
+  {
+   "technique": "DeInterleaveDepth",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csDeInterleaveDepth"
+    }
+   ]
+  },
+  {
+   "technique": "AO_Compute",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csAOCompute"
+    }
+   ]
+  },
+  {
+   "technique": "AO_ReInterleave",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csAOReInterleave"
+    }
+   ]
+  },
+  {
+   "technique": "AO_BlurX",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csAOBlurX"
+    }
+   ]
+  },
+  {
+   "technique": "AO_BlurY",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csAOBlurY"
+    }
+   ]
+  }
+ ],
+ "fx/borderline.fx": [
+  {
+   "technique": "BorderLine",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBorderLine"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBorderLine"
+    }
+   ]
+  },
+  {
+   "technique": "BorderLineNoZ",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBorderLine"
+    }
+   ]
+  },
+  {
+   "technique": "BorderLineFade",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBorderLine"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBorderLine"
+    }
+   ]
+  },
+  {
+   "technique": "ModularBorderlines",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsModularBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psModularBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsModularBorderLine"
+    }
+   ]
+  },
+  {
+   "technique": "IntersectionArea",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsIntersectionArea"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psIntersectionArea"
+    }
+   ]
+  },
+  {
+   "technique": "IntersectionBorderLine",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBorderLine"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBorderLine"
+    }
+   ]
+  },
+  {
+   "technique": "BorderLineDashed",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBorderLine"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBorderLine"
+    }
+   ]
+  },
+  {
+   "technique": "BorderLineSketchy",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBorderLine"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBorderLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBorderLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBorderLine"
+    }
+   ]
+  }
+ ],
+ "fx/cloth.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "Reflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "Obj2Shadow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psShadow"
+    }
+   ]
+  },
+  {
+   "technique": "Line",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsLine"
+    }
+   ]
+  }
+ ],
+ "fx/copy.fx": [
+  {
+   "technique": "DepthCopy",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCopy"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDepthCopy"
+    }
+   ]
+  },
+  {
+   "technique": "CopyNormalsDepth",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csCopyNormalsDepth"
+    }
+   ]
+  }
+ ],
+ "fx/debug.fx": [
+  {
+   "technique": "Debug",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDebug"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDebug"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "PS_FUNC_NAME"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "PS_FUNC_NAME"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsDebugWideLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsDebugWideLine"
+    }
+   ]
+  }
+ ],
+ "fx/debug_overdraw.fx": [
+  {
+   "technique": "Overdraw",
+   "entries": [
+    {
+     "stage": "ps_6_0",
+     "entry": "psOverdraw"
+    }
+   ]
+  }
+ ],
+ "fx/debug_post.fx": [
+  {
+   "technique": "tDebugBrush",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBrush"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBrush"
+    }
+   ]
+  },
+  {
+   "technique": "tDebugBrushTextured",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBrush"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBrush"
+    }
+   ]
+  },
+  {
+   "technique": "tDebugBrushMask",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBrush"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBrushMask"
+    }
+   ]
+  }
+ ],
+ "fx/decal_generate_detail.fx": [
+  {
+   "technique": "GenerateDetail",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csGenerateDetail"
+    }
+   ]
+  }
+ ],
+ "fx/decal_pbr.fx": [
+  {
+   "technique": "TerrainDecal",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecal"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainDecalPreZ",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecalPreZ"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainDecalDepth",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecal"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainDecalCutoutDetailed",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecal"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecalCutout"
+    },
+    {
+     "stage": "ds_6_0",
+     "entry": "dsDecal"
+    },
+    {
+     "stage": "ds_6_0",
+     "entry": "dsDecal"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainDecalDetailed",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecal"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecalParallax"
+    },
+    {
+     "stage": "ds_6_0",
+     "entry": "dsDecal"
+    }
+   ]
+  },
+  {
+   "technique": "VehicleTrack",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecal"
+    }
+   ]
+  },
+  {
+   "technique": "VehicleTrackDetailed",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecalParallax"
+    }
+   ]
+  },
+  {
+   "technique": "VehicleTrackDepth",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecal"
+    }
+   ]
+  }
+ ],
+ "fx/decal_terrain.fx": [
+  {
+   "technique": "TerrainDecal",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecal"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainDecalPreZ",
+   "entries": []
+  },
+  {
+   "technique": "TerrainDecalDepth",
+   "entries": []
+  },
+  {
+   "technique": "TerrainDecalCutoutDetailed",
+   "entries": []
+  },
+  {
+   "technique": "TerrainDecalDetailed",
+   "entries": []
+  },
+  {
+   "technique": "VehicleTrack",
+   "entries": []
+  },
+  {
+   "technique": "VehicleTrackDetailed",
+   "entries": []
+  },
+  {
+   "technique": "VehicleTrackDepth",
+   "entries": []
+  }
+ ],
+ "fx/distance_cluster.fx": [
+  {
+   "technique": "DistanceCluster",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDistanceCluster"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDistanceCluster"
+    }
+   ]
+  }
+ ],
+ "fx/distance_cluster_atlas_packer.fx": [
+  {
+   "technique": "InsertAtlasTex",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csInsertAtlasTex"
+    }
+   ]
+  }
+ ],
+ "fx/environment.fx": [
+  {
+   "technique": "Snow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsSnow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSnow"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsSnow"
+    }
+   ]
+  },
+  {
+   "technique": "RainParticle",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsRainParticle"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psRainParticle"
+    }
+   ]
+  },
+  {
+   "technique": "Rain",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsRain"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psRain"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsRain"
+    }
+   ]
+  },
+  {
+   "technique": "Debris",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDebris"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDebris"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsDebris"
+    }
+   ]
+  },
+  {
+   "technique": "CloudLayer",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCloudLayer"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCloudLayer"
+    }
+   ]
+  },
+  {
+   "technique": "FogBank",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsFogBank"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psFogBank"
+    }
+   ]
+  },
+  {
+   "technique": "DownsampleDepth",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDownsampleDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDownsampleDepth"
+    }
+   ]
+  },
+  {
+   "technique": "ScatteringVolume",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsScatteringVolume"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psScatteringVolume"
+    }
+   ]
+  },
+  {
+   "technique": "ScatteringVolumeClipped",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsScatteringVolume"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psScatteringVolume"
+    }
+   ]
+  },
+  {
+   "technique": "UpsampleScatteringVolumes",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsUpsampleScatteringVolumes"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psUpsampleScatteringVolumes"
+    }
+   ]
+  }
+ ],
+ "fx/eye_adaptation.fx": [
+  {
+   "technique": "ComputePerTileHistograms",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csPerTileHistogram"
+    }
+   ]
+  },
+  {
+   "technique": "MergeHistograms",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csMergeHistograms"
+    }
+   ]
+  },
+  {
+   "technique": "CalculateExposure",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csCalculateExposure"
+    }
+   ]
+  }
+ ],
+ "fx/generate_mips.fx": [
+  {
+   "technique": "GenerateMipsTex2D",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csGenerateMipsTex2D"
+    }
+   ]
+  },
+  {
+   "technique": "GenerateMipsTex2DArray",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csGenerateMipsTex2DArray"
+    }
+   ]
+  }
+ ],
+ "fx/ghost.fx": [
+  {
+   "technique": "GhostSolid",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostSolid"
+    }
+   ]
+  },
+  {
+   "technique": "GhostLines",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostLines"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostLines"
+    }
+   ]
+  },
+  {
+   "technique": "GhostConstructionSolid",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDiffuseHighlight"
+    }
+   ]
+  },
+  {
+   "technique": "GhostConstructionShadow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsConstructionShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psConstructionShadow"
+    }
+   ]
+  },
+  {
+   "technique": "GhostConstructionLines",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostConstructLines"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostConstructLines"
+    }
+   ]
+  },
+  {
+   "technique": "GhostOutline",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    }
+   ]
+  },
+  {
+   "technique": "GhostLocked",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostSolid"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    }
+   ]
+  },
+  {
+   "technique": "GhostUnlock",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsConstruct"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostSolid"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostConstruct"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostConstruct"
+    }
+   ]
+  },
+  {
+   "technique": "GhostSimpleOutline",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    }
+   ]
+  },
+  {
+   "technique": "GhostQuestOutline",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostSolid"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    }
+   ]
+  },
+  {
+   "technique": "GhostCoSelectOutline",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostSolid"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    }
+   ]
+  },
+  {
+   "technique": "GhostHoverOutline",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    }
+   ]
+  },
+  {
+   "technique": "GhostUnderwaterOutline",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    }
+   ]
+  },
+  {
+   "technique": "GhostCollapse",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCollapseInterior"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCollapseExplode"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCollapseExplode"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCollapseInterior"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCollapseExplode"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCollapseExplode"
+    }
+   ]
+  },
+  {
+   "technique": "GhostCollapseShadow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCollapseShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCollapseShadow"
+    }
+   ]
+  },
+  {
+   "technique": "GhostCollapseOutlined",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCollapseInterior"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCollapseExplode"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCollapseExplode"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCollapseInterior"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCollapseExplode"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCollapseExplode"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostOutline"
+    }
+   ]
+  },
+  {
+   "technique": "GhostHolographic",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostSolid"
+    }
+   ]
+  },
+  {
+   "technique": "GhostHolographicLines",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostLines"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostLines"
+    }
+   ]
+  },
+  {
+   "technique": "GhostUpgrade",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psUpgrade"
+    }
+   ]
+  },
+  {
+   "technique": "GhostUpgradeShadow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsUpgradeShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psUpgradeShadow"
+    }
+   ]
+  },
+  {
+   "technique": "BluePrintBody",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDiffuse"
+    }
+   ]
+  },
+  {
+   "technique": "BluePrintConstruction",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDiffuse"
+    }
+   ]
+  },
+  {
+   "technique": "BluePrintLines",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostLines"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostLines2"
+    }
+   ]
+  },
+  {
+   "technique": "BluePrintLinesConstruction",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostLines"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsGhostLines2"
+    }
+   ]
+  },
+  {
+   "technique": "GhostUpgradeable",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhost"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psUpgradeable"
+    }
+   ]
+  }
+ ],
+ "fx/gui_font.fx": [
+  {
+   "technique": "Font",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsFont"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psFont"
+    }
+   ]
+  },
+  {
+   "technique": "FontOutline",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsFont"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psFontOutline"
+    }
+   ]
+  }
+ ],
+ "fx/gui_icon.fx": [
+  {
+   "technique": "Icon",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsIcon"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psIcon"
+    }
+   ]
+  },
+  {
+   "technique": "IconMask",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsIcon"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psIcon"
+    }
+   ]
+  },
+  {
+   "technique": "IconColor",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsIcon"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psIconColor"
+    }
+   ]
+  },
+  {
+   "technique": "IconColorize",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsIcon"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psIcon"
+    }
+   ]
+  },
+  {
+   "technique": "IconColorizeMask",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsIcon"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psIcon"
+    }
+   ]
+  },
+  {
+   "technique": "IconToneMapped",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsIcon"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psIcon"
+    }
+   ]
+  }
+ ],
+ "fx/imgui.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsImGui"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psImGui"
+    }
+   ]
+  }
+ ],
+ "fx/light.fx": [
+  {
+   "technique": "PointLightMesh",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPointLight"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPointLight"
+    }
+   ]
+  },
+  {
+   "technique": "SpotLightMesh",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsSpotLight"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSpotLight"
+    }
+   ]
+  },
+  {
+   "technique": "QuadLightMesh",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsQuadLight"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psQuadLight"
+    }
+   ]
+  },
+  {
+   "technique": "ScannerLightMesh",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsProjectorLight"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psProjectorLight"
+    }
+   ]
+  },
+  {
+   "technique": "PointLightLensFlare",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsLensFlare"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psLensFlare"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsLensFlare"
+    }
+   ]
+  },
+  {
+   "technique": "SunLensFlare",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsSunLensFlare"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSunLensFlare"
+    }
+   ]
+  }
+ ],
+ "fx/local_update_mask_blur.fx": [
+  {
+   "technique": "LocalUpdateMaskBlur",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csLocalUpdateMaskBlur"
+    }
+   ]
+  }
+ ],
+ "fx/misc.fx": [
+  {
+   "technique": "GridHighlight",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGridFlash"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGridHighlight"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGridFlash"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGridHighlight"
+    }
+   ]
+  },
+  {
+   "technique": "WireLine",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsWireLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psWireLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsWireLine"
+    }
+   ]
+  },
+  {
+   "technique": "Route",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsRoute"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psRoute"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsRoute"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainLine",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsTerrainLine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psTerrainLine"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsTerrainLine"
+    },
+    {
+     "stage": "hs_6_0",
+     "entry": "hsTerrainLine"
+    },
+    {
+     "stage": "ds_6_0",
+     "entry": "dsTerrainLine"
+    }
+   ]
+  },
+  {
+   "technique": "BuildGrid",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBuildGrid"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBuildGrid"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBuildGrid"
+    }
+   ]
+  },
+  {
+   "technique": "BuildGridInactive",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBuildGrid"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBuildGrid"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsBuildGrid"
+    }
+   ]
+  },
+  {
+   "technique": "DecalOutline",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecalOutline"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecalOutline"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsDecalOutline"
+    }
+   ]
+  }
+ ],
+ "fx/misc_arrow.fx": [
+  {
+   "technique": "Arrow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsArrow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psArrow"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsArrow"
+    }
+   ]
+  },
+  {
+   "technique": "ArrowOpaque",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsArrow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psArrowOpaque"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsArrow"
+    }
+   ]
+  },
+  {
+   "technique": "PointArrow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPointArrow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPointArrow"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsPointArrow"
+    }
+   ]
+  }
+ ],
+ "fx/misc_cubic2equi.fx": [
+  {
+   "technique": "Cubic2Equi",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCubic2Equi"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCubic2Equi"
+    }
+   ]
+  }
+ ],
+ "fx/model_culler.fx": [
+  {
+   "technique": "ModelCullInit",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csModelCullInit"
+    }
+   ]
+  },
+  {
+   "technique": "ModelCullClear",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csModelCullClear"
+    }
+   ]
+  },
+  {
+   "technique": "ModelCull",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csModelCull"
+    }
+   ]
+  }
+ ],
+ "fx/model_cutout.fx": [
+  {
+   "technique": "CutOut",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCutOutMarkStencil"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCutOutClearDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCutOut"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCutOut"
+    }
+   ]
+  },
+  {
+   "technique": "CutOutColor",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCutOutMarkStencil"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCutOut"
+    }
+   ]
+  },
+  {
+   "technique": "CutOutShadow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCutOutMarkStencilShadow"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCutOutClearDepthShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCutOutShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCutOutShadow"
+    }
+   ]
+  }
+ ],
+ "fx/model_decal.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "Reflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "ScreenSpaceReflect",
+   "entries": []
+  },
+  {
+   "technique": "SSRDepth",
+   "entries": []
+  }
+ ],
+ "fx/model_frame_cycle.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsFrameCycle"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psFrameCycle"
+    }
+   ]
+  },
+  {
+   "technique": "Reflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsFrameCycle"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psFrameCycle"
+    }
+   ]
+  },
+  {
+   "technique": "ScreenSpaceReflect",
+   "entries": []
+  },
+  {
+   "technique": "SSRDepth",
+   "entries": []
+  },
+  {
+   "technique": "Obj2Shadow",
+   "entries": []
+  },
+  {
+   "technique": "NormalsDepth",
+   "entries": []
+  },
+  {
+   "technique": "MipMapVisualization",
+   "entries": []
+  }
+ ],
+ "fx/model_glass.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "Reflection",
+   "entries": []
+  },
+  {
+   "technique": "ScreenSpaceReflect",
+   "entries": []
+  },
+  {
+   "technique": "SSRDepth",
+   "entries": []
+  }
+ ],
+ "fx/model_icon.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "Reflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "ScreenSpaceReflect",
+   "entries": []
+  },
+  {
+   "technique": "SSRDepth",
+   "entries": []
+  }
+ ],
+ "fx/model_impostor.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsImpostor"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psImpostor"
+    }
+   ]
+  },
+  {
+   "technique": "Reflection",
+   "entries": []
+  },
+  {
+   "technique": "ScreenSpaceReflect",
+   "entries": []
+  },
+  {
+   "technique": "SSRDepth",
+   "entries": []
+  },
+  {
+   "technique": "ModelObj2Shadow",
+   "entries": []
+  },
+  {
+   "technique": "ModelNormalsDepth",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsImpostorNormalsDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psImpostorNormalsDepth"
+    }
+   ]
+  },
+  {
+   "technique": "ModelMipMapVisualization",
+   "entries": []
+  }
+ ],
+ "fx/model_lowpoly.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "Reflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "ScreenSpaceReflect",
+   "entries": []
+  },
+  {
+   "technique": "SSRDepth",
+   "entries": []
+  }
+ ],
+ "fx/model_pbr.fx": [
+  {
+   "technique": "ModelDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDebug"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsDebug"
+    }
+   ]
+  },
+  {
+   "technique": "ModelReflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "ModelScreenSpaceReflect",
+   "entries": []
+  },
+  {
+   "technique": "ModelSSRDepth",
+   "entries": []
+  }
+ ],
+ "fx/model_planet.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPlanet"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPlanet"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPlanet"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPlanetAtmosphere"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPlanet"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPlanet"
+    }
+   ]
+  },
+  {
+   "technique": "Reflection",
+   "entries": []
+  },
+  {
+   "technique": "ScreenSpaceReflect",
+   "entries": []
+  },
+  {
+   "technique": "SSRDepth",
+   "entries": []
+  },
+  {
+   "technique": "Obj2Shadow",
+   "entries": []
+  },
+  {
+   "technique": "NormalsDepth",
+   "entries": []
+  },
+  {
+   "technique": "MipMapVisualization",
+   "entries": []
+  }
+ ],
+ "fx/model_planet_water.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "Reflection",
+   "entries": []
+  },
+  {
+   "technique": "ScreenSpaceReflect",
+   "entries": []
+  },
+  {
+   "technique": "SSRDepth",
+   "entries": []
+  },
+  {
+   "technique": "Obj2Shadow",
+   "entries": []
+  },
+  {
+   "technique": "NormalsDepth",
+   "entries": []
+  },
+  {
+   "technique": "MipMapVisualization",
+   "entries": []
+  }
+ ],
+ "fx/model_vertex_anim.fx": [
+  {
+   "technique": "ModelVATDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "ModelVATReflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "ModelVATScreenSpaceReflect",
+   "entries": []
+  },
+  {
+   "technique": "ModelVATSSRDepth",
+   "entries": []
+  }
+ ],
+ "fx/model_video.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsVideo"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psVideo"
+    }
+   ]
+  },
+  {
+   "technique": "Reflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsVideo"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psVideo"
+    }
+   ]
+  },
+  {
+   "technique": "ScreenSpaceReflect",
+   "entries": []
+  },
+  {
+   "technique": "SSRDepth",
+   "entries": []
+  },
+  {
+   "technique": "Obj2Shadow",
+   "entries": []
+  },
+  {
+   "technique": "NormalsDepth",
+   "entries": []
+  },
+  {
+   "technique": "MipMapVisualization",
+   "entries": []
+  }
+ ],
+ "fx/model_volume_cutout.fx": [
+  {
+   "technique": "CutOut",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCutOutMarkStencil"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCutOutClearDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCutOut"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCutOut"
+    }
+   ]
+  },
+  {
+   "technique": "CutOutColor",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCutOutMarkStencil"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCutOut"
+    }
+   ]
+  },
+  {
+   "technique": "CutOutShadow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCutOutMarkStencilShadow"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCutOutClearDepthShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCutOutShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCutOutShadow"
+    }
+   ]
+  }
+ ],
+ "fx/model_water.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "Reflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDefault"
+    }
+   ]
+  },
+  {
+   "technique": "ScreenSpaceReflect",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psScreenSpaceReflect"
+    }
+   ]
+  },
+  {
+   "technique": "SSRDepth",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDefault"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSSRDepth"
+    }
+   ]
+  }
+ ],
+ "fx/particle.fx": [
+  {
+   "technique": "ParticleDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsVolumeLine"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsVolumeLine"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsParticle"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psParticle"
+    }
+   ]
+  },
+  {
+   "technique": "ParticleMesh",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsParticle"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psParticle"
+    }
+   ]
+  },
+  {
+   "technique": "ParticleWave",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsParticle"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psWaveParticle"
+    }
+   ]
+  },
+  {
+   "technique": "ParticleRefraction",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsParticle"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psRefractive"
+    }
+   ]
+  }
+ ],
+ "fx/phoenix_gui.fx": [
+  {
+   "technique": "Default",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPhoenixGUI"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPhoenixGUI"
+    }
+   ]
+  },
+  {
+   "technique": "Sprite",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPhoenixSprite"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPhoenixGUI"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsPhoenixSprite"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_aa_bloom.fx": [
+  {
+   "technique": "Bright",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBright"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBright"
+    }
+   ]
+  },
+  {
+   "technique": "BlurHorizontal",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBlur"
+    }
+   ]
+  },
+  {
+   "technique": "BlurVertical",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBlur"
+    }
+   ]
+  },
+  {
+   "technique": "BlurHorizontalWide",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBlur"
+    }
+   ]
+  },
+  {
+   "technique": "BlurVerticalWide",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBlur"
+    }
+   ]
+  },
+  {
+   "technique": "BloomCombineAA",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBloomCombineAA"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBloomCombineAA"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_blur.fx": [
+  {
+   "technique": "Downsample",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDownsample"
+    }
+   ]
+  },
+  {
+   "technique": "BlurHorizontal",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBlur"
+    }
+   ]
+  },
+  {
+   "technique": "BlurVertical",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBlur"
+    }
+   ]
+  },
+  {
+   "technique": "Combine",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCombine"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_cas.fx": [
+  {
+   "technique": "AMD_FSR_Upsample",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdFSR_SimpleBilinear"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdFSR"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdFSR"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdFSR"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdFSR"
+    }
+   ]
+  },
+  {
+   "technique": "AMD_FSR_Upsample_WithAlpha",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdFSR_SimpleBilinear"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdFSR"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdFSR"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdFSR"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdFSR"
+    }
+   ]
+  },
+  {
+   "technique": "AMD_FSR_RCAS_PostSharpening",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdRCAS_Disabled"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdRCAS"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdRCAS"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdRCAS"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdRCAS"
+    }
+   ]
+  },
+  {
+   "technique": "AMD_OldCAS_SharpenOnly",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdOldCasSharpenOnly"
+    }
+   ]
+  },
+  {
+   "technique": "AMD_OldCAS_SharpenOnly_WithAlpha",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csAmdOldCasSharpenOnly"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_colorgrade.fx": [
+  {
+   "technique": "ColorGrade",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsColorGrade"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psColorGrade"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_colorize.fx": [
+  {
+   "technique": "Colorize",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsColorize"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psColorize"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_debugview.fx": [
+  {
+   "technique": "DebugView",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDebugView"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDebugView"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_depth_of_field.fx": [
+  {
+   "technique": "CoC",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDof2"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCoC"
+    }
+   ]
+  },
+  {
+   "technique": "Blur1",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDof1"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBlur1"
+    }
+   ]
+  },
+  {
+   "technique": "Blur2",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDof1"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBlur2"
+    }
+   ]
+  },
+  {
+   "technique": "Combine",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDof1"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCombine"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_fisheye.fx": [
+  {
+   "technique": "FishEye",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsFishEye"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psFishEye"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_godrays.fx": [
+  {
+   "technique": "LightBuffer",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGodRays"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psLightBuffer"
+    }
+   ]
+  },
+  {
+   "technique": "Blur",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGodRays"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBlur"
+    }
+   ]
+  },
+  {
+   "technique": "Combine",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGodRays"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCombine"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_lensflare.fx": [
+  {
+   "technique": "Features",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsFeatures"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psFeatures"
+    }
+   ]
+  },
+  {
+   "technique": "BlurHorizontal",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBlur"
+    }
+   ]
+  },
+  {
+   "technique": "BlurVertical",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBlur"
+    }
+   ]
+  },
+  {
+   "technique": "Combine",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsCombine"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psCombine"
+    }
+   ]
+  },
+  {
+   "technique": "SunLensDirt",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsFeatures"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSunLensDirt"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_mirage.fx": [
+  {
+   "technique": "MirageIntensity",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsMirage"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psMirageIntensity"
+    }
+   ]
+  },
+  {
+   "technique": "MirageApply",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsMirage"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psMirageApply"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_motionblur.fx": [
+  {
+   "technique": "MotionBlur",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsMotionBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psMotionBlur"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_overdraw.fx": [
+  {
+   "technique": "Overdraw",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsOverdraw"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psOverdraw"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_radialblur.fx": [
+  {
+   "technique": "RadialBlur",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsRadialBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psRadialBlur"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_snowdrift.fx": [
+  {
+   "technique": "SnowDrift",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsSnowDrift"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSnowDrift"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_ssr.fx": [
+  {
+   "technique": "SSRBlurX",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsSSR"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSSRBlurX"
+    }
+   ]
+  },
+  {
+   "technique": "SSRBlurY",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsSSR"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSSRBlurY_TAA"
+    }
+   ]
+  },
+  {
+   "technique": "SSRBlurY_TAA",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsSSR"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSSRBlurY_TAA"
+    }
+   ]
+  },
+  {
+   "technique": "SSRCopy",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csSSRCopyDefault"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_vignette.fx": [
+  {
+   "technique": "VignetteDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsVignette"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psVignette"
+    }
+   ]
+  },
+  {
+   "technique": "VignetteIce",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsVignette"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psVignetteIce"
+    }
+   ]
+  },
+  {
+   "technique": "VignetteHeat",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsVignette"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psVignetteHeat"
+    }
+   ]
+  },
+  {
+   "technique": "VignetteRain",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsVignette"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psVignetteRain"
+    }
+   ]
+  },
+  {
+   "technique": "VignetteSmog",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsVignette"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psVignetteSmog"
+    }
+   ]
+  },
+  {
+   "technique": "VignetteSolar",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsVignette"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psVignetteSolar"
+    }
+   ]
+  },
+  {
+   "technique": "VignetteHack",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsVignette"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psVignetteHack"
+    }
+   ]
+  }
+ ],
+ "fx/posteffect_worldend.fx": [
+  {
+   "technique": "WorldEnd",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsWorldEnd"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psWorldEnd"
+    }
+   ]
+  }
+ ],
+ "fx/probe_gi.fx": [
+  {
+   "technique": "GISample",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGISample"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGISample"
+    }
+   ]
+  },
+  {
+   "technique": "GIConvolve",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csGIConvolve"
+    }
+   ]
+  }
+ ],
+ "fx/prop_culler.fx": [
+  {
+   "technique": "PropCullInit",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csPropCullInit"
+    }
+   ]
+  },
+  {
+   "technique": "PropCullClear",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csPropCullClear"
+    }
+   ]
+  },
+  {
+   "technique": "PropCull",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csPropCull"
+    }
+   ]
+  }
+ ],
+ "fx/prop_decal.fx": [
+  {
+   "technique": "PropShadow",
+   "entries": []
+  },
+  {
+   "technique": "PropDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsProp"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psProp"
+    }
+   ]
+  },
+  {
+   "technique": "PlantDepthOnly",
+   "entries": []
+  }
+ ],
+ "fx/prop_decal_detail.fx": [
+  {
+   "technique": "DecalDetailShadow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecalDetailShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecalDetailShadow"
+    }
+   ]
+  },
+  {
+   "technique": "DecalDetailDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecalDetail"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecalDetail"
+    }
+   ]
+  },
+  {
+   "technique": "DecalDetailNormalsDepth",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsDecalDetailNormalsDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDecalDetailNormalsDepth"
+    }
+   ]
+  }
+ ],
+ "fx/prop_generate.fx": [
+  {
+   "technique": "PropDensityDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPropDensity"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPropDensity"
+    }
+   ]
+  },
+  {
+   "technique": "PropDensityVegetate",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csPropDensityVegetate"
+    }
+   ]
+  },
+  {
+   "technique": "PropDensityBlurH",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPropDensityBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPropDensityBlur"
+    }
+   ]
+  },
+  {
+   "technique": "PropDensityBlurV",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPropDensityBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPropDensityBlur"
+    }
+   ]
+  },
+  {
+   "technique": "PropGenerateInit",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csPropGenerateInit"
+    }
+   ]
+  },
+  {
+   "technique": "PropGenerateObjects",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csPropGenerateExecute"
+    }
+   ]
+  }
+ ],
+ "fx/prop_impostor.fx": [
+  {
+   "technique": "ImpostorShadow",
+   "entries": []
+  },
+  {
+   "technique": "ImpostorDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsImpostor"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psImpostor"
+    }
+   ]
+  },
+  {
+   "technique": "ImpostorNormalsDepth",
+   "entries": []
+  },
+  {
+   "technique": "ImpostorForceAlpha",
+   "entries": []
+  },
+  {
+   "technique": "ImpostorpReflection",
+   "entries": []
+  }
+ ],
+ "fx/prop_plant.fx": [
+  {
+   "technique": "PlantShadow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPlantShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPlantShadow"
+    }
+   ]
+  },
+  {
+   "technique": "PlantDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPlant"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPlant"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPlant"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDebug"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsDebug"
+    }
+   ]
+  },
+  {
+   "technique": "PlantNormalsDepth",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPlantNormalsDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPlantNormalsDepth"
+    }
+   ]
+  }
+ ],
+ "fx/prop_simple_pbr.fx": [
+  {
+   "technique": "PropShadow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPropShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPropShadow"
+    }
+   ]
+  },
+  {
+   "technique": "PropDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsProp"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psProp"
+    }
+   ]
+  },
+  {
+   "technique": "PropNormalsDepth",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsProp"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPropNormalsDepth"
+    }
+   ]
+  },
+  {
+   "technique": "PropForceAlpha",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsProp"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsProp"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPropDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psProp"
+    }
+   ]
+  },
+  {
+   "technique": "PropReflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsProp"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psProp"
+    }
+   ]
+  }
+ ],
+ "fx/prop_terrain.fx": [
+  {
+   "technique": "PropShadow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPropShadow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPropShadow"
+    }
+   ]
+  },
+  {
+   "technique": "PropDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsProp"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psProp"
+    }
+   ]
+  },
+  {
+   "technique": "PropNormalsDepth",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsProp"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPropNormalsDepth"
+    }
+   ]
+  },
+  {
+   "technique": "PropForceAlpha",
+   "entries": []
+  },
+  {
+   "technique": "PropReflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsProp"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psProp"
+    }
+   ]
+  }
+ ],
+ "fx/prop_visibility.fx": [
+  {
+   "technique": "PropVisibilityDefault",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csPropVisibilityUpdate"
+    }
+   ]
+  },
+  {
+   "technique": "PropVisibilityBlur",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsPropVisibilityBlur"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psPropVisibilityBlur"
+    }
+   ]
+  }
+ ],
+ "fx/shadow.fx": [
+  {
+   "technique": "CalculateShadowMatrices",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csClearZReduction"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csReduceZ"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csCalculateSplits"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csReduceLightBounds"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csCalculateShadowMatrices"
+    }
+   ]
+  },
+  {
+   "technique": "CopyDepthAfterTransparent",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csCopyDepthAfterTransparent"
+    }
+   ]
+  }
+ ],
+ "fx/sky.fx": [
+  {
+   "technique": "SkyCubeMap",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsSkyCubeMap"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsSkyCubeMap"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSkyCubeMap"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSkyCubeMapGrey"
+    }
+   ]
+  },
+  {
+   "technique": "Moon",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsMoon"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psMoon"
+    }
+   ]
+  },
+  {
+   "technique": "SkyBoxAtmosphere",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsSkyBox"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psSkyBox"
+    }
+   ]
+  }
+ ],
+ "fx/street.fx": [
+  {
+   "technique": "Streets",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsStreet"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsStreet"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psStreet"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDebug"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsDebug"
+    }
+   ]
+  },
+  {
+   "technique": "StreetsDepth",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsStreet"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psStreetPreZ"
+    }
+   ]
+  },
+  {
+   "technique": "StreetsDepthDetailed",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsStreet"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsStreet"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psStreet"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psStreetClearDepth"
+    },
+    {
+     "stage": "hs_6_0",
+     "entry": "hsStreet"
+    },
+    {
+     "stage": "hs_6_0",
+     "entry": "hsStreet"
+    },
+    {
+     "stage": "ds_6_0",
+     "entry": "dsStreet"
+    },
+    {
+     "stage": "ds_6_0",
+     "entry": "dsStreet"
+    }
+   ]
+  },
+  {
+   "technique": "StreetsDetailed",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsStreet"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsStreetParallax"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psStreet"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psStreetParallax"
+    },
+    {
+     "stage": "hs_6_0",
+     "entry": "hsStreet"
+    },
+    {
+     "stage": "ds_6_0",
+     "entry": "dsStreet"
+    }
+   ]
+  },
+  {
+   "technique": "StreetsOverlay",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsStreetOverlay"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psStreetOverlay"
+    }
+   ]
+  },
+  {
+   "technique": "StreetsGhost",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGhostLines"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGhostLines"
+    }
+   ]
+  },
+  {
+   "technique": "TileEffectModules",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsEffectTileModules"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psEffectTileModules"
+    }
+   ]
+  }
+ ],
+ "fx/terrain_baking.fx": [
+  {
+   "technique": "TerrainBakeSplat",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBaking"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBakeSplat"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainBakeSplatDetailed",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBaking"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBakeSplat"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainBakeGritSplat",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBaking"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBakeGritSplat"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainBakeGritSplatDetailed",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBaking"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBakeGritSplat"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainBakeDecal",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsBakeDecal"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psBakeDecal"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainGenerateMip",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsGenerateMip"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psGenerateMip"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainCompressDiffuse",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csCompressBC1"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainCompressNormal",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csCompressBC1"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainCompressHeight",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csCompressBC4"
+    }
+   ]
+  },
+  {
+   "technique": "TerrainCompressSpec",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csCompressBC1"
+    }
+   ]
+  }
+ ],
+ "fx/terrain_compress.fx": [
+  {
+   "technique": "Downsample",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csDownsample"
+    }
+   ]
+  },
+  {
+   "technique": "ComputeDelta",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csComputeDelta"
+    }
+   ]
+  },
+  {
+   "technique": "CopyFloatToUnorm",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csCopyFloatToUnorm"
+    }
+   ]
+  },
+  {
+   "technique": "CopyUnormToUnorm",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csCopyUnormToUnorm"
+    }
+   ]
+  },
+  {
+   "technique": "CopyUnormToFloat",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csCopyUnormToFloat"
+    }
+   ]
+  },
+  {
+   "technique": "Synthesize",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csSynthesize"
+    }
+   ]
+  },
+  {
+   "technique": "ComputeGranularityMap",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csComputeGranularityMap"
+    }
+   ]
+  },
+  {
+   "technique": "ComputeNormalMap",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csComputeNormalMap"
+    }
+   ]
+  },
+  {
+   "technique": "FinalHeightMapCompaction",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csFinalHeightMapCompaction"
+    }
+   ]
+  },
+  {
+   "technique": "BlockCompressHeightMap",
+   "entries": []
+  },
+  {
+   "technique": "BlockCompressNormalMap",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csCompressBC1"
+    }
+   ]
+  }
+ ],
+ "fx/underwater.fx": [
+  {
+   "technique": "Underwater",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsUnderwater"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psUnderwater"
+    }
+   ]
+  }
+ ],
+ "fx/underwater_builder.fx": [
+  {
+   "technique": "UnderwaterInit",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterInit"
+    }
+   ]
+  },
+  {
+   "technique": "UnderwaterDilate",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterDilate"
+    }
+   ]
+  },
+  {
+   "technique": "UnderwaterBlur",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterBlur"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterBlur"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterBlur"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterBlur"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterBlur"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterBlur"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterBlur"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterBlur"
+    },
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterNoise"
+    }
+   ]
+  },
+  {
+   "technique": "UnderwaterSplatHeightMaps",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsUnderwaterSplat"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psUnderwaterSplat"
+    }
+   ]
+  },
+  {
+   "technique": "UnderwaterCopy",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterCopy"
+    }
+   ]
+  },
+  {
+   "technique": "UnderwaterExtractObjects",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterExtractObjects"
+    }
+   ]
+  },
+  {
+   "technique": "UnderwaterIntegrateHeightMap",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csUnderwaterIntegrateHeightMap"
+    }
+   ]
+  }
+ ],
+ "fx/undiscovered.fx": [
+  {
+   "technique": "Undiscovered",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsUndiscovered"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psUndiscovered"
+    }
+   ]
+  }
+ ],
+ "fx/undiscovered_blur.fx": [
+  {
+   "technique": "BlurUndiscovered",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csBlurUndiscovered"
+    }
+   ]
+  }
+ ],
+ "fx/water_cluster_flow.fx": [
+  {
+   "technique": "ClusterFlow",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsClusterFlow"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psClusterFlow"
+    }
+   ]
+  },
+  {
+   "technique": "ExpandFlow",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csExpandFlow"
+    }
+   ]
+  },
+  {
+   "technique": "Dilate",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csDilateFlow"
+    }
+   ]
+  }
+ ],
+ "fx/water_effects.fx": [
+  {
+   "technique": "WaterEffectsUpdate",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsWaterEffectsUpdate"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psWaterEffectsUpdate"
+    }
+   ]
+  },
+  {
+   "technique": "WaterEffectsRender",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsWaterEffectsRender"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psWaterEffectsRender"
+    }
+   ]
+  },
+  {
+   "technique": "WaterEffectsRender1",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsWaterEffectsRender"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psWaterEffectsRender"
+    }
+   ]
+  },
+  {
+   "technique": "WaterEffectsRender2",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsWaterEffectsRender"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psWaterEffectsRender"
+    }
+   ]
+  }
+ ],
+ "fx/water_inland_water.fx": [
+  {
+   "technique": "LakeDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsLake"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsInlandWater"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psLake"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDebug"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsDebug"
+    }
+   ]
+  },
+  {
+   "technique": "RiverDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsRiverClearDepth"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsRiver"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsInlandWater"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psRiverClearDepth"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psRiver"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDebug"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsDebug"
+    }
+   ]
+  },
+  {
+   "technique": "SwampDefault",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsLake"
+    },
+    {
+     "stage": "vs_6_0",
+     "entry": "vsInlandWater"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psLake"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psDebug"
+    },
+    {
+     "stage": "gs_6_0",
+     "entry": "gsDebug"
+    }
+   ]
+  },
+  {
+   "technique": "RiverFlowDebug",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsRiverFlowDebug"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psRiverFlowDebug"
+    }
+   ]
+  },
+  {
+   "technique": "ScreenSpaceReflectTriList",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsScreenSpaceReflect"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psScreenSpaceReflect"
+    }
+   ]
+  },
+  {
+   "technique": "ScreenSpaceReflectTriStrip",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsScreenSpaceReflect"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psScreenSpaceReflect"
+    }
+   ]
+  }
+ ],
+ "fx/water_ocean.fx": [
+  {
+   "technique": "WaterFFT_TriStrip",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsWaterFFT"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psWaterFFT"
+    }
+   ]
+  },
+  {
+   "technique": "WaterFFT_TriList",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsWaterFFT"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psWaterFFT"
+    }
+   ]
+  },
+  {
+   "technique": "OceanGradients",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csOceanGradients"
+    }
+   ]
+  },
+  {
+   "technique": "OceanGradients2",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csOceanGradients2"
+    }
+   ]
+  },
+  {
+   "technique": "OceanWaveHeightsDownsample",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsOceanWaveHeights"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psOceanWaveHeightsDownsample"
+    }
+   ]
+  },
+  {
+   "technique": "OceanWaveHeightsBlur_1",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsOceanWaveHeights"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psOceanWaveHeightsBlur"
+    }
+   ]
+  },
+  {
+   "technique": "OceanWaveHeightsBlur_2",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsOceanWaveHeights"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psOceanWaveHeightsBlur"
+    }
+   ]
+  },
+  {
+   "technique": "InitWaveHeightMap",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csInitWaveHeightMap"
+    }
+   ]
+  },
+  {
+   "technique": "UpdateWaveSpectrumCS",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csUpdateWaveSpectrum"
+    }
+   ]
+  },
+  {
+   "technique": "FftCS1",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csRadix008A_1"
+    }
+   ]
+  },
+  {
+   "technique": "FftCS2",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csRadix008A_2"
+    }
+   ]
+  },
+  {
+   "technique": "OceanFFTWrapUp",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csOceanFFTWrapUp"
+    }
+   ]
+  }
+ ],
+ "fx/water_physical_waves.fx": [
+  {
+   "technique": "tPhysicalWavesSimulation",
+   "entries": [
+    {
+     "stage": "cs_6_0",
+     "entry": "csPhysicalWaves"
+    }
+   ]
+  }
+ ],
+ "fx/water_reflection.fx": [
+  {
+   "technique": "tWaterReflection",
+   "entries": [
+    {
+     "stage": "vs_6_0",
+     "entry": "vsWaterReflection"
+    },
+    {
+     "stage": "ps_6_0",
+     "entry": "psWaterReflection"
+    }
+   ]
+  }
+ ]
+}

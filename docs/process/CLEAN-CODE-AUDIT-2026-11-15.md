@@ -28,7 +28,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 503 / 92,292 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 504 / 92,304 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -303,6 +303,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     neutral row fill moved to `CreateNeutralAtlas(width, height)` (the 128/255 vs identity note moved
     with it); `Build` is **327 lines** (from 345). Gate: build 0/0, tests 484/484, both frame
     baselines byte-identical.
+44. **`IslandRun` material and ambient methods split out.** `IslandRun` became `partial`; `MaterialSet`
+    and `Ambient` (155 lines with their banners) moved verbatim to
+    `IslandReferenceAudit.IslandRun.Materials.cs`; the part is **365 lines** (from 521). The primary
+    constructor stayed on the existing declaration. Gate: build 0/0, tests 484/484, format clean; the
+    full 301-island `--island-refs` produced byte-identical CSV/report/unresolved outputs.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

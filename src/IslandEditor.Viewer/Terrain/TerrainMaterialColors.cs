@@ -261,23 +261,11 @@ public sealed partial class TerrainMaterialColors
 	/// <summary>Samples that had weight but none of the ids resolved to a decoded diffuse.</summary>
 	public int MissingColorSamples { get; private set; }
 
-	public static TerrainMaterialColors? Load(GameIsland island, IGameDataSource source, GameProfile profile)
+	/// <summary>
+	/// Prints the material-map dimensions and the share of non-zero id blocks and alpha texels.
+	/// </summary>
+	private static void ReportMapStatistics(TerrainMaterialMap map, int gridWidth, int gridHeight, float unitScale)
 	{
-		TerrainMaterialMap map;
-		IslandMaterialSet set;
-		float unitScale;
-		int gridWidth;
-		int gridHeight;
-		try
-		{
-			(map, set, unitScale, gridWidth, gridHeight) = IslandSceneLoader.LoadTerrainMaterials(profile, source, island.BundlePath);
-		}
-		catch (Exception ex)
-		{
-			Console.WriteLine($"NOT FOUND  terrain material map: {ex.Message}");
-			return null;
-		}
-
 		Console.WriteLine($"material map  {map.Width}x{map.Height}  block {map.MaterialIdBlockSize}  ids {map.PackedMaterialIds.Length}/{map.ExpectedPackedMaterialIdCount}  alphas {map.PackedMaterialAlphas.Length}/{map.ExpectedPackedAlphaCount}  grid {gridWidth}x{gridHeight}  unit {unitScale.ToString("0.####", CultureInfo.InvariantCulture)}");
 		int nonZeroAlphas = 0;
 		foreach (uint word in map.PackedMaterialAlphas)
@@ -296,6 +284,55 @@ public sealed partial class TerrainMaterialColors
 			}
 		}
 		Console.WriteLine($"material map  non-zero id blocks {nonZeroIds}/{map.PackedMaterialIds.Length}  non-zero alpha texels {nonZeroAlphas}/{map.PackedMaterialAlphas.Length}");
+	}
+
+	/// <summary>
+	/// Selects the materials that declare GritEnabled=1 and print the two per-material grit lines:
+	/// a GritEnabled material without its direction or threshold is reported NOT FOUND and left out,
+	/// because GetGritCoverage cannot be evaluated for it.
+	/// </summary>
+	private static List<(int Id, float Direction, float Threshold)> SelectGritMaterials(Dictionary<int, MaterialParameters> parameters, IslandMaterialSet set)
+	{
+		List<(int Id, float Direction, float Threshold)> gritMaterials = new();
+		foreach (KeyValuePair<int, MaterialParameters> entry in parameters.OrderBy(pair => pair.Key))
+		{
+			if (!entry.Value.GritEnabled)
+			{
+				continue;
+			}
+			if (entry.Value.GritDirection is not { } direction || entry.Value.GritSlopeThreshold is not { } threshold)
+			{
+				Console.WriteLine($"NOT FOUND  material {entry.Key}: GritEnabled=1 but {(entry.Value.GritDirection is null ? "GritDirection" : "GritSlopeThreshold")} is not in the document; GetGritCoverage cannot be evaluated for it and it is drawn without a grit mask");
+				continue;
+			}
+			gritMaterials.Add((entry.Key, direction, threshold));
+		}
+		Console.WriteLine($"grit      per-material: {gritMaterials.Count}/{set.Materials.Count} material(s) declare GritEnabled=1 with both GritDirection and GritSlopeThreshold  {(gritMaterials.Count == 0 ? "" : "ids " + string.Join(", ", gritMaterials.Select(m => m.Id)))}");
+		foreach ((int id, float direction, float threshold) in gritMaterials)
+		{
+			Console.WriteLine($"grit      material {id,2}: GritDirection {direction.ToString("0.###", CultureInfo.InvariantCulture)}  GritSlopeThreshold {threshold.ToString("0.###", CultureInfo.InvariantCulture)}  -> its splat alpha *= pow(saturate(1 - saturate(|GritDirection - N.y|) + GritSlopeThreshold), 16)");
+		}
+		return gritMaterials;
+	}
+
+	public static TerrainMaterialColors? Load(GameIsland island, IGameDataSource source, GameProfile profile)
+	{
+		TerrainMaterialMap map;
+		IslandMaterialSet set;
+		float unitScale;
+		int gridWidth;
+		int gridHeight;
+		try
+		{
+			(map, set, unitScale, gridWidth, gridHeight) = IslandSceneLoader.LoadTerrainMaterials(profile, source, island.BundlePath);
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"NOT FOUND  terrain material map: {ex.Message}");
+			return null;
+		}
+
+		ReportMapStatistics(map, gridWidth, gridHeight, unitScale);
 		if (set.Path == null)
 		{
 			Console.WriteLine($"NOT FOUND  material set '{set.Name ?? "(none)"}' ({set.Source})");
@@ -347,27 +384,9 @@ public sealed partial class TerrainMaterialColors
 		// splat in the bake (GetGritCoverage, functions_terrain_internal.fxh:183-190). Printing them
 		// side by side keeps the two from being read as one number.
 		Console.WriteLine($"grit      set header (runtime layers): GritSlope {Leaf(setText, "GritSlope") ?? "NOT FOUND"}  CliffSlope {Leaf(setText, "CliffSlope") ?? "NOT FOUND"}  -> cGritSlope / cCliffSlope, applied by BlendTerrainGrit");
-		List<(int Id, float Direction, float Threshold)> gritMaterials = new();
-		foreach (KeyValuePair<int, MaterialParameters> entry in parameters.OrderBy(pair => pair.Key))
-		{
-			if (!entry.Value.GritEnabled)
-			{
-				continue;
-			}
-			if (entry.Value.GritDirection is not { } direction || entry.Value.GritSlopeThreshold is not { } threshold)
-			{
-				Console.WriteLine($"NOT FOUND  material {entry.Key}: GritEnabled=1 but {(entry.Value.GritDirection is null ? "GritDirection" : "GritSlopeThreshold")} is not in the document; GetGritCoverage cannot be evaluated for it and it is drawn without a grit mask");
-				continue;
-			}
-			gritMaterials.Add((entry.Key, direction, threshold));
-		}
+		List<(int Id, float Direction, float Threshold)> gritMaterials = SelectGritMaterials(parameters, set);
 		result.GritEnabledMaterials = gritMaterials.Count;
 		result.GritMaterials = gritMaterials;
-		Console.WriteLine($"grit      per-material: {gritMaterials.Count}/{set.Materials.Count} material(s) declare GritEnabled=1 with both GritDirection and GritSlopeThreshold  {(gritMaterials.Count == 0 ? "" : "ids " + string.Join(", ", gritMaterials.Select(m => m.Id)))}");
-		foreach ((int id, float direction, float threshold) in gritMaterials)
-		{
-			Console.WriteLine($"grit      material {id,2}: GritDirection {direction.ToString("0.###", CultureInfo.InvariantCulture)}  GritSlopeThreshold {threshold.ToString("0.###", CultureInfo.InvariantCulture)}  -> its splat alpha *= pow(saturate(1 - saturate(|GritDirection - N.y|) + GritSlopeThreshold), 16)");
-		}
 		int gritDisabled = parameters.Count(pair => !pair.Value.GritEnabled);
 		Console.WriteLine($"grit      per-material: {gritDisabled}/{parameters.Count} parsed material(s) declare GritEnabled=0 and take no grit mask (the engine's first splat loop, 0x141de6f59); {parameters.Count - gritDisabled} take the second (0x141de70be)");
 		ReportObjectFiles(source, set);

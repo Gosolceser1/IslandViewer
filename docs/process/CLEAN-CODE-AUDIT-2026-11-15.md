@@ -251,6 +251,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     **488 lines** (from 593). Gate: build 0/0, tests 484/484, format clean; 7 valid arms identical
     after normalising only the reader's own 2 timing lines, `--doc-save`/`--doc-save-all` outputs
     byte-identical (22 B), and the invalid-document catch/no-catch behaviour unchanged.
+35. **Four height/mesh commands extracted.** `--height-mesh`, `--height-field`, `--height-page` and
+    `--mesh-stats` moved to `HeightMeshCommands` (115 lines), preserving the `_CTT` decompress branch,
+    the binary write path and every size computation; `Main` is **410 lines** (from 488). Gate: build
+    0/0, tests 484/484, format clean; valid runs identical after normalising only the reader's timing
+    lines, and the 557,584-byte height-field output byte-identical (`55FABB…`).
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -263,7 +268,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 | # | step | reason | acceptance |
 |---|---|---|---|
 | P0-1 | `PropScene.Load` split: `.cfg`, `.prp`, placements and the placement report are **done 2026-11-15**; `Load` is 330 lines, `LoadPlacements` 458. Next: per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main` (874) | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
-| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **37 commands extracted 2026-11-15** across 15 command classes (990 → 488 lines) | remaining inline logic: `--height*` and the legacy fallback | CLI outputs identical for each command on a sample island |
+| P0-2 | `Sequence.Program.Main` → one command class per `--switch`; **41 commands extracted 2026-11-15** across 16 command classes (990 → 410 lines) | remaining inline logic: the legacy fallback only | CLI outputs identical for each command on a sample island |
 | P0-3 | ~~`Dx12Viewer.CreatePipeline` → root signature + one method per PSO family~~ **DONE 2026-11-15**: 498 → 132 lines; root signatures, terrain/bake, prop and shadow units are separate methods | remaining cleanup: dead `staticSamplers` block | build + both frame hashes identical |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
 | P1-1 | ~~`Options`: 41 positional parameters → init-only properties or grouped option records~~ **DONE 2026-11-15**: required init properties + one named object initializer | largest signature in the tree | build 0/0, tests 484/484 |

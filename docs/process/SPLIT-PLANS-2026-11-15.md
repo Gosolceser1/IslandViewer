@@ -124,9 +124,9 @@ with unchanged nested names and no call-site churn. Order:
 4. Per-kind splits inside `IslandRun`: material set + ambient, prop files, placements, ground objects +
    map images and **documents + census done 2026-11-15** (`IslandRun` is partial; parts: Materials
    168, Documents 106, Props 80, World 78, Placements 70; the remaining IslandRun.cs is 67 lines with
-   `Audit`/`CsvRows`/`Add`/`Resolve`). Next split the main `IslandReferenceAudit.cs` (577 lines):
-   `Families` **done 2026-11-15**; next `Report` (1124-1232 in the original numbering), then text
-   helpers (1236-1312).
+   `Audit`/`CsvRows`/`Add`/`Resolve`). Main core: `Families` **done**, `Report` and text helpers
+   **done 2026-11-15** (core 386 lines; Report 119, Text 87, Families 56 partials). The core now
+   holds only the entry, static tables, `ReferencedExtensions` and `Run`.
 5. Static tables (40-297) can move early; keep `ReferencedExtensions` with its readers/writers.
 
 Hazards: CSV row order = island order × per-island kind order; report samples are first-encounter

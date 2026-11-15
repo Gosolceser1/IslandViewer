@@ -32,7 +32,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 509 / 92,373 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
+| source files / lines (`src`) | 511 / 92,388 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (after the loader/pipeline/command/frame/reference splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **238** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **109** | same |
@@ -350,6 +350,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     and the flip-discard swap chain moved to `CreateSwapChainOrPresenter(adapter)`, with both comments
     and the frame-index record; `Initialize` is **236 lines** (from 268). Gate: build 0/0, tests
     484/484, both frame baselines byte-identical.
+54. **Reference-audit `Report` and text helpers split out.** `Report` (112 lines) moved to
+    `IslandReferenceAudit.Report.cs` and the six text helpers (79 lines, doc comments kept) to
+    `IslandReferenceAudit.Text.cs`; the core file is **386 lines** (from 577). Gate: build 0/0,
+    tests 484/484, format clean; the full 301-island `--island-refs` produced byte-identical
+    outputs.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.

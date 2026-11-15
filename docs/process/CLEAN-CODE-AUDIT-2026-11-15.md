@@ -28,7 +28,7 @@ refresh them.
 
 | measure | value | how |
 |---|---:|---|
-| source files / lines (`src`) | 484 / 91,718 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (measured after the three `PropScene.Load` splits) |
+| source files / lines (`src`) | 485 / 91,820 | `Get-ChildItem src -Recurse -Filter *.cs` excluding `bin`/`obj` (measured after the four `PropScene.Load`/placement splits) |
 | test files / lines (`tests`) | 67 / 5,809 | same, `tests` |
 | methods ≥ 60 lines | **231** | brace-matching census over `src` (excludes type declarations) |
 | methods ≥ 100 lines | **105** | same |
@@ -48,7 +48,7 @@ Largest functions (the split queue, longest first):
 | lines | site |
 |---:|---|
 | 874 | `src/IslandEditor.Sequence/Program.cs:15` `Main` |
-| 514 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (the placement path, formerly part of `Load`) |
+| 458 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (resolution; its report moved to `PlacementReport.Write`, 104 lines) |
 | 498 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Pipelines.cs:25` `CreatePipeline` |
 | 440 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:415` `RecordFrame` |
 | 345 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` |
@@ -134,6 +134,11 @@ Threading, per the standards (`no .Result`, `no .Wait`):
    lines, one responsibility: placements); `Load` is **330 lines** (from 1,130). Same gate: build
    0/0, tests 484/484, format clean, **145/145** Anno 117 fingerprints still byte-identical
    (`C9701322…`, 0 diff lines), 6 sample islands identical between step-2 and step-3 binaries.
+10. **Placement report separated.** The ~100 lines of placement logging moved from `LoadPlacements`
+    to `PlacementReport.Write` (`src/IslandEditor.Viewer/PropModels.PlacementReport.cs`, 104 lines);
+    the report body moved verbatim and the DTO's property names are the resolution locals on
+    purpose. `LoadPlacements` is 458 lines. Same gate: build 0/0, tests 484/484, format clean,
+    **145/145** Anno 117 fingerprints byte-identical to step 3, 6 sample islands identical.
 
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
@@ -145,7 +150,7 @@ Each step keeps the gates in §1 green and adds the stronger gate its area requi
 
 | # | step | reason | acceptance |
 |---|---|---|---|
-| P0-1 | `PropScene.Load` split: `.cfg`, `.prp` and placements are **done 2026-11-15**; `Load` is 330 lines. Next: split `LoadPlacements` (514) into resolution and report | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
+| P0-1 | `PropScene.Load` split: `.cfg`, `.prp`, placements and the placement report are **done 2026-11-15**; `Load` is 330 lines, `LoadPlacements` 458. Next: per-placement extraction inside `LoadPlacements`, then `Sequence.Program.Main` (874) | worst function in the tree; two games in one loop | 145/145 117 fingerprints identical after every step |
 | P0-2 | `Sequence.Program.Main` → one command class per `--switch` | 874 lines, one switch; already listed in `REFACTOR-SPLIT.md` §6 | CLI outputs byte-identical for each command on a sample island |
 | P0-3 | `Dx12Viewer.CreatePipeline` → root signature + one method per PSO family | 498 lines; no unit seam | build + one frame per size class, same frame hash |
 | P0-4 | Replace the three `.Result` sites with `await`, keeping the UI-thread continuations | standards §7 | build + manual picker/settings smoke (documented as manual) |
@@ -194,12 +199,12 @@ file into the tree, `dotnet build … -o <dir>`, then restore the working copy. 
 `IslandViewer.dll` SHA-256 values differ before reading any comparison; two identical binaries are a
 null result, not a pass.
 
-Measured 2026-11-15 for §4 items 7-9:
+Measured 2026-11-15 for §4 items 7-10:
 
 - 145/145 Anno 117 islands from `--list-islands`, **0 non-zero exits on every arm**;
 - fingerprint files byte-identical across arm 1 (HEAD before the split), arm 2 (after `.cfg`),
-  arm 3 (after `.prp`) and arm 4 (after placements): SHA-256
+  arm 3 (after `.prp`), arm 4 (after placements) and arm 5 (after the placement report): SHA-256
   `C970132219FAA5F9A4BED7676A1370E0921C114DC163F1AE1786AF0A2478D030`, 42,993 lines;
 - 4 Anno 1800 islands (128/192/768 WS plus an empty-page island) identical, and 6 sample islands
   identical between each consecutive pair of binaries;
-- artifacts: `C:\Users\vadim\Desktop\IslandEditor-Old-data\cleanup-gates\{old,new,step2,step3}.fp.txt`.
+- artifacts: `C:\Users\vadim\Desktop\IslandEditor-Old-data\cleanup-gates\{old,new,step2,step3,step4}.fp.txt`.

@@ -251,22 +251,8 @@ public sealed class TintAtlas
 		// fill — straight axis-aligned edges across the island. The lattice below is
 		// `Cells` = atlasWorld / finestShippedSpan, a page marks exactly the cells it covers, and a
 		// coarse page is clipped per cell to the ground no finer page filled.
-		int latticeLevel = shippedTintLevels.Length > 0 ? shippedTintLevels[0] : finestTint;
-		float latticeSpan = mesh.TintSpanByLevel.GetValueOrDefault(latticeLevel);
-		if (latticeSpan <= 0f)
-		{
-			latticeLevel = finestTint;
-			latticeSpan = finestTintSpan;
-		}
-		int cellsX = Math.Max(1, (int)MathF.Ceiling(atlasWorldX / latticeSpan));
-		int cellsZ = Math.Max(1, (int)MathF.Ceiling(atlasWorldZ / latticeSpan));
-		// No page is finer than the atlas's own level: nothing can be clipped, so the per-texel
-		// keep-out test is skipped and the mask is only the "fully covered, skip" shortcut.
-		bool clipped = latticeSpan < finestTintSpan - 1e-3f;
-		bool[,] covered = new bool[cellsX, cellsZ];
-		int[] drawLevels = shippedTintLevels.Length > 0
-			? shippedTintLevels.OrderBy(level => level).ToArray()
-			: Enumerable.Range(0, maxTintLevel + 1).OrderBy(level => level).ToArray();
+		(float latticeSpan, int latticeLevel, int cellsX, int cellsZ, bool clipped, bool[,] covered, int[] drawLevels) = CreateTintLattice(
+			shippedTintLevels, finestTint, finestTintSpan, mesh, atlasWorldX, atlasWorldZ, maxTintLevel);
 		foreach (int level in drawLevels)
 		{
 			float span = mesh.TintSpanByLevel.GetValueOrDefault(level);
@@ -461,6 +447,38 @@ public sealed class TintAtlas
 		float meshSpan = mesh.PageSpanByLevel.GetValueOrDefault(mesh.FinestLevel);
 		Console.WriteLine($"tint     page grid  tint LOD {finestTintLevel} span {tintSpan:0.###} WS (PageSize*2^{finestTintLevel}*unit) vs mesh LOD {mesh.FinestLevel} page span {meshSpan:0.###} WS (NodesPerMeshCluster*NodeSizeWS)  ->  {meshSpan / tintSpan:0.##} tint page(s) per mesh page");
 		return atlas;
+	}
+
+	/// <summary>
+	/// Builds the coverage lattice the tint pages are clipped against: the finest shipped page is the
+	/// cell, a page marks exactly the cells it covers, and the levels are drawn finest first.
+	/// </summary>
+	private static (float Span, int LatticeLevel, int CellsX, int CellsZ, bool Clipped, bool[,] Covered, int[] DrawLevels) CreateTintLattice(
+		int[] shippedTintLevels,
+		int finestTint,
+		float finestTintSpan,
+		TerrainMesh mesh,
+		float atlasWorldX,
+		float atlasWorldZ,
+		int maxTintLevel)
+	{
+		int latticeLevel = shippedTintLevels.Length > 0 ? shippedTintLevels[0] : finestTint;
+		float latticeSpan = mesh.TintSpanByLevel.GetValueOrDefault(latticeLevel);
+		if (latticeSpan <= 0f)
+		{
+			latticeLevel = finestTint;
+			latticeSpan = finestTintSpan;
+		}
+		int cellsX = Math.Max(1, (int)MathF.Ceiling(atlasWorldX / latticeSpan));
+		int cellsZ = Math.Max(1, (int)MathF.Ceiling(atlasWorldZ / latticeSpan));
+		// No page is finer than the atlas's own level: nothing can be clipped, so the per-texel
+		// keep-out test is skipped and the mask is only the "fully covered, skip" shortcut.
+		bool clipped = latticeSpan < finestTintSpan - 1e-3f;
+		bool[,] covered = new bool[cellsX, cellsZ];
+		int[] drawLevels = shippedTintLevels.Length > 0
+			? shippedTintLevels.OrderBy(level => level).ToArray()
+			: Enumerable.Range(0, maxTintLevel + 1).OrderBy(level => level).ToArray();
+		return (latticeSpan, latticeLevel, cellsX, cellsZ, clipped, covered, drawLevels);
 	}
 
 	/// <summary>

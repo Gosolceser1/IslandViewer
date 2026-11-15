@@ -52,7 +52,7 @@ Largest functions (the split queue, longest first):
 | lines | site |
 |---:|---|
 | 426 | `src/IslandEditor.Viewer/PropModels.PlacementLoad.cs:25` `LoadPlacements` (459 at the start of its split) |
-| 327 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` (neutral-atlas allocation extracted) |
+| 311 | `src/IslandEditor.Viewer/Terrain/TintAtlas.cs:144` `Build` (neutral allocation and lattice setup extracted) |
 | 330 | `src/IslandEditor.Viewer/PropModels.cs:68` `PropScene.Load` (1,130 → 330, §4 items 7-9) |
 | 273 | `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs:359` `Load` (map statistics, grit selection, surface layers and coverage maps extracted) |
 | 132 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs:871` `Initialize` (now the init orchestrator) |
@@ -365,6 +365,10 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     removal is compile-only). Gate: build 0/0, tests 484/484, format clean; the full 301-island
     `--island-refs` produced byte-identical CSV/report/unresolved outputs. The reference audit is now
     twelve focused partials.
+57. **`Dx12Viewer.Initialize`, sixth step (command infrastructure).** The per-frame allocators, load
+    command list, fence and `BeginLoadBatch` call moved to `CreateCommandInfrastructure()`, documented
+    as requiring `CreatePipeline` first; `Initialize` is **226 lines** (from 233). Gate: build 0/0,
+    tests 484/484, both frame baselines byte-identical.
 58. **`TerrainMaterialColors.Load`, first two steps.** The material-map statistics moved to
     `ReportMapStatistics(map, gridWidth, gridHeight, unitScale)` and the grit-material selection plus
     both per-material grit lines to `SelectGritMaterials(parameters, set)`; `Load` is **289 lines**
@@ -394,11 +398,14 @@ Threading, per the standards (`no .Result`, `no .Wait`):
     slush maps to `LoadCoverageMaps(source, profile, island, worldX, worldZ)` (both NOT FOUND prints
     kept); `Load` is **273 lines** (from 289). Gate: build 0/0, tests 484/484, both frame baselines
     byte-identical.
-57. **`Dx12Viewer.Initialize`, sixth step (command infrastructure).** The per-frame allocators, load
-    command list, fence and `BeginLoadBatch` call moved to `CreateCommandInfrastructure()`, documented
-    as requiring `CreatePipeline` first; `Initialize` is **226 lines** (from 233). Gate: build 0/0,
-    tests 484/484, both frame baselines byte-identical.
-
+64. **`IslandScaleAudit`, fourth step (text helpers).** `Min`, `Max`, `Mean`, `Pearson`, `N`, `Corr`,
+    `Triple` and `Quote` (47 lines with docs) moved verbatim to `IslandScaleAudit.Text.cs`; the core
+    file is **894 lines** (from 942). Gate: full tests build 484/484 with format clean (re-run after a
+    concurrent viewer edit landed); the full 301-island `--scale-audit` run produced byte-identical
+    CSV and report.
+65. **`TintAtlas.Build`, second step (lattice).** The coverage-lattice setup (lattice level/span,
+    cell counts, clipped flag, mask, draw levels) moved to `CreateTintLattice(...)`; `Build` is
+    **311 lines** (from 327). Gate: build 0/0, tests 484/484, both frame baselines byte-identical.
 What this pass did **not** do: it did not change rendering, loading, game-data reads or any
 observable behaviour. All 484 tests and the warning-free build are the evidence.
 

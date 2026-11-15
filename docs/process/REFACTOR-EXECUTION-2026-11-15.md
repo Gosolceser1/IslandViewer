@@ -1,0 +1,101 @@
+# Refactor execution plan — 2026-11-15
+
+Status: current
+Last verified: 2026-11-15
+
+The project has no version control and ~20 GB of generated data mixed into the source tree. This plan
+fixes that in five phases. **Behaviour must not change**: every phase builds with 0 warnings, keeps
+`dotnet test -c Release` green (477/477), and renders the same frames to the same hashes before it is
+accepted.
+
+Frame hashes used as the gate (from `docs/audit/OCEAN117-GPU-2026-11-14.md` §3 and
+`docs/audit/PERF-BASELINE-2026-11-14.md`):
+
+```
+117 water A/B   GPU B61F26D4869C   CPU 2CAC85284354   (--scene-time 12.5, celtic_island_large_01)
+117 population  tools/render-gate.ps1 → 145/145 islands, exit 0 + DX12 frame, 13 world sizes
+1800 smoke      ISLAND_FRAME_BENCH=200 --size 1280x720 → frame line + screenshot
+```
+
+## Coding standard (Clean Code, R. C. Martin — summary by wojteklu, applied)
+
+| rule | how it is applied here |
+|---|---|
+| keep it simple | a pass does one thing; no catch-all `if`s for two games |
+| root cause | a wrong pixel is traced to the data/reader/shader that produced it, never patched by a constant |
+| polymorphism over `if/else`/`switch` | the per-game renderer becomes a type (Anno1800Renderer / Anno117Renderer), not `if (profile.Id == …)` in a pass |
+| separate multi-threading | the loading screen, log writer and worker pool each own their thread and their state; no shared mutable state without a documented owner |
+| dependency injection, Law of Demeter | a pass receives the resources it draws; it does not reach through `Dx12Viewer`'s fields |
+| descriptive, searchable names | `_propDump` not `_pd`; no Hungarian prefixes |
+| magic numbers → named constants | every game value comes from `GameProfile`/shipped data; a viewer rule is a named `const` with the reason in its name |
+| no flag arguments | split `Draw(x, bool shadow)` into `DrawShadow`/`DrawOpaque` |
+| small functions, one thing | target < 60 lines; the long ones are the first split targets |
+| comments explain intent | no restating the code; shipped `file:line` evidence is a comment of record |
+| vertical structure | declarations near use, related functions adjacent, downward call order |
+| boundary conditions in one place | clamping/eviction/LOD thresholds live in one type, not in every call site |
+
+## Phases
+
+### Phase 1 — version control + frame gate — DONE (2026-11-15)
+
+```
+f2627ac  Baseline before refactor: current viewer state        1320 files
+b327d8c  Ignore vendored third_party binaries
+9bf5bdd  Ignore every binary input (exe/dll/pdb/bndb/archives)
+75f156b  Ignore disassembler/capture databases and python caches
+5d54785  Track the analysis tooling scripts                    216 files, 1.3 MB
+```
+1,536 tracked files, `.git` 20.7 MiB, 0 binaries in HEAD. Frame gate: `tools/render-gate.ps1`
+(already used for the 117 population gate).
+
+### Phase 2 — move generated data out of the tree — IN PROGRESS
+
+Archive location: `C:\Users\vadim\Desktop\IslandEditor-Old-data\`, with a **junction at the old path**
+so every script and doc that says `work/…`, `reference/…`, `workspace/…` keeps working.
+
+| dir | size | state |
+|---|---:|---|
+| `dist` | 254 MB | moved + junction |
+| `external` | 262 MB | moved + junction |
+| `workspace` | 128 MB | moved + junction |
+| `work` | 7.6 GB | pending (agents are writing there; move when idle) |
+| `reference` | 864 MB (98 k files) | pending |
+| `src`/`tests` `bin`/`obj` | 555 MB | ignored by git; delete with `dotnet clean` at the end |
+
+### Phase 3 — split the engines
+
+`src/IslandEditor.Viewer` (222 files) carries both games behind scattered `if game == …` checks. Target:
+
+```
+src/IslandEditor.Viewer.Shared/     passes, DX12 plumbing, camera, input, logging, loading screen
+src/IslandEditor.Viewer.Anno1800/   forward renderer: terrain/cluster/prop/shadow/water chain
+src/IslandEditor.Viewer.Anno117/    deferred renderer: G-buffer, hi-Z, tiled/clustered resolve, ocean
+```
+
+The contracts for both already exist (`docs/anno1800/engine/ENGINE-RENDER-CONTRACT.md`,
+`docs/anno117/ENGINE-117-RENDER-CORE.md`) and are the specification each renderer is built against.
+No shared abstraction is introduced unless both games' own bytes agree on it.
+
+### Phase 4 — one class per pass
+
+`Dx12Viewer` spans 22 files and every pass reaches into its shared state. Target: a pass type per pass
+(`TerrainPass`, `PropPass`, `ShadowPass`, `WaterPass`, `OceanPass117`, `SkyPass`, `PostChain`,
+`OverlayPass`), each with an explicit `Record(in FrameContext)`; `Dx12Viewer` keeps device/queue/frame
+ownership only.
+
+### Phase 5 — tools and docs
+
+One document per topic, one set of assistant rules (`.opencode/`, `.claude/`, `.cursor/`, `AGENTS.md`
+currently overlap and can contradict), and the 387 Python scripts under `tools/` reduced to the ones a
+document actually cites.
+
+## Report format per phase
+
+```
+commit:        <sha> <subject>
+build:         0 warnings / 0 errors
+tests:         477/477
+frames:        <hash before> == <hash after> (or the diff and why)
+sizes:         files / bytes before → after
+not done:      <items with the reason>
+```

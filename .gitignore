@@ -64,3 +64,9 @@ tools/ghidra*/**
 *.pyc
 __pycache__/
 
+
+# Phase 2: archive lives outside the tree; the in-tree paths are junctions
+dist
+external
+workspace
+

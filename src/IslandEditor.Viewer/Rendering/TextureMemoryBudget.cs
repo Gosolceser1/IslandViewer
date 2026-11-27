@@ -2,7 +2,7 @@ namespace IslandEditor.Viewer;
 
 /// <summary>
 /// Anno 1800's texture memory manager (TMMU) budget and accept rule, transcribed from the decompiled engine
-/// (docs/anno1800/engine/ANNO1800-ENGINE-MEMORY-PERFORMANCE.md 1b):
+/// (docs/anno1800/engine/PERFORMANCE.md 1b):
 /// <list type="bullet">
 /// <item><c>TMMU_ComputeBudget 0x141dec590</c>: hi = max((u32)(DedicatedVideoMemory x 0.3), (3 - level) x 512 MiB + 256 MiB),
 /// lo = hi x 2 / 3. The 0.3 product is truncated to 32 bits (<c>0x141dec622 cvttsd2si rdx</c>, <c>0x141dec627 mov edx,edx</c>).</item>

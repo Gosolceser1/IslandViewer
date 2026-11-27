@@ -59,7 +59,7 @@ public sealed partial class TerrainHeightPages
 			// The stored grids, verbatim: the three quantised Deltas bands (finest first) and the
 			// Downsampled word grid. Their sizes are 528/264/132/66, which is the engine page's own mip
 			// chain, so writing them is what lets the dump answer whether cNodeHeightMap's mips are these
-			// shipped grids or a filtered height (docs/audit/ENGINE-NODE-TEXTURES-2026-11-11.md).
+			// shipped grids or a filtered height (docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md).
 			for (int band = 0; band < page.Bands.Length; band++)
 			{
 				File.WriteAllBytes(Path.Combine(directory, string.Create(CultureInfo.InvariantCulture, $"{stem}.band{band}")), page.Bands[band].Samples);

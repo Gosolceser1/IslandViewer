@@ -227,10 +227,10 @@ public sealed class TerrainMesh
 	/// The shipped per-tier <c>&lt;TerrainCacheSizeFactor&gt;</c> (enginesettings/default.xml), read
 	/// verbatim. The engine sizes its terrain cache relative to its own working set; whether the
 	/// factor scales the hard residency budget immediate <c>0x5000000</c> was not traced
-	/// (docs/anno1800/engine/ENGINE-STREAMING.md §8), so the viewer does NOT derive a budget from this value — the
+	/// (docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md §8), so the viewer does NOT derive a budget from this value — the
 	/// applied budget is the engine's hard 80 MiB (see the <c>Partition</c> log line). The former
 	/// <c>StreamBudgetBytes = factor × viewer chunk bytes</c> was a viewer formula over a byte count
-	/// that is not the engine's (docs/anno1800/audit/INVENTED-AUDIT.md P1-8) and has been removed.
+	/// that is not the engine's (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md P1-8) and has been removed.
 	/// </summary>
 	public float StreamCacheFactor = 1f;
 	public Dictionary<int, float> PageSpanByLevel = [];

@@ -4,7 +4,7 @@ namespace IslandEditor.Viewer;
 
 /// <summary>
 /// The unit grid a <c>.cfg</c> <c>DECAL</c> of <c>&lt;Type&gt;Terrain</c> draws, built the way
-/// <c>FUN_141e6a490</c> (<c>DecalMeshVB</c>) builds it. See docs/anno1800/engine/ANNO1800-CFG-DECALS.md.
+/// <c>FUN_141e6a490</c> (<c>DecalMeshVB</c>) builds it. See docs/anno1800/ANNO1800-03-CFG-OBJECT-CONFIG.md.
 /// </summary>
 internal static class DecalMesh
 {

@@ -55,7 +55,7 @@ public sealed record HeightPageLevel(int Width, int Height, float ScaleFactor, i
 public sealed class HeightPageTerrain
 {
 	/// <summary>Raw value of world height zero in a height page: <c>uint16</c> 32768 = 0.0.</summary>
-	/// <summary>Signed 16-bit page sample with world 0 at 32768; the same zero <c>NuggetVertexCodec</c> applies (<c>UNPACK_POSITION</c> -128 raw). docs/anno1800/island/HEIGHT-PAGE.md.</summary>
+	/// <summary>Signed 16-bit page sample with world 0 at 32768; the same zero <c>NuggetVertexCodec</c> applies (<c>UNPACK_POSITION</c> -128 raw). docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md.</summary>
 	public const int PageRawZero = 32768;
 
 	/// <summary>Raw units per world unit: 1/256 of a world unit per raw step.</summary>
@@ -178,7 +178,7 @@ public static class HeightPageTerrainDecoder
 	/// <summary>
 	/// The engine's per-band compression parameters: <c>ScaleFactor[3]</c> at <c>0x1451fd3b0</c> =
 	/// {2048.0f, 1024.0f, 512.0f} and <c>QuantBits[3]</c> at <c>0x1451fd3c8</c> = {6, 7, 8}
-	/// (docs/anno1800/readers/READER-CTTPAGE.md §3.4; both dumps re-checked in the shipped exe at file offsets
+	/// (docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md §3.4; both dumps re-checked in the shipped exe at file offsets
 	/// <c>0x51FC9B0</c> and <c>0x51FC9C8</c>). They are what the engine uses for a band whose
 	/// document field is missing — the shipped pages omit band 2's <c>QuantBits</c> (584/584 pages,
 	/// READER-CTTPAGE §3.6). Order is the document's band order: finest first.

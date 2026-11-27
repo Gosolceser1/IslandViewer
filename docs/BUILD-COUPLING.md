@@ -58,7 +58,7 @@ move without editing anything.
 | `docs\audit\ANNO117-NAME-HYGIENE-2026-11-14.md` | `tools\docs_117_name_scan.py:14,22` (default `--out`) | generated report | only-with-edit |
 | `docs\audit\` (+ `docs\anno1800\audit\`) | `tools\omission_baseline.py:12,13`; `AGENTS.md:346`; `src\...\IslandScaleAudit.cs:775` | gate baselines | only-with-edit |
 | `docs\anno117\decompiled\`, `docs\anno1800\decompiled\` | `tools\annore\bezier_coverage.py:13`; `tools\annore\build_manifest.py:4` | decompiled corpora read by tools | only-with-edit |
-| `docs\anno1800\tools\BINJA-MCP-TOOLS.md` | `tools\annore\bn_list_names.py:4` (default arg) | tool inventory | only-with-edit |
+| `docs\anno1800\ANNO1800-20-EXE-MAP-TOOLING.md` | `tools\annore\bn_list_names.py:4` (default arg) | tool inventory | only-with-edit |
 | `reference\decoded\native-islands` | `tools\study_islands.py:10` (usage string) | decoded island dumps | yes (string only) |
 | `reference\decoded\moderate_3rdparty06_01\pages\normalmaps\0\0x3.ctt` | `src\IslandEditor.Formats\FileDb\HeightPageTerrain.cs:42` (comment) | **does not exist** — `reference\decoded\` holds only `native-islands` | yes (already dead) |
 | `work\veg-diagnostics` | `tools\veg-gallery.ps1:9` (`$Out` default); `tools\veg-region-before-after.ps1:10`; `tools\scatter-region-frames.ps1:2` | diagnostic PNG output | only-with-edit |
@@ -127,7 +127,7 @@ Scripts that name a repository folder and are *not* shipped code:
 | `tools\omission_baseline.py:12,13` | `docs/anno1800/audit/*.json` | gate baseline examples |
 | `tools\viewer_standin_audit.py:46` | regex `docs/[\w/.-]+\.md` | treats a docs citation as a valid source citation |
 | `tools\annore\bezier_coverage.py:13`, `build_manifest.py:4` | `docs\anno117\decompiled`, `docs\anno1800\decompiled` | hardcoded corpora |
-| `tools\annore\bn_list_names.py:4` | `docs\anno1800\tools\BINJA-MCP-TOOLS.md` | default arg |
+| `tools\annore\bn_list_names.py:4` | `docs\anno1800\ANNO1800-20-EXE-MAP-TOOLING.md` | default arg |
 | `tools\veg-gallery.ps1:9`, `veg-region-before-after.ps1:10`, `scatter-region-frames.ps1:2` | `work\veg-diagnostics` | default output folder |
 | `tools\render-gate.ps1:25` | `src\IslandEditor.Viewer\bin\Debug\net10.0-windows` | default `-Build` |
 | `Run-IslandViewer.cmd:10,13` | `src\IslandEditor.Viewer\...` | the build+run entry point |
@@ -155,7 +155,7 @@ match plus one glob (`docs/*.md`, not a path):
 |---|---|---|
 | `docs/GAME-RENDER-INVENTORY.md` | `src\IslandEditor.Core\Games\GameObjectShaders.cs:16` | gone; the comment already declares it absent, so only the citation shape is stale |
 | `docs/DDS-FORMATS.csv` | `src\IslandEditor.Dds\Program.cs:403,495,726` | gone; the Dds tool's report and usage text compare against a baseline file that no longer exists |
-| `docs/DDS-READER.md` | `src\IslandEditor.Dds\Program.cs:331,726` | matched by name to `docs\anno1800\readers\DDS-READER.md`, but the literal is double-escaped as `docs\\DDS-READER.md`, so it normalises to a path with an empty segment. The same double-escape affects the `DDS-FORMATS.csv` lines above |
+| `docs/DDS-READER.md` | `src\IslandEditor.Dds\Program.cs:331,726` | matched by name to `docs\anno1800\ANNO1800-05-TEXTURES-DDS-PNG.md`, but the literal is double-escaped as `docs\\DDS-READER.md`, so it normalises to a path with an empty segment. The same double-escape affects the `DDS-FORMATS.csv` lines above |
 | `<bin>\rda-resources`, `<bin>\native-islands` | `WorkspaceUsageReport.cs:65,73,101,125,127` | not a doc citation but the same class: sections of the workspace report for caches that no code creates |
 
 Outside `src\`:
@@ -259,80 +259,80 @@ docs reorganisation or a deletion left behind (90 and 4 respectively, plus one g
 | `docs/anno117/BEZIERPATH.md` | IslandEditor.Core\Paths\BezierPath.cs:144 | yes |
 | `docs/anno117/islands/ANNO117-ISLAND-INVENTORY.md` | IslandEditor.Core\Games\FileDbSchemaSet.cs:10, IslandEditor.Core\Games\GameProfiles.Anno117.cs:15, IslandEditor.Core\Games\GameProfiles.Anno117.cs:22 | yes |
 | `docs/anno117/READER-PLAN.md` | IslandEditor.Core\Games\GameProfiles.Anno117.cs:23 | yes |
-| `docs/anno1800/archive/testings/RD3D-TERRAIN-BAKE.md` | IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedTerrainBake.cs:55 | yes |
-| `docs/anno1800/audit/ANNO1800-VIEWER-STANDIN-AUDIT-2026-11-07.md` | IslandEditor.Viewer\Terrain\TerrainHeader.cs:26 | yes |
-| `docs/anno1800/audit/INVENTED-AUDIT.md` | IslandEditor.Viewer\Terrain\TerrainMesh.cs:218 | yes |
-| `docs/anno1800/audit/LIVE-READ-2026-11-06.md` | IslandEditor.Core\Games\GameProfiles.cs:26, IslandEditor.Viewer\Environment\SkyAtmosphere.Loading.cs:158, IslandEditor.Viewer\Environment\SkyAtmosphere.Report.cs:21, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:286, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:50, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:53, IslandEditor.Viewer\Terrain\TerrainBuilder.HeightSources.cs:108, IslandEditor.Viewer\Terrain\TerrainBuilder.HeightSources.cs:139 | yes |
-| `docs/anno1800/audit/READER-AUDIT.md` | IslandEditor.Viewer\Assets\RdmMesh.Attributes.cs:135, IslandEditor.Viewer\Assets\RdmMesh.cs:65 | yes |
-| `docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md` | IslandEditor.Viewer\Environment\AmbientSettings.cs:268, IslandEditor.Viewer\Environment\AmbientSettings.cs:293, IslandEditor.Viewer\Environment\AmbientSettings.cs:430, IslandEditor.Viewer\Environment\OceanFftConstants.cs:157, IslandEditor.Viewer\Environment\SessionDayTime.cs:18, IslandEditor.Viewer\Environment\SunPath.cs:9, IslandEditor.Viewer\Passes\SkyFrameConstants.cs:48 | yes |
-| `docs/anno1800/engine/ANNO1800-CFG-DECALS.md` | IslandEditor.Viewer\Terrain\DecalMesh.cs:7 | yes |
-| `docs/anno1800/engine/ANNO1800-ENGINE-MEMORY-PERFORMANCE.md` | IslandEditor.Core\Games\EngineIni.cs:230, IslandEditor.Viewer\Rendering\TextureMemoryBudget.cs:5 | yes |
-| `docs/anno1800/engine/ANNO1800-PORT-VALIDATOR-DESIGN.md` | IslandEditor.Sequence\IslandPortValidator.cs:23 | yes |
-| `docs/anno1800/engine/ANNO1800-SHIPPED-TERRAIN-EFFECT.md` | IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedTerrainBake.cs:20, IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedTerrainBakeLive.cs:10, IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedTerrainDraw.cs:14, IslandEditor.Viewer\Terrain\TerrainVariant.cs:8 | yes |
-| `docs/anno1800/engine/ANNO1800-WATER-CONSTANTS-TRACE.md` | IslandEditor.Viewer\Terrain\TerrainBuilder.Ambient.cs:184 | yes |
-| `docs/anno1800/engine/ENGINE-AA-SSAO-BLOOM.md` | IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:57, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:391 | yes |
-| `docs/anno1800/engine/ENGINE-ANTIALIASING.md` | IslandEditor.Viewer\Window\Win32Window.Menus.cs:54 | yes |
-| `docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md` | IslandEditor.Viewer\Environment\SkyAtmosphere.cs:14, IslandEditor.Viewer\Environment\SkyAtmosphere.cs:31, IslandEditor.Viewer\Environment\SkyAtmosphere.Document.cs:58, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:107, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:555, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:572, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:66 | yes |
-| `docs/anno1800/engine/ENGINE-ATMOSPHERE.md` | IslandEditor.Viewer\Environment\ColorGradingLut.cs:16, IslandEditor.Viewer\Environment\ShippedPost.cs:61, IslandEditor.Viewer\Passes\SkyPass.cs:113, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:478, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:189 | yes |
-| `docs/anno1800/engine/ENGINE-CAMERA.md` | IslandEditor.Viewer\App\ViewerApp.cs:54, IslandEditor.Viewer\App\ViewerApp.cs:76, IslandEditor.Viewer\App\ViewerApp.cs:77, IslandEditor.Viewer\Window\Camera.cs:299 | yes |
-| `docs/anno1800/engine/ENGINE-DEBUGGING.md` | IslandEditor.Viewer\App\Program.Viewer.cs:29, IslandEditor.Viewer\Rendering\FailureMarkers.cs:10, IslandEditor.Viewer\Rendering\FailureMarkers.cs:35, IslandEditor.Viewer\Rendering\FailureMarkers.cs:227, IslandEditor.Viewer\Window\Win32Window.Placement.cs:11 | yes |
-| `docs/anno1800/engine/ENGINE-EYE-ADAPTATION.md` | IslandEditor.Viewer\Environment\EyeAdaptationSettings.cs:24, IslandEditor.Viewer\Passes\EyeAdaptationPass.cs:8, IslandEditor.Viewer\Passes\EyeAdaptationPass.cs:51, IslandEditor.Viewer\Passes\EyeAdaptationPass.cs:105, IslandEditor.Viewer\Passes\EyeAdaptationPass.cs:322, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:502, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:56, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:552 | yes |
-| `docs/anno1800/engine/ENGINE-GRAPHICS-SETTINGS.md` | IslandEditor.Viewer\Environment\RenderQualityOptions.cs:6, IslandEditor.Viewer\Environment\TextureQuality.cs:4 | yes |
-| `docs/anno1800/engine/ENGINE-LIGHTING.md` | IslandEditor.Viewer\Environment\AmbientSettings.cs:73, IslandEditor.Viewer\Environment\AmbientSettings.cs:278, IslandEditor.Viewer\Environment\AmbientSettings.cs:331, IslandEditor.Viewer\Environment\AmbientSettings.cs:472 | yes |
-| `docs/anno1800/engine/ENGINE-POST-CONSTANTS.md` | IslandEditor.Viewer\Environment\ShippedPost.cs:63, IslandEditor.Viewer\Environment\ShippedPost.cs:87, IslandEditor.Viewer\Environment\ShippedPost.cs:150, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:469, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:49, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:309 | yes |
-| `docs/anno1800/engine/ENGINE-SETTINGS-RE-RESULTS.md` | IslandEditor.Viewer\Window\Win32Window.Menus.cs:56 | yes |
-| `docs/anno1800/engine/ENGINE-SHADER-CACHE-HASH3.md` | IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedTerrainBake.cs:48 | yes |
-| `docs/anno1800/engine/ENGINE-SHADER-CACHE-KEY.md` | IslandEditor.Sequence\FxoDocumentAudit.cs:25 | yes |
-| `docs/anno1800/engine/ENGINE-SHADOW-PASS.md` | IslandEditor.Viewer\Passes\ShadowPass.cs:30, IslandEditor.Viewer\Passes\ShadowPass.cs:50, IslandEditor.Viewer\Passes\ShadowPass.Gpu.cs:53 | yes |
-| `docs/anno1800/engine/ENGINE-SHADOWS.md` | IslandEditor.Viewer\Passes\ShadowPass.cs:19, IslandEditor.Viewer\Passes\ShadowPass.cs:25, IslandEditor.Viewer\Passes\ShadowPass.Gpu.cs:54, IslandEditor.Viewer\Passes\ShadowPass.Gpu.cs:55, IslandEditor.Viewer\Passes\ShadowProjection.cs:22, IslandEditor.Viewer\Passes\ShadowProjection.cs:35, IslandEditor.Viewer\Passes\ShadowProjection.cs:96, IslandEditor.Viewer\Passes\ShadowProjection.cs:131, IslandEditor.Viewer\Passes\ShadowShader.cs:59, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:173, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:240, IslandEditor.Viewer\Rendering\Dx12Viewer.Pipelines.cs:37, IslandEditor.Viewer\Terrain\TerrainBuilder.Colors.cs:77 | yes |
-| `docs/anno1800/engine/ENGINE-STREAMING.md` | IslandEditor.Viewer\Environment\EngineQualitySettings.cs:87, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:43, IslandEditor.Viewer\Terrain\TerrainBuilder.Partition.cs:81, IslandEditor.Viewer\Terrain\TerrainBuilder.Partition.cs:85, IslandEditor.Viewer\Terrain\TerrainMesh.cs:215 | yes |
-| `docs/anno1800/engine/ENGINE-TECHNIQUE-SETS.md` | IslandEditor.Viewer\Passes\RenderPass.cs:11, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:179, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:515 | yes |
-| `docs/anno1800/engine/ENGINE-TERRAIN-BAKE-ARRAYS.md` | IslandEditor.Viewer\Passes\TerrainBakeTargets.cs:29 | yes |
-| `docs/anno1800/engine/ENGINE-VEGETATION.md` | IslandEditor.Viewer\App\Program.Vegetation.cs:28, IslandEditor.Viewer\Environment\EngineQualitySettings.cs:96, IslandEditor.Viewer\Environment\EngineQualitySettings.cs:106, IslandEditor.Viewer\Environment\EngineQualitySettings.cs:120, IslandEditor.Viewer\Environment\EngineQualitySettings.cs:129, IslandEditor.Viewer\Environment\EngineQualitySettings.cs:145, IslandEditor.Viewer\Passes\PropCuller.cs:9, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:622, IslandEditor.Viewer\Rendering\Dx12Viewer.Props.cs:542, IslandEditor.Viewer\Rendering\Dx12Viewer.Props.cs:592 | yes |
-| `docs/anno1800/engine/ENGINE-WATER.md` | IslandEditor.Viewer\Passes\ReflectionPass.cs:16 | yes |
-| `docs/anno1800/engine/ENGINE-WINDOW.md` | IslandEditor.Viewer\Window\Win32Window.Chrome.cs:20, IslandEditor.Viewer\Window\Win32Window.cs:29, IslandEditor.Viewer\Window\Win32Window.cs:136, IslandEditor.Viewer\Window\Win32Window.cs:143, IslandEditor.Viewer\Window\Win32Window.Placement.cs:11 | yes |
-| `docs/anno1800/engine/TERRAIN-BAKE-PORT.md` | IslandEditor.Viewer\Terrain\TerrainNodeSelection.cs:7 | yes |
-| `docs/anno1800/engine/TERRAIN-BAKE.md` | IslandEditor.Viewer\Passes\TerrainBakeTargets.cs:35 | yes |
-| `docs/anno1800/engine/WATER-CROSS-REFERENCE.md` | IslandEditor.Viewer\Environment\WaterSettings.cs:49 | yes |
-| `docs/anno1800/engine/WATER-FFT-PORT.md` | IslandEditor.Viewer\Environment\OceanFftConstants.cs:12, IslandEditor.Viewer\Environment\WaterSettings.cs:59, IslandEditor.Viewer\Rendering\ShippedShaderStore.cs:35 | yes |
-| `docs/anno1800/engine/WATER-FFT-RESOURCES.md` | IslandEditor.Viewer\Rendering\ShippedOceanFftChain.cs:17 | yes |
-| `docs/anno1800/island/HEIGHT-PAGE.md` | IslandEditor.Viewer\Terrain\TerrainHeightPages.cs:52 | yes |
-| `docs/anno1800/island/ISLAND-PAGES.md` | IslandEditor.Viewer\Terrain\TerrainHeightPages.cs:29, IslandEditor.Viewer\Terrain\TerrainHeightPages.Load.cs:128 | yes |
-| `docs/anno1800/island/ISLAND-PIPELINE-MASTER.md` | IslandEditor.Viewer\Terrain\TerrainBuilder.MeshPages.cs:370 | yes |
-| `docs/anno1800/island/MATERIAL-ID-SPACE.md` | IslandEditor.Viewer\Terrain\TerrainMaterialColors.cs:245, IslandEditor.Viewer\Terrain\TerrainMaterialColors.Sampling.cs:138 | yes |
-| `docs/anno1800/island/PROP-MODELS.md` | IslandEditor.Viewer\Assets\RdmMesh.Attributes.cs:184, IslandEditor.Viewer\Assets\RdmMesh.cs:7, IslandEditor.Viewer\Assets\RdmMesh.cs:73, IslandEditor.Viewer\Assets\RdmMesh.cs:122, IslandEditor.Viewer\Assets\RdmMesh.cs:179, IslandEditor.Viewer\Assets\RdmMesh.cs:193, IslandEditor.Viewer\Assets\RdmMesh.Descriptors.cs:21, IslandEditor.Viewer\Assets\RdmMesh.Descriptors.cs:23, IslandEditor.Viewer\Assets\RdmMesh.Descriptors.cs:25, IslandEditor.Viewer\Assets\RdmMesh.Layout.cs:8, IslandEditor.Viewer\Assets\RdmMesh.Layout.cs:36, IslandEditor.Viewer\Assets\RdmMesh.Layout.cs:75, IslandEditor.Viewer\Assets\RdmMesh.Reporting.cs:74, IslandEditor.Viewer\Passes\ShadowPass.cs:263, IslandEditor.Viewer\Passes\ShadowPass.Gpu.cs:56, IslandEditor.Viewer\Passes\ShadowShader.cs:65, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:69, IslandEditor.Viewer\Rendering\Dx12Viewer.Pipelines.cs:422, IslandEditor.Viewer\Rendering\Dx12Viewer.Props.cs:26 | yes |
-| `docs/anno1800/island/STREAMING.md` | IslandEditor.Viewer\Terrain\TerrainHeightPages.Cache.cs:6 | yes |
-| `docs/anno1800/island/TINT-COMPOSITION.md` | IslandEditor.Viewer\Rendering\SoftwareRasterizer.cs:199, IslandEditor.Viewer\Terrain\TintAtlas.cs:201 | yes |
-| `docs/anno1800/process/D3D12-RULES.md` | IslandEditor.Viewer\Passes\ShadowShader.cs:11, IslandEditor.Viewer\Passes\ShadowShader.cs:110, IslandEditor.Viewer\Passes\ShadowShader.cs:124, IslandEditor.Viewer\Passes\SkyShader.cs:17, IslandEditor.Viewer\Passes\SkyShader.cs:276, IslandEditor.Viewer\Passes\SkyShader.cs:292, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:736, IslandEditor.Viewer\Rendering\Dx12Viewer.Pipelines.cs:503, IslandEditor.Viewer\Rendering\Dx12Viewer.Pipelines.cs:517 | yes |
-| `docs/anno1800/readers/DDS-READER.md` | IslandEditor.Viewer\Passes\SkyCubeDds.cs:15, IslandEditor.Viewer\Passes\SkyPass.cs:553 | yes |
-| `docs/anno1800/readers/READER-CODE-DEFAULTS.md` | IslandEditor.Viewer\Terrain\TerrainHeader.cs:78 | yes |
-| `docs/anno1800/readers/READER-CTTPAGE.md` | IslandEditor.Viewer\Terrain\TerrainHeightPages.Sampling.cs:71, IslandEditor.Viewer\Terrain\TerrainNormals.cs:53 | yes |
-| `docs/anno1800/readers/READER-DDS.md` | IslandEditor.Viewer\Assets\DdsTexture.cs:340 | yes |
-| `docs/anno1800/readers/READER-TMC-MESH.md` | IslandEditor.Viewer\Terrain\TerrainBuilder.MeshPages.cs:370 | yes |
-| `docs/anno1800/tools/RUNTIME-CAPTURE.md` | IslandEditor.Viewer\Terrain\TerrainBuilder.Colors.cs:37 | yes |
-| `docs/anno1800/water/CAUSTICS-PORT.md` | IslandEditor.Viewer\Passes\WaterPass.cs:553 | yes |
-| `docs/anno1800/water/DATA-DESIGN.md` | IslandEditor.Sequence\SessionAudit.cs:212, IslandEditor.Viewer\Environment\WaterSettings.cs:96 | yes |
-| `docs/anno1800/water/ENGINE-WATERFALLS.md` | IslandEditor.Viewer\App\Program.Viewer.cs:373, IslandEditor.Viewer\App\Program.Viewer.cs:395, IslandEditor.Viewer\Passes\WaterfallPass.cs:14, IslandEditor.Viewer\Rendering\Dx12Viewer.Waterfalls.cs:17, IslandEditor.Viewer\Water\WaterfallTextures.cs:9 | yes |
-| `docs/anno1800/water/OCEAN.md` | IslandEditor.Viewer\Passes\ReflectionPass.cs:17, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:453, IslandEditor.Viewer\Rendering\Dx12Viewer.Reflection.cs:13, IslandEditor.Viewer\Rendering\ReflectionCamera.cs:6 | yes |
-| `docs/anno1800/water/REFLECTION-DESIGN.md` | IslandEditor.Viewer\Passes\ReflectionPass.cs:17 | yes |
-| `docs/anno1800/water/RIVER-FLOW-MAP.md` | IslandEditor.Viewer\Water\RiverFlowMap.cs:36, IslandEditor.Viewer\Water\RiverFlowMap.cs:392, IslandEditor.Viewer\Water\RiverFlowMap.cs:594 | yes |
-| `docs/anno1800/water/WATER-REFLECTION-MATH.md` | IslandEditor.Viewer\Rendering\ReflectionCamera.cs:7 | yes |
-| `docs/anno1800/water/WATERFALL-EFFECT-DATA.md` | IslandEditor.Sequence\IslandFileAudit.cs:148, IslandEditor.Sequence\WaterfallEffect.cs:18 | yes |
+| `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedTerrainBake.cs:55 | yes |
+| `docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | IslandEditor.Viewer\Terrain\TerrainHeader.cs:26 | yes |
+| `docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | IslandEditor.Viewer\Terrain\TerrainMesh.cs:218 | yes |
+| `docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` | IslandEditor.Core\Games\GameProfiles.cs:26, IslandEditor.Viewer\Environment\SkyAtmosphere.Loading.cs:158, IslandEditor.Viewer\Environment\SkyAtmosphere.Report.cs:21, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:286, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:50, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:53, IslandEditor.Viewer\Terrain\TerrainBuilder.HeightSources.cs:108, IslandEditor.Viewer\Terrain\TerrainBuilder.HeightSources.cs:139 | yes |
+| `docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | IslandEditor.Viewer\Assets\RdmMesh.Attributes.cs:135, IslandEditor.Viewer\Assets\RdmMesh.cs:65 | yes |
+| `docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | IslandEditor.Viewer\Environment\AmbientSettings.cs:268, IslandEditor.Viewer\Environment\AmbientSettings.cs:293, IslandEditor.Viewer\Environment\AmbientSettings.cs:430, IslandEditor.Viewer\Environment\OceanFftConstants.cs:157, IslandEditor.Viewer\Environment\SessionDayTime.cs:18, IslandEditor.Viewer\Environment\SunPath.cs:9, IslandEditor.Viewer\Passes\SkyFrameConstants.cs:48 | yes |
+| `docs/anno1800/ANNO1800-03-CFG-OBJECT-CONFIG.md` | IslandEditor.Viewer\Terrain\DecalMesh.cs:7 | yes |
+| `docs/anno1800/engine/PERFORMANCE.md` | IslandEditor.Core\Games\EngineIni.cs:230, IslandEditor.Viewer\Rendering\TextureMemoryBudget.cs:5 | yes |
+| `docs/anno1800/ANNO1800-24-PORT-1800-117.md` | IslandEditor.Sequence\IslandPortValidator.cs:23 | yes |
+| `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedTerrainBake.cs:20, IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedTerrainBakeLive.cs:10, IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedTerrainDraw.cs:14, IslandEditor.Viewer\Terrain\TerrainVariant.cs:8 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` | IslandEditor.Viewer\Terrain\TerrainBuilder.Ambient.cs:184 | yes |
+| `docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:57, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:391 | yes |
+| `docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | IslandEditor.Viewer\Window\Win32Window.Menus.cs:54 | yes |
+| `docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | IslandEditor.Viewer\Environment\SkyAtmosphere.cs:14, IslandEditor.Viewer\Environment\SkyAtmosphere.cs:31, IslandEditor.Viewer\Environment\SkyAtmosphere.Document.cs:58, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:107, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:555, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:572, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:66 | yes |
+| `docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | IslandEditor.Viewer\Environment\ColorGradingLut.cs:16, IslandEditor.Viewer\Environment\ShippedPost.cs:61, IslandEditor.Viewer\Passes\SkyPass.cs:113, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:478, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:189 | yes |
+| `docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md` | IslandEditor.Viewer\App\ViewerApp.cs:54, IslandEditor.Viewer\App\ViewerApp.cs:76, IslandEditor.Viewer\App\ViewerApp.cs:77, IslandEditor.Viewer\Window\Camera.cs:299 | yes |
+| `docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` | IslandEditor.Viewer\App\Program.Viewer.cs:29, IslandEditor.Viewer\Rendering\FailureMarkers.cs:10, IslandEditor.Viewer\Rendering\FailureMarkers.cs:35, IslandEditor.Viewer\Rendering\FailureMarkers.cs:227, IslandEditor.Viewer\Window\Win32Window.Placement.cs:11 | yes |
+| `docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | IslandEditor.Viewer\Environment\EyeAdaptationSettings.cs:24, IslandEditor.Viewer\Passes\EyeAdaptationPass.cs:8, IslandEditor.Viewer\Passes\EyeAdaptationPass.cs:51, IslandEditor.Viewer\Passes\EyeAdaptationPass.cs:105, IslandEditor.Viewer\Passes\EyeAdaptationPass.cs:322, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:502, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:56, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:552 | yes |
+| `docs/anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` | IslandEditor.Viewer\Environment\RenderQualityOptions.cs:6, IslandEditor.Viewer\Environment\TextureQuality.cs:4 | yes |
+| `docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | IslandEditor.Viewer\Environment\AmbientSettings.cs:73, IslandEditor.Viewer\Environment\AmbientSettings.cs:278, IslandEditor.Viewer\Environment\AmbientSettings.cs:331, IslandEditor.Viewer\Environment\AmbientSettings.cs:472 | yes |
+| `docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | IslandEditor.Viewer\Environment\ShippedPost.cs:63, IslandEditor.Viewer\Environment\ShippedPost.cs:87, IslandEditor.Viewer\Environment\ShippedPost.cs:150, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:469, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:49, IslandEditor.Viewer\Rendering\Dx12Viewer.PostEffects.cs:309 | yes |
+| `docs/anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` | IslandEditor.Viewer\Window\Win32Window.Menus.cs:56 | yes |
+| `docs/anno1800/ANNO1800-06-SHADERS-FXO.md` | IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedTerrainBake.cs:48 | yes |
+| `docs/anno1800/ANNO1800-06-SHADERS-FXO.md` | IslandEditor.Sequence\FxoDocumentAudit.cs:25 | yes |
+| `docs/anno1800/ANNO1800-15-SHADOWS.md` | IslandEditor.Viewer\Passes\ShadowPass.cs:30, IslandEditor.Viewer\Passes\ShadowPass.cs:50, IslandEditor.Viewer\Passes\ShadowPass.Gpu.cs:53 | yes |
+| `docs/anno1800/ANNO1800-15-SHADOWS.md` | IslandEditor.Viewer\Passes\ShadowPass.cs:19, IslandEditor.Viewer\Passes\ShadowPass.cs:25, IslandEditor.Viewer\Passes\ShadowPass.Gpu.cs:54, IslandEditor.Viewer\Passes\ShadowPass.Gpu.cs:55, IslandEditor.Viewer\Passes\ShadowProjection.cs:22, IslandEditor.Viewer\Passes\ShadowProjection.cs:35, IslandEditor.Viewer\Passes\ShadowProjection.cs:96, IslandEditor.Viewer\Passes\ShadowProjection.cs:131, IslandEditor.Viewer\Passes\ShadowShader.cs:59, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:173, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:240, IslandEditor.Viewer\Rendering\Dx12Viewer.Pipelines.cs:37, IslandEditor.Viewer\Terrain\TerrainBuilder.Colors.cs:77 | yes |
+| `docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` | IslandEditor.Viewer\Environment\EngineQualitySettings.cs:87, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:43, IslandEditor.Viewer\Terrain\TerrainBuilder.Partition.cs:81, IslandEditor.Viewer\Terrain\TerrainBuilder.Partition.cs:85, IslandEditor.Viewer\Terrain\TerrainMesh.cs:215 | yes |
+| `docs/anno1800/ANNO1800-06-SHADERS-FXO.md` | IslandEditor.Viewer\Passes\RenderPass.cs:11, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:179, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:515 | yes |
+| `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | IslandEditor.Viewer\Passes\TerrainBakeTargets.cs:29 | yes |
+| `docs/anno1800/ANNO1800-11-VEGETATION.md` | IslandEditor.Viewer\App\Program.Vegetation.cs:28, IslandEditor.Viewer\Environment\EngineQualitySettings.cs:96, IslandEditor.Viewer\Environment\EngineQualitySettings.cs:106, IslandEditor.Viewer\Environment\EngineQualitySettings.cs:120, IslandEditor.Viewer\Environment\EngineQualitySettings.cs:129, IslandEditor.Viewer\Environment\EngineQualitySettings.cs:145, IslandEditor.Viewer\Passes\PropCuller.cs:9, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:622, IslandEditor.Viewer\Rendering\Dx12Viewer.Props.cs:542, IslandEditor.Viewer\Rendering\Dx12Viewer.Props.cs:592 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` | IslandEditor.Viewer\Passes\ReflectionPass.cs:16 | yes |
+| `docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md` | IslandEditor.Viewer\Window\Win32Window.Chrome.cs:20, IslandEditor.Viewer\Window\Win32Window.cs:29, IslandEditor.Viewer\Window\Win32Window.cs:136, IslandEditor.Viewer\Window\Win32Window.cs:143, IslandEditor.Viewer\Window\Win32Window.Placement.cs:11 | yes |
+| `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | IslandEditor.Viewer\Terrain\TerrainNodeSelection.cs:7 | yes |
+| `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | IslandEditor.Viewer\Passes\TerrainBakeTargets.cs:35 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` | IslandEditor.Viewer\Environment\WaterSettings.cs:49 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` | IslandEditor.Viewer\Environment\OceanFftConstants.cs:12, IslandEditor.Viewer\Environment\WaterSettings.cs:59, IslandEditor.Viewer\Rendering\ShippedShaderStore.cs:35 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` | IslandEditor.Viewer\Rendering\ShippedOceanFftChain.cs:17 | yes |
+| `docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` | IslandEditor.Viewer\Terrain\TerrainHeightPages.cs:52 | yes |
+| `docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` | IslandEditor.Viewer\Terrain\TerrainHeightPages.cs:29, IslandEditor.Viewer\Terrain\TerrainHeightPages.Load.cs:128 | yes |
+| `docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` | IslandEditor.Viewer\Terrain\TerrainBuilder.MeshPages.cs:370 | yes |
+| `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | IslandEditor.Viewer\Terrain\TerrainMaterialColors.cs:245, IslandEditor.Viewer\Terrain\TerrainMaterialColors.Sampling.cs:138 | yes |
+| `docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md` | IslandEditor.Viewer\Assets\RdmMesh.Attributes.cs:184, IslandEditor.Viewer\Assets\RdmMesh.cs:7, IslandEditor.Viewer\Assets\RdmMesh.cs:73, IslandEditor.Viewer\Assets\RdmMesh.cs:122, IslandEditor.Viewer\Assets\RdmMesh.cs:179, IslandEditor.Viewer\Assets\RdmMesh.cs:193, IslandEditor.Viewer\Assets\RdmMesh.Descriptors.cs:21, IslandEditor.Viewer\Assets\RdmMesh.Descriptors.cs:23, IslandEditor.Viewer\Assets\RdmMesh.Descriptors.cs:25, IslandEditor.Viewer\Assets\RdmMesh.Layout.cs:8, IslandEditor.Viewer\Assets\RdmMesh.Layout.cs:36, IslandEditor.Viewer\Assets\RdmMesh.Layout.cs:75, IslandEditor.Viewer\Assets\RdmMesh.Reporting.cs:74, IslandEditor.Viewer\Passes\ShadowPass.cs:263, IslandEditor.Viewer\Passes\ShadowPass.Gpu.cs:56, IslandEditor.Viewer\Passes\ShadowShader.cs:65, IslandEditor.Viewer\Rendering\Dx12Viewer.cs:69, IslandEditor.Viewer\Rendering\Dx12Viewer.Pipelines.cs:422, IslandEditor.Viewer\Rendering\Dx12Viewer.Props.cs:26 | yes |
+| `docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` | IslandEditor.Viewer\Terrain\TerrainHeightPages.Cache.cs:6 | yes |
+| `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | IslandEditor.Viewer\Rendering\SoftwareRasterizer.cs:199, IslandEditor.Viewer\Terrain\TintAtlas.cs:201 | yes |
+| `docs/anno1800/ANNO1800-16-RENDERER-CORE.md` | IslandEditor.Viewer\Passes\ShadowShader.cs:11, IslandEditor.Viewer\Passes\ShadowShader.cs:110, IslandEditor.Viewer\Passes\ShadowShader.cs:124, IslandEditor.Viewer\Passes\SkyShader.cs:17, IslandEditor.Viewer\Passes\SkyShader.cs:276, IslandEditor.Viewer\Passes\SkyShader.cs:292, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:736, IslandEditor.Viewer\Rendering\Dx12Viewer.Pipelines.cs:503, IslandEditor.Viewer\Rendering\Dx12Viewer.Pipelines.cs:517 | yes |
+| `docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md` | IslandEditor.Viewer\Passes\SkyCubeDds.cs:15, IslandEditor.Viewer\Passes\SkyPass.cs:553 | yes |
+| `docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` | IslandEditor.Viewer\Terrain\TerrainHeader.cs:78 | yes |
+| `docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` | IslandEditor.Viewer\Terrain\TerrainHeightPages.Sampling.cs:71, IslandEditor.Viewer\Terrain\TerrainNormals.cs:53 | yes |
+| `docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md` | IslandEditor.Viewer\Assets\DdsTexture.cs:340 | yes |
+| `docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` | IslandEditor.Viewer\Terrain\TerrainBuilder.MeshPages.cs:370 | yes |
+| `docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` | IslandEditor.Viewer\Terrain\TerrainBuilder.Colors.cs:37 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old CAUSTICS-PORT) | IslandEditor.Viewer\Passes\WaterPass.cs:553 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old DATA-DESIGN) | IslandEditor.Sequence\SessionAudit.cs:212, IslandEditor.Viewer\Environment\WaterSettings.cs:96 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-WATERFALLS) | IslandEditor.Viewer\App\Program.Viewer.cs:373, IslandEditor.Viewer\App\Program.Viewer.cs:395, IslandEditor.Viewer\Passes\WaterfallPass.cs:14, IslandEditor.Viewer\Rendering\Dx12Viewer.Waterfalls.cs:17, IslandEditor.Viewer\Water\WaterfallTextures.cs:9 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | IslandEditor.Viewer\Passes\ReflectionPass.cs:17, IslandEditor.Viewer\Rendering\Dx12Viewer.Frame.cs:453, IslandEditor.Viewer\Rendering\Dx12Viewer.Reflection.cs:13, IslandEditor.Viewer\Rendering\ReflectionCamera.cs:6 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old REFLECTION-DESIGN) | IslandEditor.Viewer\Passes\ReflectionPass.cs:17 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old RIVER-FLOW-MAP) | IslandEditor.Viewer\Water\RiverFlowMap.cs:36, IslandEditor.Viewer\Water\RiverFlowMap.cs:392, IslandEditor.Viewer\Water\RiverFlowMap.cs:594 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-REFLECTION-MATH) | IslandEditor.Viewer\Rendering\ReflectionCamera.cs:7 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATERFALL-EFFECT-DATA) | IslandEditor.Sequence\IslandFileAudit.cs:148, IslandEditor.Sequence\WaterfallEffect.cs:18 | yes |
 | `docs/archive/DECODED-ISLANDS-STUDY.md` | IslandEditor.Core\Data\TerrainMaterialMap.cs:16, IslandEditor.Core\Models\IslandPreviewAssets.cs:6, IslandEditor.Core\Models\Rd3dDefinition.cs:18 | **no** |
 | `docs/archive/HARDCODE-SWEEP.md` | IslandEditor.Core\Models\IslandPreviewAssets.cs:12 | **no** |
-| `docs/audit/CAPTURE-CROSSREF-1800.md` | IslandEditor.Viewer\Water\RiverFlowMap.cs:24, IslandEditor.Viewer\Water\RiverFlowMap.cs:53 | yes |
-| `docs/audit/DELIVERY-PROPS-2026-11-10.md` | IslandEditor.Viewer\Assets\RdmMesh.Attributes.cs:65, IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedPlants.cs:307 | yes |
-| `docs/audit/DELIVERY-VEGETATION-2026-11-12.md` | IslandEditor.Viewer\Rendering\VegDiag.cs:81 | yes |
-| `docs/audit/DELIVERY-WATER-2026-11-10.md` | IslandEditor.Core\Games\GameEngineTextureSet.cs:11 | yes |
-| `docs/audit/ENGINE-NODE-TEXTURES-2026-11-11.md` | IslandEditor.Viewer\App\ViewerApp.cs:21, IslandEditor.Viewer\Terrain\TerrainHeightPages.Dump.cs:62 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` §K.X | IslandEditor.Viewer\Water\RiverFlowMap.cs:24, IslandEditor.Viewer\Water\RiverFlowMap.cs:53 | yes |
+| `docs/anno1800/ANNO1800-12-PROPS-RENDER.md` | IslandEditor.Viewer\Assets\RdmMesh.Attributes.cs:65, IslandEditor.Viewer\Rendering\Dx12Viewer.ShippedPlants.cs:307 | yes |
+| `docs/anno1800/ANNO1800-11-VEGETATION.md` | IslandEditor.Viewer\Rendering\VegDiag.cs:81 | yes |
+| `docs/anno1800/water/ANNO1800-WATER.md` | IslandEditor.Core\Games\GameEngineTextureSet.cs:11 | yes |
+| `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | IslandEditor.Viewer\App\ViewerApp.cs:21, IslandEditor.Viewer\Terrain\TerrainHeightPages.Dump.cs:62 | yes |
 | `docs/audit/INVENTED-AUDIT.md` | IslandEditor.Core\Games\GameEngineConstants.cs:15, IslandEditor.Core\Games\GameWaterFieldNames.cs:23 | **no** |
 | `docs/audit/LIVE-READ-2026-11-06.md` | IslandEditor.Core\Games\GameEngineConstants.cs:34, IslandEditor.Core\Games\GameEngineConstants.cs:40, IslandEditor.Core\Games\GameProfiles.cs:26, IslandEditor.Core\Games\GameProfiles.cs:26, IslandEditor.Core\Games\GameProfiles.cs:101, IslandEditor.Core\Games\GameProfiles.cs:105 | **no** |
 | `docs/audit/PROJECT-AUDIT-CORE.md` | IslandEditor.Core\Data\ActiveMapGridMaskCodec.cs:13, IslandEditor.Core\Data\RockSurfaceOptions.cs:9, IslandEditor.Core\Data\TerrainHeightEditState.cs:19, IslandEditor.Core\Data\TerrainHeightEncoding.cs:17, IslandEditor.Core\Data\TerrainHeightEncoding.cs:124, IslandEditor.Core\Data\TerrainHeightEncoding.cs:208, IslandEditor.Core\Data\TerrainVertexAttributeCodec.cs:132, IslandEditor.Core\Data\TintDetailOptions.cs:8, IslandEditor.Core\Games\GameEngineTextureSet.cs:24, IslandEditor.Core\Games\GameIslandFormats.cs:6, IslandEditor.Core\Games\GameIslandValidation.cs:6, IslandEditor.Core\Games\GameModPackaging.cs:8, IslandEditor.Core\Games\GameProfiles.cs:79, IslandEditor.Core\Games\GameWaterFieldNames.cs:22, IslandEditor.Core\Models\SurfaceDetailState.cs:13 | **no** |
 | `docs/audit/PROJECT-AUDIT-SEQUENCE.md` | IslandEditor.Core\Models\SurfaceDetailState.cs:48 | **no** |
-| `docs/audit/READER-BUNDLE-2026-11-10.md` | IslandEditor.Sequence\IslandCatalog.cs:21 | yes |
-| `docs/audit/READER-DDS-2026-11-10.md` | IslandEditor.Viewer\PropModels.cs:332 | yes |
-| `docs/audit/READER-PRP-2026-11-10.md` | IslandEditor.Viewer\PropDescriptor.cs:543 | yes |
-| `docs/audit/READER-RDM-2026-11-10.md` | IslandEditor.Viewer\Assets\RdmMesh.cs:96 | yes |
+| `docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` | IslandEditor.Sequence\IslandCatalog.cs:21 | yes |
+| `docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md` | IslandEditor.Viewer\PropModels.cs:332 | yes |
+| `docs/anno1800/ANNO1800-03-CFG-OBJECT-CONFIG.md` | IslandEditor.Viewer\PropDescriptor.cs:543 | yes |
+| `docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md` | IslandEditor.Viewer\Assets\RdmMesh.cs:96 | yes |
 | `docs/audit/RUNTIME-DELIVERY.md` | IslandEditor.Viewer\App\Program.Viewer.cs:107 | yes |
 | `docs/audit/SCALE-CROSSREF-2026-11-07.csv` | IslandEditor.Sequence\IslandPropInstance.cs:13 | **no** |
 | `docs/audit/SESSION-MAP-ARCHIVES-2026-11-07.md` | IslandEditor.Sequence\IslandFileAudit.cs:144 | **no** |
@@ -368,97 +368,97 @@ docs reorganisation or a deletion left behind (90 and 4 respectively, plus one g
 
 | cited path | first referrer | actual file today | kind |
 |---|---|---|---|
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\ActiveMapGridMaskCodec.cs:13 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/readers/READER-TMC.md` | src\IslandEditor.Core\Data\MeshCluster.cs:19 | `docs\anno1800\readers\READER-TMC.md` | moved |
-| `docs/readers/READER-TMC.md` | src\IslandEditor.Core\Data\MeshPage.cs:27 | `docs\anno1800\readers\READER-TMC.md` | moved |
-| `docs/readers/READER-TMC.md` | src\IslandEditor.Core\Data\MeshVertex.cs:19 | `docs\anno1800\readers\READER-TMC.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\RockSurfaceOptions.cs:9 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TerrainHeightEditState.cs:19 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/island/HEIGHT-PAGE.md` | src\IslandEditor.Core\Data\TerrainHeightEncoding.cs:15 | `docs\anno1800\island\HEIGHT-PAGE.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TerrainHeightEncoding.cs:17 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TerrainHeightEncoding.cs:124 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TerrainHeightEncoding.cs:208 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/readers/READER-RD3D-HEADER.md` | src\IslandEditor.Core\Data\TerrainMaterialMap.cs:15 | `docs\anno1800\readers\READER-RD3D-HEADER.md` | moved |
-| `docs/archive/DECODED-ISLANDS-STUDY.md` | src\IslandEditor.Core\Data\TerrainMaterialMap.cs:16 | `docs\anno1800\archive\DECODED-ISLANDS-STUDY.md` | moved |
-| `docs/island/MATERIAL-ID-SPACE.md` | src\IslandEditor.Core\Data\TerrainMaterialPackEncoding.cs:11 | `docs\anno1800\island\MATERIAL-ID-SPACE.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TerrainVertexAttributeCodec.cs:132 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TintDetailOptions.cs:8 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/engine/ENGINE-DEBUGGING.md` | src\IslandEditor.Core\Games\EngineIni.cs:147 | `docs\anno1800\engine\ENGINE-DEBUGGING.md` | moved |
-| `docs/engine/ENGINE-STREAMING.md` | src\IslandEditor.Core\Games\GameArchiveSet.cs:76 | `docs\anno1800\engine\ENGINE-STREAMING.md` | moved |
-| `docs/island/HEIGHT-PAGE.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:10 | `docs\anno1800\island\HEIGHT-PAGE.md` | moved |
-| `docs/engine/ENGINE-WATER.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:12 | `docs\anno1800\engine\ENGINE-WATER.md` | moved |
-| `docs/audit/INVENTED-AUDIT.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:15 | `docs\anno1800\audit\INVENTED-AUDIT.md` | moved |
-| `docs/engine/ENGINE-TERRAIN-SURFACE.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:23 | `docs\anno1800\engine\ENGINE-TERRAIN-SURFACE.md` | moved |
-| `docs/tools/SHADER-DECODE.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:25 | `docs\anno1800\tools\SHADER-DECODE.md` | moved |
-| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:34 | `docs\anno1800\audit\LIVE-READ-2026-11-06.md` | moved |
-| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:40 | `docs\anno1800\audit\LIVE-READ-2026-11-06.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameEngineTextureSet.cs:24 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameIslandFormats.cs:6 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameIslandValidation.cs:6 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/island/HEIGHT-PAGE.md` | src\IslandEditor.Core\Games\GameIslandValidation.cs:13 | `docs\anno1800\island\HEIGHT-PAGE.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameModPackaging.cs:8 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\ActiveMapGridMaskCodec.cs:13 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/readers/READER-TMC.md` | src\IslandEditor.Core\Data\MeshCluster.cs:19 | `docs\anno1800\ANNO1800-09-TERRAIN-PAGES-MESH.md` | moved |
+| `docs/readers/READER-TMC.md` | src\IslandEditor.Core\Data\MeshPage.cs:27 | `docs\anno1800\ANNO1800-09-TERRAIN-PAGES-MESH.md` | moved |
+| `docs/readers/READER-TMC.md` | src\IslandEditor.Core\Data\MeshVertex.cs:19 | `docs\anno1800\ANNO1800-09-TERRAIN-PAGES-MESH.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\RockSurfaceOptions.cs:9 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TerrainHeightEditState.cs:19 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/island/HEIGHT-PAGE.md` | src\IslandEditor.Core\Data\TerrainHeightEncoding.cs:15 | `docs\anno1800\ANNO1800-09-TERRAIN-PAGES-MESH.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TerrainHeightEncoding.cs:17 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TerrainHeightEncoding.cs:124 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TerrainHeightEncoding.cs:208 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/readers/READER-RD3D-HEADER.md` | src\IslandEditor.Core\Data\TerrainMaterialMap.cs:15 | `docs\anno1800\ANNO1800-07-ISLAND-DOCUMENTS.md` | moved |
+| `docs/archive/DECODED-ISLANDS-STUDY.md` | src\IslandEditor.Core\Data\TerrainMaterialMap.cs:16 | `docs\anno1800\ANNO1800-07-ISLAND-DOCUMENTS.md` | moved |
+| `docs/island/MATERIAL-ID-SPACE.md` | src\IslandEditor.Core\Data\TerrainMaterialPackEncoding.cs:11 | `docs\anno1800\ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TerrainVertexAttributeCodec.cs:132 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Data\TintDetailOptions.cs:8 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/engine/ENGINE-DEBUGGING.md` | src\IslandEditor.Core\Games\EngineIni.cs:147 | `docs\anno1800\ANNO1800-20-EXE-MAP-TOOLING.md` | moved |
+| `docs/engine/ENGINE-STREAMING.md` | src\IslandEditor.Core\Games\GameArchiveSet.cs:76 | `docs\anno1800\ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` | moved |
+| `docs/island/HEIGHT-PAGE.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:10 | `docs\anno1800\ANNO1800-09-TERRAIN-PAGES-MESH.md` | moved |
+| `docs/engine/ENGINE-WATER.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:12 | `docs\anno1800\water\ANNO1800-WATER.md` | moved |
+| `docs/audit/INVENTED-AUDIT.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:15 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/engine/ENGINE-TERRAIN-SURFACE.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:23 | `docs\anno1800\ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | moved |
+| `docs/tools/SHADER-DECODE.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:25 | `docs\anno1800\ANNO1800-06-SHADERS-FXO.md` | moved |
+| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:34 | `docs\anno1800\ANNO1800-20-EXE-MAP-TOOLING.md` | moved |
+| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameEngineConstants.cs:40 | `docs\anno1800\ANNO1800-20-EXE-MAP-TOOLING.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameEngineTextureSet.cs:24 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameIslandFormats.cs:6 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameIslandValidation.cs:6 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/island/HEIGHT-PAGE.md` | src\IslandEditor.Core\Games\GameIslandValidation.cs:13 | `docs\anno1800\ANNO1800-09-TERRAIN-PAGES-MESH.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameModPackaging.cs:8 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
 | `docs/GAME-RENDER-INVENTORY.md` | src\IslandEditor.Core\Games\GameObjectShaders.cs:16 | **NOT FOUND** | gone |
-| `docs/engine/ENGINE-DEBUGGING.md` | src\IslandEditor.Core\Games\GameProfiles.cs:21 | `docs\anno1800\engine\ENGINE-DEBUGGING.md` | moved |
-| `docs/engine/ENGINE-AA-SSAO-BLOOM.md` | src\IslandEditor.Core\Games\GameProfiles.cs:26 | `docs\anno1800\engine\ENGINE-AA-SSAO-BLOOM.md` | moved |
-| `docs/engine/ENGINE-TERRAIN-SURFACE.md` | src\IslandEditor.Core\Games\GameProfiles.cs:26 | `docs\anno1800\engine\ENGINE-TERRAIN-SURFACE.md` | moved |
-| `docs/engine/ENGINE-TERRAIN-SPLAT.md` | src\IslandEditor.Core\Games\GameProfiles.cs:26 | `docs\anno1800\engine\ENGINE-TERRAIN-SPLAT.md` | moved |
-| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameProfiles.cs:26 | `docs\anno1800\audit\LIVE-READ-2026-11-06.md` | moved |
-| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameProfiles.cs:26 | `docs\anno1800\audit\LIVE-READ-2026-11-06.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameProfiles.cs:79 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/engine/ENGINE-WATER.md` | src\IslandEditor.Core\Games\GameProfiles.cs:87 | `docs\anno1800\engine\ENGINE-WATER.md` | moved |
-| `docs/engine/ENGINE-TERRAIN-SURFACE.md` | src\IslandEditor.Core\Games\GameProfiles.cs:91 | `docs\anno1800\engine\ENGINE-TERRAIN-SURFACE.md` | moved |
-| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameProfiles.cs:101 | `docs\anno1800\audit\LIVE-READ-2026-11-06.md` | moved |
-| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameProfiles.cs:105 | `docs\anno1800\audit\LIVE-READ-2026-11-06.md` | moved |
-| `docs/engine/ENGINE-WATER.md` | src\IslandEditor.Core\Games\GameWaterFieldNames.cs:18 | `docs\anno1800\engine\ENGINE-WATER.md` | moved |
-| `docs/engine/ENGINE-ATMOSPHERE.md` | src\IslandEditor.Core\Games\GameWaterFieldNames.cs:19 | `docs\anno1800\engine\ENGINE-ATMOSPHERE.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameWaterFieldNames.cs:22 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/audit/INVENTED-AUDIT.md` | src\IslandEditor.Core\Games\GameWaterFieldNames.cs:23 | `docs\anno1800\audit\INVENTED-AUDIT.md` | moved |
-| `docs/archive/DECODED-ISLANDS-STUDY.md` | src\IslandEditor.Core\Models\IslandPreviewAssets.cs:6 | `docs\anno1800\archive\DECODED-ISLANDS-STUDY.md` | moved |
-| `docs/archive/HARDCODE-SWEEP.md` | src\IslandEditor.Core\Models\IslandPreviewAssets.cs:12 | `docs\anno1800\archive\HARDCODE-SWEEP.md` | moved |
-| `docs/readers/READER-RD3D-HEADER.md` | src\IslandEditor.Core\Models\Rd3dDefinition.cs:17 | `docs\anno1800\readers\READER-RD3D-HEADER.md` | moved |
-| `docs/archive/DECODED-ISLANDS-STUDY.md` | src\IslandEditor.Core\Models\Rd3dDefinition.cs:18 | `docs\anno1800\archive\DECODED-ISLANDS-STUDY.md` | moved |
-| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Models\SurfaceDetailState.cs:13 | `docs\anno1800\audit\PROJECT-AUDIT-CORE.md` | moved |
-| `docs/audit/PROJECT-AUDIT-SEQUENCE.md` | src\IslandEditor.Core\Models\SurfaceDetailState.cs:48 | `docs\anno1800\audit\PROJECT-AUDIT-SEQUENCE.md` | moved |
-| `docs/READER-FILEDB.md` | src\IslandEditor.Dds\Program.cs:19 | `docs\anno1800\readers\READER-FILEDB.md` | moved |
-| `docs/DDS-READER.md` | src\IslandEditor.Dds\Program.cs:331 | `docs\anno1800\readers\DDS-READER.md` | moved |
+| `docs/engine/ENGINE-DEBUGGING.md` | src\IslandEditor.Core\Games\GameProfiles.cs:21 | `docs\anno1800\ANNO1800-20-EXE-MAP-TOOLING.md` | moved |
+| `docs/engine/ENGINE-AA-SSAO-BLOOM.md` | src\IslandEditor.Core\Games\GameProfiles.cs:26 | `docs\anno1800\ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | moved |
+| `docs/engine/ENGINE-TERRAIN-SURFACE.md` | src\IslandEditor.Core\Games\GameProfiles.cs:26 | `docs\anno1800\ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | moved |
+| `docs/engine/ENGINE-TERRAIN-SPLAT.md` | src\IslandEditor.Core\Games\GameProfiles.cs:26 | `docs\anno1800\ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | moved |
+| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameProfiles.cs:26 | `docs\anno1800\ANNO1800-20-EXE-MAP-TOOLING.md` | moved |
+| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameProfiles.cs:26 | `docs\anno1800\ANNO1800-20-EXE-MAP-TOOLING.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameProfiles.cs:79 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/engine/ENGINE-WATER.md` | src\IslandEditor.Core\Games\GameProfiles.cs:87 | `docs\anno1800\water\ANNO1800-WATER.md` | moved |
+| `docs/engine/ENGINE-TERRAIN-SURFACE.md` | src\IslandEditor.Core\Games\GameProfiles.cs:91 | `docs\anno1800\ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | moved |
+| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameProfiles.cs:101 | `docs\anno1800\ANNO1800-20-EXE-MAP-TOOLING.md` | moved |
+| `docs/audit/LIVE-READ-2026-11-06.md` | src\IslandEditor.Core\Games\GameProfiles.cs:105 | `docs\anno1800\ANNO1800-20-EXE-MAP-TOOLING.md` | moved |
+| `docs/engine/ENGINE-WATER.md` | src\IslandEditor.Core\Games\GameWaterFieldNames.cs:18 | `docs\anno1800\water\ANNO1800-WATER.md` | moved |
+| `docs/engine/ENGINE-ATMOSPHERE.md` | src\IslandEditor.Core\Games\GameWaterFieldNames.cs:19 | `docs\anno1800\ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Games\GameWaterFieldNames.cs:22 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/audit/INVENTED-AUDIT.md` | src\IslandEditor.Core\Games\GameWaterFieldNames.cs:23 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/archive/DECODED-ISLANDS-STUDY.md` | src\IslandEditor.Core\Models\IslandPreviewAssets.cs:6 | `docs\anno1800\ANNO1800-07-ISLAND-DOCUMENTS.md` | moved |
+| `docs/archive/HARDCODE-SWEEP.md` | src\IslandEditor.Core\Models\IslandPreviewAssets.cs:12 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/readers/READER-RD3D-HEADER.md` | src\IslandEditor.Core\Models\Rd3dDefinition.cs:17 | `docs\anno1800\ANNO1800-07-ISLAND-DOCUMENTS.md` | moved |
+| `docs/archive/DECODED-ISLANDS-STUDY.md` | src\IslandEditor.Core\Models\Rd3dDefinition.cs:18 | `docs\anno1800\ANNO1800-07-ISLAND-DOCUMENTS.md` | moved |
+| `docs/audit/PROJECT-AUDIT-CORE.md` | src\IslandEditor.Core\Models\SurfaceDetailState.cs:13 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/audit/PROJECT-AUDIT-SEQUENCE.md` | src\IslandEditor.Core\Models\SurfaceDetailState.cs:48 | `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` | moved |
+| `docs/READER-FILEDB.md` | src\IslandEditor.Dds\Program.cs:19 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/DDS-READER.md` | src\IslandEditor.Dds\Program.cs:331 | `docs\anno1800\ANNO1800-05-TEXTURES-DDS-PNG.md` | moved |
 | `docs/DDS-FORMATS.csv` | src\IslandEditor.Dds\Program.cs:403 | **NOT FOUND** | gone |
 | `docs/DDS-FORMATS.csv` | src\IslandEditor.Dds\Program.cs:495 | **NOT FOUND** | gone |
-| `docs/DDS-READER.md` | src\IslandEditor.Dds\Program.cs:726 | `docs\anno1800\readers\DDS-READER.md` | moved |
+| `docs/DDS-READER.md` | src\IslandEditor.Dds\Program.cs:726 | `docs\anno1800\ANNO1800-05-TEXTURES-DDS-PNG.md` | moved |
 | `docs/DDS-FORMATS.csv` | src\IslandEditor.Dds\Program.cs:726 | **NOT FOUND** | gone |
-| `docs/readers/READER-FILEDB.md` | src\IslandEditor.Formats\Archive\GameFileChecksum.cs:46 | `docs\anno1800\readers\READER-FILEDB.md` | moved |
-| `docs/readers/READER-FILEDB.md` | src\IslandEditor.Formats\Archive\GameFileDatabase.cs:92 | `docs\anno1800\readers\READER-FILEDB.md` | moved |
-| `docs/engine/ENGINE-BOOT-ORDER.md` | src\IslandEditor.Formats\Archive\GameFileDatabase.cs:92 | `docs\anno1800\engine\ENGINE-BOOT-ORDER.md` | moved |
-| `docs/engine/ENGINE-ARCHIVE.md` | src\IslandEditor.Formats\Archive\RdaDirectory.cs:15 | `docs\anno1800\engine\ENGINE-ARCHIVE.md` | moved |
-| `docs/engine/ENGINE-BOOT-ORDER.md` | src\IslandEditor.Formats\Archive\RdaDirectory.cs:15 | `docs\anno1800\engine\ENGINE-BOOT-ORDER.md` | moved |
-| `docs/engine/ENGINE-ARCHIVE.md` | src\IslandEditor.Formats\Archive\RdaDirectory.cs:23 | `docs\anno1800\engine\ENGINE-ARCHIVE.md` | moved |
-| `docs/engine/ENGINE-BOOT-ORDER.md` | src\IslandEditor.Formats\Archive\RdaDirectory.cs:37 | `docs\anno1800\engine\ENGINE-BOOT-ORDER.md` | moved |
-| `docs/engine/ENGINE-SEQUENCE-ARCHIVES.md` | src\IslandEditor.Formats\Archive\RdaKeyStream.cs:13 | `docs\anno1800\engine\ENGINE-SEQUENCE-ARCHIVES.md` | moved |
-| `docs/readers/READER-FILEDB.md` | src\IslandEditor.Formats\FileDb\FileDbDocument.cs:209 | `docs\anno1800\readers\READER-FILEDB.md` | moved |
-| `docs/island/HEIGHT-PAGE.md` | src\IslandEditor.Formats\FileDb\HeightPageTerrain.cs:58 | `docs\anno1800\island\HEIGHT-PAGE.md` | moved |
-| `docs/readers/READER-CTTPAGE.md` | src\IslandEditor.Formats\FileDb\HeightPageTerrain.cs:181 | `docs\anno1800\readers\READER-CTTPAGE.md` | moved |
-| `docs/engine/ENGINE-ARCHIVE.md` | src\IslandEditor.Formats\Savegame\SavegameContainer.cs:36 | `docs\anno1800\engine\ENGINE-ARCHIVE.md` | moved |
-| `docs/audit/SESSION-MAP-ARCHIVES-2026-11-07.md` | src\IslandEditor.Sequence\IslandFileAudit.cs:144 | `docs\anno1800\audit\SESSION-MAP-ARCHIVES-2026-11-07.md` | moved |
-| `docs/engine/CAMERA-SEQUENCES.md` | src\IslandEditor.Sequence\IslandFileAudit.cs:149 | `docs\anno1800\engine\CAMERA-SEQUENCES.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Sequence\IslandPlacementAssets.cs:882 | `docs\anno1800\island\PROP-MODELS.md` | moved |
+| `docs/readers/READER-FILEDB.md` | src\IslandEditor.Formats\Archive\GameFileChecksum.cs:46 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/readers/READER-FILEDB.md` | src\IslandEditor.Formats\Archive\GameFileDatabase.cs:92 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/engine/ENGINE-BOOT-ORDER.md` | src\IslandEditor.Formats\Archive\GameFileDatabase.cs:92 | `docs\anno1800\ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` | moved |
+| `docs/engine/ENGINE-ARCHIVE.md` | src\IslandEditor.Formats\Archive\RdaDirectory.cs:15 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/engine/ENGINE-BOOT-ORDER.md` | src\IslandEditor.Formats\Archive\RdaDirectory.cs:15 | `docs\anno1800\ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` | moved |
+| `docs/engine/ENGINE-ARCHIVE.md` | src\IslandEditor.Formats\Archive\RdaDirectory.cs:23 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/engine/ENGINE-BOOT-ORDER.md` | src\IslandEditor.Formats\Archive\RdaDirectory.cs:37 | `docs\anno1800\ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` | moved |
+| `docs/engine/ENGINE-SEQUENCE-ARCHIVES.md` | src\IslandEditor.Formats\Archive\RdaKeyStream.cs:13 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/readers/READER-FILEDB.md` | src\IslandEditor.Formats\FileDb\FileDbDocument.cs:209 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/island/HEIGHT-PAGE.md` | src\IslandEditor.Formats\FileDb\HeightPageTerrain.cs:58 | `docs\anno1800\ANNO1800-09-TERRAIN-PAGES-MESH.md` | moved |
+| `docs/readers/READER-CTTPAGE.md` | src\IslandEditor.Formats\FileDb\HeightPageTerrain.cs:181 | `docs\anno1800\ANNO1800-09-TERRAIN-PAGES-MESH.md` | moved |
+| `docs/engine/ENGINE-ARCHIVE.md` | src\IslandEditor.Formats\Savegame\SavegameContainer.cs:36 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/audit/SESSION-MAP-ARCHIVES-2026-11-07.md` | src\IslandEditor.Sequence\IslandFileAudit.cs:144 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/engine/CAMERA-SEQUENCES.md` | src\IslandEditor.Sequence\IslandFileAudit.cs:149 | `docs\anno1800\ANNO1800-18-CAMERA-WINDOW-INPUT.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Sequence\IslandPlacementAssets.cs:882 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
 | `docs/audit/SCALE-CROSSREF-2026-11-07.csv` | src\IslandEditor.Sequence\IslandPropInstance.cs:13 | `docs\anno1800\audit\SCALE-CROSSREF-2026-11-07.csv` | moved |
-| `docs/engine/ENGINE-POST-CONSTANTS.md` | src\IslandEditor.Sequence\IslandRenderDependencies.cs:18 | `docs\anno1800\engine\ENGINE-POST-CONSTANTS.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Sequence\IslandScaleAudit.cs:775 | `docs\anno1800\island\PROP-MODELS.md` | moved |
-| `docs/engine/TERRAIN-BAKE.md` | src\IslandEditor.Sequence\IslandSceneLoader.cs:610 | `docs\anno1800\engine\TERRAIN-BAKE.md` | moved |
-| `docs/engine/ENGINE-SEQUENCE-ISLANDS.md` | src\IslandEditor.Sequence\IslandWater.cs:13 | `docs\anno1800\engine\ENGINE-SEQUENCE-ISLANDS.md` | moved |
-| `docs/engine/ARCHIVE-ORDER.md` | src\IslandEditor.Sequence\Program.cs:224 | `docs\anno1800\engine\ARCHIVE-ORDER.md` | moved |
-| `docs/engine/ARCHIVE-ORDER.md` | src\IslandEditor.Sequence\Program.cs:315 | `docs\anno1800\engine\ARCHIVE-ORDER.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Sequence\RdmBounds.cs:9 | `docs\anno1800\island\PROP-MODELS.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Sequence\XmlAudit.cs:114 | `docs\anno1800\island\PROP-MODELS.md` | moved |
+| `docs/engine/ENGINE-POST-CONSTANTS.md` | src\IslandEditor.Sequence\IslandRenderDependencies.cs:18 | `docs\anno1800\ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Sequence\IslandScaleAudit.cs:775 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
+| `docs/engine/TERRAIN-BAKE.md` | src\IslandEditor.Sequence\IslandSceneLoader.cs:610 | `docs\anno1800\ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | moved |
+| `docs/engine/ENGINE-SEQUENCE-ISLANDS.md` | src\IslandEditor.Sequence\IslandWater.cs:13 | `docs\anno1800\ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` | moved |
+| `docs/engine/ARCHIVE-ORDER.md` | src\IslandEditor.Sequence\Program.cs:224 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/engine/ARCHIVE-ORDER.md` | src\IslandEditor.Sequence\Program.cs:315 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Sequence\RdmBounds.cs:9 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Sequence\XmlAudit.cs:114 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
 | `docs/ENGINEERING-STANDARDS.md` | src\IslandEditor.Viewer\Rendering\GpuRetirementQueue.cs:5 | `docs\process\ENGINEERING-STANDARDS.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\ObjectConfig.cs:175 | `docs\anno1800\island\PROP-MODELS.md` | moved |
-| `docs/engine/ENGINE-PROP-SHADING.md` | src\IslandEditor.Viewer\ObjectConfig.cs:418 | `docs\anno1800\engine\ENGINE-PROP-SHADING.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\ObjectConfig.cs:418 | `docs\anno1800\island\PROP-MODELS.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PlacementGraphic.cs:23 | `docs\anno1800\island\PROP-MODELS.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropDescriptor.cs:10 | `docs\anno1800\island\PROP-MODELS.md` | moved |
-| `docs/readers/READER-FILEDB.md` | src\IslandEditor.Viewer\PropDescriptor.cs:19 | `docs\anno1800\readers\READER-FILEDB.md` | moved |
-| `docs/engine/ENGINE-PROP-SHADING.md` | src\IslandEditor.Viewer\PropDescriptor.cs:77 | `docs\anno1800\engine\ENGINE-PROP-SHADING.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropModels.cs:14 | `docs\anno1800\island\PROP-MODELS.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropModels.cs:98 | `docs\anno1800\island\PROP-MODELS.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropModels.cs:99 | `docs\anno1800\island\PROP-MODELS.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropModels.cs:486 | `docs\anno1800\island\PROP-MODELS.md` | moved |
-| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropModels.cs:778 | `docs\anno1800\island\PROP-MODELS.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\ObjectConfig.cs:175 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
+| `docs/engine/ENGINE-PROP-SHADING.md` | src\IslandEditor.Viewer\ObjectConfig.cs:418 | `docs\anno1800\ANNO1800-12-PROPS-RENDER.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\ObjectConfig.cs:418 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PlacementGraphic.cs:23 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropDescriptor.cs:10 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
+| `docs/readers/READER-FILEDB.md` | src\IslandEditor.Viewer\PropDescriptor.cs:19 | `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` | moved |
+| `docs/engine/ENGINE-PROP-SHADING.md` | src\IslandEditor.Viewer\PropDescriptor.cs:77 | `docs\anno1800\ANNO1800-12-PROPS-RENDER.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropModels.cs:14 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropModels.cs:98 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropModels.cs:99 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropModels.cs:486 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |
+| `docs/island/PROP-MODELS.md` | src\IslandEditor.Viewer\PropModels.cs:778 | `docs\anno1800\ANNO1800-04-RDM-MESH-SKELETON.md` | moved |

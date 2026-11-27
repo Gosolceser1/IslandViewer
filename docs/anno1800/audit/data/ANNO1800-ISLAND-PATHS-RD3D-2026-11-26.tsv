@@ -1,0 +1,112 @@
+path	files	occurrences	big_texts	max_chars	min	max	distinct
+PropGrid	301	301	0	0			
+PropGrid/FileNames	301	301	0	0			
+PropGrid/FileNames/None	287	15927	0	0			data/dlc01/graphics/props/terrain_props/ | data/graphics/props/fences/chain_fence_0 | data/graphics/props/furniture/chair_01.p | data/graphics/props/furniture/table_01.p | data/graphics/props/lamps/electric_lamp_ | data/graphics/props/lamps/lantern_02.prp | data/graphics/props/storage/ammo_crate_0 | data/graphics/props/storage/artillery_sh | data/graphics/props/storage/barrel_01_si | data/graphics/props/storage/barrel_metal | data/graphics/props/storage/cloth_cargo_ | data/graphics/props/storage/iron_bar_02.
+PropGrid/Instances	301	301	0	0			
+PropGrid/Instances/None	287	2181668	0	0			
+PropGrid/Instances/None/AdaptTerrainHeight	258	384173	0	0	1	1	1
+PropGrid/Instances/None/Color	287	2181668	0	0			0.508929, 0.508929, 0.508929, 1 | 0.513313, 0.513313, 0.513313, 1 | 0.578075, 0.578075, 0.578075, 1 | 0.603478, 0.603478, 0.603478, 1 | 0.75563, 0.75563, 0.75563, 1 | 0.960447, 0.960447, 0.960447, 1 | 0.963649, 0.963649, 0.963649, 1 | 0.966184, 0.966184, 0.966184, 1 | 0.971836, 0.971836, 0.971836, 1 | 0.974066, 0.974066, 0.974066, 1 | 0.995714, 0.995714, 0.995714, 1 | 1, 1, 1, 1
+PropGrid/Instances/None/Index	287	2181668	0	0	0	225	0 | 1 | 2 | 45 | 47 | 56 | 58 | 84 | 87 | 92 | 94 | 95
+PropGrid/Instances/None/Position	287	2181668	0	0			38.85308, 3.019913, 15.23811 | 39.26959, 2.768903, 14.63349 | 39.89249, 3.169451, 15.26145 | 51.06236, -4.226291, 5.061808 | 51.74786, -3.928283, 5.945624 | 52.18568, -4.600137, 4.58518 | 52.22036, -3.623865, 6.757925 | 53.43375, -4.287175, 6.036687 | 53.56585, -4.78172, 4.878822 | 54.10934, -3.957122, 7.389506 | 54.54471, -4.760357, 5.528708 | 54.91877, -4.399328, 6.756593
+PropGrid/Instances/None/Rotation	287	2181668	0	0			0, -0.023584, -0, -0.999722 | 0, -0.160851, -0, 0.986979 | 0, -0.164256, -0, -0.986418 | 0, -0.45202, -0, 0.892008 | 0, -0.469633, -0, -0.882862 | 0, -0.47597, -0, 0.879462 | 0, -0.611385, -0, -0.791333 | 0, -0.628984, -0, 0.777418 | 0, -0.774546, -0, -0.632518 | 0, -0.873811, -0, -0.486266 | 0, -0.991924, -0, 0.126838 | 0, -0.995503, -0, 0.094728
+PropGrid/Instances/None/Scale	287	2181668	0	0			0.826602, 0.826602, 0.826602 | 0.838541, 0.838541, 0.838541 | 0.841848, 0.841848, 0.841848 | 0.934311, 0.934311, 0.934311 | 0.939915, 0.939915, 0.939915 | 1.004489, 1.004489, 1.004489 | 1.024722, 1.024722, 1.024722 | 1.106719, 1.106719, 1.106719 | 1.118997, 1.118997, 1.118997 | 1.276709, 1.276709, 1.276709 | 1.466875, 1.466875, 1.466875 | 1.573597, 1.573597, 1.573597
+Terrain	301	301	0	0			
+Terrain/ActiveMap	301	301	0	0			
+Terrain/ActiveMap/bits	301	301	0	0			0, 0, 0, 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 1152 B | 128 B | 320 B | 384 B
+Terrain/ActiveMap/x	301	301	0	0	8	96	16 | 24 | 32 | 40 | 48 | 8 | 96
+Terrain/ActiveMap/y	301	301	0	0	8	96	16 | 24 | 32 | 40 | 48 | 8 | 96
+Terrain/AllNormalMapLevels	301	301	0	0			
+Terrain/AllNormalMapLevels/BaseTextureData	301	301	0	0			
+Terrain/AllNormalMapLevels/BaseTextureData/height	301	301	0	0	64	768	128 | 192 | 256 | 320 | 384 | 64 | 768
+Terrain/AllNormalMapLevels/BaseTextureData/map	301	301	301	4718592			
+Terrain/AllNormalMapLevels/BaseTextureData/width	301	301	0	0	64	768	128 | 192 | 256 | 320 | 384 | 64 | 768
+Terrain/AllNormalMapLevels/Levels	301	301	0	0			
+Terrain/AllNormalMapLevels/Levels/None	301	1461	0	0			
+Terrain/AllNormalMapLevels/Levels/None/Flags	301	1461	0	0			
+Terrain/AllNormalMapLevels/Levels/None/Flags/height	301	1461	0	0	1	48	1 | 10 | 12 | 16 | 2 | 20 | 24 | 3 | 4 | 48 | 6 | 8
+Terrain/AllNormalMapLevels/Levels/None/Flags/map	301	1461	0	0	0	65793	0 | 0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 1 | 16842753 (f 0) | 16843009 (f 0) | 25 B | 257 | 65537 | 65793 | 9 B
+Terrain/AllNormalMapLevels/Levels/None/Flags/width	301	1461	0	0	1	48	1 | 10 | 12 | 16 | 2 | 20 | 24 | 3 | 4 | 48 | 6 | 8
+Terrain/CoarseHeightMap	301	301	0	0			
+Terrain/CoarseHeightMap/height	301	301	0	0	129	1537	129 | 1537 | 257 | 385 | 513 | 641 | 769
+Terrain/CoarseHeightMap/map	301	301	301	4724738			
+Terrain/CoarseHeightMap/width	301	301	0	0	129	1537	129 | 1537 | 257 | 385 | 513 | 641 | 769
+Terrain/Flags	3	3	0	0	5	10	10 | 5 | 9
+Terrain/GridHeight	301	301	0	0	2048	24576	10240 | 12288 | 2048 | 24576 | 4096 | 6144 | 8192
+Terrain/GridWidth	301	301	0	0	2048	24576	10240 | 12288 | 2048 | 24576 | 4096 | 6144 | 8192
+Terrain/GritMap2	301	301	0	0			
+Terrain/GritMap2/height	301	301	0	0	32	384	128 | 160 | 192 | 32 | 384 | 64 | 96
+Terrain/GritMap2/map	301	301	301	2359296			
+Terrain/GritMap2/width	301	301	0	0	32	384	128 | 160 | 192 | 32 | 384 | 64 | 96
+Terrain/GritMapHeight	301	301	0	0	128	1536	128 | 1536 | 256 | 384 | 512 | 640 | 768
+Terrain/GritMapWidth	301	301	0	0	128	1536	128 | 1536 | 256 | 384 | 512 | 640 | 768
+Terrain/HeightPageBorderTexels	301	301	0	0	8	8	8
+Terrain/Levels	301	301	0	0			
+Terrain/Levels/None	301	2665	0	0			
+Terrain/Levels/None/HasMeshArray	300	2655	0	0			
+Terrain/Levels/None/HasMeshArray/bits	300	2655	202	73728	-9223244066602720689	4865717190327664895	-0, 0, 0, 0 | 0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 128 B | 12884901939 | 2048 B | 32 B | 32212320259 | 49 | 512 B | 64 B | 7077987 (f 0)
+Terrain/Levels/None/HasMeshArray/x	300	2655	0	0	1	768	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+Terrain/Levels/None/HasMeshArray/y	300	2655	0	0	1	768	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+Terrain/Levels/None/LevelSizeX	301	2665	0	0	1	768	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+Terrain/Levels/None/LevelSizeZ	301	2665	0	0	1	768	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+Terrain/Levels/None/MaxYArray	300	2655	0	0			
+Terrain/Levels/None/MaxYArray/height	300	2655	0	0	1	768	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+Terrain/Levels/None/MaxYArray/map	300	2655	774	1179648	-2251791224274944	34903369564749910	10 | 1125917087367171 | 1152 B | 128 B | 13 | 20 | 2048 B | 32 B | 3659209057042443 | 3659217647370244 | 3659260596912140 | 512 B
+Terrain/Levels/None/MaxYArray/width	300	2655	0	0	1	768	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+Terrain/Levels/None/MinYArray	300	2655	0	0			
+Terrain/Levels/None/MinYArray/height	300	2655	0	0	1	768	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+Terrain/Levels/None/MinYArray/map	300	2655	774	1179648	-6755446687072272	12103363868033008	-1970354902204424 | -1970354902269960 | -8 | -9 | 1152 B | 128 B | 18 B | 2048 B | 288 B | 32 B | 512 B | 72 B
+Terrain/Levels/None/MinYArray/width	300	2655	0	0	1	768	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+Terrain/Levels/None/NodeSizeWS	301	2665	0	0	1	1024	1 | 1024 | 128 | 16 | 2 | 256 | 32 | 4 | 512 | 64 | 8
+Terrain/Levels/None/Nodes	1	10	0	0			
+Terrain/Levels/None/Nodes/None	1	136539	0	0			
+Terrain/Levels/None/Nodes/None/HasMesh	1	107712	0	0	1	1	1
+Terrain/Levels/None/Nodes/None/MaxY	1	136539	0	0	-8	41	-1 | -2 | -3 | -4 | -5 | -6 | -7 | -8 | 0 | 1 | 2 | 3
+Terrain/Levels/None/Nodes/None/MinY	1	136539	0	0	-8	40	-1 | -2 | -3 | -4 | -5 | -6 | -7 | -8 | 0 | 1 | 2 | 3
+Terrain/Levels/None/Nodes/None/l	1	34139	0	0	1	9	1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+Terrain/Levels/None/Nodes/None/x	1	135898	0	0	1	319	1 | 10 | 11 | 12 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+Terrain/Levels/None/Nodes/None/z	1	135898	0	0	1	319	1 | 10 | 11 | 12 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+Terrain/Levels/None/Version	300	2655	0	0	1	1	1
+Terrain/MaterialAlphas2	301	301	301	9437184			
+Terrain/MaterialIDBlockSize	301	301	0	0	2	2	2
+Terrain/MaterialIDs2	301	301	301	2359296			
+Terrain/MaterialMapHeight	301	301	0	0	128	1536	128 | 1536 | 256 | 384 | 512 | 640 | 768
+Terrain/MaterialMapWidth	301	301	0	0	128	1536	128 | 1536 | 256 | 384 | 512 | 640 | 768
+Terrain/MaterialSetFileName	203	203	0	0			data/config/engine/material_sets/colony0 | data/config/engine/material_sets/colony_ | data/config/engine/material_sets/south_a | data/config/engine/material_sets/terra_0 | data/dlc03/config/engine/material_sets/a
+Terrain/MinMeshLevel	300	300	0	0	2	2	2
+Terrain/NodeSize	301	301	0	0	32	32	32
+Terrain/NodeSizeWS	301	301	0	0	1	1	1
+Terrain/NodesPerMeshCluster	301	301	0	0	32	32	32
+Terrain/PageSize	301	301	0	0	512	512	512
+Terrain/SlushMap	301	301	0	0			
+Terrain/SlushMap/height	301	301	0	0	32	384	128 | 160 | 192 | 32 | 384 | 64 | 96
+Terrain/SlushMap/map	301	301	301	1179648			
+Terrain/SlushMap/width	301	301	0	0	32	384	128 | 160 | 192 | 32 | 384 | 64 | 96
+Terrain/TintMapHeight	301	301	0	0	256	3072	1024 | 1280 | 1536 | 256 | 3072 | 512 | 768
+Terrain/TintMapLevels	301	301	0	0			
+Terrain/TintMapLevels/BaseTextureData	301	301	0	0			
+Terrain/TintMapLevels/BaseTextureData/height	301	301	0	0	64	768	128 | 192 | 256 | 320 | 384 | 64 | 768
+Terrain/TintMapLevels/BaseTextureData/map	301	301	301	4718592			
+Terrain/TintMapLevels/BaseTextureData/width	301	301	0	0	64	768	128 | 192 | 256 | 320 | 384 | 64 | 768
+Terrain/TintMapLevels/Levels	301	301	0	0			
+Terrain/TintMapLevels/Levels/None	301	1461	0	0			
+Terrain/TintMapLevels/Levels/None/Flags	301	1461	0	0			
+Terrain/TintMapLevels/Levels/None/Flags/height	301	1461	0	0	1	48	1 | 10 | 12 | 16 | 2 | 20 | 24 | 3 | 4 | 48 | 6 | 8
+Terrain/TintMapLevels/Levels/None/Flags/map	301	1461	0	0	1	65793	0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 1 | 16843009 (f 0) | 25 B | 257 | 65537 | 65793 | 9 B
+Terrain/TintMapLevels/Levels/None/Flags/width	301	1461	0	0	1	48	1 | 10 | 12 | 16 | 2 | 20 | 24 | 3 | 4 | 48 | 6 | 8
+Terrain/TintMapWidth	301	301	0	0	256	3072	1024 | 1280 | 1536 | 256 | 3072 | 512 | 768
+Terrain/TintPageSize	301	301	0	0	512	512	512
+Terrain/TintsMap	301	301	0	0			
+Terrain/TintsMap/height	301	301	0	0	64	768	128 | 192 | 256 | 320 | 384 | 64 | 768
+Terrain/TintsMap/map	301	301	301	4718592			
+Terrain/TintsMap/width	301	301	0	0	64	768	128 | 192 | 256 | 320 | 384 | 64 | 768
+Terrain/UnitScale	301	301	0	0			1023410176 (f 0.03125)
+Terrain/UsingSplitImageHeightMaps	301	301	0	0	1	1	1
+Terrain/Version	301	301	0	0	2	2	2
+WaterFlow	301	301	0	0			
+WaterFlow/height	301	301	0	0	32	384	128 | 160 | 192 | 32 | 384 | 64 | 96
+WaterFlow/map	301	301	273	589824			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+WaterFlow/width	301	301	0	0	32	384	128 | 160 | 192 | 32 | 384 | 64 | 96
+WaterInfos	301	301	0	0			
+WaterInfos/height	301	301	0	0	32	384	128 | 160 | 192 | 32 | 384 | 64 | 96
+WaterInfos/map	301	301	273	589824			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 4096 B
+WaterInfos/width	301	301	0	0	32	384	128 | 160 | 192 | 32 | 384 | 64 | 96

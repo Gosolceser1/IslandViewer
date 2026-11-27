@@ -74,7 +74,7 @@ internal sealed partial class SkyAtmosphere
 		LightingGraph? sun = Graph(globalText, "SunColorGraph", null);
 		// cbScattering+0x2c reads the DiffuseGraph slot, not the ScatteringIntensityGraph one
 		// (state+0x7fc = atmosphere+0x14 = DiffuseGraph(t).a * ScatteringIntensityVariance,
-		// docs/anno1800/engine/SCATTERING-PRODUCERS.md §6.1). The offset correspondence is INFERRED;
+		// docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §6.1). The offset correspondence is INFERRED;
 		// ReportOmissions says so.
 		LightingGraph? diffuse = Graph(globalText, "DiffuseGraph", "ScatteringStartGraph");
 		foreach ((string name, LightingGraph? graph) in new[]
@@ -102,7 +102,7 @@ internal sealed partial class SkyAtmosphere
 		float? falloffVariance = Number(localText, "ScatteringFallOffVariance");
 		float? horizonFalloffVariance = Number(localText, "HorizonFallOffVariance");
 		// The two weather scalars of the cScatteringStart clamp (state+0xba4 <Rain> / +0xbac <Snow>,
-		// INFERRED offset correspondence, docs/anno1800/engine/SCATTERING-PRODUCERS.md §6.1).
+		// INFERRED offset correspondence, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §6.1).
 		float? rain = Number(localText, "Rain");
 		float? snow = Number(localText, "Snow");
 		// <SunEnabled> (atmosphere block +0x6C, 0x141c6e030): gates the sun disc factor
@@ -183,7 +183,7 @@ internal sealed partial class SkyAtmosphere
 			SunColor = Pow22(sunValue),
 			// +0x10c cos(state+0x86c), +0x11c 1/(cos(state+0x868) - cos(state+0x86c)) when <SunEnabled>,
 			// +0x110 state+0x870 broadcast. The three state values are in no shipped document; the
-			// registers are the live read of the running game (MEASURED, docs/anno1800/audit/LIVE-READ-2026-11-06.md).
+			// registers are the live read of the running game (MEASURED, docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md).
 			SunCosOuterAngle = MeasuredSunCosOuterAngle,
 			SunFalloff = new Vector3(MeasuredSunFalloff),
 			SunFactor = PackSunFactor(sunEnabled),
@@ -200,10 +200,14 @@ internal sealed partial class SkyAtmosphere
 			IntensityByName = byNameIntensity,
 			DistanceFalloffByName = PackDistanceFalloff(byNameFalloff),
 			// x is the time of day the graphs were evaluated at. The day/night decomposition's inputs
-			// are not recovered (ANNO1800-CBPERFRAME-FILL.md section 8a), so the neutral day identity
-			// (IsDay 1, day value 1, night 0) is uploaded and reported.
+			// are not recovered (ANNO1800-CBPERFRAME-FILL.md section 8a), so the day state is uploaded and
+			// reported: cDayNight = (1, 0, 1, 0), the value every captured Anno 1800 daylight frame binds
+			// (frame 26268 campaign_prologue_river_topdown, 2026-11-26; frame 100367, anno-editor-trunk
+			// FRAME.md:747; TERRAIN.md:978), night frames bind (0, 1, 0, 1) (FRAME.md:624). The earlier
+			// (0, 0, 1, 0) put x = 0, which psRiver reads as night (waterColor * max(cDayNight.x, 0.025),
+			// water_inland_water.fx) and turned every river grey.
 			TimeOfDay = new Vector4(time, 1f, 0f, 0f),
-			DayNight = new Vector4(0f, 0f, 1f, 0f),
+			DayNight = new Vector4(1f, 0f, 1f, 0f),
 			LightDirectionUncapped = lightDirection,
 		};
 	}

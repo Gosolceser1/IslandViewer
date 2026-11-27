@@ -20,7 +20,7 @@ internal static class ViewerApp
 		if (options.DumpHeightPages != null)
 		{
 			// Diagnostic, and the viewer's side of the comparison with the engine's own cNodeHeightMap
-			// (docs/audit/ENGINE-NODE-TEXTURES-2026-11-11.md). The pages are CPU fields, so this needs no
+			// (docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md). The pages are CPU fields, so this needs no
 			// device and no frame: it cannot be blocked by DX12 availability.
 			if (terrain.HeightPages is { } pages)
 			{
@@ -53,7 +53,7 @@ internal static class ViewerApp
 				camera.MaxPitch = preset.MaxPitch;
 				// The camera config reader stores -Pitch in its preset record (0x140b502e0: +0x24 =
 				// -Pitch); applying the XML value as this orbit camera's positive eye elevation is
-				// inferred (docs/anno1800/engine/ENGINE-CAMERA.md §5).
+				// inferred (docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md §5).
 				camera.SetPitch(preset.Pitch);
 				camera.MinDistance = preset.MinZoomHeight / OrbitCamera.HeightToDistanceScale(preset.Pitch);
 				// The shipped camera.xml max zoom is a fixed ground-plane height (275 WS on this
@@ -216,6 +216,8 @@ internal static class ViewerApp
 							viewer.BakeTest(bakeParts[0], bakeSpan, bakeEdge);
 						}
 						viewer.ScreenshotSceneSeconds = options.SceneSeconds;
+						viewer.GameSpeedLevel = options.GameSpeedLevel;
+						viewer.StartPaused = options.StartPaused;
 						viewer.WarmupFrames = options.WarmupFrames;
 						string screenshotStats = viewer.RenderScreenshot(options.Screenshot!);
 						Report(screenshotStats, options.Screenshot!);

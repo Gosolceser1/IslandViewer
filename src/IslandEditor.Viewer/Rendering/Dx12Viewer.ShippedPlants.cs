@@ -339,7 +339,7 @@ public sealed partial class Dx12Viewer
 				// prop_plant.fx:492-505 samples cPropTintTex and blends with lerp(1, tint, intensity).
 				// The viewer binds no tint texture for any plant (the slot is a null SRV, ShippedPlants.cs),
 				// and a null sample is 0, so a shipped intensity of 0.5 became a 50 % albedo cut on the two
-				// bush meshes (302 instances, docs/audit/DELIVERY-PROPS-2026-11-10.md §2). Intensity 0 makes
+				// bush meshes (302 instances, docs/anno1800/ANNO1800-12-PROPS-RENDER.md §2). Intensity 0 makes
 				// the same expression return the identity 1. Replace this with the authored intensity in the
 				// same change that binds cPropTintTex.
 				SetFloats(block, variable.Offset, 0f);
@@ -483,6 +483,12 @@ public sealed partial class Dx12Viewer
 				Buffer = new BufferShaderResourceView { FirstElement = (ulong)frame, NumElements = 1, StructureByteStride = 128 },
 			}, Handle(start, increment, Srv(1)));
 			ShippedSrv(Handle(start, increment, Srv(8)), _blueNoise);
+			// t7 cNoiseTex2 (constants.fxh): data/graphics/effects/noise/noise01.png, the engine's 0x14520ab00 loaded at
+			// 0x141e6679a and registered as cNoiseTex2 at 0x141e66983; the water pass already uploads it.
+			if (_water == null || !_water.RecreateSrv(WaterPass.Noise01SrvSlot, Handle(start, increment, Srv(7))))
+			{
+				WriteNullTexture2DSrv(Handle(start, increment, Srv(7)));
+			}
 			ShippedSrv(Handle(start, increment, Srv(11)), _shippedHeightTexture ?? _propHeightTexture);
 			ShippedSrv(Handle(start, increment, Srv(12)), _tintTexture);
 			// t22 cOcclusionProbeTex, constants.fxh:331. Without a volume cLSAOFactor stays 0 and the shader does not sample it.
@@ -541,12 +547,7 @@ public sealed partial class Dx12Viewer
 		_shippedFrameBytes = 3072;
 		_shippedFrameConstants = CreateUploadBuffer((ulong)(_shippedFrameBytes * FrameCount));
 		_shippedShadowInformation = CreateUploadBuffer((ulong)(128 * FrameCount));
-		EnsurePropHeightTexture();
-		if (_propHeightWorld is { } worldHeights && _terrain is { } heightTerrain)
-		{
-			// UnpackTerrainHeightSample is h * 256 - 128 (functions_terrain.fxh:207-211); this is its inverse.
-			_shippedHeightTexture = UploadR32(Array.ConvertAll(worldHeights, height => (height + 128f) / 256f), heightTerrain.CoarseWidth, heightTerrain.CoarseHeightSamples);
-		}
+		EnsureShippedHeightTexture();
 		// 32 x 16 x 16 cells of uint2 (functions_light.fxh:13-15, constants_light.fxh:45). A zero cell holds no lights.
 		const int LightClusterBytes = 32 * 16 * 16 * 8;
 		_emptyLightClusters = CreateUploadBuffer(LightClusterBytes);
@@ -554,6 +555,23 @@ public sealed partial class Dx12Viewer
 		_emptyLightClusters.Unmap(0, null);
 		Log.Omission("RO-SHIPPED-CLUSTERS", "shipped.clusters", "shipped effects: the clustered-shading build runs with an empty light cluster buffer, so point and spot lights do not reach plants or terrain");
 	}
+
+	/// <summary>The packed session height map the shipped effects sample as <c>cTerrainHeightTex</c>; created once.</summary>
+	private void EnsureShippedHeightTexture()
+	{
+		if (_shippedHeightTexture != null)
+		{
+			return;
+		}
+		EnsurePropHeightTexture();
+		if (_propHeightWorld is { } worldHeights && _terrain is { } heightTerrain)
+		{
+			// UnpackTerrainHeightSample is h * 256 - 128 (functions_terrain.fxh:207-211); this is its inverse.
+			_shippedHeightTexture = UploadR32(Array.ConvertAll(worldHeights, height => (height + 128f) / 256f), heightTerrain.CoarseWidth, heightTerrain.CoarseHeightSamples);
+		}
+	}
+
+	private bool _waterQualityReported;
 
 	/// <summary>Writes this frame's shared blocks once, whichever shipped pass draws first.</summary>
 	private void WriteShippedFrameOnce(float aspect, Matrix4x4 viewProjection)
@@ -610,6 +628,41 @@ public sealed partial class Dx12Viewer
 		// The viewer runs no SSAO pass, so cSSAOTex (t10) is unbound and reads 0. The engine's own off switch is
 		// cSSAOOffset = 1: functions_lighting_base.fxh:834 saturate(cSSAOTex + cSSAOOffset) (ENGINE-AA-SSAO-BLOOM.md 2.7.8).
 		Set(buffers, "cbPerFrame", perFrame, "cSSAOOffset", 1f);
+		// The viewport block every shipped pass reads (none was written before 2026-11-26, so each pass read zeros:
+		// psRiver divides by cViewport.zw in its refraction blur, water_inland_water.fx:946). Frame 100367 binds
+		// cBackBufferSize = the target size and its reciprocal (fill 0x141e679de), cViewportCropFactor (1, 1) (no dynamic
+		// resolution crop), and cbPerContext cViewport = (0, 0, width, height) per render context
+		// (anno-editor-trunk FRAME.md:741-742,820,1188). The size is this frame's target: a viewer rendering rule.
+		Set(buffers, "cbPerFrame", perFrame, "cBackBufferSize", _width, _height);
+		Set(buffers, "cbPerFrame", perFrame, "cBackBufferSizeRec", 1f / Math.Max(1, _width), 1f / Math.Max(1, _height));
+		Set(buffers, "cbPerFrame", perFrame, "cViewportCropFactor", 1f, 1f);
+		Set(buffers, "cbPerContext", perContext, "cViewport", 0f, 0f, _width, _height);
+		// cScreenReflectEnabled / ResFactor / FrameCounter (cbPerFrame +0x104/+0x108/+0x10c, 0x141e68100-0x141e6811b):
+		// enabled 1 and factor 0.5 as frame 100367 binds them (the setting they come from is NOT FOUND, printed by the
+		// inland SSR), the counter is this frame's serial.
+		Set(buffers, "cbPerFrame", perFrame, "cScreenReflectEnabled", 1f);
+		Set(buffers, "cbPerFrame", perFrame, "cScreenReflectResFactor", ScreenReflectResFactor);
+		SetUInt(buffers, "cbPerFrame", perFrame, "cScreenReflectFrameCounter", (uint)_shippedFrameSerial);
+		// The region's water values (cbPerFrame cAbsorption/cCausticsIntensity/cWaterLightDepth/cWaterViewDepth,
+		// constants.fxh:170-173), read by the shipped psRiver/psLake (water_inland_water.fx:469-479). Until 2026-11-26 they
+		// were never written, so every inland surface saw viewDepthRange 0 (fully deep) and the polluted colour - the
+		// black rivers. Capture 100367 binds its region document's values 1:1 (WaterPass.FrameWaterValues).
+		if (_water != null)
+		{
+			(float absorption, float caustics, float lightDepth, float viewDepth) = _water.FrameWaterValues;
+			Set(buffers, "cbPerFrame", perFrame, "cAbsorption", absorption);
+			Set(buffers, "cbPerFrame", perFrame, "cCausticsIntensity", caustics);
+			Set(buffers, "cbPerFrame", perFrame, "cWaterLightDepth", lightDepth);
+			Set(buffers, "cbPerFrame", perFrame, "cWaterViewDepth", viewDepth);
+		}
+		// cWaterQuality (constants.fxh:205) lerps POLLUTED_WATER_COLOR/ABSORPTION -> the region's water: 1 in every
+		// Anno 1800 capture (anno-editor-trunk FRAME.md:822, "gameplay: 1 (clean)"); its writer is NOT FOUND, printed once.
+		Set(buffers, "cbPerFrame", perFrame, "cWaterQuality", 1f);
+		if (!_waterQualityReported)
+		{
+			_waterQualityReported = true;
+			Log.Omission("RO-WATER", "water.quality", "cbPerFrame cWaterQuality = 1 (clean water): the value every Anno 1800 capture binds (anno-editor-trunk FRAME.md:822); the gameplay writer that would lower it is NOT FOUND");
+		}
 		// The set's grit/cliff layer values (cbPerFrame +0x1C4..+0x1D8, constants.fxh), read by the terrain effects.
 		Set(buffers, "cbPerFrame", perFrame, "cGritTilingRec", _gritTilingRec);
 		Set(buffers, "cbPerFrame", perFrame, "cGritAlphaSharpness", _gritSharpness);
@@ -640,6 +693,24 @@ public sealed partial class Dx12Viewer
 		Set(buffers, "cbCamera", camera, "cCamLookAt", _camera.Target.X, _camera.Target.Y, _camera.Target.Z, 1f);
 		SetMatrix(buffers, "cbCamera", camera, "cMtxView", view);
 		SetMatrix(buffers, "cbCamera", camera, "cMtxViewProj", viewProjection);
+		// The inverse view and the projection pair the volume-line VS (GetVertexDataForLineSegment,
+		// functions_particle.fxh:724-760) and GetPositionVS (:582-589) read. The projection is the one
+		// viewProjection implies for this view (proj = view^-1 * viewProjection), so the pair stays consistent.
+		if (Matrix4x4.Invert(view, out Matrix4x4 viewInverse))
+		{
+			Matrix4x4 projection = viewInverse * viewProjection;
+			SetMatrix(buffers, "cbCamera", camera, "cMtxViewInv", viewInverse);
+			SetMatrix(buffers, "cbCamera", camera, "cMtxProj", projection);
+			if (Matrix4x4.Invert(projection, out Matrix4x4 projectionInverse))
+			{
+				SetMatrix(buffers, "cbCamera", camera, "cMtxProjInv", projectionInverse);
+			}
+		}
+		if (Matrix4x4.Invert(viewProjection, out Matrix4x4 viewProjectionInverse))
+		{
+			SetMatrix(buffers, "cbCamera", camera, "cMtxViewProjInv", viewProjectionInverse);
+		}
+		Set(buffers, "cbCamera", camera, "cCamDirection", zAxis.X, zAxis.Y, zAxis.Z, 0f);
 		// x near, y far, z FOV, w aspect (constants.fxh:218): the viewer camera's own planes (Camera.NearPlane/FarPlane,
 		// viewer projection rule). vsTerrain fades by cProjDesc.y (terrain.fxh:617-624), so it may not stay 0.
 		Set(buffers, "cbCamera", camera, "cProjDesc", _camera.NearPlane, _camera.FarPlane, _camera.FieldOfView, aspect);
@@ -792,7 +863,28 @@ public sealed partial class Dx12Viewer
 		if (buffers.TryGetValue(buffer, out DxbcShader.ConstantBuffer? layout) && layout.Variables?.FirstOrDefault(item => item.Name == name) is { } variable)
 		{
 			SetFloats(target, variable.Offset, values);
+			return;
 		}
+		// Never a silent no-op (ENGINEERING-STANDARDS "no silent fallback"): a constant the viewer computes but the
+		// layout it writes through does not hold never reaches a shader. Printed once per buffer/name.
+		ReportUnwrittenConstant(buffers, buffer, name);
+	}
+
+	private static readonly HashSet<string> UnwrittenConstants = new(StringComparer.Ordinal);
+
+	private static void ReportUnwrittenConstant(IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers, string buffer, string name)
+	{
+		lock (UnwrittenConstants)
+		{
+			if (!UnwrittenConstants.Add(buffer + "." + name))
+			{
+				return;
+			}
+		}
+		string reason = buffers.TryGetValue(buffer, out DxbcShader.ConstantBuffer? layout)
+			? $"the reflected {buffer} layout ({layout.Variables?.Count ?? 0} variable(s)) has no '{name}'"
+			: $"the layout has no buffer '{buffer}' (it holds {string.Join(", ", buffers.Keys.Order(StringComparer.Ordinal))})";
+		Log.NotFound("NF-SHIPPED-CONSTANT", "shipped.constant." + buffer + "." + name, $"shipped constants: {buffer}.{name} is computed but NOT written - {reason}; every shipped pass reading it sees 0");
 	}
 
 	private void SetMatrix(IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers, string buffer, Span<byte> target, string name, Matrix4x4 matrix)

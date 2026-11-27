@@ -26,13 +26,13 @@ internal sealed class TerrainBakeTargets : IDisposable
 	/// <summary>
 	/// The engine's baked diffuse/normal arrays are 512^2 with 3 levels (512/256/128): the descriptor's
 	/// mip field (desc+0x18, low 10 bits) is 3 for the 512^2 arrays and FUN_141ebc8b0 sums 1 + 1/4 + 1/16
-	/// into the 425,984 B slice set (docs/anno1800/engine/ENGINE-TERRAIN-BAKE-ARRAYS.md section 1.3).
+	/// into the 425,984 B slice set (docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md section 1.3).
 	/// </summary>
 	private const int EngineBakeMips = 3;
 
 	/// <summary>
 	/// The shipped psGenerateMip (terrain_baking.fx:679-684, pass TerrainGenerateMip,
-	/// docs/anno1800/engine/TERRAIN-BAKE.md) point-samples LOD 0 for every level, with no filter. A point
+	/// docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md) point-samples LOD 0 for every level, with no filter. A point
 	/// sample at the centre of level-m texel x lands on LOD 0 texel x*2^m + 2^(m-1).
 	/// </summary>
 	private const string MipSource = @"

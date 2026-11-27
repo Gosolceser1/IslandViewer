@@ -11,7 +11,9 @@ passed these rules is a hypothesis and must be labelled as one.
    (`0x141da700e MULSS XMM2,[RAX+0xbc]`). Decompiled C is a reading aid; never cite it alone.
 2. **Function boundaries are proven, not assumed.** Before calling an address a "function", confirm
    it is a `.pdata` start (`python -I tools\annore\pe_unwind.py <exe> <rva>`) or the target of a
-   `CALL`/vtable slot. An address inside a function is cited as "inside `FUN_x` at `+offset`". In
+   `CALL`/vtable slot. A `.pdata` start whose UNWIND_INFO has `UNW_FLAG_CHAININFO` (0x4) is a **chunk**
+   of another function, not a function start: `pe_unwind.py` prints the real `ENTRY` by following the
+   chain (66,456 of Anno 1800's 279,568 entries are chunks, 2026-11-24). An address inside a function is cited as "inside `FUN_x` at `+offset`". In
    these protected images the `.pdata` **begin** is reliable but the recorded **end** can fall
    inside the body, so extents come from flow (`tools\annore\fn_inspect.py`), never from `.pdata`.
 3. **Names come from the binary they describe.** A name is valid only from that exe's own

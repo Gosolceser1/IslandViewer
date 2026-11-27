@@ -26,10 +26,12 @@ public static partial class Win32Window
 		RegisterClassEx(ref windowClass);
 
 		uint style = WsOverlapped | WsCaption | WsSysMenu | WsMinimizeBox | WsMaximizeBox | WsThickFrame | (visible ? WsVisible : 0);
-		// The engine treats the client size as authoritative (no AdjustWindowRectEx; docs/anno1800/engine/ENGINE-WINDOW.md).
+		// The engine treats the client size as authoritative (no AdjustWindowRectEx; docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md).
 		// Placement is remembered across runs; this is a viewer convenience, not engine behaviour.
 		(int X, int Y, int W, int H, bool Maximized)? placement = LoadPlacement();
-		if (visible && placement is { } remembered && !IsOnScreen(remembered.X, remembered.Y, remembered.W, remembered.H))
+		// Not gated on `visible`: the interactive window is created hidden and shown on its first frame,
+		// so a `visible` guard skipped both this check and the centring below (2026-11-24).
+		if (useSavedSize && placement is { } remembered && !IsOnScreen(remembered.X, remembered.Y, remembered.W, remembered.H))
 		{
 			placement = null; // the monitor it was on is gone
 		}
@@ -39,7 +41,7 @@ public static partial class Win32Window
 		// screenshot dimensions and break the deterministic render gate.
 		int windowWidth = placement is { } saved && useSavedSize ? saved.W : width;
 		int windowHeight = placement is { } savedHeight && useSavedSize ? savedHeight.H : height;
-		if (visible && useSavedSize && placement == null)
+		if (useSavedSize && placement == null)
 		{
 			// Viewer rule: a first launch fits the user's own primary monitor and is centred on it.
 			int screenWidth = GetSystemMetrics(SmCxScreen), screenHeight = GetSystemMetrics(SmCyScreen);
@@ -153,14 +155,14 @@ public static partial class Win32Window
 	/// <summary>
 	/// Toggles the engine-style borderless fullscreen: remove the frame and cover the monitor with
 	/// <c>SetWindowPos</c>, and keep the display awake while active. This matches
-	/// docs/anno1800/engine/ENGINE-WINDOW.md (borderless, not DXGI exclusive fullscreen).
+	/// docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md (borderless, not DXGI exclusive fullscreen).
 	/// </summary>
 	public static bool ToggleBorderlessFullscreen() => SetBorderlessFullscreen(!_fullscreen);
 
 	/// <summary>
 	/// Sets the engine-style borderless fullscreen explicitly: remove the frame and cover the monitor
 	/// with <c>SetWindowPos</c>, and keep the display awake while active. This matches
-	/// docs/anno1800/engine/ENGINE-WINDOW.md (borderless, not DXGI exclusive fullscreen).
+	/// docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md (borderless, not DXGI exclusive fullscreen).
 	/// </summary>
 	public static bool SetBorderlessFullscreen(bool on)
 	{

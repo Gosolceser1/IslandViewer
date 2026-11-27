@@ -11,7 +11,7 @@ namespace IslandEditor.Viewer;
 ///
 /// <para>
 /// Everything here is a shipped value or a <c>RenderOmission</c>; see
-/// docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md section 1.3/1.4 for the provenance of every member and section 2
+/// docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 1.3/1.4 for the provenance of every member and section 2
 /// for the graph pairing. The evaluation is the existing <see cref="LightingGraph.Evaluate"/>, which
 /// is the engine's <c>EvalFloat4</c> (<c>0x141fc95f0</c>: alpha pre-multiplied, linear in t, clamped).
 /// </para>
@@ -28,7 +28,7 @@ internal sealed partial class SkyAtmosphere
 	public required string GlobalPath { get; init; }
 
 	// cbScattering, in the shipped declaration order (constants_scattering.fxh:18-33). The pairing
-	// graph x variance is docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md section 2.4.
+	// graph x variance is docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 2.4.
 	public required Vector3 ZenithColor { get; init; }              // +0x00
 	public required float RelativeCameraHeight { get; init; }       // +0x0c
 	public required Vector3 HorizonColor { get; init; }             // +0x10
@@ -70,7 +70,7 @@ internal sealed partial class SkyAtmosphere
 	/// <c>&lt;Atmosphere&gt;&lt;SlopeScatteringFactor&gt;</c>, read by the engine parser into
 	/// <c>CAmbientSettings+0x750</c> (<c>0x141c6e055</c>). Its consumer is
 	/// <c>0x141da3320 MULSS XMM0,XMM11</c>: the multiplier inside <c>cScatteringStart</c>
-	/// (docs/anno1800/engine/SCATTERING-PRODUCERS.md §2). Null when the document does not carry the
+	/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §2). Null when the document does not carry the
 	/// key; the mapping of the key to that state field is INFERRED (§6.1), so the viewer reports it.
 	/// </summary>
 	public required float? SlopeScatteringFactor { get; init; }
@@ -83,7 +83,7 @@ internal sealed partial class SkyAtmosphere
 	/// <c>cbScattering+0x68</c>, the spare dword <c>cScatteringIntensity</c> multiplies
 	/// <c>state+0x7f0</c> by (<c>0x141da33a2 MULSS XMM11,[RDI+0x138]</c>). It is <b>NOT FOUND</b>: no
 	/// store anywhere in the image overlaps it and the fill writes every other dword of the block
-	/// (docs/anno1800/engine/SCATTERING-PRODUCERS.md §4/§7). 0 is the neutral identity; the omission
+	/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §4/§7). 0 is the neutral identity; the omission
 	/// is printed by <see cref="ReportOmissions"/>.
 	/// </summary>
 	public const float ScatteringParameter68 = 0f;
@@ -101,7 +101,7 @@ internal sealed partial class SkyAtmosphere
 	/// The by-name reading of the same two slots: <c>ScatteringIntensityGraph × ScatteringIntensityVariance</c>
 	/// and <c>max(ScatteringFallOffGraph × ScatteringFallOffVariance, 0.01) · (1, 0.9, 0.75)</c>. Not
 	/// uploaded; printed next to the binary pairing so the two readings of §6.1 can be compared
-	/// (docs/anno1800/engine/SCATTERING-PRODUCERS.md §8).
+	/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §8).
 	/// </summary>
 	public required float IntensityByName { get; init; }
 

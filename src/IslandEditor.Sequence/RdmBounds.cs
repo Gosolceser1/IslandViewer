@@ -6,7 +6,7 @@ namespace IslandEditor.Sequence;
 /// <summary>
 /// Reads only the engine's own <c>boundsMin</c>/<c>boundsMax</c> out of a <c>.rdm</c> mesh, for
 /// audits that need the shipped mesh extent without decoding vertices. The offsets are the ones
-/// documented from the shipped files in <c>docs/anno1800/island/PROP-MODELS.md</c> §4.1–§4.3: the root record sits
+/// documented from the shipped files in <c>docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md</c> §4.1–§4.3: the root record sits
 /// at the payload offset the framing carries (<c>0x10</c>), the meta payload is its second field
 /// (<c>root+0x04</c>), and the bounds are <c>meta+0x1C</c> (min) and <c>meta+0x28</c> (max), three
 /// little-endian f32 each.

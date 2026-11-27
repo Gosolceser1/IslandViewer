@@ -12,7 +12,7 @@ string, then mapping the reference through the `.pdata` function table. The call
 same idea for `E8 rel32` calls whose target lands exactly on a function start.
 
 Independent check: `rd3d::CTerrainIsland::SerializeBinary` maps to `0x141dd6890`, the reader
-address already established in `docs/anno1800/readers/READER-RD3D-HEADER.md`.
+address already established in `docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md`.
 
 ## 1. Section layout
 

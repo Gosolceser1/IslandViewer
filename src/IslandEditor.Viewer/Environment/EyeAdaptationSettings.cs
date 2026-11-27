@@ -21,7 +21,7 @@ namespace IslandEditor.Viewer;
 /// </code>
 /// <para>
 /// Those are the offsets <c>0x141ee8780</c> reads into <c>cbHistogram</c>
-/// (docs/anno1800/engine/ENGINE-EYE-ADAPTATION.md §3.3): <c>+0x338</c> cHistogramMin, <c>+0x33c</c> the max the
+/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §3.3): <c>+0x338</c> cHistogramMin, <c>+0x33c</c> the max the
 /// range is computed from (<c>range = [0x33c] - [0x338]</c>, <c>141ee8942-141ee8952</c>),
 /// <c>+0x340/+0x344</c> the filter fractions, <c>+0x348/+0x34c</c> the exposure clamp,
 /// <c>+0x350</c> cProgressive, <c>+0x354/+0x358</c> the adaptation speeds. The three consumers

@@ -239,7 +239,7 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>
-	/// Runs the engine's shadow pass (docs/anno1800/engine/ENGINE-SHADOWS.md): fits the light-space AABB to the
+	/// Runs the engine's shadow pass (docs/anno1800/ANNO1800-15-SHADOWS.md): fits the light-space AABB to the
 	/// resident terrain chunks and the prop instances, renders them depth-only into
 	/// <c>RT_SHADOW_DEPTH</c>, and leaves the map as a pixel-shader resource for this frame's
 	/// terrain and prop draws. Called before the scene target is cleared.
@@ -417,6 +417,9 @@ public sealed partial class Dx12Viewer
 		// The only frame-timing hook in this file: FrameStats accumulates the frame's interval and the
 		// CPU time of its named stages, and prints one line every 120 frames (Rendering/FrameStats.cs).
 		FrameStats.FrameBegin();
+		// Anno 117 renders on the game clock's game time (speed-scaled, 100 ms ticks, pausable); 1800
+		// keeps the viewer wall clock. See Dx12Viewer.AdvanceGameClock117 / GameClock117.
+		AdvanceGameClock117();
 		// This slot's GPU timestamps are final now: every caller waits on _frameFenceValues[frameIndex]
 		// before RecordFrame, and that fence covers the resolve this method recorded for the slot, so
 		// the map below never waits on the GPU (Rendering/GpuTimers.cs).
@@ -464,7 +467,7 @@ public sealed partial class Dx12Viewer
 		_framePasses.Run(setup);
 
 		// The engine's pass 8 - "Model/Prop/Terrain/Cloth/Particle Reflection" - draws into
-		// RT_REFLECTION_MAP_COLOR/_DEPTH through the mirrored camera (docs/anno1800/water/OCEAN.md
+		// RT_REFLECTION_MAP_COLOR/_DEPTH through the mirrored camera (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)
 		// §5.6.1). It runs after the shadow pass, whose map the terrain PS reads, and before the scene
 		// target is touched; only the terrain stage has content in the captures.
 		RecordReflections();
@@ -476,7 +479,7 @@ public sealed partial class Dx12Viewer
 
 		(float aspect, Matrix4x4 viewProjection, Vector4[] frustum) = SetSceneDrawState();
 		// The opaque phase is a technique set: the engine indexes a set's pass vector and runs each
-		// pass's Begin/End (docs/anno1800/engine/ENGINE-TECHNIQUE-SETS.md). Order is execution order, so this is the
+		// pass's Begin/End (docs/anno1800/ANNO1800-06-SHADERS-FXO.md). Order is execution order, so this is the
 		// same sequence the inline code ran — the phases are now nameable and replaceable.
 		TechniqueSet opaque = new("frame.opaque");
 		opaque.Add(new DelegatePass("terrain", () =>
@@ -517,13 +520,13 @@ public sealed partial class Dx12Viewer
 
 		// Sky after the opaque terrain and props, before water: the engine's pass 2 sub-pass 13
 		// "Sky (after opaque)" sits immediately before "Transparent Models before Water", and the
-		// water passes (0x10, 3) come after it (0x141c389b0; docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md section 4).
+		// water passes (0x10, 3) come after it (0x141c389b0; docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 4).
 		// The sky model is the session's render path (_renderPath.Sky), not whichever pass happened to
 		// initialise; IsReady only says the chosen pass came up (a failed pipeline must not draw).
 		DrawSky(viewProjection);
 
 		// The water surface: the engine's ocean passes (0x10, 3) come after "Sky (after opaque)"
-		// (0x141c389b0, docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md section 4). The pass reads the
+		// (0x141c389b0, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 4). The pass reads the
 		// scene depth as cDepthBufferCopy and writes the WATER_STENCIL_REF bit into the frame depth, so
 		// the depth is copied first and the frame DSV is bound for the draws (a DSV and an SRV on one
 		// resource at the same time is invalid).
@@ -534,6 +537,8 @@ public sealed partial class Dx12Viewer
 		// Eye adaptation (eye_adaptation.fx via 0x141ee8780, called from FUN_141ee6030 at 0x141c39880):
 		// the histogram chain runs after the opaque/water passes and before the bloom chain, so
 		// cExposureBuffer[0] is final when the combine multiplies it (posteffect_aa_bloom.fx:412).
+		// The engine's SSRCopy (posteffect_ssr.fx csSSRCopyDefault): this frame's colour/depth for next frame's inland SSR.
+		RecordShippedSsrCopy();
 		ResolveMsaaTarget();
 
 		// 117's aerial perspective runs on the finished scene (opaque + sky + water), before eye
@@ -663,9 +668,10 @@ public sealed partial class Dx12Viewer
 		// here because it is per-draw state, not a PSO field. The .cfg terrain decals keep the ungated
 		// PSO: the engine bakes those into the terrain (TerrainBakeDecal) and never runs them through
 		// prop_decal.fx, so the water bit must not reject them.
-		if (_propMeshByModel.Count > 0)
+		// Diagnostic ISLAND_NO_DECALS=1: skip the decal pass (A/B arm for the decal-over-water check).
+		if (_propMeshByModel.Count > 0 && Environment.GetEnvironmentVariable("ISLAND_NO_DECALS") != "1")
 		{
-			_commandList.OMSetStencilRef(WaterPass.WaterStencilRef);
+			_commandList.OMSetStencilRef((uint)(_water?.Stencil ?? WaterStencil.Anno1800).WaterRef);
 			DrawProps(viewProjection, frustum, screenshot, decalPass: true);
 			ReportDecalStencil();
 		}
@@ -793,6 +799,9 @@ public sealed partial class Dx12Viewer
 			// MSAA the opaque phase drew into the multisampled target, so the copy is a resolve of it;
 			// without MSAA it is a resource copy. The water cannot read the target it is rendering into,
 			// which is why the engine has its own "Copy Default" pass (INVENTORY-1800 pass 43).
+			// The inland SSR (frame 100367 events 9547-9646) traces the LAST frame's colour and depth, so it runs
+			// before this frame's copies overwrite them.
+			DrawShippedInlandSsr(aspect, viewProjection);
 			CopySceneColourForWater();
 			// cDepthBufferCopy (constants.fxh:302), the same "Copy Default" pass' depth half: the surface
 			// samples it at t7, so the frame depth itself can stay a DSV for the draws below.
@@ -825,7 +834,10 @@ public sealed partial class Dx12Viewer
 					{
 						// The 117 path: the same cWaveTime drives the integration, whichever arm runs it
 						// (the compute chain by default, the CPU transcription under ISLAND_OCEAN117_CPU=1).
-						if (_oceanWaves117.Record(_commandList, (float)(SceneSeconds * OceanFftConstants.WaveTimeScale)))
+						float waveClock117 = (float)(SceneSeconds * OceanFftConstants.WaveTimeScale);
+						// The band-2 chain integrates the same wave clock; its map feeds the small-wave normal.
+						_oceanWaves117Small?.Record(_commandList, waveClock117);
+						if (_oceanWaves117.Record(_commandList, waveClock117))
 						{
 							if (_oceanFftDispatches != _oceanWaves117.Transforms)
 							{
@@ -857,7 +869,7 @@ public sealed partial class Dx12Viewer
 					_height,
 					SceneSeconds,
 					_frameIndex);
-				_water.SetPhysicalWaves(_physicalWaves.Origin!.Value, _physicalWaves.WrittenParity, true);
+				_water.SetPhysicalWaves(_physicalWaves.Origin!.Value, _physicalWaves.WrittenParity, true, _physicalWaves.InverseWorldSize);
 			}
 			// End of the ocean simulation: the FFT chain's dispatches (1800) or the spectrum's compute
 			// chain (117). Both are GPU spans on this timer; the 117 CPU arm (ISLAND_OCEAN117_CPU=1) is
@@ -900,7 +912,24 @@ public sealed partial class Dx12Viewer
 			// reference and the input assembler change. Its two passes (clear the ocean's depth where the
 			// water bit is set, then the ribbon) are issued inside.
 			_gpu.Mark(GpuMark.WaterOcean);
-			_water.DrawRivers(_commandList);
+			// Default (ISLAND_SHIPPED_INLAND=0 for the port): the engine's own inland passes (compiled RiverDefault/LakeDefault, GPU flow map)
+			// replace the viewer's ported river shading.
+			// Diagnostic only: ISLAND_SHIPPED_DIAG=noinland skips the inland draw so the frame shows what lies under the rivers.
+			if (ShippedInlandActive && !ShippedDiag("noinland"))
+			{
+				DrawShippedInland(aspect, viewProjection, rtv, dsv);
+			}
+			else if (!ShippedInlandActive && !ShippedInlandRequested)
+			{
+				// Opt-in A/B only (ISLAND_SHIPPED_INLAND=0): the viewer's ported river shading.
+				_water.DrawRivers(_commandList);
+			}
+			else if (!ShippedInlandActive && !_inlandFallbackReported)
+			{
+				// The shipped inland pass did not build: nothing stands in for it.
+				_inlandFallbackReported = true;
+				Log.Omission("RO-WATER", "water.inland.inactive", "water    inland water: the shipped RiverDefault/LakeDefault passes are not active for this scene, so no river or lake surface is drawn (no ported stand-in)");
+			}
 			_gpu.Mark(GpuMark.WaterRivers);
 			// End of the water block's widened states: the decal/waterfall/post passes sample these two
 			// as pixel shaders only, and the next frame's copy/resolve starts from PIXEL_SHADER_RESOURCE.
@@ -922,6 +951,9 @@ public sealed partial class Dx12Viewer
 			}
 		}
 	}
+
+	/// <summary>Set once the inactive-shipped-inland omission has been printed.</summary>
+	private bool _inlandFallbackReported;
 
 	/// <summary>Set once <see cref="ReportDecalStencil"/> has printed its one-shot line.</summary>
 	private bool _decalStencilReported;
@@ -958,7 +990,7 @@ public sealed partial class Dx12Viewer
 			}
 		}
 		Log.Info("prop.decal.stencil",
-			$"prop decal: {effect} shipped prop_decal.fx decal instance(s) draw with the shipped test (StencilEnable, StencilFunc EQUAL, StencilRef {WaterPass.WaterStencilRef}, StencilMask {WaterPass.WaterStencilRef}, fail/zfail/pass KEEP, ZWriteEnable FALSE, prop_decal.fx:317-334), so only the pixels the water marked with WATER_STENCIL_REF pass; {terrain} .cfg terrain decal(s) keep the ungated PSO because the engine bakes those into the terrain (TerrainBakeDecal) and never runs them through that state block");
+			$"prop decal: {effect} shipped prop_decal.fx decal instance(s) draw with the shipped test (StencilEnable, StencilFunc EQUAL, StencilRef {( _water?.Stencil ?? WaterStencil.Anno1800).WaterRef}, StencilMask {( _water?.Stencil ?? WaterStencil.Anno1800).WaterRef}, fail/zfail/pass KEEP, ZWriteEnable FALSE, prop_decal.fx:317-334), so only the pixels the water marked with WATER_STENCIL_REF pass; {terrain} .cfg terrain decal(s) keep the ungated PSO because the engine bakes those into the terrain (TerrainBakeDecal) and never runs them through that state block");
 	}
 
 	/// <summary>
@@ -996,7 +1028,7 @@ public sealed partial class Dx12Viewer
 			_camera.Position,
 			_camera.NearPlane,
 			_camera.FarPlane,
-			// The sea plane the water pass draws is the engine's mirror plane (OCEAN.md 5.6.2,
+			// The sea plane the water pass draws is the engine's mirror plane (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 5.6.2,
 			// ReflectionCamera.MirrorHeight): a pixel with no depth over open water ends there.
 			ReflectionCamera.MirrorHeight,
 			_frameIndex);
@@ -1015,7 +1047,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>
 	/// How long one CPU wait on the GPU timeline may block before the viewer treats the queue as lost.
 	/// Viewer rule, not a shipped value: the engine's own waits are unbounded, and an unbounded wait on
-	/// a removed or stalled device is a process that never exits (docs/anno1800/process/D3D12-RULES.md,
+	/// a removed or stalled device is a process that never exits (docs/anno1800/ANNO1800-16-RENDERER-CORE.md,
 	/// "fence-based-resource-management" / "user-mode-heap-synchronization").
 	/// </summary>
 	private const int FenceTimeoutMs = 120_000;
@@ -1062,19 +1094,44 @@ public sealed partial class Dx12Viewer
 		// defaulting to 0.
 		if (!interactive)
 		{
-			FreezeSceneTime(ScreenshotSceneSeconds ?? 0.0);
+			double instant = ScreenshotSceneSeconds ?? 0.0;
+			// The warm-up may not keep the scene clock frozen: the engine advances its per-frame
+			// systems every frame, and the surf step's coast/beach source terms are phase-driven by
+			// cCamera.w (water_physical_waves.fx:225-246, 1 - frac(cCamera.w * 0.07) * 0.95). Holding
+			// the instant for every discarded frame fed the same contours on every step and saturated
+			// the surf state (measured: |h| -> the shipped clamp after 40 frozen frames), so a warm-up
+			// still was not a still of the interactive state.
+			// A warm-up frame now advances the scene clock by one 1/60 s frame, so a warm-up is
+			// frames/60 seconds of scene time and the captured frame is the requested instant. The
+			// surf step is NOT tied to this: it steps once per its own 1/16 s period
+			// (PhysicalWavesPass.StepPeriodSeconds), so 40 warm-up frames are ~0.67 s and ~10 steps,
+			// and a developed sea needs --warmup 300 (~5 s). A viewer rendering rule for the warm-up,
+			// not a game value.
+			const double WarmupStepSeconds = 1.0 / 60.0;
+			// The last frames render the requested instant so the eye adaptation (a temporal filter over
+			// frames) converges on the captured content: with every warm-up frame at a different instant
+			// the adaptation never settles and the exposure metric pinned at its clamp on 14 islands
+			// (omission compare, 2026-11-24), where the frozen warm-up used to converge. 12 frames is the
+			// viewer's own convergence window for the adaptation, not a game value.
+			int convergenceFrames = Math.Min(WarmupFrames, 12);
 			for (int warm = 0; warm < WarmupFrames; warm++)
 			{
+				FreezeSceneTime(warm < WarmupFrames - convergenceFrames
+					? instant - ((WarmupFrames - warm) * WarmupStepSeconds)
+					: instant);
 				WaitForFenceValue(_frameFenceValues[_frameIndex]);
 				RecordFrame(screenshot: false);
 				WaitForFenceValue(SubmitFrame());
 			}
+			FreezeSceneTime(instant);
 		}
 		Stopwatch stopwatch = Stopwatch.StartNew();
 		WaitForFenceValue(_frameFenceValues[_frameIndex]);
+		RenderDocCapture.Start();
 		RecordFrame(screenshot: !interactive, readback: true);
 		ulong value = SubmitFrame();
 		WaitForFenceValue(value);
+		RenderDocCapture.End();
 		ReadEyeExposureOnce();
 		// Diagnostic (ISLAND_WATER_FFT_READBACK=1): the ocean simulation's intermediates are final once
 		// this frame's fence has completed, so the capture buffer is read here and never mid-frame.
@@ -1123,3 +1180,7 @@ public sealed partial class Dx12Viewer
 		return $"DX12  {_width}x{_height}  non-clear {nonBackground:N0}/{_width * _height:N0} ({fraction:P1})  {stopwatch.ElapsedMilliseconds} ms";
 	}
 }
+
+
+
+

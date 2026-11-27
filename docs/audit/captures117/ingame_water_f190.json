@@ -1,0 +1,1402 @@
+{
+ "capture": "ingame_water_f190",
+ "bytes": 349723811,
+ "actions": 135,
+ "draws": 0,
+ "dispatches": 1,
+ "markers": [
+  {
+   "depth": 0,
+   "event": 130,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    130,
+    130
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 0,
+   "event": 131,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    131,
+    131
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 0,
+   "event": 132,
+   "name": "PRESENT",
+   "range": [
+    132,
+    133
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 1,
+   "event": 133,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    133,
+    133
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 0,
+   "event": 134,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    134,
+    134
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 0,
+   "event": 135,
+   "name": "BEGIN_FRAME",
+   "range": [
+    135,
+    146
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 1,
+   "event": 137,
+   "name": "Buffer Unmap Copy (CameraBuffer)",
+   "range": [
+    137,
+    140
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 140,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    140,
+    140
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 1,
+   "event": 146,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    146,
+    146
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 0,
+   "event": 147,
+   "name": "END_FRAME [BackBuffer] ('Default Scene')",
+   "range": [
+    147,
+    283
+   ],
+   "draws": 0,
+   "dispatches": 1
+  },
+  {
+   "depth": 1,
+   "event": 148,
+   "name": "Buffer Unmap Copy (ClusteredShading m_pPointLightsBuffer)",
+   "range": [
+    148,
+    151
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 151,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    151,
+    151
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 1,
+   "event": 152,
+   "name": "Buffer Unmap Copy (ClusteredShading m_pClusterBuffer)",
+   "range": [
+    152,
+    155
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 155,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    155,
+    155
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 1,
+   "event": 156,
+   "name": "Clear Texture Feedback Buffer",
+   "range": [
+    156,
+    163
+   ],
+   "draws": 0,
+   "dispatches": 1
+  },
+  {
+   "depth": 2,
+   "event": 163,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    163,
+    163
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 1,
+   "event": 164,
+   "name": "PRERENDER (MANAGERS)",
+   "range": [
+    164,
+    263
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 165,
+   "name": "PRERENDER: MT_COMMAND",
+   "range": [
+    165,
+    166
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 166,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    166,
+    166
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 167,
+   "name": "PRERENDER: MT_STATISTICS",
+   "range": [
+    167,
+    168
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 168,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    168,
+    168
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 169,
+   "name": "PRERENDER: MT_BUFFER",
+   "range": [
+    169,
+    170
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 170,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    170,
+    170
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 171,
+   "name": "PRERENDER: MT_TEXTURE",
+   "range": [
+    171,
+    172
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 172,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    172,
+    172
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 173,
+   "name": "PRERENDER: MT_SHADER",
+   "range": [
+    173,
+    174
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 174,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    174,
+    174
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 175,
+   "name": "PRERENDER: MT_MATERIAL",
+   "range": [
+    175,
+    176
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 176,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    176,
+    176
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 177,
+   "name": "PRERENDER: MT_CONSTANTS",
+   "range": [
+    177,
+    178
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 178,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    178,
+    178
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 179,
+   "name": "PRERENDER: MT_RAYTRACE",
+   "range": [
+    179,
+    180
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 180,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    180,
+    180
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 181,
+   "name": "PRERENDER: MT_SESSION",
+   "range": [
+    181,
+    182
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 182,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    182,
+    182
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 183,
+   "name": "PRERENDER: MT_LIGHT",
+   "range": [
+    183,
+    184
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 184,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    184,
+    184
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 185,
+   "name": "PRERENDER: MT_CAMERA",
+   "range": [
+    185,
+    186
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 186,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    186,
+    186
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 187,
+   "name": "PRERENDER: MT_SCENE",
+   "range": [
+    187,
+    188
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 188,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    188,
+    188
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 189,
+   "name": "PRERENDER: MT_SHADOW",
+   "range": [
+    189,
+    190
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 190,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    190,
+    190
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 191,
+   "name": "PRERENDER: MT_PHYSICS",
+   "range": [
+    191,
+    192
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 192,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    192,
+    192
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 193,
+   "name": "PRERENDER: MT_PARTICLE",
+   "range": [
+    193,
+    194
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 194,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    194,
+    194
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 195,
+   "name": "PRERENDER: MT_MODEL",
+   "range": [
+    195,
+    196
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 196,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    196,
+    196
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 197,
+   "name": "PRERENDER: MT_PROP",
+   "range": [
+    197,
+    198
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 198,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    198,
+    198
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 199,
+   "name": "PRERENDER: MT_CLOTH",
+   "range": [
+    199,
+    200
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 200,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    200,
+    200
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 201,
+   "name": "PRERENDER: MT_COLLISION",
+   "range": [
+    201,
+    202
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 202,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    202,
+    202
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 203,
+   "name": "PRERENDER: MT_DECAL",
+   "range": [
+    203,
+    204
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 204,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    204,
+    204
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 205,
+   "name": "PRERENDER: MT_GHOST",
+   "range": [
+    205,
+    206
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 206,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    206,
+    206
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 207,
+   "name": "PRERENDER: MT_DEBUG",
+   "range": [
+    207,
+    208
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 208,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    208,
+    208
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 209,
+   "name": "PRERENDER: MT_CONFIG",
+   "range": [
+    209,
+    210
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 210,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    210,
+    210
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 211,
+   "name": "PRERENDER: MT_AMBIENT",
+   "range": [
+    211,
+    212
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 212,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    212,
+    212
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 213,
+   "name": "PRERENDER: MT_SSAO",
+   "range": [
+    213,
+    214
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 214,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    214,
+    214
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 215,
+   "name": "PRERENDER: MT_PROBEGRID",
+   "range": [
+    215,
+    216
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 216,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    216,
+    216
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 217,
+   "name": "PRERENDER: MT_SPRITE",
+   "range": [
+    217,
+    218
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 218,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    218,
+    218
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 219,
+   "name": "PRERENDER: MT_TERRAIN",
+   "range": [
+    219,
+    220
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 220,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    220,
+    220
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 221,
+   "name": "PRERENDER: MT_SPLINE",
+   "range": [
+    221,
+    222
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 222,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    222,
+    222
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 223,
+   "name": "PRERENDER: MT_STREET",
+   "range": [
+    223,
+    224
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 224,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    224,
+    224
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 225,
+   "name": "PRERENDER: MT_WATER",
+   "range": [
+    225,
+    226
+   ],
+   "draws": 0,
+   "dispatches": 0,
+   "drawEvents": []
+  },
+  {
+   "depth": 3,
+   "event": 226,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    226,
+    226
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 227,
+   "name": "PRERENDER: MT_INLANDWATER",
+   "range": [
+    227,
+    228
+   ],
+   "draws": 0,
+   "dispatches": 0,
+   "drawEvents": []
+  },
+  {
+   "depth": 3,
+   "event": 228,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    228,
+    228
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 229,
+   "name": "PRERENDER: MT_SKY",
+   "range": [
+    229,
+    230
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 230,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    230,
+    230
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 231,
+   "name": "PRERENDER: MT_BORDERLINE",
+   "range": [
+    231,
+    232
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 232,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    232,
+    232
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 233,
+   "name": "PRERENDER: MT_MISC",
+   "range": [
+    233,
+    234
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 234,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    234,
+    234
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 235,
+   "name": "PRERENDER: MT_ENVIRONMENT",
+   "range": [
+    235,
+    236
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 236,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    236,
+    236
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 237,
+   "name": "PRERENDER: MT_UNDISCOVERED",
+   "range": [
+    237,
+    238
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 238,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    238,
+    238
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 239,
+   "name": "PRERENDER: MT_DISTANCECLUSTER",
+   "range": [
+    239,
+    240
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 240,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    240,
+    240
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 241,
+   "name": "PRERENDER: MT_POSTEFFECT",
+   "range": [
+    241,
+    242
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 242,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    242,
+    242
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 243,
+   "name": "PRERENDER: MT_GUI",
+   "range": [
+    243,
+    244
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 244,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    244,
+    244
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 245,
+   "name": "PRERENDER: MT_HOUDINI",
+   "range": [
+    245,
+    246
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 246,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    246,
+    246
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 247,
+   "name": "PRERENDER: MT_SIMPLYGON",
+   "range": [
+    247,
+    248
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 248,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    248,
+    248
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 249,
+   "name": "PRERENDER: MT_LOCALSHADOW",
+   "range": [
+    249,
+    250
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 250,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    250,
+    250
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 251,
+   "name": "PRERENDER: MT_PROTOTYPE",
+   "range": [
+    251,
+    252
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 252,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    252,
+    252
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 253,
+   "name": "PRERENDER: MT_PHOENIX",
+   "range": [
+    253,
+    254
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 254,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    254,
+    254
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 255,
+   "name": "PRERENDER: MT_PATHTRACE",
+   "range": [
+    255,
+    256
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 256,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    256,
+    256
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 257,
+   "name": "PRERENDER: MT_ANIMATION",
+   "range": [
+    257,
+    258
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 258,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    258,
+    258
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 259,
+   "name": "PRERENDER: MT_POLYGON",
+   "range": [
+    259,
+    260
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 260,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    260,
+    260
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 261,
+   "name": "PRERENDER: MT_GRADIENT_CIRCLE",
+   "range": [
+    261,
+    262
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 3,
+   "event": 262,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    262,
+    262
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 263,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    263,
+    263
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 1,
+   "event": 264,
+   "name": "SET_MRT: BackBufferColorRef",
+   "range": [
+    264,
+    267
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 267,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    267,
+    267
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 1,
+   "event": 274,
+   "name": "POST_RENDER",
+   "range": [
+    274,
+    275
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 275,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    275,
+    275
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 1,
+   "event": 276,
+   "name": "RESET",
+   "range": [
+    276,
+    277
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 277,
+   "name": "ID3D12GraphicsCommandList::EndEvent()",
+   "range": [
+    277,
+    277
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 1,
+   "event": 278,
+   "name": "EXECUTE_ALL_COMMAND_CONTEXTS",
+   "range": [
+    278,
+    283
+   ],
+   "draws": 0,
+   "dispatches": 0
+  },
+  {
+   "depth": 2,
+   "event": 279,
+   "name": "EXECUTE_COMMAND_CONTEXTS",
+   "range": [
+    279,
+    283
+   ],
+   "draws": 0,
+   "dispatches": 0
+  }
+ ],
+ "waterMarkers": [
+  {
+   "depth": 2,
+   "event": 225,
+   "name": "PRERENDER: MT_WATER",
+   "range": [
+    225,
+    226
+   ],
+   "draws": 0,
+   "dispatches": 0,
+   "drawEvents": []
+  },
+  {
+   "depth": 2,
+   "event": 227,
+   "name": "PRERENDER: MT_INLANDWATER",
+   "range": [
+    227,
+    228
+   ],
+   "draws": 0,
+   "dispatches": 0,
+   "drawEvents": []
+  }
+ ],
+ "waterSamples": {}
+}

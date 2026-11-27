@@ -159,7 +159,7 @@ public sealed record OceanSpectrum117(
 		Log.Omission("RO-WATER-FFT", "water.fft.117.sets",
 			$"water fft: 117 runs TWO spectra every frame - Sim0 = coastal (<CoastalWaveFetch> {Show(ambient.CoastalWaveFetch)}, <CoastalWaveWindSpeed> {Show(ambient.CoastalWaveWindSpeed)}) and Sim1 = offshore - and blends them per pixel by distance from the coast: fade = saturate((coastDist - <OffshoreDistance> {Show(ambient.OffshoreDistance)}) / <OffshoreTransitionDist> {Show(ambient.OffshoreTransitionDist)}), Sim0 x (1 - fade), Sim1 x fade (functions_water.fxh:255-262, :388-402, coastDist from cTerrainSDF at :413). This chain carries one spectrum, so it integrates the offshore set only: the coastal set and the 1..81 m blend are not reproduced, and inside that band the sea shows the open-sea waves instead of the calmer coastal ones");
 		Log.Omission("RO-WATER-FFT", "water.fft.117.bands",
-			"water fft: 117 keeps four wave bands per spectrum (cBand0PatchDims..cBand3PatchDims, constants_water.fxh:39-42) and samples the band whose patch size suits the pixel's distance, fading them out at BAND1/2/3_FADEOUT_DIST 3750/1450/200 m (constants_water.fxh:19-21, functions_water.fxh:360-363). This chain integrates one band at the 1800 patch length, so the far-field band cascade is not reproduced; the surface samples one displacement map at one scale");
+			"water fft: 117 keeps four wave bands per spectrum (cBand0PatchDims..cBand3PatchDims, constants_water.fxh:39-42; the captured cbWater table is 2521 / 1201 / 211 / 31, CAPTURE-12088-WATER-PASSES §3) and samples the band whose patch size suits the pixel's distance, fading them out at BAND1/2/3_FADEOUT_DIST 3750/1450/200 m (constants_water.fxh:19-21, functions_water.fxh:360-363). This chain integrates one band at the 1800 patch length, so the far-field band cascade is not reproduced; the surface samples one displacement map at one scale");
 		if (ambient.WindStrength is { } windStrength)
 		{
 			Log.Info("water.fft.117.windstrength",
@@ -227,6 +227,14 @@ public sealed record OceanSpectrum117(
 				Vector2 k = new((-halfLength + y) * deltaK, (-halfLength + x) * deltaK);
 				float kLength = k.Length();
 				if (kLength <= 0f || deltaK <= 0f)
+				{
+					continue;
+				}
+				// Viewer band pass: the 117 pipeline splits this spectrum into four band-limited FFTs
+				// (shipped patch dims 2521/1201/211/31 m, k ranges in OceanFftConstants.BandMinK), and
+				// the surface blends the band that suits the pixel. A mode outside the requested band
+				// is left at zero so a second chain can integrate just one band.
+				if (kLength < chain.BandMinK || kLength > chain.BandMaxK)
 				{
 					continue;
 				}

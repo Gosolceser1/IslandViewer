@@ -144,7 +144,7 @@ public sealed class EngineIni
 	/// <summary>
 	/// <c>Debugging.EnableFailureHighlighting</c>. The engine's default is <c>false</c>. What the
 	/// engine does when it is true is only partly known: the shipped failure object and texture are
-	/// in <c>data/graphics/effects/failure/</c> (see docs/anno1800/engine/ENGINE-DEBUGGING.md), but no engine reader
+	/// in <c>data/graphics/effects/failure/</c> (see docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md), but no engine reader
 	/// for this key was located, so the trigger semantics are UNKNOWN.
 	/// </summary>
 	public bool? EnableFailureHighlighting => Bool("Debugging", "EnableFailureHighlighting");
@@ -227,7 +227,7 @@ public sealed class EngineIni
 	/// <summary>
 	/// <c>RenderEngine.DisableTMMU</c>: switches the texture memory manager off. Read into settings+0x35 by the
 	/// serializer <c>0x140a6f7a0</c> (<c>FUN_1400c4110(param_2, "DisableTMMU" 0x1450ff6d0, param_1 + 0x35)</c>);
-	/// docs/anno1800/engine/ANNO1800-ENGINE-MEMORY-PERFORMANCE.md.
+	/// docs/anno1800/engine/PERFORMANCE.md.
 	/// </summary>
 	public bool? DisableTmmu => Bool("RenderEngine", "DisableTMMU");
 

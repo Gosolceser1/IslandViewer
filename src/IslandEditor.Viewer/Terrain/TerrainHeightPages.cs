@@ -26,7 +26,7 @@ namespace IslandEditor.Viewer;
 /// (<see cref="TerrainHeader.TintPageWorld"/>; height and tint pages share that grid — the shipped
 /// <c>Terrain/AllNormalMapLevels</c> and <c>Terrain/TintMapLevels</c> flags declare
 /// <c>GridWidth / (PageSize · 2^level)</c> cells per axis on all 301 installed islands,
-/// <c>docs/anno1800/island/ISLAND-PAGES.md</c> §7), so one page texel is <c>2^level · UnitScale</c> world units wide.
+/// <c>docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md</c> §7), so one page texel is <c>2^level · UnitScale</c> world units wide.
 /// Both numbers are read from the island's own <c>rd3d.data</c>; nothing here is a constant.</para>
 ///
 /// <para><b>The texel grid of a page.</b> The finest stored grid is
@@ -49,7 +49,7 @@ namespace IslandEditor.Viewer;
 /// <c>(uint16)byte &lt;&lt; 8</c> page and keeps <c>ScaleFactor[3]</c>/<c>QuantBits[3]</c> at
 /// <c>+0x70/+0x7c</c>). The height is the coarse grid plus every band, in 1/256 world units with
 /// <c>32768</c> = world 0 — the same arithmetic as <see cref="HeightPageTerrain.Reconstruct"/>, which is
-/// a <b>viewer-only</b> reconstruction (<c>docs/anno1800/island/HEIGHT-PAGE.md</c> §"Retraction"): no recovered function
+/// a <b>viewer-only</b> reconstruction (<c>docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md</c> §"Retraction"): no recovered function
 /// performs it. The engine uploads the bands as a 16-bit mip chain
 /// (<c>CHeightPage::UploadPages</c> <c>0x141dd41c0</c>) and runs the normal kernel on the GPU. Measured
 /// on this island against the shipped <c>CoarseHeightMap</c>, the reconstruction agrees to a mean 19.2

@@ -1,4 +1,5 @@
 using System.Numerics;
+using IslandEditor.Core.Games;
 using IslandEditor.Sequence;
 
 namespace IslandEditor.Viewer;
@@ -21,7 +22,7 @@ public delegate bool RiverGroundHeight(float x, float z, out float height);
 /// That is what <c>psRiver</c> assumes when it computes <c>uv = (worldXZ - origin) * recSize</c> and
 /// then <c>uv - halfTexel</c> before fetching four texels (<c>water_inland_water.fx:81-111</c>), and it
 /// is measured: frame 100367 binds a 251x477 map with <c>recSize</c> = 1/251, 1/477 over the session
-/// rectangle at (1715, 1865) (<c>docs/audit/CAPTURE-CROSSREF-1800.md</c> §3), i.e. 1 texel per unit.
+/// rectangle at (1715, 1865) (<c>docs/anno1800/water/ANNO1800-WATER.md §K.X</c> §3), i.e. 1 texel per unit.
 /// Channels are <c>R,G = flowDir * 0.5 + 0.5</c>, <c>B = waterHeightOverGround / MAX_WATER_HEIGHT</c>,
 /// <c>A = flowSpeed / MAX_RIVER_FLOW_SPEED</c> (<c>water_cluster_flow.fx:45-61</c>, <c>:176</c>).</para>
 ///
@@ -33,7 +34,7 @@ public delegate bool RiverGroundHeight(float x, float z, out float height);
 /// fill rule are the device's, not a shipped value, and no test isolates them. One map over the union of
 /// every river instead of one texture per connected cluster, and the membership rule (rivers with a
 /// colour and two widths — the ribbons <see cref="RiverMesh"/> draws), are INFERRED and printed. All of
-/// it is set out in <c>docs/anno1800/water/RIVER-FLOW-MAP.md</c>.</para>
+/// it is set out in <c>docs/anno1800/water/ANNO1800-WATER.md (old RIVER-FLOW-MAP)</c>.</para>
 /// </summary>
 public sealed class RiverFlowMap
 {
@@ -50,7 +51,7 @@ public sealed class RiverFlowMap
 
 	/// <summary>
 	/// One texel per world unit: frame 100367's map is 251 x 477 texels and its reciprocal size is
-	/// exactly 1/251, 1/477 (<c>docs/audit/CAPTURE-CROSSREF-1800.md</c> §3).
+	/// exactly 1/251, 1/477 (<c>docs/anno1800/water/ANNO1800-WATER.md §K.X</c> §3).
 	/// </summary>
 	public const int TexelsPerWorldUnit = 1;
 
@@ -141,7 +142,7 @@ public sealed class RiverFlowMap
 	/// <c>water_cluster_flow.fx:150</c>'s height query; <c>null</c> means the island has no proven
 	/// height field, so every texel stays empty and the run says so.
 	/// </summary>
-	public static RiverFlowMap Build(IReadOnlyList<WaterSpline> splines, RiverGroundHeight? ground)
+	public static RiverFlowMap Build(IReadOnlyList<WaterSpline> splines, RiverGroundHeight? ground, GameId game = GameId.Anno1800)
 	{
 		using (Log.Time("water.river.flowmap"))
 		{
@@ -159,15 +160,18 @@ public sealed class RiverFlowMap
 					continue;
 				}
 				// The map walks exactly the strips the ribbon mesh draws (RiverMesh.Build): a River with
-				// its own WaterColor and at least two knots that carry a width. The exe's own cluster
-				// membership for a colourless river is not captured; that alignment is INFERRED and is
-				// printed by Report below.
-				if (spline.WaterColorArgb == null)
+				// a colour and at least two knots that carry a width. The colour test is the same one
+				// the mesh uses: a 1800 object with no <WaterColor> is drawn with the property
+				// serializer's default (RiverMesh.DefaultWaterColorArgb), so it is not skipped; a 117
+				// object has no WaterColor field at all and stays out. The exe's own cluster membership
+				// for a colourless river is not captured; that alignment is INFERRED and is printed by
+				// Report below.
+				if (spline.WaterColorArgb == null && game != GameId.Anno1800)
 				{
 					counts.SkippedNoColour++;
 					continue;
 				}
-				if (BuildStrip(spline, i, ref counts) is { } strip)
+				if (BuildStrip(spline, i, ref counts, game) is { } strip)
 				{
 					strips.Add(strip);
 				}
@@ -322,11 +326,14 @@ public sealed class RiverFlowMap
 	/// <summary>
 	/// The ribbon, with the two things <c>vsClusterFlow</c>'s input carries that the mesh's
 	/// <see cref="RiverVertex"/> does not: the point's width (for the cluster squares) and the flags.
-	/// The position rule is the mesh's, line for line (inland-water audit §2: two vertices per point at
-	/// <c>p ± (w/2)·perp</c>, the left-hand perpendicular of the normalised bisector of the unit XZ
-	/// directions, one segment at the ends, no mitre, <c>y = p.y</c>).
+	/// The position rule is the mesh's, line for line (inland-water audit §2 and the 117 cross-check:
+	/// two vertices per point at <c>p ± (w/2)·perp</c>, where <c>perp</c> is the horizontal
+	/// perpendicular of the normalised bisector of the unit XZ directions into and out of the point -
+	/// the rule both games share, 1800 at ≤0.39 mm and 117 byte-exact. The central chord
+	/// <c>T = normalize(p[k+1] − p[k−1])</c> is the 117 <em>tangent</em>, a different column the ribbon
+	/// does not carry, not the offset direction), one segment at the ends, no mitre, <c>y = p.y</c>).
 	/// </summary>
-	private static FlowStrip? BuildStrip(WaterSpline spline, int index, ref Counts counts)
+	private static FlowStrip? BuildStrip(WaterSpline spline, int index, ref Counts counts, GameId game)
 	{
 		List<WaterKnot> knots = spline.Knots.Where(knot => knot.Width is > 0f).ToList();
 		if (knots.Count < 2)
@@ -346,15 +353,12 @@ public sealed class RiverFlowMap
 		for (int i = 0; i < knots.Count; i++)
 		{
 			Vector3 p = knots[i].Position;
+			// The mesh's rule, applied on the knots (the flow map walks the captured two-vertices-per-knot
+			// strip): the left perpendicular of the normalised bisector of the unit XZ directions
+			// (docs/anno1800/water/ANNO1800-WATER.md (old INLAND):157 for 1800; trunk docs/anno117/WATER.md "The 117 river strip rule" for 117's
+			// 67/67 captured points — the offset rule is the same in both games).
 			Vector2 dirIn = i > 0 ? Direction(knots[i - 1].Position, p) : Vector2.Zero;
 			Vector2 dirOut = i < knots.Count - 1 ? Direction(p, knots[i + 1].Position) : Vector2.Zero;
-			if (dirIn == Vector2.Zero && dirOut == Vector2.Zero)
-			{
-				// RiverMesh drops the whole river here; walking a shorter strip would not be the
-				// mesh's strip.
-				counts.SkippedDegenerate++;
-				return null;
-			}
 			if (dirIn == Vector2.Zero)
 			{
 				dirIn = dirOut;
@@ -363,16 +367,21 @@ public sealed class RiverFlowMap
 			{
 				dirOut = dirIn;
 			}
-			Vector2 bisector = dirIn + dirOut;
-			if (bisector.LengthSquared() < 1e-8f)
+			Vector2 tangentRule = dirIn + dirOut;
+			tangentRule = tangentRule.LengthSquared() < 1e-8f
+				? new Vector2(-dirIn.Y, dirIn.X)
+				: Vector2.Normalize(tangentRule);
+			if (tangentRule == Vector2.Zero)
 			{
-				bisector = new Vector2(-dirIn.Y, dirIn.X);
+				// RiverMesh drops the whole river here; walking a shorter strip would not be the
+				// mesh's strip.
+				counts.SkippedDegenerate++;
+				return null;
 			}
-			bisector = Vector2.Normalize(bisector);
-			Vector2 perp = new(-bisector.Y, bisector.X);
+			Vector2 perp = new(-tangentRule.Y, tangentRule.X);
 			float halfWidth = knots[i].Width!.Value * 0.5f;
 
-			Vector3 tangent = Tangent(knots, i);
+			Vector3 tangent = Tangent(knots, i, game);
 			// The vertex stores Tangent as an 8-bit unorm (UnBias + GetColor in UnpackVertexInput); the
 			// shader's FlowDir is that decoded value's XZ, normalised per pixel (:170). Round-to-nearest,
 			// as the captured tangent bytes are (audit §4).
@@ -390,7 +399,7 @@ public sealed class RiverFlowMap
 			// mask.x 1 at shore index 1, so the flagged side reads flowSpeeds.x — although the shader's
 			// own comment names x "speed at left shore" (:105). The code and the capture agree, so the
 			// builder follows them; getting this wrong leaves a straight ribbon's direction and height
-			// bytes untouched and moves every speed byte (docs/anno1800/water/RIVER-FLOW-MAP.md §7).
+			// bytes untouched and moves every speed byte (docs/anno1800/water/ANNO1800-WATER.md (old RIVER-FLOW-MAP §7)).
 			Vector3 offset = new(perp.X, 0f, perp.Y);
 			vertices[i * 2] = new FlowVertex(p - (offset * halfWidth), direction, speeds, 0f, ends);
 			vertices[(i * 2) + 1] = new FlowVertex(p + (offset * halfWidth), direction, speeds, 1f, ends);
@@ -431,11 +440,24 @@ public sealed class RiverFlowMap
 	}
 
 	/// <summary>
-	/// The stored tangent: the normalised bisector of the unit 3D segment directions into and out of the
-	/// point, one segment at the ends (inland-water audit §4, exact on 376 of 376 captured vertices).
+	/// The stored tangent (the shader's <c>FlowDir</c>), per game: 1800 uses the normalised bisector of
+	/// the unit <b>3D</b> segment directions into and out of the point (one segment at the ends;
+	/// inland-water audit §4, exact on 376 of 376 captured vertices), 117 the normalised 3D
+	/// <b>central chord</b> <c>p[k+1] − p[k−1]</c> (single segment at the ends), which is what makes the
+	/// captured 117 normal/tangent 134/134 bytes (trunk docs/anno117/WATER.md "The 117 river strip
+	/// rule"). The two differ on sloped rivers — the waterfall strip is where the bytes separate.
 	/// </summary>
-	private static Vector3 Tangent(List<WaterKnot> knots, int i)
+	private static Vector3 Tangent(List<WaterKnot> knots, int i, GameId game)
 	{
+		if (game == GameId.Anno117)
+		{
+			Vector3 chord = i > 0 && i < knots.Count - 1
+				? knots[i + 1].Position - knots[i - 1].Position
+				: i > 0
+					? knots[i].Position - knots[i - 1].Position
+					: knots[i + 1].Position - knots[i].Position;
+			return Unit3(chord);
+		}
 		Vector3 sum = Vector3.Zero;
 		if (i > 0)
 		{
@@ -610,7 +632,7 @@ public sealed class RiverFlowMap
 	/// <summary>
 	/// The vertex position on the rasteriser's fixed-point grid: D3D's subpixel precision is 8 fractional
 	/// bits, so a vertex snaps to 1/256 of a texel before coverage is decided. Not a shipped file value —
-	/// a device rule; it is listed as INFERRED in <c>docs/anno1800/water/RIVER-FLOW-MAP.md</c>.
+	/// a device rule; it is listed as INFERRED in <c>docs/anno1800/water/ANNO1800-WATER.md (old RIVER-FLOW-MAP)</c>.
 	/// </summary>
 	private static Vector2 Snap(Vector2 texel)
 	{
@@ -709,7 +731,7 @@ public sealed class RiverFlowMap
 		}
 		if (counts.MissingRenderOrder > 0)
 		{
-			Log.NotFound("NF-WATER-RIVER", "water.river.flowmap.order", $"{counts.MissingRenderOrder} river(s) store no RenderOrder and are drawn first: the order decides which river wins where two overlap, and the engine's default is not recovered");
+			Log.Info("water.river.flowmap.order", $"water    {counts.MissingRenderOrder} river(s) store no RenderOrder; the serializer default is 0 (FUN_140da6080, +0x24), so they sort at 0, ties by spline index");
 		}
 		if (counts.SkippedNoColour > 0)
 		{
@@ -725,3 +747,4 @@ public sealed class RiverFlowMap
 		}
 	}
 }
+

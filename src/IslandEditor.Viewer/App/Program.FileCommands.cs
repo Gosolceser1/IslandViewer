@@ -56,7 +56,7 @@ internal static partial class Program
 			$"islands  {playable:N0}  from the shipped .a7minfo documents in {maindata}" +
 			(benchmark > 0 ? $"  ({benchmark:N0} _benchmark fixture(s) excluded; not session islands)" : "") +
 			(catalog.Unreadable > 0 ? $"  {catalog.Unreadable:N0} unreadable" : "") +
-			(catalog.WithoutContainer > 0 ? $"  {catalog.WithoutContainer:N0} without a sibling .a7m" : ""));
+			(catalog.WithoutContainer > 0 ? $"  {catalog.WithoutContainer:N0} island container(s) without an .a7minfo record" : ""));
 		foreach (IslandCatalog.Entry entry in catalog.Entries)
 		{
 			if (entry.InfoPath.Contains("/_benchmark/", StringComparison.OrdinalIgnoreCase))

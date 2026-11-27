@@ -60,7 +60,7 @@ The dangling path was tested twice: absent from the 452,477-record index walk
 (`%TEMP%\opencode\anno117\islands\index.tsv`), and `RdaConsole find "<117>" "*temple_landoflions*"`
 returns nothing, so the directory itself does not ship. This is a shipped-data defect, not a reader
 defect — it belongs in the same class as the three tombstoned 1800 `.prp`
-(`docs/anno1800/archive/testings/AUDIT-PROPS.md` §4b).
+(`docs/anno1800/ANNO1800-12-PROPS-RENDER.md` §4b).
 
 **Sample used below: 603 of the 604 named descriptors** (all that ship), which is the whole
 referenced population minus the one dangling path — not a 20-file sample.
@@ -107,7 +107,7 @@ sample; this is the same split on one island and is **not** re-derived here.
 ## 2. What the bytes are
 
 Every descriptor in all four corpora is **plain text**, UTF-8 without BOM, CRLF line endings, in
-the engine's tolerant pseudo-XML dialect (`docs/anno1800/readers/READER-FILEDB.md` §3.3-§3.4). Not
+the engine's tolerant pseudo-XML dialect (`docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` §3.3-§3.4). Not
 one is FileDB or binary.
 
 | corpus | files | root element | close-tag form | BOM | CRLF | bytes |
@@ -446,7 +446,7 @@ elements `Repetition` / `AlphaSharpness` occur **0 times** in all four corpora (
 220 files). They are per-material keys of the **terrain material set**
 (`data/base/config/engine/material_sets/*.xml`), on both sides — 1800 `terra_01.xml`
 (`docs/anno1800/audit/RDA-DATA-00-11.md`:253 lists the `<Material>` entries with
-`Repetition`/`AlphaSharpness`; `docs/anno1800/reference/testings/TERRAIN-MATERIAL-SET.md`:20-27 the
+`Repetition`/`AlphaSharpness`; `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md`:20-27 the
 header grit/cliff/slush values) and 117 `roman_materialset_01.xml`
 (`<Repetition>4.000000</><AlphaSharpness>2.500000</>`, [05-CONFIG.md](05-CONFIG.md):559). The only
 `Repetition`-named field in a prop descriptor is 1800 `.prp`'s `cTerrainTexRepetition` (91 of 626,

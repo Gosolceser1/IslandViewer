@@ -45,11 +45,12 @@ import sys
 import tempfile
 import time
 
-#: Derived from this file, not typed in: `tools\annore\ghidra_session.py` -> `<repo>\tools\ghidra_12.3`.
+#: Derived from this file, not typed in: `tools\annore\ghidra_session.py` ->
+#: `<repo>\tools\Ghidra_12.3-DEV_2026-11-24` (the official master build, 12.3-DEV, 2026-11-24).
 #: ghidra.ps1:61-62 already locates the install the same way, and `install_dir()` still lets
 #: ANNO_GHIDRA_INSTALL_DIR / GHIDRA_INSTALL_DIR win.
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DEFAULT_INSTALL_DIR = os.path.join(_REPO_ROOT, "tools", "ghidra_12.3")
+DEFAULT_INSTALL_DIR = os.path.join(_REPO_ROOT, "tools", "Ghidra_12.3-DEV_2026-11-24")
 #: The project root is a scratch tree, so it belongs under the platform temp dir, not under one
 #: user's profile. ANNO_PROJECT_ROOT overrides it (project_root()).
 DEFAULT_PROJECT_ROOT = os.path.join(tempfile.gettempdir(), "opencode", "annore")
@@ -163,6 +164,33 @@ def ensure_started(verbose: bool = False):
 
 
 # --------------------------------------------------------------------------- session
+def tail_jump_target(code: bytes, va: int, max_instructions: int = 6):
+    """The target of a thin thunk: a few straight-line instructions ending in a direct JMP.
+
+    A 6-byte thunk such as `MOV RCX,[RDX]; JMP 0x1443d6124` has no .pdata entry, and a function created
+    at it absorbs the jump target, so the decompile shows the target's code as the thunk's body. Returns
+    the JMP target, or None when the code returns, calls, branches conditionally, jumps indirectly or
+    runs longer than `max_instructions` first (not a thin thunk). None also when capstone is missing.
+    """
+    try:
+        import capstone
+    except ImportError:
+        return None
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
+    for n, ins in enumerate(md.disasm(code, va)):
+        if n >= max_instructions:
+            return None
+        m = ins.mnemonic
+        if m == "jmp":
+            try:
+                return int(ins.op_str, 16)  # direct only; "qword ptr [rip + x]" raises -> indirect
+            except ValueError:
+                return None
+        if m in ("ret", "call", "int3", "hlt", "ud2") or m.startswith(("j", "loop")):
+            return None
+    return None
+
+
 class Session:
     """A live Ghidra program plus the helpers the project's workflows need."""
 
@@ -344,7 +372,7 @@ class Session:
 
     def decompile(self, value, timeout: int = 60, create: bool = False,
                   eliminate_unreachable: bool = True, refresh: bool = False,
-                  use_cache: bool = True) -> dict:
+                  use_cache: bool = True, _thunk_depth: int = 0) -> dict:
         """Decompile the function at / containing `value`.
 
         Returns {'address', 'name', 'entry', 'body', 'code', 'error', 'cached', 'created'}.
@@ -352,7 +380,34 @@ class Session:
         a = self.addr(value)
         f = self.fm.getFunctionAt(a) or self.fm.getFunctionContaining(a)
         created = False
+        resolved = None
+        if f is None:
+            # Every function in these projects is a 1-byte stub, so an address inside a body has no
+            # Ghidra function, and creating one there decompiles from the middle of an instruction
+            # stream. The PE exception table names the real start: use it before anything else.
+            try:
+                hit = self.pdata_entry(a.getOffset())
+            except Exception as exc:  # noqa: BLE001 - never worse than before: fall back, say why
+                self._warn(f".pdata lookup unavailable ({exc}); decompiling as before")
+                hit = None
+            if hit is not None and hit[0] != a.getOffset():
+                ea = self.addr(hex(hit[0]))
+                f = self.fm.getFunctionAt(ea)
+                if f is None:
+                    # A .pdata BeginAddress is a proven function start, so defining it is safe.
+                    f = self.create_function_at(ea)
+                    created = f is not None
+                resolved = self.hex(ea)
         if f is None and create:
+            target = tail_jump_target(self.bytes_at(a, 32), a.getOffset())
+            if target is not None and target != a.getOffset() and _thunk_depth < 4:
+                # Decompile the jump target as itself, labelled, instead of as this thunk's body.
+                hit = self.decompile(hex(target), timeout=timeout, create=create,
+                                     eliminate_unreachable=eliminate_unreachable, refresh=refresh,
+                                     use_cache=use_cache, _thunk_depth=_thunk_depth + 1)
+                hit = dict(hit)
+                hit["thunk_from"] = self.hex(a)
+                return hit
             f = self.create_function_at(a)
             created = f is not None
         if f is None:
@@ -376,6 +431,7 @@ class Session:
             "error": None,
             "cached": False,
             "created": created,
+            "resolved_entry": resolved,
         }
         if res is None or not res.decompileCompleted():
             out["error"] = "DECOMP FAILED: " + (res.getErrorMessage() if res else "null")
@@ -693,6 +749,23 @@ class Session:
             self._pe = _PeImage(self.program.getExecutablePath())
         return self._pe
 
+    def pdata_entry(self, va: int):
+        """(entry, chunk_begin, chunk_end) of the function holding `va`, from the PE exception table
+        (chained unwind entries followed to the parent), or None - leaf functions that need no unwind
+        data have no entry. See tools/annore/pe_unwind.py."""
+        if getattr(self, "_pdata", None) is None:
+            here = os.path.dirname(os.path.abspath(__file__))
+            if here not in sys.path:
+                sys.path.insert(0, here)
+            import pe_unwind
+            self._pdata = pe_unwind.Pe(self.pe.path)
+        pe = self._pdata
+        hit = pe.entry(pe.rva_of(int(va)))
+        if hit is None:
+            return None
+        entry, (begin, end, _unwind), _chain = hit
+        return pe.va_of(entry), pe.va_of(begin), pe.va_of(end)
+
     def scan_direct_calls(self, value, limit: int = 500) -> list:
         """(site, kind) for every direct `call rel32` / `jmp rel32` to `value`.
 
@@ -992,6 +1065,134 @@ def apply_names_overlay(s) -> int:
     return applied
 
 
+def types_overlay_path() -> str:
+    """Persistent structure types and parameter types (`types` command), per game like the names overlay."""
+    if os.environ.get("ANNO_TYPES"):
+        return os.environ["ANNO_TYPES"]
+    suffix = "" if game() == "1800" else "-" + game()
+    return os.path.join(project_root(), f"types{suffix}.json")
+
+
+def load_types_overlay() -> dict:
+    import json
+    path = types_overlay_path()
+    if not os.path.exists(path):
+        return {"structs": {}, "params": {}}
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    data.setdefault("structs", {})
+    data.setdefault("params", {})
+    return data
+
+
+def save_types_overlay(data: dict) -> None:
+    import json
+    path = types_overlay_path()
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline=chr(10)) as fh:
+        json.dump(data, fh, indent=1, sort_keys=True)
+    os.replace(tmp, path)
+
+
+_BASE_TYPES = {
+    "byte": "ByteDataType", "char": "CharDataType", "bool": "BooleanDataType",
+    "short": "ShortDataType", "ushort": "UnsignedShortDataType", "word": "WordDataType",
+    "int": "IntegerDataType", "uint": "UnsignedIntegerDataType", "dword": "DWordDataType",
+    "longlong": "LongLongDataType", "ulonglong": "UnsignedLongLongDataType", "qword": "QWordDataType",
+    "float": "FloatDataType", "double": "DoubleDataType", "pointer": "PointerDataType",
+}
+
+
+def resolve_type(s, text: str, structs: dict):
+    """'float', 'uint', 'float[3]', 'RiverPoint1800', 'RiverPoint1800 *' -> a Ghidra DataType (structs from `structs`)."""
+    import ghidra.program.model.data as gd
+    t = text.strip()
+    if t.endswith("*"):
+        inner = t[:-1].strip()
+        return gd.PointerDataType(resolve_type(s, inner, structs) if inner else gd.VoidDataType.dataType)
+    if t.endswith("]") and "[" in t:
+        base, count = t[:-1].split("[", 1)
+        elem = resolve_type(s, base, structs)
+        return gd.ArrayDataType(elem, int(count, 0), elem.getLength())
+    if t in _BASE_TYPES:
+        return getattr(gd, _BASE_TYPES[t]).dataType
+    if t == "void":
+        return gd.VoidDataType.dataType
+    if t in structs:
+        return build_struct(s, t, structs)
+    raise ValueError(f"unknown type '{t}' (base types: {', '.join(sorted(_BASE_TYPES))}, or a struct from the overlay)")
+
+
+def build_struct(s, name: str, structs: dict):
+    """The overlay struct as a Ghidra StructureDataType under /anno, fields at their exact offsets, gaps undefined."""
+    import ghidra.program.model.data as gd
+    spec = structs[name]
+    dtm = s.program.getDataTypeManager()
+    cat = gd.CategoryPath("/anno")
+    st = gd.StructureDataType(cat, name, int(spec["size"]), dtm)
+    for field in spec.get("fields", []):
+        off, ftype, fname = int(field[0], 0) if isinstance(field[0], str) else int(field[0]), field[1], field[2]
+        comment = field[3] if len(field) > 3 else None
+        dt = resolve_type(s, ftype, structs)
+        st.replaceAtOffset(off, dt, dt.getLength(), fname, comment)
+    if spec.get("evidence"):
+        st.setDescription(spec["evidence"])
+    return dtm.addDataType(st, gd.DataTypeConflictHandler.REPLACE_HANDLER)
+
+
+def apply_types_overlay(s) -> int:
+    """Create every overlay struct and retype the recorded function parameters in this (transient) session.
+
+    A parameter is retyped through the decompiler's own parameter list (committed to the function first), so the
+    decompiled C then reads `pt->width` instead of `pfVar4[2]`. Failures are reported, never silently skipped.
+    """
+    data = load_types_overlay()
+    if not data["structs"] and not data["params"]:
+        return 0
+    from ghidra.program.model.symbol import SourceType
+    applied = 0
+    tx = s.program.startTransaction("ghidra_session: types overlay")
+    try:
+        for name in data["structs"]:
+            try:
+                build_struct(s, name, data["structs"])
+                applied += 1
+            except Exception as exc:  # noqa: BLE001 - report and continue
+                s._warn(f"types overlay: struct {name}: {exc}")
+        for key, rec in data["params"].items():
+            try:
+                addr, index = key.split(":")
+                f = s.fm.getFunctionAt(s.addr(addr)) or s.create_function_at(s.addr(addr))
+                if f is None:
+                    raise ValueError("no function")
+                if f.getParameterCount() <= int(index):
+                    from ghidra.app.decompiler import DecompInterface, DecompileOptions
+                    from ghidra.program.model.pcode import HighFunctionDBUtil
+                    ifc = DecompInterface(); opts = DecompileOptions(); opts.setEliminateUnreachable(False)
+                    ifc.setOptions(opts); ifc.openProgram(s.program)
+                    try:
+                        res = ifc.decompileFunction(f, 120, s.monitor)
+                        if res is not None and res.decompileCompleted():
+                            # Ghidra 12.3 signature: (HighFunction, useDataTypes, ReturnCommitOption, SourceType).
+                            HighFunctionDBUtil.commitParamsToDatabase(res.getHighFunction(), True,
+                                                                      HighFunctionDBUtil.ReturnCommitOption.NO_COMMIT,
+                                                                      SourceType.USER_DEFINED)
+                    finally:
+                        ifc.dispose()
+                param = f.getParameter(int(index))
+                if param is None:
+                    raise ValueError(f"function has {f.getParameterCount()} parameter(s)")
+                param.setDataType(resolve_type(s, rec["type"], data["structs"]), SourceType.USER_DEFINED)
+                if rec.get("name"):
+                    param.setName(rec["name"], SourceType.USER_DEFINED)
+                applied += 1
+            except Exception as exc:  # noqa: BLE001
+                s._warn(f"types overlay: param {key} {rec.get('type')}: {exc}")
+    finally:
+        s.program.endTransaction(tx, True)
+    return applied
+
+
 @contextlib.contextmanager
 def open_session(project: str | None = None, program: str | None = None,
                  root: str | None = None, install: str | None = None,
@@ -1019,6 +1220,7 @@ def open_session(project: str | None = None, program: str | None = None,
                             project_name=project_name, project_dir=project_dir)
                 s.open_seconds = time.time() - t0
                 apply_names_overlay(s)
+                apply_types_overlay(s)
                 try:
                     yield s
                 finally:

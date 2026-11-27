@@ -177,7 +177,7 @@ def snapshot(max_nodes, sync_s=0.0):
         "refl_flag_+0xec": mem.u8(st + 0xec), "refl_flag_+0xed": mem.u8(st + 0xed), "refl_scale_+0xf0": mem.f32(st + 0xf0),
         "quality_+0x4c..+0x7c": [mem.u32(st + 0x4c + 4 * i) for i in range(13)]}
 
-    # Archive object and its debug resource tracker (docs/anno1800/audit/MODLOADER-SIGNATURES-2026-11-07.md):
+    # Archive object and its debug resource tracker (docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md):
     # archive+0x10a = (tracker != 0) at construction (FUN_14007c8d0), which turns on the
     # "READ (R): '<path>'" file-access trace. Static code has no creator for the tracker.
     archive, tracker = mem.glob(0x1462bc1b8), mem.glob(0x1462bc1b0)

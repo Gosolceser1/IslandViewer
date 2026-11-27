@@ -10,7 +10,7 @@ public static class RdaKeyStream
 	// FUN_14006ba80 does srand(0x71C71C71) then XORs each u16 with rand(). Verified in the
 	// shipped exe: `B9 71 1C C7 71` (MOV ECX,0x71C71C71) at file offset 0x6B095.
 	// The generator is the MSVC rand() LCG (state = state*0x343FD + 0x269EC3, result
-	// (state>>16)&0x7fff) — docs/anno1800/engine/ENGINE-SEQUENCE-ARCHIVES.md §"rand-XOR", lines 438-452.
+	// (state>>16)&0x7fff) — docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md §"rand-XOR", lines 438-452.
 	private const int Seed = 1908874353; // 0x71C71C71
 
 	private const int Multiplier = 214013; // 0x343FD, MSVC rand()

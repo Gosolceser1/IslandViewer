@@ -18,7 +18,7 @@ namespace IslandEditor.Sequence;
 /// <item><c>ActiveMapGrid/x</c>, <c>ActiveMapGrid/y</c> — the active grid in cells, beside a 64-byte
 /// <c>bits</c> mask.</item>
 /// <item><c>MapSize</c> — <b>NOT PRESENT</b>: the element occurs on 0 of 301 shipped documents
-/// (docs/audit/READER-BUNDLE-2026-11-10.md §9). The world size the viewer prints comes from the
+/// (docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md §9). The world size the viewer prints comes from the
 /// island header (grid cells x unit scale), not from this document, so the two fields below stay 0
 /// and are not a silent default of a shipped value.</item>
 /// <item><c>MapSource/SourceMap</c> — the editor map document (<c>.a7me</c>), <b>not</b> the render
@@ -48,18 +48,32 @@ public static class IslandCatalog
 	public sealed record Catalog(IReadOnlyList<Entry> Entries, int Unreadable, int WithoutContainer);
 
 	/// <summary>
-	/// Reads every <c>.a7minfo</c> in the source, in the order the index lists them (the shipped
-	/// order — no name sort, no size sort).
+	/// Reads the island record of every island container, in the order the index lists them (the shipped
+	/// order - no name sort, no size sort). The containers are found by content
+	/// (<see cref="IslandContainers"/>), and each record's name follows the engine's own rule:
+	/// <c>FUN_1411710e0</c> swaps the UTF-16 <c>".a7m"</c> (0x145150d18) for <c>".a7minfo"</c> (0x145150d28).
+	/// A container whose record is missing, or which lacks the engine's suffix, is counted in
+	/// <see cref="Catalog.WithoutContainer"/> (now: islands without a record) instead of disappearing.
 	/// </summary>
 	public static Catalog Read(IGameDataSource source, GameProfile profile)
 	{
 		List<Entry> entries = new();
 		int unreadable = 0;
 		int withoutContainer = 0;
-		foreach (string path in source.Paths)
+		IReadOnlySet<string> islands = IslandContainers.Set(source);
+		foreach (string islandContainer in source.Paths.Where(islands.Contains))
 		{
-			if (!path.EndsWith(".a7minfo", StringComparison.OrdinalIgnoreCase))
+			if (!islandContainer.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
 			{
+				Console.WriteLine($"NOT FOUND  island record for {islandContainer}: the container lacks the engine's .a7m suffix, so FUN_1411710e0's .a7minfo name does not apply");
+				withoutContainer++;
+				continue;
+			}
+			string path = islandContainer[..^".a7m".Length] + ".a7minfo";
+			if (!source.TryFind(path, out _))
+			{
+				Console.WriteLine($"NOT FOUND  island record {path} (container {islandContainer} ships without it)");
+				withoutContainer++;
 				continue;
 			}
 			FileDbDocument document;
@@ -72,12 +86,7 @@ public static class IslandCatalog
 				unreadable++;
 				continue;
 			}
-			string container = path[..^".a7minfo".Length] + ".a7m";
-			if (!source.TryFind(container, out _))
-			{
-				withoutContainer++;
-				continue;
-			}
+			string container = islandContainer;
 			byte[] mapSize = Content(document, "MapSize");
 			int mapSizeX = mapSize.Length >= 4 ? BinaryPrimitives.ReadInt32LittleEndian(mapSize) : 0;
 			int mapSizeY = mapSize.Length >= 8 ? BinaryPrimitives.ReadInt32LittleEndian(mapSize.AsSpan(4)) : 0;

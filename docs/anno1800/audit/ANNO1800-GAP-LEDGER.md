@@ -1,0 +1,334 @@
+# Anno 1800 — what we have, what is missing (living ledger)
+
+Rows from the 2026-11-27 doc consolidation folded in (subsystem index: `../ANNO1800-00-INDEX.md`).
+
+Game: **Anno 1800** only. One table per layer; every row names its evidence or its owner. Update the row, do not
+append a new document. Owners: **DS** = the deepseek agent (exe side, `ghidra`), **VW** = viewer work in this
+repository (data side and rendering). Last update: 2026-11-27.
+
+## 1. Containers and readers (engine side)
+
+| item | state | evidence / doc | owner |
+|---|---|---|---|
+| `file.db` → `.rda` (792-byte header, 560-byte members, nested by content) | **HAVE** — proven | `ENGINE-READERS-CATALOG.md` §2, E1–E3; `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§2, §3.6; 442,067/442,067 `--verify-all`) | DS |
+| FileDB v2/v3 (dialect A: `{u32 len,u16 tag,u16 0}`, trailer `-2`/`-3`) | **HAVE** — proven, 3,621 records byte-exact | catalogue §8; `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§5) | DS |
+| FileDB v1 (dialect B: `u16 tag`, LEB128 len, two name tables, `u32` at end-4) | **HAVE** — proven 6/6 samples, both name tables | catalogue §9.1–9.2; `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§5) | DS |
+| root `gamedata.data` opener `0x14072f230` | **HAVE** | catalogue §8 | DS |
+| island document `CTerrainIsland::SerializeBinary` `0x141dd6890` | **HAVE** | catalogue | DS |
+| typed field readers (string `0x140077b40`, file `0x140077c70`, int `0x1400903e0`, float `0x140090960`, bool `0x140077d90`, float-with-default `0x140099ae0` incl. fixed-point ×1/4096 and `Direction`/`LastDirLogic` deg→rad, child `0x14008c250`) | **HAVE** | `ANNO1800-CFG-CONFIG-DISPATCH-2026-11-27.md` §2, this ledger | DS/VW |
+| PseudoXML tag walker (`.cfg` `.prp` `.ifo` `.rdp` `.fc`) | **PARTIAL** — CDATA arm `0x14008dfe0`, escape table `0x14005cee0` (`& < > [ ]` → `&#38; &#60; &#62; &#91; &#93;`), string accessor `0x14008a830` (`+0x91` direction) proven; walker leads in the viewer: tree builder `FUN_14008c860`, tokenizer `FUN_14008eb40` (`PropDescriptor.cs:510-528`), CDATA test `0x14008f00c CMP R15D,0x6` (`GameDocumentReader.cs:479`) | catalogue §10 | DS |
+| PseudoXML entity unescaping in the viewer | **NOT NEEDED (data)** — 0 of 7,927 `.cfg`, 3,405 `.prp`, 10,206 `.ifo`, 2,017 `.fc` contain `&#` (`SequenceCore --archive-grep`, 2026-11-27) | this ledger | VW |
+| `.rdm` reader | **MISSING (exe)** — reader in obfuscated `.text1`; viewer decodes the format from data (`RdmMesh*.cs`, `RdmSkeleton.cs`) | `READER-RDM.md` | DS |
+| PHX record grammar, PNG decoders | **MISSING** | catalogue; `ANNO1800-21-PHX-UI.md` §Z (§10 routes) | DS |
+| session `vtable+0x68` callback (island document reader) | **MISSING** | catalogue §7.1 | DS |
+| `.bfg` version per file | **HAVE** — 7,839 v2/v3 (302.9 MiB) + 46 v1 (0.2 MiB) by trailer; content = baked voxel lighting (`Occlusion`, `Irradiance*`, `Voxel*`, `DamageImpacts`) + `LowPolyData` (mesh, materials, texture sets, pre-packed atlas) per file; `.cfg` holds the object config, `.bfg` the baked data (7,848 pairs) | catalogue §15, this ledger | DS |
+| `file.db` index + override (newest copy) | **HAVE** | `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§4, `--latest-audit` stale 0) | DS |
+| `file.db` entry per-field decoder in the exe | **MISSING** (OPEN) | `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§O) | DS |
+| `checksum.db` layout | **MISSING** | `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§O) | DS |
+| imageinfos.dat key names | **MISSING** | `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§8.5) | DS |
+| `2052503.sp` | **NOT FOUND** (unknown) | `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§8.2) | DS |
+| per-extension loader for `.dds`/`.rdp`/`.ifo` | **MISSING** | `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§9.3) | DS |
+
+## 2. `.cfg` object configs
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| ConfigType table (31) `0x145f047c0`, list reader `0x141c98090`, factory `0x141e5a9f0`, base serializer `0x141c96fc0` | **HAVE** | dispatch doc §1 | VW |
+| per-type serializers | **HAVE 20 proven + 6 inferred**; field lists cover every shipped tag for 19 types (7,927 files, 261,955 nodes) | dispatch doc §2, §2a | VW |
+| viewer loads `.cfg` through the engine table | **HAVE** — 7,927/7,927 output-identical, frame identical | dispatch doc §2a | VW |
+| MODEL, DECAL, CLOTH, BILLBOARD serializers | **MISSING** | dispatch doc §3; `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§O 7, `FUN_141c9f530`) | DS |
+| MATERIAL shader parameters (209 tags: `TerrainAdaption`, `ADJUST_TO_TERRAIN_HEIGHT`, `VERTEX_COLORED_TERRAIN_ADAPTION`, `*_ENABLED`, `cModel*Tex`, …) | **MISSING** — not read by the MATERIAL serializer; another path | dispatch doc §2a | DS |
+| `ShaderID` 2 under MODEL = `model_glass` (98 materials) | **MISSING** — drawn as an opaque generic model. Recipe from the shipped source: `FORCE_ALPHA_BLEND` (:29), premultiplied `sbModelGlassAlpha` (:231-252), alpha = `lerp(mean(fresnel), 1, opacity)` with `cGlassReflectivity` as F0 (:9-23, :208-211), refraction via `WATER_REFRACTION_ENABLED` (:46) | catalogue §14.3-14.4 | VW |
+| `ShaderID` → effect table (which `.fx` a MODEL material uses) | **HAVE** — complete for every id in the data (owner node measured over 7,927 `.cfg`): 0 cloth (CLOTH 1,258 + BILLBOARD 5), 1 `decal_pbr` (DECAL), 2 `decal_terrain` (DECAL 67) / `model_glass` (MODEL 98) selected by owner, 4/5 cut-outs, 6 decal, 7 water, 8 pbr, 9 frame cycle, 14 icon, 16 planet, 17 planet water, 18 low-poly; earlier detail: — engine records `{u64 id, char* name, wchar_t* path}` stride 0x18 at `0x145f246d0` (accessors `0x141c9f480`, `0x141c9f4a0`; catalogue §14). Data + table agree, no offset: 1 `decal_pbr` (materials sit under DECAL nodes, e.g. `irrigation_channel_ground.cfg`), 4 `model_volume_cutout`, 5 `model_cutout`, 6 `model_decal`, 7 `model_water`, 8 `model_pbr`, 9 `model_frame_cycle`, 16 `model_planet`, 17 `model_planet_water`. OPEN: 0 (1,263 cloth materials, no record), 2 (`decal_terrain` vs `Glass` both read id 2), 14 `Icon` / 18 `Low-Poly` not confirmed by material keys | dispatch doc §5, catalogue §14.1–14.2 | DS (table) / VW (data) |
+| SEQUENCE `Track`, MAIN `AdditionalData`, LIGHT `Width/Height/NoFog/DoubleSided` | **MISSING** | dispatch doc §2a | DS |
+| `.cfg` + `.bfg` merge (`ProbeGrid`, `LowPolyData`) | **MISSING** — leads `OptimizeFileConfig 0x141df5130`, `CLowPolyData::Add 0x141cd9050` | dispatch doc §3 | DS |
+| BONELINK placement | **HAVE** — `.rdm` joints are inverse bind poses (2 models), parts at the bone rest pose; prologue held 402 → 15; 4K frames show hats on heads | dispatch doc §4, `RdmSkeleton.cs` | VW |
+| BONELINK mirrored joints | **OPEN** — reflection not in the quaternion; held + printed | dispatch doc §4 | VW |
+| VISIBILITY / DAMAGE run-time condition bits | **CLOSED (not a viewer gap)** — creation-time mask: `0x141064f09` → `OBJECT_SET_CONDITIONS` (0x50) poster `0x141c58f00`, mask `0xffffffff`, which the viewer applies from `Mesh/Conditions`; post-creation gameplay producers `0x140ad76c0` (full mask, call `0x140ad782d`) and `0x140ad7b60` (single bit `1<<cl`, call `0x140ad7d7c`; its other arm posts `OBJECT_DELETE` 0x4a) — gameplay during play, not simulated by a loaded-island viewer | `ANNO1800-PLACEMENT-GATES-2026-11-26.md`, catalogue §19.1 | DS |
+| volume-line particle variants (`fire_explosion/*_vl_loop.rdp`, `heavy_prod_*`; 4 islands in the 2026-11-27 gate) | **VIEWER BUG** — the shipped `.fxo` variant is found, but building it throws "the technique's root signature lacks one of the eight parameters vsVolumeLine/psParticle bind"; the viewer required a fixed 8-parameter set instead of binding the technique's declared parameters; falls back to the quad pass. **FIX BUILT** (`Dx12Viewer.WaterfallVolumeLines.cs`: every role optional, bound only when declared, missing roles printed per variant); GPU verification pending | `%TEMP%\claude\gate-2026-11-27\render\colony02_settlement_01.log` | VW |
+| open sea outside the island grid | **NOT A DATA GAP** — the engine samples the one per-island `cWaterInfoMap`/`cWaterFlowMap` with `cLinearClampSampler` at `positionWS.xz * cWaterInfoCoord` (`functions_water.fxh:45-63`), so outside the grid it repeats the edge texel; what spans the world is the FFT field (`positionWS.xz * cUVScale`, wrap) and the missing `cWaveHeightsFFT` chain (`water_ocean.fx:963-1027`). Reconciled: the viewer samples clamped and maps only all-zero cells to (1,1,0,0) (`Water.hlsl` WaterInfo, `PhysicalWaves.hlsl`), mirroring the engine's session grid (fill `0x0000ffff`, island cells copied through the per-cell mask `0x141d9610` @ `0x141d19126`); the 2,289 shipped all-zero cells (0.049 % of 4,660,224 over 301 islands, catalogue §20.1) are exactly those; border texel (255,255,0,0) on 298/301; ocean still on the ported `Water.hlsl`, not shipped `water_ocean.fx` | catalogue §20 | VW |
+| `cUnderwaterHeightMap` (ocean depth adjust, `water_ocean.fx:117-125`) | **SPECIFIED, NOT BUILT** — per-island grid-resolution texture in WaterInfos space (`positionWS.xz * cWaterInfoCoord`), channels R = underwater terrain height, G = island chunk mask, B = blurred chunk mask (`constants_water.fxh:75`); bound by name in `0x141d1bc80` (`param_1+0x20`); class 9 derived from island data the viewer reads; not the `underwater.xml` PNGs (those feed `cUnderwaterHeightTex`, props). `underwater.fx` bounds from LocalDefines 96/96: MIN −8.0, MAX −1.0, CHUNK 8, NODE CONSTANTS 512. `cPropBlurredVisibilityTex` producer: `prop_visibility.fx`, `FUN_141e93760` Build rule shipped: `underwater_builder.fx` techniques `csUnderwaterInit` (R = LinearStep(MIN, MAX, chunk-weighted height), G = B = 4-tap chunk mask), `csUnderwaterDilate` (radius-2 nearest fill), `csUnderwaterBlur` (σ 3, island texels excluded, B = blurred G), `csUnderwaterNoise` (perlin). To build: run the shipped compiled `underwater_builder` variant like the `prop_generate` scatter | catalogue §20.2-20.4 | VW |
+| DAYNIGHT_TRANSFORM effect | **MISSING** — reader `0x14f91acf0`; what it does at night/day (lamps lit by day) | catalogue | DS |
+| `.cfg` self-closing tags (`<Name/>`) drop FILE/MODEL nodes | **MISSING** (unless fixed after 2026-11-10) | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.4, 2 files / 63 tags) | VW |
+| `.prp` `cAlignToTerrainNormal` vertex alignment | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.1, 768 files) | VW |
+| `.prp` `DIFFUSE_ENABLED` | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.2, 22 materials) | VW |
+| `.prp` `cGlossinessFactor` assignment | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.3, 0/225) | VW |
+| `PROP_TINT_ENABLED` second tint | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.3, 486 files) | VW |
+| `<Colors>` palette → instance colour rule | **OPEN** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§O 1) | DS |
+| Decal mesh `0x141e6a490` grid rule | **HAVE** (exe) / viewer use not checked | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§6.5) | VW |
+| `Terrain` decal pass (`decal_pbr.fx`) | **MISSING** in viewer (DECAL = non-drawable placement) | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§4.4, §6.2) | VW |
+
+## 3. Island documents (`gamedata.data`, `rd3d.data`)
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| decode of every section, all 301 islands | **HAVE** | `--map-census` 301/301 | VW |
+| consumed by the viewer | **PARTIAL** — SessionSettings, TerrainManager, WorldManager, AreaManagerData; rd3d header, Levels, materials, heights, normals, tints, grit, water, PropGrid | `IslandDataCoverage.cs` | VW |
+| unconsumed: `TintsMap`, `SlushMap`, `ActiveMap` | **NO CONTENT TO DRAW** — TintsMap one value on 301/301; SlushMap varies on 4 but no shipped terrain shader samples it; ActiveMap path not found raw | `--map-census` CSV; `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§9.2, §8.2); `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§10 R3/R4, R8, §5.2 step 10) | VW |
+| unconsumed: CameraSequence, Animal, SpawnArea, Regrow, Sound, editor camera slots | **MISSING** (gameplay / audio / editor) — needs the manager serializers | — | DS |
+| per-manager serializer table (gamedata, like the `.cfg` table) | **MISSING** — known entries `TreeMap` `0x1408d37ef`, `HerdAreas` `0x1409260ef` | — | DS |
+| island root serializer `vtable[0xa8]` of `*(TLS_app+0x208)` | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§O1) | DS |
+| `Terrain/Version` gate in the viewer | **HAVE** (2026-11-08) | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (`0x141dd6f79`; `TerrainHeader`); `ANNO1800-24-PORT-1800-117.md` §Z (`0x141dd6f79 CMP R14D,0x2 / JNZ`) | VW |
+| header defaults printed as `RenderOmission` (`MaxMeshLevel` 8, `MaterialIDBlockSize` 4, `MaterialSetFileName` `0x1451f5710`) | **PARTIAL** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§5.9) | VW |
+| `NodesPerMeshCluster` absent → refuse (engine `#DE`) | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (`0x141de2e00`; `IslandSceneLoader.cs:701-704`) | VW |
+| `CoarseHeightMap` regeneration rule when absent | **MISSING** (present 301/301) | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§5.3) | VW |
+| `.a7minfo` `MapSize` decode disagreement | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§C7 / §O19) | DS |
+| `.a7minfo` `ObjectMetaInfo/SlotObjects`, `ActiveMapGrid/bits`, `SourceLayerGrid*` | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§9.3) | DS |
+| `WaterFlow` bind or omission | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§9.2) | VW |
+| Bezier `d`/`u0`/`TangentScale`/`Minimum`/`Maximum`/`PathColor` carried verbatim | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§9.4) | DS |
+| object-field census over 301 islands (descend `AreaManagerData/None/Data`) | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§8 next action) | DS |
+| object fields `SequenceData`/`DyeColor`/`Mesh/Flags`/`QuestObject`/`ParticipantID` read sites | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§O25) | DS |
+| placement gates (`Mesh/Conditions`, `CurrentSequenceID`) | **HAVE** (2026-11-26) | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§11, `ParticleGate.cs`) | VW |
+| `DAYNIGHT_TRANSFORM`, BONELINK pose | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§O26) | DS |
+| file-reference rule (field-level, `DisabledByFlag`) | **HAVE** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§7.1) | VW |
+| implicit loads (`_gamedata`, `/meshes/`, `.tmc` format, `.a7minfo`) | **HAVE** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§7.2) | VW |
+| legacy `PropGrid/Props` (0x58) and legacy `Levels/None/Nodes` readers | **MISSING** (0 / 1 shipped users) | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§3, §9.2) | VW |
+| `.a7t` session HeightMap consumer | **MISSING** | `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§7.3, water §S) | VW |
+| `ActiveMapRect` read + framing | **MISSING** | `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§4 C15, 252/301 smaller rect) | VW |
+
+## 4. Vegetation (grass)
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| `cbPropGenerate` CPU side, density MRT, `cMaterials` | **HAVE** (recovered 2026-11-12) | `CBPROPGENERATE-RECOVERY-2026-11-12.md`; `ANNO1800-11-VEGETATION.md` §Z (§4.2) | DS |
+| post-GPU placement (TeaRand×4 hash, pick, (1,s,1) scale, yaw −t·2π, palette `hash&0xf`) | **HAVE** — `GeneratedPropPlacement.cs`, 6/6 tests | `GENERATED-PROP-PLACEMENT-2026-11-27.md`; `ANNO1800-11-VEGETATION.md` §Z (`FUN_141f02fa0`, §5 `hash & 0xf`) | VW |
+| free-cell grid producer (`this+0x1b8`) | **MISSING** | same doc | DS |
+| GPU pass (shipped `prop_generate` per chunk) + draw | **MISSING** | — | VW |
+| prop_sets.xml reader (`PropSetDocument`) | **HAVE** | `ANNO1800-11-VEGETATION.md` §Z (§2, §10.1, 301/301 corpus) | VW |
+| distance cull `ObjectViewDistance` + type scale | **HAVE** | `ANNO1800-11-VEGETATION.md` §Z (§6.11) | VW |
+| per-instance fade alpha ramp + `DitheredClip` | **MISSING** | `ANNO1800-11-VEGETATION.md` §Z (§6.2, §6.6) | VW |
+| cluster cell-size clamp on `R` | **MISSING** (value OPEN) | `ANNO1800-11-VEGETATION.md` §Z (§6.5, O2) | VW |
+| cloud-shadow block from ambient | **HAVE** (factor 1, no cloud texture) | `ANNO1800-11-VEGETATION.md` §Z (§9 R1) | VW |
+| `cCloudTex` producer | **MISSING** / NOT FOUND | `ANNO1800-11-VEGETATION.md` §Z (§9) | DS |
+| `prop_grass` effect | **HAVE** (39/47 meshes on 12 islands) | `ANNO1800-11-VEGETATION.md` §Z (§10.2) | VW |
+| `cGrassViewDistance` | **NOT FOUND** (no pixel effect) | `ANNO1800-11-VEGETATION.md` §Z (§10.2) | — |
+| `Type=Pebble` effect | **MISSING** (0 configs use it) | `ANNO1800-11-VEGETATION.md` §Z (§10.2) | VW |
+| plant meshes without `.fxo` variant (`NF-SHIPPED-VARIANT`) | **MISSING** | `ANNO1800-11-VEGETATION.md` §Z (§9 R4) | VW |
+| packed-normal divisor 255 | **HAVE** | `ANNO1800-11-VEGETATION.md` §Z (§7.1) | VW |
+| `TerrainVegetateMask` producer | **MISSING** | `ANNO1800-11-VEGETATION.md` §Z (O1) | DS |
+
+## 4a. Doc sweep 2026-11-27 (39 findings; full table in this session's report, top rows here)
+
+| # | item | state | evidence | owner |
+|---|---|---|---|---|
+| 9 | second UV set overwrote UV0 (157 `.rdm`) | **FIXED** — per-vertex `uv0Read` guard (`RdmMesh.Attributes.cs`) | `READER-RDM-2026-11-10.md:208,277`; `ANNO1800-12-PROPS-RENDER.md` §Z (§14.2 R3) | VW |
+| 10 | gloss factor applied where effects compile it out | **FIXED** — `DISABLE_GLOSS_FACTOR` in `model_pbr.fx:8`, `model_decal.fx:10`, `prop_simple_pbr.fx:23` (skips `model_common.fxh:532-535`); factor 1 for ShaderID 8/6 and SimplePBR | `ENGINE-PROP-SHADING.md:324` | VW |
+| — | `.cfg` MODEL terrain adaption | **PARTIAL** — `ADJUST_TO_TERRAIN_HEIGHT` parts now use adapt mode 1 (`y + h(xz) − objectY`, `functions_terrain.fxh:295-305`); ABSOLUTE / VERTEX_COLORED variants and the 6.9 fixed-point objectY clamp printed `RO-TERRAIN-ADAPT-VARIANT`; MATERIAL parameter block = `0x141ec99b0`/`0x141ecd7f0` (catalogue §13) | `model_base.fxh` `AdaptModelToTerrainHeight` | VW |
+| 1 | SSAO + Z/normals pre-pass | **MISSING** | `ENGINE-AA-SSAO-BLOOM.md:337-697`; `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§5.3); `ANNO1800-16-RENDERER-CORE.md` §Z (§5.3) | VW |
+| 2 | LSAO on terrain and model props; `.bfg` irradiance/SH/VoxelVolume | **PARTIAL** (plants only) | `TERRAIN-SSAO-SPEC.md:30-60`; `ANNO1800-12-PROPS-RENDER.md` §Z (§14.4 P1); `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§5.4); `ANNO1800-22-UNREAD-FORMATS-SOUND.md` §Z (§5.2) | VW |
+| 3 | clustered point/spot lights (1,917 LIGHT blocks) | **MISSING** | `DELIVERY-LIGHTING:185-187`; `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (delivery #71) | VW |
+| 4 | sun bound to camera by default (`LightBoundToCamera`) | **MISSING** — `UpdateCameraBoundLight()` empty | `ENGINE-SETTINGS-DEFAULTS.md:114`; `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§7.2, `0x141e44568`) | DS (producer) / VW |
+| 5 | shadow cascades, 6-tap filter, normal offset | **PARTIAL** — one 2048² map | `ENGINE-SHADOW-PASS.md:301-345`; `ANNO1800-15-SHADOWS.md` §Z (plan §10; §4 `141ea1380`) | VW |
+| 6 | `.rdm` multi-sub-mesh (only first drawn; 120 reachable files / 1,139 meshes) | **FIXED** — 4K before/after on `campaign_colony01_prosperity_01` shows the trading post's two warehouse buildings that were missing (`%TEMP%\claude\rdc\sub\`); every meta record with record 0's vertex format is decoded and merged (`RdmMesh.cs` ReadRecord); differing formats printed `RenderOmission rdm … meta record N not drawn`; e.g. `kontor_colony01_01_lod0..2.rdm` 3/3 merged on `campaign_colony01_prosperity_01` | `READER-RDM-2026-11-10.md:74-101` | VW |
+| 7 | `prop_decal_detail` family (1,150 `.prp`) drawn as plain model | **MISSING, silent** | `READER-PRP-2026-11-10.md:335-355` | VW |
+| 8 | no back-face culling on props | **FIXED** — prop PSO now `CullMode.Back` (`model_common.fxh:21-22/:678` `MODEL_CULL_MODE CCW`, same D3D9->D3D12 mapping as `ShippedPipelines`); `DOUBLE_SIDED` keeps `PipelineTwoSided` (none). 4K: 92/576,000 samples change, no geometry lost (`%TEMP%\claude\rdc\cull\`) | `ENGINE-PROP-SHADING.md:209-231` | VW |
+| 11 | camera near/far and haze factor | **PARTIAL** | `SCATTERING-PRODUCERS.md:98-175` | VW |
+| 15 | water-effects particles (beach surf) | **MISSING** | `ANNO1800-WATER.md:2851-2858` | VW |
+| 18–19 | fog/weather/wetness/cloud shadows; NIGHT_GLOW, DAYNIGHT, island `TimeOfDay` | **MISSING** | `DELIVERY-LIGHTING:99-104`; `ANNO1800-12-PROPS-RENDER.md` §Z (§14.1 M4); `ANNO1800-15-SHADOWS.md` §Z (§9.1, §9.5 cloud shadows) | VW/DS |
+| 22 | water cut-outs (`WATER_CUTOUT_ENABLED`, 5,254 `.cfg`) | **MISSING** | `model_footer.fxh:473-482`; `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.3, 5,254 files) | VW |
+| 23 | quality fallback Low instead of engine default High | **PARTIAL** | `ENGINE-SETTINGS-DEFAULTS.md:253-263` | VW |
+
+## 5. Rendering defects seen in frames
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| engine terrain path black (stencil ref) | **FIXED** — `sbTerrain` NOT_EQUAL ref 0x10 now set | `Dx12Viewer.ShippedTerrainDraw.cs` | VW |
+| dark hard-edged speckles on sand near buildings | **CAUSE PROVEN, FIX BUILT** — harbor dirt stains are `.cfg` MODEL planes, `ShaderID 6` = `model_decal.fx` (blend, no z-write, no alpha ref); hiding them clears the sand at 4K; fix routes them to the blended decal pass (`PropModel.ModelDecal`); **FIXED** — 4K before/after: hard speckles become soft blended stains (`speckle\baseline-crop.png` vs `fixed-crop.png`) | dispatch doc §5, `%TEMP%\claude\rdc\speckle\` | VW |
+| terrain adaption of meshes | **MISSING** — MATERIAL shader-parameter path | §2 | DS |
+| `cDayNight` producer | **MISSING** | —; `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (delivery #14, viewer identity upload) | DS |
+| waterfall stripes (user screenshot) | **NOT REPRODUCED** | — | VW |
+
+## 6. Terrain pages and mesh
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| `.ctt` container + `<< 8` decode | **HAVE** | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (`0x141dcf910`, `0x141dd1a69`; 52,547/52,547) | DS |
+| `.ctt` composition = `csSynthesize` | **HAVE** (viewer port) | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (`terrain_compress.fx:214-222`; 14.4 raw) | VW |
+| `cNormalScale = 256/(2^mip·UnitScale)` | **HAVE** | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (`0x141dd488e`) | VW |
+| CPU `GetHeight`/`GetHeightEx` | **HAVE** | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (`0x141dd8730`, `0x141dd87c0`) | VW |
+| `.tmc` reader chain + 16-byte vertex | **HAVE** | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (`0x141ddcbe0…0x141ddecd0`, `NuggetsVertex`) | DS |
+| GroundObjects 0x70 record + consumer | **HAVE** (yaw /255 vs viewer /256 mismatch) | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (`0x141dea000`, `0x141ddf610`) | VW |
+| node tree MinY/MaxY arrays as cull bounds | **MISSING** in viewer | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (`0x141de0c00`; 300/301) | VW |
+| `cbTerrainNode` b1 fill | **HAVE** (page params producer missing) | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (`FUN_141de4da0`) | DS |
+| skirt handling per engine (shipped skirts always drawn) | **MISSING** (viewer uses heuristic) | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (§11) | VW |
+| distance LOD for terrain nodes / `LODDistances` | **MISSING** | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (`0x141de21d0`, `0x141e50380`) | VW |
+| `UsedMaterialBits` consumer | **MISSING** (UNKNOWN) | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (§6.6) | DS |
+| page-audit gate decoding all pages | **MISSING** | `ANNO1800-09-TERRAIN-PAGES-MESH.md` §Z (§13.5 fix 1) | VW |
+
+## 7. Terrain materials, bake and tint
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| material id space (`<ID>`, 5-bit, spatial join) | **HAVE** | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§1) | DS |
+| all-301 alpha-live/declared audit | **MISSING** | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§1.6 procedure) | DS |
+| material-set selection by `Terrain/MaterialSetFileName` | **HAVE** | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§2.1, 203/98) | VW |
+| grit gate / cliff weights parity | **FIXED** (2026-11-11) | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§2.6) | VW |
+| Arctic ice effect / SSS | **MISSING** (spec array, cascades) | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§2.4, §10.1) | VW |
+| Enbesa vegetate overlay | **MISSING** (session mask source unknown) | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§10) | DS |
+| 4-array BC1/BC4 bake, slice pool 763 | **HAVE** (opt-in shipped path) / **MISSING** (default path) | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§4.6, §8, §10.2) | VW |
+| bake slice count from tier (budget × factor ÷ 425,984) | **HAVE** (rule) | `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§7.3) | VW |
+| grit-splat + decal bake | **MISSING** | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§4.4, §10.2) | VW |
+| tangent-space baked normal + bump (`NORMAL_MAP_INTENSITY` = 20) | **MISSING** in default path | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§5.5) | VW |
+| per-node LOD draw (`RawChunks`) | **MISSING** | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§6.2, §10 T5) | VW |
+| tint decode + page placement + coverage | **HAVE** | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§7) | VW |
+| `AllNormalMapLevels/BaseTextureData` normal fallback | **MISSING** (A) | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§10 R2) | DS |
+| coarser-level normal pages / BC5 storage | **MISSING** (B) | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§10 T3) | VW |
+| material-map dimension assert | **MISSING** (B) | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§10 R1) | DS |
+| `MaterialAlphas2 = MaterialMapWidth²` cross-check, effect on mismatch | **MISSING** (effect) | `ANNO1800-24-PORT-1800-117.md` §Z (`0x141c72aaa…0x141c72b3b`) | DS |
+| `cNodeGranularityMap` | **NOT SHIPPED** (class 9) | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§9) | — |
+| `cNodeHeightMap` producer | **OPEN** | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§9) | DS |
+
+## 8. Meshes, props and particles
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| `.rdm` descriptor `interpretation` / second `C` | **MISSING** | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§4.3, F2) | VW |
+| packed-vector rule from the prop VS input declaration | **OPEN** | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§4.5) | DS |
+| `.rdm` skin / `W` / `I` / `skeletonIndex` | **MISSING** (skinning); joints read for BONELINK (dispatch §4) | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§4.1, §7.4); `ANNO1800-12-PROPS-RENDER.md` §Z (§14.2 R2, owner DS) | VW |
+| `exportInfo` `.rmp` profile classifier | **MISSING** | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§4.1) | VW |
+| skinned animation (palette `cModelMatrixBuffer`, CPU-evaluated) | **MISSING** in viewer; engine path known | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§7.5–§7.6) | VW |
+| cloth CPU simulation | **MISSING** (RO-CLOTH) | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§8) | VW |
+| `LowPolyData` shipped atlas tiles uploaded directly | **MISSING** (`RO-CLUSTER-ATLAS`) | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§9.2) | VW |
+| `.brp`/`.bfg` `LowPolyData` distance-cluster pass | **MISSING** | `ANNO1800-22-UNREAD-FORMATS-SOUND.md` §Z (§4.5, §5.4) | VW |
+| `Prop/Type` → effect table (`0x1451fd340` / `0x1451f17f0`) | **HAVE** | `ANNO1800-12-PROPS-RENDER.md` §Z (§3) | DS |
+| Plant / SimplePBR / Terrain pixel formulas | **HAVE** (source) | `ANNO1800-12-PROPS-RENDER.md` §Z (§6–§8) | VW |
+| `cPropTintTex` bound (M5) | **MISSING** — null SRV, 302 instances at 50 % albedo | `ANNO1800-12-PROPS-RENDER.md` §Z (§14.1) | VW |
+| parallax / self-shadow / `cHeightMap` (M1, M2) | **MISSING** | `ANNO1800-12-PROPS-RENDER.md` §Z (§14.1) | VW |
+| wind constants + `cNoiseTex2` (W1, M3) | **MISSING**; `cNoiseTex2` path UNKNOWN | `ANNO1800-12-PROPS-RENDER.md` §Z (§14.6) | DS/VW |
+| prop technique selection (`FUN_141f07a90` / `FUN_141f08440`) | **OPEN** | `ANNO1800-12-PROPS-RENDER.md` §Z (§O 1) | DS |
+| `PropGrid` read on 301/301 islands | **HAVE** | `ANNO1800-12-PROPS-RENDER.md` §Z (§2.2) | DS |
+| `ShaderID` map keyed on (id, vertex format); ids 4/5 | **MISSING** | `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§4, 27,588 blocks) | VW |
+| `.rdp` particle document reader + `ParticlePass` | **MISSING** | `ANNO1800-22-UNREAD-FORMATS-SOUND.md` §Z (§3, `FUN_141edac80`, `particle.fx`); `ANNO1800-12-PROPS-RENDER.md` §Z (§14.4 P2, owner DS); `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§4, 307 files, owner DS) | VW (pass) / DS (reader) |
+| `.rdp` text-path parser identity (`c860` vs `c420`) | **OPEN** | `ANNO1800-22-UNREAD-FORMATS-SOUND.md` §Z (§C) | DS |
+| `.ifo` dummies/blockers for the editor | **MISSING** | `ANNO1800-22-UNREAD-FORMATS-SOUND.md` §Z (§6) | VW |
+
+## 9. Textures and shaders
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| engine DDS header reader + EFormat ↔ DXGI tables | **HAVE** | `ANNO1800-05-TEXTURES-DDS-PNG.md` §Z (`0x141db9090`, `0x1451f5920`, `0x145f04a70`) | DS |
+| verbatim block upload (no CPU decode) | **HAVE** | `ANNO1800-05-TEXTURES-DDS-PNG.md` §Z (`0x141d3def2`, `0x141d3e011`, `0x141d3e1b1`) | DS |
+| viewer: one DDS parser instead of four (BC4_SNORM sign mismatch `RawDds.cs:42` vs `DdsTexture.cs:106-107`) | **MISSING** | `ANNO1800-05-TEXTURES-DDS-PNG.md` §Z (audit §0, §6) | VW |
+| viewer: BC2/BC3 `c0 <= c1` branch, sRGB double-linearise (2 files), silent slice reduction, short-input success | **MISSING** | `ANNO1800-05-TEXTURES-DDS-PNG.md` §Z (audit §5) | VW |
+| BC6H upload path in the viewer | **MISSING** | `ANNO1800-05-TEXTURES-DDS-PNG.md` §Z (§C row 3) | VW |
+| `terrain_compress.fx` BC5 layout | **OPEN** | `ANNO1800-05-TEXTURES-DDS-PNG.md` §Z (AGENT-CODEC §5) | DS |
+| `.fxo` cache name rule (hash1/hash2/hash3) | **HAVE** — 8,736 / 55,104 reproduced, 58 families | `ANNO1800-06-SHADERS-FXO.md` §Z (§3.3, `engine/engine-shader-hash3.tsv`) | DS |
+| direct `.fxo` lookup for terrain + water by hash3 | **HAVE** (rule) / viewer use unverified | `ANNO1800-06-SHADERS-FXO.md` §Z (§3.3) | VW |
+| LocalDefines vector for props/models (`prop_*`, `model_*`, `decal_pbr`, `cloth`) | **MISSING** | `ANNO1800-06-SHADERS-FXO.md` §Z (§3.3, §O) | DS |
+| 18 bytecode-less layout families → constant headers | **HAVE** — 18/18 | `ANNO1800-06-SHADERS-FXO.md` §Z (§4, `engine/engine-shader-families.tsv`) | DS |
+| per-effect `#define` emitters (6 decompiled) | **PARTIAL** — remaining emitters not read | `ANNO1800-06-SHADERS-FXO.md` §Z (§6.3, §6.5) | DS |
+| global define state machine (`+0x50`, `+0x68`) | **HAVE** (code) / runtime values missing | `ANNO1800-06-SHADERS-FXO.md` §Z (§6.6) | DS |
+| `.fxo` schema serializer field map | **HAVE** | `ANNO1800-06-SHADERS-FXO.md` §Z (§2) | DS |
+| predefined render-target formats | **MISSING** (not in `.fxo`, not in `pso_cache.xml`) | `ANNO1800-06-SHADERS-FXO.md` §Z (§2.4, §9) | DS |
+| shipped shader bytecode bound by the viewer per pass | **MISSING** / to verify per family | `ANNO1800-06-SHADERS-FXO.md` §Z (§1, §11) | VW |
+| source-map `RenderOmission` list (§11.9) printed by the viewer | **OPEN** (to verify) | `ANNO1800-06-SHADERS-FXO.md` §Z (§11.9) | VW |
+
+## 10. Lighting, shadows, post
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| `cLgtAmbient`/`cLgtDiffuse` | **HAVE** | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§1, live 1.27 %) | VW |
+| sun path + session clock | **HAVE** (day branch), clock producer **MISSING** | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (`0x141c719f0`, `0x141e95bc0`) | VW/DS |
+| `cbPerFrame` fill map | **HAVE** (30 of 91 written by the shipped path) | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§2, delivery #68) | VW |
+| exposure/tone-map producer | **MISSING** | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§2.6) | DS |
+| `cbScattering` four scalars | **HAVE** (binary column) | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (`0x141da2ef0`) | VW |
+| `cbScattering` colour slot assignment | **MISSING** (INFERRED shift) | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§3.5) | DS |
+| post constants (LUT weights, darkening, gamma, blue noise) | **HAVE** | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§4.3) | VW |
+| eye adaptation | **HAVE**, gate OFF | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§4.5) | VW |
+| MSAA | **MISSING** (sample table NOT FOUND) | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§5.2) | DS |
+| `141ea82a0` 3-partition shadow builder decoded | **MISSING** | `ANNO1800-15-SHADOWS.md` §Z (§O 3) | DS |
+| `SplitDistance` writer on the CPU path | **MISSING** | `ANNO1800-15-SHADOWS.md` §Z (§O 2) | DS |
+| `RT_SHADOW_DEPTH` pixel format | **MISSING** | `ANNO1800-15-SHADOWS.md` §Z (§7.3); `ANNO1800-16-RENDERER-CORE.md` §Z (§7.1, C-10: `RTT_SHADOW` depth-only `RF_D32FS8` have in exe, viewer to adopt, VW) | DS |
+| light-direction sign | **MISSING** | `ANNO1800-15-SHADOWS.md` §Z (§O 7) | DS |
+
+## 11. Water
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| `cWindDirection` producer (weather state) for `InitWaveHeightMap` | **MISSING** (omission printed) | `water/ANNO1800-WATER.md` §EZ (FP §5, FR §6.9; weather object A16) | VW |
+| engine H(0) clear before first dispatch | **MISSING** | `water/ANNO1800-WATER.md` §EZ (FR §6.2) | VW |
+| surf state reset/damp in engine record code | **MISSING** (needs one in-game coast frame) | `water/ANNO1800-WATER.md` §EZ (DW §31, WR) | VW |
+| Anno 1800 water/ocean wave chain all-island gates 2026-11-24 | **HAVE** (301/301, 7/7, baseline 302/61) | `water/ANNO1800-WATER.md` §EZ (E3.10) | VW |
+| inland colourless-water default `0xFF0A5596` (`DEF-WATER-COLOUR`, 4 islands) | **HAVE** | `water/ANNO1800-WATER.md` §EZ (DW §44.2) | DS |
+| Anno 117 4-band ocean (`OceanBlend117` wired into render) | **MISSING** (parked) | `water/ANNO1800-WATER.md` §EZ (DW §18.2) | VW |
+| Lake `LakeType` → technique mapping | **NOT FOUND** | `water/ANNO1800-WATER.md` §EZ (0 lakes store it; IG 6 NOT FOUND lines) | VW |
+| loader graph reaches ambient document | **MISSING** | `water/ANNO1800-WATER.md` §EZ (`references.tsv` 0 ambientsettings rows) | DS |
+| non-`waterfall` configs with waterfall `.rdp` (45) | **MISSING** | `water/ANNO1800-WATER.md` §EZ (RA §3) | VW |
+| `cWaterQuality` producer | **NOT FOUND** | `water/ANNO1800-WATER.md` §EZ (XR §7.1) | VW |
+| `cWaterInfoCoord` unit (grid dim vs world extent) | **OPEN** | `water/ANNO1800-WATER.md` §EZ (`141dab142`) | VW |
+| perlin manager slot `+0x98` → bind `0x141d1bfbe` link | **OPEN** | `water/ANNO1800-WATER.md` §EZ (DW §9.1) | DS |
+| writer of ambient → water manager `+0x13c` block | **MISSING** | `water/ANNO1800-WATER.md` §EZ (CT §4b live check) | VW |
+| weather ambient selection | **MISSING** | `water/ANNO1800-WATER.md` §EZ (WP §1 NOT FOUND) | DS |
+| inland water page-list filler | **MISSING** | `water/ANNO1800-WATER.md` §EZ (WP §1b.4) | VW |
+
+## 12. Renderer core, streaming, settings, camera
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| render command stream decoded (queue, drain, 339 opcodes) | **HAVE** | `ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` §Z (§4–§5) | DS |
+| `0x8f` TERRAIN_SET_NODE_DATA producer | **MISSING** (NOT FOUND) | `ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` §Z (§5.4); `ANNO1800-25-VIEWER-LITERALS-AUDIT.md` §Z (§3) | DS |
+| engine page residency rule (80 MiB packed budget, LOD-aware LRU, 3 in flight, 1 `.ctt`/2 ticks) in the viewer | **MISSING** (viewer uses nearest-first; have in exe) | `ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` §Z (§7.3, §8); `ANNO1800-16-RENDERER-CORE.md` §Z (§9.1) | VW |
+| mesh page as viewer streaming unit (Stage 2) | **MISSING** | `ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` §Z (§8) | VW |
+| mod overlay in the viewer VFS | **MISSING** | `ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` §Z (§1.4) | VW |
+| config order after `enginesettings` | **MISSING** (OPEN) | `ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` §Z (§2) | DS |
+| `ExecuteIndirect` call site for shadow-cull args | **MISSING** (NOT FOUND) | `ANNO1800-16-RENDERER-CORE.md` §Z (§9.2, O-1) | DS |
+| `CRenderEngine` vtable identity | **OPEN** | `ANNO1800-16-RENDERER-CORE.md` §Z (O-15) | DS |
+| 13-option slots, maxima, preset enum | **HAVE** | `ANNO1800-17-GRAPHICS-SETTINGS.md` §Z (§4, `0x145f046a0`, `0x1451e3780`, `0x145e64f08`) | DS |
+| per-option apply fields + tiers | **HAVE** | `ANNO1800-17-GRAPHICS-SETTINGS.md` §Z (§5, six helper bodies, `engine-settings-apply.tsv`) | DS |
+| QualityLevel record copy `+0x90` | **HAVE** | `ANNO1800-17-GRAPHICS-SETTINGS.md` §Z (§6, `0x14f8db090`) | DS |
+| ini key → code default | **HAVE** | `ANNO1800-17-GRAPHICS-SETTINGS.md` §Z (§7, `0x140a6d1a0`, `engine-settings-defaults.tsv`) | DS |
+| ini preset bytes → slot dwords | **MISSING** | `ANNO1800-17-GRAPHICS-SETTINGS.md` §Z (§O1) | DS |
+| water reflection / SSAO / shadow tiers in the viewer | **MISSING** | `ANNO1800-17-GRAPHICS-SETTINGS.md` §Z (§12.7 items 1–3) | VW |
+| PostEffects flag bytes `+0x184…+0x189` | **MISSING** (viewer) | `ANNO1800-17-GRAPHICS-SETTINGS.md` §Z (§12.7 item 4) | VW |
+| screen-size cull with engine 540.0 | **MISSING** (viewer deviation) | `ANNO1800-17-GRAPHICS-SETTINGS.md` §Z (§C9) | VW |
+| gamma live read | **MISSING** | `ANNO1800-17-GRAPHICS-SETTINGS.md` §Z (§O4) | DS |
+| camera view/projection LH, depth `[0,1]`, Y-up | **HAVE** (viewer ported) | `ANNO1800-18-CAMERA-WINDOW-INPUT.md` §Z (`0x141fb18e0`, `0x141c6d430`, `Camera.cs:216-239`) | VW |
+| `camera.xml` preset → camera (Height/Pitch/Fov, zoom presets) | **HAVE** (viewer), mapping of `Height`/pitch sign INFERRED | `ANNO1800-18-CAMERA-WINDOW-INPUT.md` §Z (`0x140b502e0`, `0x1413e57d0`) | VW |
+| default camera azimuth | **NOT FOUND** forever in data (runtime state) — needs a session camera state | `ANNO1800-18-CAMERA-WINDOW-INPUT.md` §Z (§1.5) | VW |
+| island transform `cTrnIslandMatrix0/1` writer | **MISSING** | `ANNO1800-18-CAMERA-WINDOW-INPUT.md` §Z (§1.9 / O1.3) | DS |
+| `MaxZoomPreset` 14 vs `-1..20` check | **MISSING** | `ANNO1800-18-CAMERA-WINDOW-INPUT.md` §Z (§C C4) | DS |
+| `.a6cam` channel order | **MISSING** (NOT FOUND) | `ANNO1800-18-CAMERA-WINDOW-INPUT.md` §Z (§2.1) | DS |
+| swapchain parity: `R8G8B8A8_UNORM`, FLIP_DISCARD ×2, no MSAA, `Present(settings+0x70, 0)` | **OPEN** (check viewer) | `ANNO1800-18-CAMERA-WINDOW-INPUT.md` §Z (§3.11, §3.16) | VW |
+| hidden `"Invisible"` size-source window, `WM_GETMINMAXINFO` 640×480, DPI-unaware | **OPEN** (check viewer) | `ANNO1800-18-CAMERA-WINDOW-INPUT.md` §Z (§3.3, §3.7.2, §3.9) | VW |
+| input-action TSV at 299 rows | **MISSING** (prefix only) | `ANNO1800-18-CAMERA-WINDOW-INPUT.md` §Z (§4.7) | DS |
+| loading screen painting rule / PHXSC layout | **MISSING** (NOT FOUND / NOT RECOVERED) | `ANNO1800-18-CAMERA-WINDOW-INPUT.md` §Z (§5.9) | DS |
+
+## 13. Performance
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| TMMU budget + accept rule in the viewer | **HAVE** | `engine/PERFORMANCE.md` §Z (`Rendering/TextureMemoryBudget.cs`, `Dx12Viewer.PropTextureBudget.cs`; `TMMU_ComputeBudget 0x141dec590`, §16.3) | VW |
+| TMMU accept order / size, eviction / downgrade (`RO-TMMU-ORDER`) | **MISSING** | `engine/PERFORMANCE.md` §Z (sort key `0x141ceeaa0`, size `0x141dba420` not decompiled, O10); `ANNO1800-12-PROPS-RENDER.md` §Z (§14.5 T3) | DS |
+| one texture per terrain material map | **HAVE** | `engine/PERFORMANCE.md` §Z (`Shaders/Terrain.hlsl` `materialMaps[128]`, 301/301 gate 2026-11-10, §16.6) | VW |
+| engine pass → context split (5 contexts, 4 jobs) | **MISSING** in viewer | `engine/PERFORMANCE.md` §Z (`FUN_141c37c30`, `FUN_141c41f80`, §17.4/§17.5) | VW |
+| `.ctt` upload admission with 20 MiB reserve, no head-of-line blocking | **MISSING** in viewer | `engine/PERFORMANCE.md` §Z (`FUN_141d5b340`, §17.8) | VW |
+| `MinimumObjectSizeInPixels` cull | **NOT NEEDED** (dead in shipped callers) | `engine/PERFORMANCE.md` §Z (C9, §18.2) | — |
+| gameplay tick (100 ms fixed step) | **NOT APPLICABLE** to the viewer (no simulation) | `engine/PERFORMANCE.md` §Z (`TryToStep 0x1407241d0`, §18.3) | — |
+| island header `MinMeshLevel/MaxMeshLevel` → island copy site | **MISSING** (doc) | `engine/PERFORMANCE.md` §Z (O8) | DS |
+| OMISSION baseline rebuilt after the TMMU/material work | **MISSING** | `engine/PERFORMANCE.md` §Z (1,723 new codes vs `OMISSION-BASELINE-2026-11-07-b.json`, §16.6) | VW |
+
+## 14. UI, unread formats, port, tooling
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| PHX header parse + kind dispatch (19 kinds → class id) | **HAVE** | `ANNO1800-21-PHX-UI.md` §Z (`0x1441034c0`, `0x1441037a0`) | DS |
+| PHX class descriptors (id, GUID, vtable, version) | **HAVE** | `ANNO1800-21-PHX-UI.md` §Z (`.rdata` `0x145F26748…0x145F2B3A8`, 6,357 files) | DS |
+| PHX template reference graph | **HAVE** (tool) | `ANNO1800-21-PHX-UI.md` §Z (`phx_refs.py`, 57,664/57,664 resolved) | DS |
+| `SequenceCore` PHX family naming in `formats.tsv` | **MISSING** | `ANNO1800-21-PHX-UI.md` §Z (§10 e) | VW |
+| Wwise `HIRC` decode | **MISSING** (no render use) | `ANNO1800-22-UNREAD-FORMATS-SOUND.md` §Z (§8.3) | DS |
+| `SequenceCore --validate-island` (rules 0–12) | **MISSING** | `ANNO1800-24-PORT-1800-117.md` §Z (design §8–§11) | VW |
+| port converter (transform spec §2–§7) | **MISSING** | `ANNO1800-24-PORT-1800-117.md` §Z (spec only) | VW |
+| material-ID and GUID mapping tables 117 ↔ 1800 | **MISSING** | `ANNO1800-24-PORT-1800-117.md` §Z (§4, §7) | DS |
+| exe constants loaded from bytes (ocean sim) | **HAVE** (tool) / **MISSING** (C# loader) | `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§3.1, `engine_constants.py` 48/48) | VW |
+| `.pdata` nesting re-check | **MISSING** | `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§O row 1) | DS |
+| viewer `DebugLog` attribution fixes | **MISSING** | `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§6.1) | VW |
+| tools: `--raw` cache-key bug (`ghidra_session.py:323-327`) | **MISSING** fix | `ANNO1800-25-VIEWER-LITERALS-AUDIT.md` §Z (§2) | DS |
+
+## 15. Viewer literals
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| viewer typed fallbacks (`?? <number>`) | **OPEN** — 1 open (`TerrainRepetition ?? 4f`) | `ANNO1800-25-VIEWER-LITERALS-AUDIT.md` §Z (§1.1, re-grep 2026-11-27) | VW |
+| river knot Width absent → 0 without report | **MISSING** | `ANNO1800-25-VIEWER-LITERALS-AUDIT.md` §Z (§1.2) | VW |
+| VisualTest.ps1 hand PNG decoder + invented thresholds | **MISSING** fix | `ANNO1800-25-VIEWER-LITERALS-AUDIT.md` §Z (§2) | VW |
+| `WaveSize` labels `TerrainBuilder.Ambient.cs:155`/`:157` | **DEFECT** | `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§4, two 800s) | VW |

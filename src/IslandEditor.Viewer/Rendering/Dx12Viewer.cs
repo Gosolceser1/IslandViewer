@@ -41,7 +41,7 @@ public sealed partial class Dx12Viewer : IDisposable
 
 	/// <summary>
 	/// Engine residency budget: <c>0x14f9937f0</c> compares <c>[RDI+0x24]</c> against <c>0x5000000</c>
-	/// (80 MiB) and evicts LRU pages (docs/anno1800/engine/ENGINE-STREAMING.md).
+	/// (80 MiB) and evicts LRU pages (docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md).
 	/// </summary>
 	private const long EngineResidencyBudget = 80L * 1024 * 1024;
 
@@ -67,7 +67,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// Prop shader: one draw per prop instance, with the instance's world matrix in root constants.
 	/// The material is the <c>.prp</c>/<c>.cfg</c> diffuse plus <c>cDiffuseColor</c>; shading uses the
 	/// same proven <c>ambient + diffuse * max(N.L, 0)</c> as the terrain. The instance transform is
-	/// <c>T * R * S</c> (docs/anno1800/island/PROP-MODELS.md §7).
+	/// <c>T * R * S</c> (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §7).
 	///
 	/// <para>
 	/// A <c>.cfg</c> MODEL material that sets <c>&lt;NORMAL_ENABLED&gt;1</c> also binds its
@@ -105,7 +105,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// The colour the render target is cleared to. It is <b>not</b> an engine art value and it cannot
 	/// reach the screen: the engine's colour clear is a runtime variable
 	/// (<c>RENDERENGINE_SET_CLEARCOLOR</c> at <c>0x1451e59b0</c>) whose call site was not found
-	/// (docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md section 3.1), and the sky pass paints every pixel the scene did
+	/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 3.1), and the sky pass paints every pixel the scene did
 	/// not cover (<c>fx/sky.fx:198-212</c> projects a direction with <c>z = w - 0.0001</c>, <c>sbSky</c>
 	/// is <c>ZFunc LESS</c> / <c>ZWriteEnable FALSE</c> at <c>:247-254</c>, and the depth buffer is
 	/// cleared to 1.0 at <c>0x141d60fda</c>). Neutral black is used, and the omission line says so.
@@ -165,19 +165,72 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// </summary>
 	private readonly System.Diagnostics.Stopwatch _sceneClock = System.Diagnostics.Stopwatch.StartNew();
 	private double? _frozenSceneSeconds;
+	/// <summary>
+	/// Anno 117's <c>rdgs::CGameClock</c> (<c>--game-speed</c> / <c>--paused</c> take it out of the
+	/// shipped default). The 117 session renders on its <b>game time</b>; 1800 keeps <see cref="_sceneClock"/>.
+	/// The clock's transcription and the NOT FOUND cbPerFrame mapping are in
+	/// <see cref="GameClock117"/> and trunk <c>docs/anno117/ENGINE.md</c>.
+	/// </summary>
+	private GameClock117? _gameClock117;
+	private readonly System.Diagnostics.Stopwatch _realClock = System.Diagnostics.Stopwatch.StartNew();
+	private double _lastRealMilliseconds;
+	/// <summary>The 117 game clock speed level from <c>--game-speed 2|3|4</c> (null = Normal).</summary>
+	internal int? GameSpeedLevel { get; set; }
+	/// <summary>True when <c>--paused</c> starts the 117 game clock paused.</summary>
+	internal bool StartPaused { get; set; }
 	/// <summary>Fixes the scene clock, so the same command renders the same frame twice.</summary>
-	internal void FreezeSceneTime(double seconds) => _frozenSceneSeconds = seconds;
+	internal void FreezeSceneTime(double seconds)
+	{
+		_frozenSceneSeconds = seconds;
+		// The 117 clock starts at the requested instant, so the frozen frame's animated inputs are the
+		// same on every run (<c>--scene-time</c>).
+		_gameClock117 = new GameClock117(seconds * 1000.0);
+	}
 	/// <summary>The scene instant a non-interactive screenshot renders (<c>--scene-time</c>); 0 when absent.</summary>
 	internal double? ScreenshotSceneSeconds { get; set; }
-	/// <summary>Seconds of scene time this frame represents: the frozen value, else wall time since start.</summary>
-	internal double SceneSeconds => _frozenSceneSeconds ?? _sceneClock.Elapsed.TotalSeconds;
-	/// <summary>The engine's single-partition shadow pass (docs/anno1800/engine/ENGINE-SHADOWS.md).</summary>
+	/// <summary>Seconds of scene time this frame represents: the frozen value, else the 117 game clock's game time, else wall time.</summary>
+	internal double SceneSeconds => _frozenSceneSeconds
+		?? (_gameClock117 is { } clock117 ? clock117.GameMilliseconds / 1000.0 : _sceneClock.Elapsed.TotalSeconds);
+
+	/// <summary>
+	/// Advances the 117 game clock one frame (real delta → speed-scaled game time, 100 ms game ticks) and
+	/// prints the one-time bind line. A frozen screenshot clock is not advanced.
+	/// </summary>
+	private void AdvanceGameClock117()
+	{
+		if (_renderPath.Game != GameId.Anno117 || _frozenSceneSeconds is not null)
+		{
+			return;
+		}
+		if (_gameClock117 == null)
+		{
+			_gameClock117 = new GameClock117();
+			if (GameSpeedLevel is { } level)
+			{
+				_gameClock117.SetSpeedLevel(level);
+			}
+			if (StartPaused)
+			{
+				_gameClock117.Pause();
+			}
+			Console.WriteLine(
+				$"clock    117 CGameClock: the frame's scene time is the game clock's game time (speed {_gameClock117.SpeedFactor:0.###}{ (GameSpeedLevel is { } l ? $" from level {l}" : " (Normal, the shipped default)") }, {(_gameClock117.IsPaused ? "paused" : "unpaused")}), game tick 100 ms (CGameClock::NextGameTick)");
+			Log.Omission("RO-CLOCK117", "clock.117.cbuffer-mapping",
+				"clock 117: every animated input reads the game clock's game time; which cbPerFrame member (cTimer, cRealTimer, cShaderClockToMuS, cLavaTimer, cSnowTimer, cWaveTime, cTimeOfDay, cAccumulatedWind) reads game time and which real time is NOT FOUND (trunk docs/anno117/ENGINE.md), so one mapping is used for all");
+			_lastRealMilliseconds = _realClock.Elapsed.TotalMilliseconds;
+			return;
+		}
+		double now = _realClock.Elapsed.TotalMilliseconds;
+		_gameClock117.AdvanceAndTick(now - _lastRealMilliseconds);
+		_lastRealMilliseconds = now;
+	}
+	/// <summary>The engine's single-partition shadow pass (docs/anno1800/ANNO1800-15-SHADOWS.md).</summary>
 	private ShadowPass? _shadowPass;
 	/// <summary>This frame's light view-projection, biased matrix and bias (null when there is no light).</summary>
 	private ShadowPass.Projection? _shadowProjection;
 	/// <summary>
 	/// The frame's technique sets — the engine's pass seam. The engine indexes a set's pass vector and
-	/// records the running pass at <c>ctx+0x130</c> (docs/anno1800/engine/ENGINE-TECHNIQUE-SETS.md); keeping the same
+	/// records the running pass at <c>ctx+0x130</c> (docs/anno1800/ANNO1800-06-SHADERS-FXO.md); keeping the same
 	/// shape here means a phase is added to a set, not to the frame method.
 	/// </summary>
 	private readonly PassRegistry _framePasses = new();
@@ -196,16 +249,16 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// <summary>
 	/// The frame depth's <b>resource</b> format. The engine's depth resource is created typeless from
 	/// the table at <c>0x1451f5860</c> (<c>R16_TYPELESS</c>, <c>R24G8_TYPELESS</c>,
-	/// <c>R32G8X24_TYPELESS</c>, <c>R32_TYPELESS</c> - docs/anno1800/reference/testings/RD3D-DEVICE12.md:583)
+	/// <c>R32G8X24_TYPELESS</c>, <c>R32_TYPELESS</c> - docs/anno1800/ANNO1800-16-RENDERER-CORE.md:583)
 	/// and its depth-stencil default is <c>D32_FLOAT_S8X24_UINT</c>, not <c>D32_FLOAT</c>
-	/// (docs/anno1800/engine/ENGINE-WINDOW.md:1137), so <c>R32G8X24_TYPELESS</c> is the family that can
+	/// (docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md:1137), so <c>R32G8X24_TYPELESS</c> is the family that can
 	/// carry both that DSV and the stencil the water and decal shaders use.
 	/// </summary>
 	public const Format FrameDepthResourceFormat = Format.R32G8X24_Typeless;
 
 	/// <summary>
 	/// The frame depth's DSV format: the engine's <c>D32_FLOAT_S8X24_UINT</c> default
-	/// (docs/anno1800/engine/ENGINE-WINDOW.md:1137). Every PSO that draws against the frame depth must
+	/// (docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md:1137). Every PSO that draws against the frame depth must
 	/// declare this value, or D3D12 rejects the PSO (<c>E_INVALIDARG</c>) / the debug layer reports the
 	/// DSV mismatch.
 	/// </summary>
@@ -319,7 +372,7 @@ public sealed partial class Dx12Viewer : IDisposable
 
 
 	/// <summary>
-	/// Measured, not recovered (docs/anno1800/audit/LIVE-READ-2026-11-06.md, four reads over two sessions and two
+	/// Measured, not recovered (docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md, four reads over two sessions and two
 	/// ambient documents): with LightBoundToCamera the game's cLgtDirection azimuth is the camera's view
 	/// azimuth minus 75.55 deg, independent of the document's own azimuth (-25 and -45 deg both give
 	/// light - camera-yaw = -169.2 deg), while its elevation follows the document's LightDirection.y.
@@ -389,13 +442,14 @@ public sealed partial class Dx12Viewer : IDisposable
 
 	/// <summary>
 	/// The copy of the frame depth the water samples (the engine's <c>cDepthBufferCopy</c>,
-	/// <c>constants.fxh:302</c>, made by the "Copy Default" pass - OCEAN.md §5.5.1 pass 1). The water
+	/// <c>constants.fxh:302</c>, made by the "Copy Default" pass - docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.5.1) pass 1). The water
 	/// draws bind the frame DSV to write the water stencil bit, and D3D12 forbids one resource being a
 	/// DSV and an SRV at once, so they read this copy at t7 instead. It shares the frame depth's format
 	/// family because <c>CopyResource</c> requires it (<see cref="FrameDepthResourceFormat"/>), and its
 	/// SRV names <see cref="FrameDepthSrvFormat"/>, the same legal cast the live depth's SRV uses.
 	/// </summary>
 	private ID3D12Resource? _depthCopy;
+	private DepthSampleZeroCopy? _depthSampleZero;
 
 	private ID3D12CommandAllocator[] _allocators = [];
 	private ID3D12GraphicsCommandList _commandList = null!;
@@ -539,7 +593,7 @@ public sealed partial class Dx12Viewer : IDisposable
 
 	// Post-effect tail (posteffect_aa_bloom.fx:461 cDarkeningFactor, :500 GammaAdjust). Both are 1 on
 	// the paths the viewer models; evidence and the unrecovered branches are in
-	// docs/anno1800/engine/ENGINE-POST-CONSTANTS.md sections 2 and 3, and PostEffects prints them.
+	// docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md sections 2 and 3, and PostEffects prints them.
 	private const float CDarkeningFactor = 1f;
 	/// <summary>cGammaAdjust from the player's engine.ini gamma; 1 at the default.</summary>
 	internal static float GammaAdjust { get; set; } = 1f;
@@ -548,7 +602,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	private bool _postOmissionsReported;
 
 	// Colour grading: the shipped 32^3 LUT from the ambient document's <LUTTexturePath>
-	// (posteffect_colorgrade.fx:38-60, docs/anno1800/engine/ENGINE-ATMOSPHERE.md sections 3.5/4.3/4.4). Bound at t3
+	// (posteffect_colorgrade.fx:38-60, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md sections 3.5/4.3/4.4). Bound at t3
 	// for terrain/water and t1 for props; _lutEnabled is 0 when it did not resolve, and the omission
 	// is printed instead.
 	private ID3D12Resource? _colorGradingLut;
@@ -572,7 +626,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	private readonly PostChain _post = new();
 
 	// -------------------------------------------------------------------------------------------
-	// Eye adaptation (docs/anno1800/engine/ENGINE-EYE-ADAPTATION.md): the three shipped compute techniques below are
+	// Eye adaptation (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md): the three shipped compute techniques below are
 	// dispatched over the frame's own HDR scene colour target, with the cbHistogram settings the
 	// engine's CPostEffectManager constructor writes (EyeAdaptationSettings, 0x141e8417f..0x141e841cc).
 	// The result lands in cExposureBuffer[0] and the post chain multiplies it at
@@ -706,7 +760,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		/// <summary>
 		/// Index into the engine's 9-entry <c>.prp</c> type table <c>PTR_DAT_1451f17f0</c>:
 		/// <c>[0] SimplePBR [1] Plant [2] Grass [3] Pebble [4] Arctic [5] Decal [6] Terrain
-		/// [7] Decal Detail [8] Impostor</c> (docs/anno1800/engine/ENGINE-VEGETATION.md §3.2). Only the type selects
+		/// [7] Decal Detail [8] Impostor</c> (docs/anno1800/ANNO1800-11-VEGETATION.md §3.2). Only the type selects
 		/// which fade-distance branch applies at <c>renderer.c</c> 270430–270432, so it must travel
 		/// with the mesh. -1 means the <c>.prp</c> named a type not in that table.
 		/// </summary>
@@ -723,6 +777,9 @@ public sealed partial class Dx12Viewer : IDisposable
 
 		/// <inheritdoc cref="PropModel.TerrainDecal"/>
 		public bool TerrainDecal { get; init; }
+
+		/// <inheritdoc cref="PropModel.ModelDecal"/>
+		public bool ModelDecal { get; init; }
 		/// <summary>
 		/// The <c>.prp</c> <c>Type</c> exactly as the document spells it, kept so an unmapped name can be
 		/// printed instead of only counted. Null when the descriptor carried no type.
@@ -765,6 +822,9 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// this object; a capability the session does not have throws with its name.
 	/// </summary>
 	private readonly RenderPath _renderPath;
+
+	/// <summary>The engine textures the island's own game names (GameProfile.Paths.EngineTextures).</summary>
+	private readonly GameEngineTextureSet _engineTextures;
 	private bool _running = true;
 	private bool _vsync = InitialVsync();
 
@@ -802,6 +862,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		_wpfImage = wpfImage;
 		// The session's render path is fixed here, from the profile and before any pass exists.
 		_renderPath = RenderPath.For(profile);
+		_engineTextures = profile.Paths.EngineTextures;
 	}
 
 	public static Dx12Viewer Create(nint hwnd, int width, int height, bool headless, GameProfile profile, OrbitCamera camera, TerrainMesh terrain, TintAtlas? tint, WaterPlane? water = null, PropScene? props = null, Func<string, byte[]?>? textureReader = null, System.Windows.Interop.D3DImage? wpfImage = null, WaterfallScene? waterfalls = null)
@@ -949,6 +1010,9 @@ public sealed partial class Dx12Viewer : IDisposable
 			stage = InitStage(stage, "props");
 			if (props != null)
 			{
+				// The engine's vegetation scatter (shipped prop_generate.fx): its instances join the scene before the
+				// prop geometry is built, so they draw through the same Plant/Grass paths as the PropGrid props.
+				props = RunShippedPropGenerate(props, terrain);
 				using (Log.Time("init.propgeometry"))
 				{
 					CreatePropGeometry(props, textureReader);
@@ -965,6 +1029,10 @@ public sealed partial class Dx12Viewer : IDisposable
 			using (Log.Time("init.shippeddraw"))
 			{
 				CreateShippedTerrainDraw(terrain);
+			}
+			using (Log.Time("init.shippedinland"))
+			{
+				CreateShippedInlandWater(terrain);
 			}
 			stage = InitStage(stage, "colour-grading");
 			CreateColorGradingLut(textureReader, terrain);
@@ -1438,6 +1506,17 @@ public sealed partial class Dx12Viewer : IDisposable
 			Shader4ComponentMapping = 5768,
 			Texture2D = new Texture2DShaderResourceView { MostDetailedMip = 0, MipLevels = 1, PlaneSlice = 0 },
 		}, handle);
+		if (_msaaSamples > 1)
+		{
+			_depthSampleZero ??= new DepthSampleZeroCopy(_device);
+			_depthSampleZero.Resize(_depthCopy, FrameDepthSrvFormat, _width, _height);
+			Console.WriteLine($"water    cDepthBufferCopy for the shipped inland pass: sample 0 of the {_msaaSamples}x depth copied to a single-sample R32_FLOAT Texture2D (the .fxo declares Texture2D; viewer rule, no depth resolve exists for R32G8X24)");
+		}
+		// The shipped inland tables hold their own views of this copy and of the colour copy: rebuilt at the next draw.
+		_inlandTablesStale = true;
+		// The waterfall pass reads the same copy for its soft-particle fade; its view follows a resize.
+		_waterfallPass?.WriteDepthSrv(_depthCopy, FrameDepthSrvFormat);
+		VlWriteDepth(_depthCopy);
 	}
 
 	private ID3D12Resource CreateDepthBuffer(int width, int height)
@@ -1631,6 +1710,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		}
 		_retiredChunks.ReleaseAll();
 		DisposeShippedTerrainDraw();
+		DisposeShippedInland();
 		DisposeShippedTerrainBake();
 		_fenceEvent.Dispose();
 		_staticUploads?.Dispose();
@@ -1695,11 +1775,13 @@ public sealed partial class Dx12Viewer : IDisposable
 		_oceanFft?.Dispose();
 		// The 117 path's maps, staging buffer and its fan-out threads (Rendering/OceanWaves117.cs).
 		_oceanWaves117?.Dispose();
+		_oceanWaves117Small?.Dispose();
 		_perlinTexture?.Dispose();
 		_waterFftFallback?.Dispose();
 		_scatteringBuffer?.Dispose();
 		_rootSignature?.Dispose();
 		_depth?.Dispose();
+		_depthSampleZero?.Dispose();
 		_depthCopy?.Dispose();
 		foreach (ID3D12Resource target in _renderTargets)
 		{

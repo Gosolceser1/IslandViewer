@@ -138,7 +138,7 @@ Both games are audited separately. Anno 1800 is forward-shaded; **Anno 117 is de
 
 | resource | why it cannot be read |
 |---|---|
-| FFT wave heights / gradients / displacement (7 textures, 11 techniques) — **delivered 2026-11-12** | `water_ocean.fx` computes them per frame from the wave spectrum; `Rendering/ShippedOceanFftChain` now runs the shipped bytecode end to end (29 dispatches, `docs/anno1800/engine/WATER-FFT-RESOURCES.md` §8) and binds the three outputs at the water pass. Only `cWaveHeightsFFT` (no consumer in the shipped surface) stays unbuilt. |
+| FFT wave heights / gradients / displacement (7 textures, 11 techniques) — **delivered 2026-11-12** | `water_ocean.fx` computes them per frame from the wave spectrum; `Rendering/ShippedOceanFftChain` now runs the shipped bytecode end to end (29 dispatches, `docs/anno1800/water/ANNO1800-WATER.md` §8) and binds the three outputs at the water pass. Only `cWaveHeightsFFT` (no consumer in the shipped surface) stays unbuilt. |
 | reflection colour/depth targets, sky capture, prop-visibility mask | rendered each frame |
 | shadow cascades, `csReduceLightBounds` | rendered each frame |
 | terrain bake slices, normal-page kernel output | baked by the engine at load |
@@ -170,7 +170,7 @@ The rule: **fix delivery before appearance**, and never improve a shader whose i
 
 ## 7. 2026-11-11 — material-set path cross-referenced against all 20 shipped sets
 
-Full field-by-field comparison: `docs/anno1800/engine/MATERIAL-SET-CROSS-REFERENCE.md`.
+Full field-by-field comparison: `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md`.
 Sample: **20 material sets / 527 materials**, extracted from `maindata` and parsed without the
 viewer, plus 9/9 run-log values and 18 shipped-shader formulas checked line by line.
 

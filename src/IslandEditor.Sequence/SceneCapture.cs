@@ -40,8 +40,7 @@ public static class SceneCapture
 		GameInstall install = GameInstall.Detect(gameFolder);
 		ArchiveGameDataSource source = new(index, reader);
 
-		string? bundle = source.Paths
-			.Where(path => path.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
+		string? bundle = IslandContainers.Find(source)
 			.FirstOrDefault(path => path.Contains(islandName, StringComparison.OrdinalIgnoreCase));
 		if (bundle == null)
 		{
@@ -245,7 +244,7 @@ public static class SceneCapture
 				continue;
 			}
 			using MemoryStream stream = new(source.Read(document), writable: false);
-			return IslandAssetIndex.Read(stream, guids);
+			return IslandAssetIndex.Read(stream, guids, AssetMeshVisibility.Read(source));
 		}
 		return null;
 	}

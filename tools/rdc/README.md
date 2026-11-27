@@ -11,6 +11,7 @@ Provenance: `rd_dump_draw.py`, `rd_dump_frame.py`, `rd_extract.py`, `rd_frame.py
 | tool | answers |
 |---|---|
 | `rd_event.py` | one event (or a comma list) in full: every stage's constant blocks **with values**, SRVs/UAVs with register, view format, size, mips, and the render targets |
+| `rd_pipeline.py` | the full D3D12 fixed-function state of events (rasterizer incl. cull/front-CCW, blend targets, depth-stencil, RT/depth formats, PSO/root-signature ids, shader entries) |
 | `rd_particles.py` | every particle draw (a 6-vertex, N-instance quad draw, `particle.fx:737-784`) with its particle constant blocks and entry points |
 | `png_diff.py` | two PNGs: mean/max channel delta and a per-cell changed fraction, for A/B frames |
 
@@ -44,7 +45,7 @@ The per-material table is **not** in the capture: `cParticlePerConfig` /
 `ParticleMaterialCropsOrMovieSpeed` (`particle.fx:842`) is bound as an unreflected buffer, and this
 game's DXIL shaders report no `readOnlyResources`, so neither its name nor its register is readable
 (see the API notes below). The material crops therefore cannot be cross-checked against the capture;
-they are read from the `.rdp` (`docs/anno1800/water/ENGINE-WATERFALLS.md` §5.3).
+they are read from the `.rdp` (`docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-WATERFALLS §5.3)).
 
 Scripts end in `os._exit(0)`, so the qrenderdoc process exits without opening its window.
 

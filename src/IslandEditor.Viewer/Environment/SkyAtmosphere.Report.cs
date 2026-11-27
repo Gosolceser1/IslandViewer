@@ -6,7 +6,7 @@ internal sealed partial class SkyAtmosphere
 	/// <summary>
 	/// Diagnostic (<c>ISLAND_SCATTERING_BINARYCOLS=1</c>): uploads the binary slot pairing of the
 	/// <c>cbScattering</c> scalar slots (the <c>CAmbientSettings+0xa0</c> offset correspondence of
-	/// docs/anno1800/engine/SCATTERING-PRODUCERS.md §6.1) instead of the by-name column
+	/// docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §6.1) instead of the by-name column
 	/// (<c>ScatteringIntensityGraph</c> / <c>ScatteringFallOffGraph</c>), so the two readings can be
 	/// compared on one frame.
 	///
@@ -29,7 +29,7 @@ internal sealed partial class SkyAtmosphere
 		Console.WriteLine($"sky      cScatteringZenithColor  ({atmosphere.ZenithColor.X:0.####}, {atmosphere.ZenithColor.Y:0.####}, {atmosphere.ZenithColor.Z:0.####})  HorizonColor ({atmosphere.HorizonColor.X:0.####}, {atmosphere.HorizonColor.Y:0.####}, {atmosphere.HorizonColor.Z:0.####})  HorizonFalloff {atmosphere.HorizonFalloff.X:0.####}");
 
 		// The four dwords the fill FUN_141da2ef0 writes from the active CAmbientSettings
-		// (docs/anno1800/engine/SCATTERING-PRODUCERS.md §2-§5). Every line names the store.
+		// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §2-§5). Every line names the store.
 		Console.WriteLine($"scattering cbScattering+0x2c cScatteringIntensity = (1 - state+0x7f0 * cbScattering+0x68) * state+0x7fc = {atmosphere.Intensity:0.######}  (state+0x7fc = DiffuseGraph(t).a * <ScatteringIntensityVariance>; store 0x141da34a3 MOVSS [RDI+0xfc],XMM7)");
 		Console.WriteLine($"scattering cbScattering+0x50..0x58 cScatteringDistanceFalloff = max(state+0x804, 0.01) * (1, 0.9, 0.75) = ({atmosphere.DistanceFalloff.X:0.######}, {atmosphere.DistanceFalloff.Y:0.######}, {atmosphere.DistanceFalloff.Z:0.######})  (state+0x804 = ScatteringStartGraph(t).a * <ScatteringFallOffVariance>; stores 0x141da34ab/b3/bb)");
 		Console.WriteLine($"scattering cbScattering+0x5c cScatteringStart = camera near + trunc(trunc(50 * (1 - clamp)) * state+0x7f0) = near + {atmosphere.StartOffset:0.######}  (state+0x7f0 = <SlopeScatteringFactor>; clamp = saturate(max(Rain + w, Snow + w)), stores 0x141da3315..0x141da34ca)");
@@ -41,11 +41,11 @@ internal sealed partial class SkyAtmosphere
 		Console.WriteLine($"scattering <SlopeScatteringFactor> {atmosphere.SlopeScatteringFactor?.ToString("0.######") ?? "absent"}  <Rain> {atmosphere.Rain?.ToString("0.######") ?? "absent"}  <Snow> {atmosphere.Snow?.ToString("0.######") ?? "absent"}  from {atmosphere.LocalPath} <Atmosphere>");
 		if (atmosphere.SlopeScatteringFactor is null)
 		{
-			Console.WriteLine($"NOT FOUND  <SlopeScatteringFactor> in {atmosphere.LocalPath}: state+0x7f0 is not read from this document, so the scale is 1.0 - the identity of that multiply - and whatever the engine's constructor default is for CAmbientSettings+0x750 is not modelled (the key ships in some documents and not others)");
+			Log.NotFound("NF-ATMOSPHERE", "ambient.slopeScattering", $"<SlopeScatteringFactor> in {atmosphere.LocalPath}: state+0x7f0 is not read from this document, so the scale is 1.0 - the identity of that multiply - and whatever the engine's constructor default is for CAmbientSettings+0x750 is not modelled (the key ships in some documents and not others)");
 		}
 		if (atmosphere.Rain is null || atmosphere.Snow is null)
 		{
-			Console.WriteLine($"NOT FOUND  <Rain> / <Snow> in {atmosphere.LocalPath}: the cScatteringStart clamp uses 0 - no precipitation - for the missing one(s); the engine's CAmbientSettings default for state+0xba4/+0xbac is not recovered");
+			Log.NotFound("NF-ATMOSPHERE", "ambient.precipitation", $"<Rain> / <Snow> in {atmosphere.LocalPath}: the cScatteringStart clamp uses 0 - no precipitation - for the missing one(s); the engine's CAmbientSettings default for state+0xba4/+0xbac is not recovered");
 		}
 		Console.WriteLine("scattering <ScatteringStartVariance> feeds atmosphere+0x0c (AmbientGraph x variance), which none of the four dwords reads: the distance falloff pairs the START graph with <ScatteringFallOffVariance> (section 6.1), so a viewer that multiplied the start graph by the start variance would saturate nothing and lose the haze");
 
@@ -68,3 +68,5 @@ internal sealed partial class SkyAtmosphere
 		// claim "not implemented" next to a bound sky box.
 	}
 }
+
+

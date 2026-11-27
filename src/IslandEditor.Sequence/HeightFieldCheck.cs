@@ -41,7 +41,7 @@ internal static class HeightFieldCheck
 		GameInstall install = GameInstall.Detect(gameFolder);
 		GameProfile profile = install.Profile;
 
-		string? islandPath = IslandSelection.Resolve(index.Files.Select(file => file.Path), islandFilter, out string? selectionProblem);
+		string? islandPath = IslandSelection.Resolve(IslandContainers.Find(index, reader), islandFilter, out string? selectionProblem);
 		if (islandPath == null)
 		{
 			Console.WriteLine(selectionProblem);

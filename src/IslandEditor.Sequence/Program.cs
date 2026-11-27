@@ -50,6 +50,10 @@ internal static class Program
 		{
 			return IslandDump.Run(Path.GetFullPath(args[1]), args[2], Path.GetFullPath(args[3]));
 		}
+		if (args.Length >= 3 && string.Equals(args[0], "--map-census", StringComparison.OrdinalIgnoreCase))
+		{
+			return IslandMapCensus.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), args.Length > 3 ? args[3] : null);
+		}
 		if (args.Length >= 3 && string.Equals(args[0], "--decode-xml", StringComparison.OrdinalIgnoreCase))
 		{
 			return SessionXmlDecode.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]));
@@ -74,6 +78,26 @@ internal static class Program
 		{
 			return WaterCommands.Waterfalls(args);
 		}
+		if (args.Length >= 3 && string.Equals(args[0], "--placement-fields", StringComparison.OrdinalIgnoreCase))
+		{
+			return PlacementFieldAudit.Run(Path.GetFullPath(args[1]), args[2]);
+		}
+		if (args.Length >= 3 && string.Equals(args[0], "--river-load", StringComparison.OrdinalIgnoreCase))
+		{
+			return RiverLoadAudit.Run(Path.GetFullPath(args[1]), args[2], args.Length > 3 ? args[3] : null);
+		}
+		if (args.Length >= 3 && string.Equals(args[0], "--feedback-population", StringComparison.OrdinalIgnoreCase))
+		{
+			return FeedbackPopulationAudit.Run(Path.GetFullPath(args[1]), args[2], args.Length > 3 ? args[3] : null);
+		}
+		if (args.Length >= 3 && string.Equals(args[0], "--placed-models", StringComparison.OrdinalIgnoreCase))
+		{
+			return PlacedModelAudit.Run(Path.GetFullPath(args[1]), args[2], args.Length > 3 ? args[3] : null);
+		}
+		if (args.Length >= 2 && string.Equals(args[0], "--particle-population", StringComparison.OrdinalIgnoreCase))
+		{
+			return ParticlePopulationAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
+		}
 		if (args.Length >= 3 && string.Equals(args[0], "--water-splines", StringComparison.OrdinalIgnoreCase))
 		{
 			return WaterCommands.Splines(args);
@@ -93,6 +117,18 @@ internal static class Program
 		if (args.Length >= 3 && string.Equals(args[0], "--fxo-audit", StringComparison.OrdinalIgnoreCase))
 		{
 			return FxoDocumentAudit.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]));
+		}
+		if (args.Length >= 1 && string.Equals(args[0], "--xml-census", StringComparison.OrdinalIgnoreCase))
+		{
+			return XmlCensus.Run(args);
+		}
+		if (args.Length >= 1 && string.Equals(args[0], "--read-all", StringComparison.OrdinalIgnoreCase))
+		{
+			return ReadAllCommand.Run(args);
+		}
+		if (args.Length >= 1 && string.Equals(args[0], "--load", StringComparison.OrdinalIgnoreCase))
+		{
+			return LoadCommand.Run(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--shader-audit", StringComparison.OrdinalIgnoreCase))		{
 			return ShaderAuditCommand.Run(args);
@@ -156,6 +192,14 @@ internal static class Program
 		if (args.Length >= 4 && string.Equals(args[0], "--extract", StringComparison.OrdinalIgnoreCase))
 		{
 			return ArchiveProbeCommands.Extract(args);
+		}
+		if (args.Length >= 3 && string.Equals(args[0], "--fxo-family", StringComparison.OrdinalIgnoreCase))
+		{
+			return ArchiveProbeCommands.FxoFamily(args);
+		}
+		if (args.Length >= 4 && string.Equals(args[0], "--archive-grep", StringComparison.OrdinalIgnoreCase))
+		{
+			return ArchiveProbeCommands.ArchiveGrep(args);
 		}
 		if (args.Length >= 3 && string.Equals(args[0], "--find", StringComparison.OrdinalIgnoreCase))
 		{

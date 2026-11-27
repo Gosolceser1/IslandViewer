@@ -19,4 +19,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="IslandEditor.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Anno 1800 FileDB field types from the engine's serializers (FieldTypeTable). -->
+    <EmbeddedResource Include="..\..\docs\anno1800\readers\data\ANNO1800-FIELD-TYPES-EXE.tsv" LogicalName="FieldTypes.Anno1800.tsv" />
+  </ItemGroup>
 </Project>

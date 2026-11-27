@@ -337,7 +337,7 @@ public static class DdsTexture
 	// `CMP EAX,0x8` -> R8_UNORM at 0x141db9633..0x141db9638. For the 3 shipped files whose masks say
 	// B8G8R8A8 the engine therefore samples red and blue exchanged, and for the 2 alpha-only 8-bpp
 	// files it reads alpha as red. This decoder keeps honouring the mask the file states;
-	// docs/anno1800/readers/READER-DDS.md §8 records the difference instead of reproducing the engine's swap.
+	// docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md §8 records the difference instead of reproducing the engine's swap.
 	private static void DecodeUncompressed(byte[] bytes, int offset, int width, int height, byte[] rgba, int bytesPerPixel, uint rMask, uint gMask, uint bMask, uint aMask)
 	{
 		for (int y = 0; y < height; y++)

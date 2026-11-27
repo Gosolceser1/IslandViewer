@@ -19,7 +19,7 @@ internal static class ShadowProjection
 	/// <c>Camera.ViewProjection</c> (Camera.cs:198-202), i.e. row vectors and translation in row 4.
 	///
 	/// <para>
-	/// Note: <c>docs/anno1800/engine/ENGINE-SHADOWS.md</c> section 4.1 prints the cross as <c>cross(fwd, up)</c>. The
+	/// Note: <c>docs/anno1800/ANNO1800-15-SHADOWS.md</c> section 4.1 prints the cross as <c>cross(fwd, up)</c>. The
 	/// binary computes <c>cross(up, fwd)</c> (the stored x component is
 	/// <c>up.y*fwd.z - up.z*fwd.y</c>), which is the left-handed basis the rest of the engine uses;
 	/// the doc's order would mirror the map.
@@ -32,7 +32,7 @@ internal static class ShadowProjection
 	/// <param name="roll">
 	/// Optional roll about the light direction, as <c>141fb18e0</c>'s 5th argument applies it
 	/// (<c>row0' = cos(-roll)*row0 + sin(-roll)*row1</c>, <c>row1' = -sin(-roll)*row0 + cos(-roll)*row1</c>).
-	/// The shadow caller's roll value was not read (docs/anno1800/engine/ENGINE-SHADOWS.md section 4.1), so 0 - no roll -
+	/// The shadow caller's roll value was not read (docs/anno1800/ANNO1800-15-SHADOWS.md section 4.1), so 0 - no roll -
 	/// is the neutral default.
 	/// </param>
 	public static Matrix4x4 LightView(Vector3 lightDirection, float roll = 0f)
@@ -93,7 +93,7 @@ internal static class ShadowProjection
 	/// <c>sx = 0.5/width + 0.5</c>, <c>sy = 0.5/height + 0.5</c> (or plain <c>0.5</c> when there is no
 	/// target), and <c>M2 = M1 * S</c> with <c>S = [[0.5,0,0,0],[0,-0.5,0,0],[0,0,1,0],[sx,sy,0,1]]</c>.
 	/// The <c>-0.5</c> row is the y flip and the half-texel term is what stops the shadow edges from
-	/// crawling when the camera moves (docs/anno1800/engine/ENGINE-SHADOWS.md section 4.3). Apply it on the <b>right</b>
+	/// crawling when the camera moves (docs/anno1800/ANNO1800-15-SHADOWS.md section 4.3). Apply it on the <b>right</b>
 	/// of the light view-projection, like the engine: <c>shadow = lightViewProjection * S</c>.
 	/// </summary>
 	public static Matrix4x4 BiasScale(int width, int height)
@@ -128,7 +128,7 @@ internal static class ShadowProjection
 	/// units it stores in the map (<c>functions_shadow.fxh:389-394, 315</c>). This pass writes the
 	/// ortho's own <c>[0,1]</c> depth instead, whose scale is <c>1/(far-near) = 1/799</c>
 	/// (<c>shadow.fx:456</c>), so the bias is rescaled by <c>(DepthRange.y - DepthRange.x) / 799</c> -
-	/// the conversion docs/anno1800/engine/ENGINE-SHADOWS.md section 8.1 item 5 prescribes. It is <b>not</b> a re-tune:
+	/// the conversion docs/anno1800/ANNO1800-15-SHADOWS.md section 8.1 item 5 prescribes. It is <b>not</b> a re-tune:
 	/// the same engine expression, in the units this map uses.
 	/// </para>
 	/// </summary>

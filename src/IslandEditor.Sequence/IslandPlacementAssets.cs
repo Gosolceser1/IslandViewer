@@ -89,15 +89,17 @@ public static partial class IslandPlacementAssets
 			}
 			// The object's own <DynamicVariation><ConfigFilename> is the reference tool's cfg source
 			// (island1800.py `_object`, line 133). It overrides the assets.xml variant and is the
-			// only path for a GUID the shipped assets.xml does not carry. The exception is a dev/test
-			// placeholder: the island carries a stale authoring path while assets.xml names the
-			// shipped object, so the shipped record wins.
+			// only path for a GUID the shipped assets.xml does not carry. The exception is a direct cfg
+			// this install does not ship (a stale authoring path such as test_data/...) while assets.xml
+			// names a shipped object: the shipped record wins. Decided by the data (does the file ship),
+			// not by a folder name - a folder list wrongly skipped 52 shipped .cfg in
+			// data/graphics/ui/placeholder/ (herd_goat.cfg 135 references, ...), 2026-11-25.
 			string? directConfig = DirectConfig(placement);
 			IslandAssetResolution? shipped = resolutions.TryGetValue(Key(placement), out IslandAssetResolution? resolved) ? resolved : null;
 			IslandAssetResolution? resolution;
 			if (directConfig != null)
 			{
-				resolution = shipped?.ConfigPath != null && IsDevPlaceholderPath(directConfig)
+				resolution = shipped?.ConfigPath != null && !source.TryFind(directConfig, out _)
 					? shipped
 					: new IslandAssetResolution(placement.Guid, placement.Variation, directConfig, "DynamicVariation/ConfigFilename");
 			}
@@ -165,6 +167,15 @@ public static partial class IslandPlacementAssets
 			}
 			if (graphic.Meshes.Count == 0)
 			{
+				if (graphic.DecalCount > 0)
+				{
+					// A decal-only config (gras_decal_3rdparty_01.cfg, sand_decal_01.cfg, cobblestone_decal_01.cfg): the
+					// viewer's decal pass draws these as opaque quads (no blend by the diffuse alpha) - measured
+					// 2026-11-26 on colony02_3rdparty10_01, 146 placements covered the market in flat squares - so they
+					// stay out until the decal pass blends; counted here by name instead of "declares no mesh".
+					notDrawable.Add($"{placement.Guid}: decal-only config {configPath} ({graphic.DecalCount} DECAL entr(ies)) NOT drawn: the viewer's decal pass does not yet blend by the diffuse alpha");
+					continue;
+				}
 				foreach ((AssetGap gap, string message) in AbsenceMessages(placement, configPath, graphic))
 				{
 					(gap == AssetGap.NotDrawable ? notDrawable : gap == AssetGap.Missing ? missing : unresolved).Add(message);
@@ -232,6 +243,36 @@ public static partial class IslandPlacementAssets
 	/// Parses the shipped <c>&lt;Mesh&gt;&lt;Orientation&gt;</c> quaternion (<c>x y z w</c>). When
 	/// absent the engine falls back to a yaw about +Y built from <c>Direction</c>.
 	/// </summary>
+	/// <summary>
+	/// The engine's placement rotation and scale for one gamedata object, the same rule the props use
+	/// (IslandGameObject.Read / ConfigTransform.Compose): rotation = <c>Mesh/Orientation</c> (x y z w) when
+	/// present, else <c>Quaternion.CreateFromAxisAngle(UnitY, -Direction)</c> with Direction a yaw in
+	/// radians; scale = <c>Mesh/Scale</c>, else 1. Returns false only when a present value is malformed.
+	/// </summary>
+	public static bool TryPlacementTransform(AreaObjectPlacement placement, out Quaternion rotation, out Vector3 scale)
+	{
+		bool ok = true;
+		if (!TryParseScale(placement.Scale, out scale))
+		{
+			ok &= string.IsNullOrWhiteSpace(placement.Scale);
+			scale = Vector3.One;
+		}
+		if (TryParseQuaternion(placement.Orientation, out rotation))
+		{
+			return ok;
+		}
+		ok &= string.IsNullOrWhiteSpace(placement.Orientation);
+		float yaw = 0f;
+		if (!string.IsNullOrWhiteSpace(placement.Direction)
+			&& !float.TryParse(placement.Direction, NumberStyles.Float, CultureInfo.InvariantCulture, out yaw))
+		{
+			ok = false;
+			yaw = 0f;
+		}
+		rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -yaw);
+		return ok;
+	}
+
 	private static bool TryParseQuaternion(string? text, out Quaternion rotation)
 	{
 		rotation = Quaternion.Identity;
@@ -377,7 +418,8 @@ public static partial class IslandPlacementAssets
 		IslandScene scene,
 		GameProfile profile,
 		IGameDataSource source,
-		List<string>? waterfallPlacements = null)
+		List<string>? waterfallPlacements = null,
+		List<IslandPlacementInstance>? feedbackPlacements = null)
 	{
 		List<IslandPlacementInstance> instances = new();
 		List<string> notDrawable = new();
@@ -419,7 +461,7 @@ public static partial class IslandPlacementAssets
 			{
 				// A stale authoring path (test_data/ or a UI placeholder) does not override the
 				// shipped assets.xml record for the same GUID.
-				resolution = shipped?.ConfigPath != null && IsDevPlaceholderPath(directConfig)
+				resolution = shipped?.ConfigPath != null && !source.TryFind(directConfig, out _)
 					? shipped
 					: new IslandAssetResolution(placement.Guid, placement.Variation, directConfig, "DynamicVariation/ConfigFilename");
 			}
@@ -465,13 +507,29 @@ public static partial class IslandPlacementAssets
 					: PlacementGraphic.Absent;
 				graphics[configPath] = graphic;
 			}
+			bool feedbackOnly = false;
 			if (graphic.Meshes.Count == 0)
 			{
-				foreach ((AssetGap gap, string message) in AbsenceMessages(placement, configPath, graphic))
+				if (graphic.DecalCount > 0)
 				{
-					(gap == AssetGap.NotDrawable ? notDrawable : gap == AssetGap.Missing ? missing : unresolved).Add(message);
+					// A decal-only config (gras_decal_3rdparty_01.cfg, sand_decal_01.cfg, cobblestone_decal_01.cfg): the
+					// viewer's decal pass draws these as opaque quads (no blend by the diffuse alpha) - measured
+					// 2026-11-26 on colony02_3rdparty10_01, 146 placements covered the market in flat squares - so they
+					// stay out until the decal pass blends; counted here by name instead of "declares no mesh".
+					notDrawable.Add($"{placement.Guid}: decal-only config {configPath} ({graphic.DecalCount} DECAL entr(ies)) NOT drawn: the viewer's decal pass does not yet blend by the diffuse alpha");
+					continue;
 				}
-				continue;
+				// A mesh-less config with a sibling feedback file (the engine's .cfg -> .fc rule, 0x140ca8960) is a feedback
+				// object: its actors are what it shows, so it is kept for FeedbackActors with its transform, not dropped.
+				feedbackOnly = feedbackPlacements != null && FeedbackDocument.PathFor(configPath) is { } feedbackPath && source.TryFind(feedbackPath, out _);
+				if (!feedbackOnly)
+				{
+					foreach ((AssetGap gap, string message) in AbsenceMessages(placement, configPath, graphic))
+					{
+						(gap == AssetGap.NotDrawable ? notDrawable : gap == AssetGap.Missing ? missing : unresolved).Add(message);
+					}
+					continue;
+				}
 			}
 			// Engine transform (IslandGameObject.Read / ConfigTransform.Compose):
 			//   World = S(Mesh/Scale) * R(Mesh/Orientation) * T(Position)
@@ -534,7 +592,7 @@ public static partial class IslandPlacementAssets
 					Console.WriteLine($"NOT FOUND  placement transform: {placement.Guid} colour '{colorText}' is not a float3/float4; using (1,1,1,1)");
 				}
 			}
-			instances.Add(new IslandPlacementInstance(
+			(feedbackOnly ? feedbackPlacements! : instances).Add(new IslandPlacementInstance(
 				placement.Guid,
 				placement.Variation,
 				configPath,
@@ -549,7 +607,11 @@ public static partial class IslandPlacementAssets
 				placement.Direction,
 				placement.Scale,
 				placement.Orientation,
-				scaleOrigin));
+				scaleOrigin)
+			{
+				Conditions = placement.Conditions,
+				CurrentSequenceId = placement.CurrentSequenceId,
+			});
 		}
 		if (missingScale > 0 || malformedScale > 0 || missingOrientation > 0 || malformedOrientation > 0)
 		{
@@ -615,6 +677,7 @@ public static partial class IslandPlacementAssets
 		{
 			return resolutions;
 		}
+		AssetMeshVisibility visibility = AssetMeshVisibility.Read(source);
 		foreach (string document in assetDocuments)
 		{
 			if (!source.TryFind(document, out _))
@@ -622,7 +685,7 @@ public static partial class IslandPlacementAssets
 				continue;
 			}
 			using MemoryStream stream = new(source.Read(document), writable: false);
-			IslandAssetIndex assetIndex = IslandAssetIndex.Read(stream, guids);
+			IslandAssetIndex assetIndex = IslandAssetIndex.Read(stream, guids, visibility);
 			foreach (AreaObjectPlacement placement in placements)
 			{
 				if (placement.Guid == null)
@@ -651,6 +714,7 @@ public static partial class IslandPlacementAssets
 		List<string> textures = new();
 		List<string> missing = new();
 		List<string> sections = new();
+		int decals = 0;
 		HashSet<string> visited = new(StringComparer.OrdinalIgnoreCase) { entryPath };
 		HashSet<string> meshSeen = new(StringComparer.OrdinalIgnoreCase);
 		HashSet<string> textureSeen = new(StringComparer.OrdinalIgnoreCase);
@@ -677,12 +741,19 @@ public static partial class IslandPlacementAssets
 				{
 					continue;
 				}
+				// Engine rule: FUN_141ec11f0 cuts at the last '.' and formats "%ls_%u.dds" (0x14520d238);
+				// FUN_141ebca50 calls it with index 0 (141ebd3c5 XOR R8D,R8D) after the
+				// check 0x140079700 on the authored name fails (that this check is "exists in archive" is inferred).
 				string dds = authored[..^Path.GetExtension(authored).Length] + "_0.dds";
 				if (source.TryFind(dds, out _) && textureSeen.Add(dds))
 				{
 					textures.Add(dds);
 				}
 			}
+			// A DECAL entry (decal-only configs such as gras_decal_green_3rdparty_01.cfg, sand_decal_01.cfg) is drawable
+			// geometry too: the viewer's walk builds the engine's decal grid for it (FUN_141e6a490). Until 2026-11-26 such
+			// placements were classed "declares no mesh" here and never reached the viewer.
+			decals += DecalConfig().Count(text);
 			foreach (Match match in MeshPath().Matches(text))
 			{
 				string mesh = Normalize(match.Value);
@@ -726,7 +797,7 @@ public static partial class IslandPlacementAssets
 		{
 			Console.WriteLine($"NOT FOUND  placement config chain {entryPath}: the walk stopped at {MaxChainFiles} files; {pending.Count} reference(s) not read, first {pending.Peek()}");
 		}
-		return new PlacementGraphic(files, meshes, textures, missing, sections, pending.Count);
+		return new PlacementGraphic(files, meshes, textures, missing, sections, pending.Count) { DecalCount = decals };
 	}
 
 	/// <summary>
@@ -737,12 +808,6 @@ public static partial class IslandPlacementAssets
 	/// </summary>
 	private static IEnumerable<(AssetGap Gap, string Message)> AbsenceMessages(AreaObjectPlacement placement, string configPath, PlacementGraphic graphic)
 	{
-		if (IsDevPlaceholderPath(configPath))
-		{
-			// A dev/test-only asset the shipped install does not carry; it is not a lost object.
-			yield return (AssetGap.NotDrawable, $"{placement.Guid}: {configPath} is a dev/test-only placeholder and declares no mesh");
-			yield break;
-		}
 		if (graphic.Files.Count == 0)
 		{
 			// The config assets.xml names is not in this data source at all: a stale or
@@ -839,6 +904,37 @@ public static partial class IslandPlacementAssets
 		return sections;
 	}
 
+	/// <summary>
+	/// Every placement's config by the loader's own rule (<see cref="ResolveInstances"/>): the object's
+	/// <c>DynamicVariation/ConfigFilename</c> when the source holds it, else the shipped <c>assets.xml</c>
+	/// record for its GUID + Variation. A placement with neither is returned with a null resolution, so a
+	/// caller counts it instead of losing it. No name, template or family filter is applied: every consumer
+	/// of placed objects (props, particle emitters) sees the same population.
+	/// </summary>
+	public static List<(AreaObjectPlacement Placement, IslandAssetResolution? Resolution)> ResolvePlacements(
+		IReadOnlyList<AreaObjectPlacement> placements,
+		IGameDataSource source)
+	{
+		List<(AreaObjectPlacement, IslandAssetResolution?)> result = new(placements.Count);
+		if (placements.Count == 0)
+		{
+			return result;
+		}
+		Dictionary<string, IslandAssetResolution> resolutions = ResolveVariations(placements, source, AssetDocuments(source));
+		foreach (AreaObjectPlacement placement in placements)
+		{
+			IslandAssetResolution? shipped = placement.Guid != null && resolutions.TryGetValue(Key(placement), out IslandAssetResolution? found) ? found : null;
+			string? directConfig = DirectConfig(placement);
+			IslandAssetResolution? resolution = directConfig == null
+				? shipped
+				: shipped?.ConfigPath != null && !source.TryFind(directConfig, out _)
+					? shipped
+					: new IslandAssetResolution(placement.Guid ?? "", placement.Variation, directConfig, "DynamicVariation/ConfigFilename");
+			result.Add((placement, resolution));
+		}
+		return result;
+	}
+
 	private static string[] AssetDocuments(IGameDataSource source) => source.Paths
 		.Where(path => path.EndsWith("assets.xml", StringComparison.OrdinalIgnoreCase))
 		.ToArray();
@@ -851,17 +947,6 @@ public static partial class IslandPlacementAssets
 
 	private static bool NamesWaterfall(string? value) =>
 		value != null && value.Contains("waterfall", StringComparison.OrdinalIgnoreCase);
-
-	/// <summary>
-	/// A path the authoring tools used for test or UI placeholder objects. The retail install does not
-	/// carry it and the shipped document still names it: <c>test_data/...</c> on the campaign
-	/// battlesite islands, <c>data/graphics/ui/placeholder/fishshoal *.cfg</c> on story islands, and
-	/// <c>data/dev/graphics/placeholder/</c>. They are known non-drawable placeholders, not lost assets.
-	/// </summary>
-	public static bool IsDevPlaceholderPath(string path) =>
-		path.StartsWith("data/dev/graphics/placeholder/", StringComparison.OrdinalIgnoreCase)
-		|| path.StartsWith("data/graphics/ui/placeholder/", StringComparison.OrdinalIgnoreCase)
-		|| path.StartsWith("test_data/", StringComparison.OrdinalIgnoreCase);
 
 	private static string Normalize(string path) => path.Replace('\\', '/').Trim();
 
@@ -876,10 +961,14 @@ public static partial class IslandPlacementAssets
 	[GeneratedRegex(@"[A-Za-z0-9_\-\./\\]*\.rdm", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
 	private static partial Regex MeshPath();
 
+	/// <summary>A <c>&lt;ConfigType&gt;DECAL&lt;/ConfigType&gt;</c> entry (the engine's config type 7, table 0x145f047c0).</summary>
+	[GeneratedRegex(@"<ConfigType>\s*DECAL\s*</ConfigType>", RegexOptions.CultureInvariant)]
+	private static partial Regex DecalConfig();
+
 	/// <summary>
 	/// Matches a material texture key: the same five keys the engine's material reader looks up by name
 	/// (<c>cModelDiffTex</c>/<c>cPropDiffuseTex</c>, <c>cModelNormalTex</c>/<c>cPropNormalTex</c>,
-	/// <c>cModelMetallicTex</c>, docs/anno1800/island/PROP-MODELS.md §4.10). The value is deliberately not closed by a
+	/// <c>cModelMetallicTex</c>, docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.10). The value is deliberately not closed by a
 	/// matching tag, because a <c>.cfg</c> writes <c>&lt;cModelDiffTex&gt;x&lt;/cModelDiffTex&gt;</c>
 	/// while a <c>.prp</c> writes <c>&lt;cModelDiffTex&gt;x&lt;/&gt;</c>. Shipped values are authored
 	/// <c>.psd</c>/<c>.png</c> paths; the texture itself is <c>&lt;stem&gt;_0.dds</c>, the base mip of the
@@ -906,6 +995,9 @@ public static partial class IslandPlacementAssets
 	{
 		/// <summary>A config path the data source does not hold.</summary>
 		public static PlacementGraphic Absent { get; } = new(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>());
+
+		/// <summary>The <c>&lt;ConfigType&gt;DECAL</c> entries the chain's documents hold.</summary>
+		public int DecalCount { get; init; }
 	}
 
 	private static bool TryParsePosition(string? text, out Float3 position)
@@ -957,4 +1049,11 @@ public sealed record IslandPlacementInstance(
 	string? SourceDirection = null,
 	string? SourceScale = null,
 	string? SourceOrientation = null,
-	string? ScaleOrigin = null);
+	string? ScaleOrigin = null)
+{
+	/// <summary>The placement's <c>Mesh/Conditions</c> (default 0), see <see cref="AreaObjectPlacement.Conditions"/>.</summary>
+	public uint Conditions { get; init; }
+
+	/// <summary>The placement's <c>Mesh/SequenceData/CurrentSequenceID</c> (default -1).</summary>
+	public int CurrentSequenceId { get; init; } = -1;
+}

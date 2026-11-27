@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
 using IslandEditor.Core.Games;
@@ -26,6 +27,12 @@ public sealed class GameDataTree
 		NodeCount = nodeCount;
 		AttributeCount = attributeCount;
 	}
+
+	/// <summary>
+	/// The whole gamedata document as the shipped schema decodes it (the same conversion the placements are read from), for
+	/// the session managers this class does not model yet (IrrigationManager, WorldManager grids, AnimalManager).
+	/// </summary>
+	public XDocument? Xml { get; private init; }
 
 	/// <summary>Top-level managers, in document order.</summary>
 	public IReadOnlyList<GameDataSection> Sections { get; }
@@ -58,14 +65,14 @@ public sealed class GameDataTree
 			sections.Add(new GameDataSection(node.Path, rest, node.Attributes.Select(attribute => attribute.Name).ToArray()));
 		}
 		int attributes = nodes.Sum(node => node.Attributes.Count);
-		IReadOnlyList<AreaObjectPlacement> placements = ReadStaticPlacements(document, format);
-		return new GameDataTree(document, sections, placements, nodes.Count, attributes);
+		IReadOnlyList<AreaObjectPlacement> placements = ReadStaticPlacements(document, format, out XDocument xml);
+		return new GameDataTree(document, sections, placements, nodes.Count, attributes) { Xml = xml };
 	}
 
-	private static IReadOnlyList<AreaObjectPlacement> ReadStaticPlacements(FileDbDocument document, GameFileDbFormat format)
+	private static IReadOnlyList<AreaObjectPlacement> ReadStaticPlacements(FileDbDocument document, GameFileDbFormat format, out XDocument xml)
 	{
 		FileDbSchema schema = FileDbSchemaLibrary.For(format.SchemaSet, FileDbDocumentKind.GameData);
-		XDocument xml = XDocument.Parse(FileDbXmlConverter.ToXml(document, schema, format, "gamedata.data"));
+		xml = XDocument.Parse(FileDbXmlConverter.ToXml(document, schema, format, "gamedata.data"));
 		XElement[] managers = xml.Descendants("AreaManagerData")
 			.SelectMany(manager => manager.Elements("None"))
 			.SelectMany(section => section.Elements("Data"))
@@ -122,7 +129,11 @@ public sealed class GameDataTree
 				prop?.Element("Color")?.Value,
 				mesh?.Element("DyeColorDetail")?.Value,
 				container,
-				item.Element("DynamicVariation")?.Element("ConfigFilename")?.Value));
+				item.Element("DynamicVariation")?.Element("ConfigFilename")?.Value)
+			{
+				Conditions = uint.TryParse(mesh?.Element("Conditions")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint conditions) ? conditions : 0u,
+				CurrentSequenceId = int.TryParse(mesh?.Element("SequenceData")?.Element("CurrentSequenceID")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int sequence) ? sequence : -1,
+			});
 		}
 		return placements;
 	}

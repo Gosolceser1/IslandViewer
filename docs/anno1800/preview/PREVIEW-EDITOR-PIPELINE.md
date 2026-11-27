@@ -849,7 +849,7 @@ Ordered by how likely it is to mislead a viewer implementation.
    `pow(c, 2.2)`, while `FINAL_FS` encodes with the piecewise sRGB curve. The decode and the encode
    therefore do not match exactly; the error is small but it is there.
 4. **No ambient occlusion, no bloom, no AA beyond 4× MSAA, no SSR.** Our engine notes record all four
-   in the game (`docs/anno1800/engine/ENGINE-AA-SSAO-BLOOM.md`); measured against those, a reference frame will read
+   in the game (`docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md`); measured against those, a reference frame will read
    as "missing a stage", not as wrong.
 5. **Shadows**: one 2048² ortho cascade, `reach` tied to camera distance, PCF 3×3, water unshadowed,
    grass and markers excluded. At island scale this is a coarse approximation of a cascaded shadow

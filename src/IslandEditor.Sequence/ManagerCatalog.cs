@@ -37,9 +37,7 @@ public static class ManagerCatalog
 		using RdaFileSystemReader reader = index.OpenReader();
 		GameInstall install = GameInstall.Detect(gameFolder);
 
-		List<string> islands = index.Files
-			.Select(file => file.Path)
-			.Where(path => path.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
+		List<string> islands = IslandContainers.Find(index, reader)
 			.Distinct(StringComparer.OrdinalIgnoreCase)
 			.Order(StringComparer.OrdinalIgnoreCase)
 			.ToList();

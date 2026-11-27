@@ -13,7 +13,7 @@ Install: `C:\Program Files (x86)\Steam\steamapps\common\Anno 117 - Pax Romana`, 
 Scratch: `%TEMP%\opencode\anno117\shaders\`.
 
 This document extends `README.md`, `FORMAT-SURVEY.md` and `03-FORMATS.md`; the `.fxo` container is
-the same FileDB v3 document family already proven in `docs/anno1800/readers/READER-FILEDB.md` §1.5, and that
+the same FileDB v3 document family already proven in `docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` §1.5, and that
 framing is **not** re-derived here — it is cited and then verified byte-for-byte on 117.
 
 ---
@@ -149,7 +149,7 @@ games, and the correction matters for any 117 work: **both installs ship the HLS
 
 (1800 numbers: `RdaConsole find <1800> "data/shaders/*"`, 57,000 entries / 9,204,721,249 B; the
 `.fxo` count and byte total reproduce the earlier census exactly — 56,832 / 9,202,344,272 — and the
-89 + 67 = 156 files / 2,284,401 B reproduce `docs/anno1800/engine/SHADER-SOURCE-MAP.md` §0.)
+89 + 67 = 156 files / 2,284,401 B reproduce `docs/anno1800/ANNO1800-06-SHADERS-FXO.md` §0.)
 
 All 296 117 source files were extracted and parsed. 2,229,761 + 2,272,970 + 77,284 = 4,580,015 B of
 text, i.e. **0.032 %** of the archive by size, against 14.3 GB of compiled bytecode.
@@ -209,7 +209,7 @@ The engine's per-variant `#define` table lives in the `.fxo` (§3.6), not in the
 
 So the value of a define such as `SHADER_AA_SAMPLES=4` or `NUM_BONES_PER_VERTEX=3` exists **only** in
 the compiled effect (and in the exe that builds the table, as 1800's
-`docs/anno1800/engine/SHADER-DEFINE-TABLE.md` established). Any viewer that needs the resolved define
+`docs/anno1800/ANNO1800-06-SHADERS-FXO.md` established). Any viewer that needs the resolved define
 set must read it from the `.fxo`.
 
 ### 2.4 `.fxm` — material parameter declarations (new in 117)
@@ -264,7 +264,7 @@ version is this" is answered by the footer, never by a header word.
 
 ### 3.2 Record framing (cited, then verified)
 
-`docs/anno1800/readers/READER-FILEDB.md` §1.5 (`FUN_140098930`):
+`docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` §1.5 (`FUN_140098930`):
 
 ```
 record := u32 size ; u16 id ; u16 0 ; value[size] padded up to a multiple of 8

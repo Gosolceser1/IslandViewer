@@ -50,7 +50,7 @@ namespace IslandEditor.Viewer;
 /// divided at <c>0x141dd487a DIVSS</c> and stored at <c>0x141dd488e MOVSS [RSI+0x100]</c>. At mip 0
 /// with <c>PageSize 512</c> over 16 world units that is <c>256 / 0.03125 = 8192</c> — arithmetically
 /// the <c>256 · texelsPerWorldUnit</c> this class already used, but sourced from <c>UnitScale</c>.
-/// (Previously reported as UNKNOWN; see <c>docs/anno1800/readers/READER-CTTPAGE.md</c>.)</para>
+/// (Previously reported as UNKNOWN; see <c>docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md</c>.)</para>
 /// </summary>
 public sealed class TerrainNormalField
 {

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Single entry point for Ghidra work on an Anno executable - PyGhidra session first, headless last.
 
@@ -59,7 +59,7 @@ if (-not $Here) { $Here = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $Cli = Join-Path $Here 'ghidra_cli.py'
 
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $Here)
-$DefaultInstall = Join-Path $RepoRoot 'tools\ghidra_12.3'
+$DefaultInstall = Join-Path $RepoRoot 'tools\Ghidra_12.3-DEV_2026-11-24'
 $DefaultProjectRoot = Join-Path $env:TEMP 'opencode\annore'
 
 function Test-GhidraInstall([string]$Path) {
@@ -70,6 +70,20 @@ function Test-GhidraInstall([string]$Path) {
 $Install = $env:ANNO_GHIDRA_INSTALL_DIR
 if (-not (Test-GhidraInstall $Install)) { $Install = $env:GHIDRA_INSTALL_DIR }
 if (-not (Test-GhidraInstall $Install)) { $Install = $DefaultInstall }
+if (-not (Test-GhidraInstall $Install)) {
+    # Installs are named tools\ghidra_<version>_<yyyy-mm-dd> (e.g. ghidra_12.3-DEV_2026-11-24).
+    # With no explicit choice, take the newest: highest application.version, then the latest folder date.
+    $Install = Get-ChildItem (Join-Path $RepoRoot 'tools') -Directory -Filter 'ghidra_*' -ErrorAction SilentlyContinue |
+        Where-Object { Test-GhidraInstall $_.FullName } |
+        ForEach-Object {
+            $props = Join-Path $_.FullName 'Ghidra\application.properties'
+            $ver = ((Get-Content $props | Select-String '^application.version=').Line -replace '^application.version=', '')
+            $num = [version](($ver -replace '[^0-9.].*$', '') + '.0.0' -replace '^(\d+\.\d+\.\d+).*', '$1')
+            $date = if ($_.Name -match '(\d{4}-\d{2}-\d{2})$') { $Matches[1] } else { $_.LastWriteTime.ToString('yyyy-MM-dd') }
+            [pscustomobject]@{ Path = $_.FullName; Num = $num; Date = $date }
+        } |
+        Sort-Object Num, Date -Descending | Select-Object -First 1 -ExpandProperty Path
+}
 if (-not (Test-GhidraInstall $Install)) {
     Write-Error "No Ghidra install found (tried ANNO_GHIDRA_INSTALL_DIR, GHIDRA_INSTALL_DIR, $DefaultInstall)."
     exit 2
@@ -183,14 +197,21 @@ $env:ANNO_FROM_WRAPPER = '1'
 $env:ANNO_GHIDRA_INSTALL_DIR = $Install
 
 # --------------------------------------------------------------------------- python
+#: The interpreter that runs PyGhidra. The pinned venv is Python 3.15 + pyghidra 3.3.0
+#: (Ghidra 12.3-DEV's own PyGhidra, installed from its pypkg/dist); PyPI only has 3.2.0.
+#: A PATH `python` is only a fallback: on this machine the PATH shim was a broken 3.14.
+$DefaultPython = Join-Path $env:LOCALAPPDATA 'IslandEditor\ghidra-py315\Scripts\python.exe'
+
 function Get-Python {
+    if ($env:ANNO_GHIDRA_PYTHON -and (Test-Path $env:ANNO_GHIDRA_PYTHON)) { return $env:ANNO_GHIDRA_PYTHON }
+    if (Test-Path $DefaultPython) { return $DefaultPython }
     $c = Get-Command python -ErrorAction SilentlyContinue
     if ($c) { return $c.Source }
     $c = Get-Command python3 -ErrorAction SilentlyContinue
     if ($c) { return $c.Source }
     $c = Get-Command py -ErrorAction SilentlyContinue
     if ($c) { return $c.Source }
-    throw "python not found on PATH (needed for PyGhidra)"
+    throw "python not found: install the pinned venv at $DefaultPython or set ANNO_GHIDRA_PYTHON"
 }
 
 $Python = Get-Python
@@ -236,12 +257,13 @@ ghidra.ps1 - Ghidra/PyGhidra entry point for Anno 1800 / Anno 117 (--game select
   py-query <script.py> [args]   run a script inside ONE open PyGhidra session (default path)
   py-query --expr "<python>"    one-liner against the same session, e.g.
                                 --expr "print(session.decompile('14004ddb0')['name'])"
-  decomp <addr...>              decompile; --create defines a missing function (memory only)
+  decomp <addr...>              decompile; an address inside a body decompiles its .pdata entry;
+                                --create defines a function at an address with no .pdata entry (memory only)
   xref <addr|term...>           xrefs to an address, or refs to defined strings matching terms
   vtable <addr> [max]           function pointers until 0
   funcs <addr|pattern>          function info for an address, or a name search (--regex --limit)
   grep <pattern>                grep the decompiled corpus; prints the containing header
-  disasm <start> <end>          force-disassemble a range
+  disasm <start> [<end>|<len>]  force-disassemble a range, <len> bytes, or (one address) its .pdata chunk
   hex <addr> [len]              hex + ASCII dump
   const <addr...>               decode a literal as float32/int32/uint32/uint16/float64
   role <addr...>                classify a function READER / WRITER / MIXED from its call tree
@@ -258,10 +280,17 @@ ghidra.ps1 - Ghidra/PyGhidra entry point for Anno 1800 / Anno 117 (--game select
   pe [exe] [--json]             PE facts: hardening flags, load config/CFG, certificate, imports, imphash (no Ghidra)
   searchbytes "48 8B ?? 05" [--start A] [--end A] [--limit N]   byte pattern with ?? wildcards
   dossier <func> [--no-c]       recover + callers (bytes) + callees + strings/data + C, in one call
+  decomptree <func> [--depth N] [--max N] [--out f.c]  the function and every callee, N levels, into one C file
+  types struct|param|--list     persistent struct + parameter types, re-applied in every session
   path <from> <to> [--depth N] [--budget N]   bounded call path over recovered direct calls
   rename <addr> <name> "<evidence>" | --list | --remove <addr>   persistent names overlay (names.json)
   diff <a> <b>                  compare two functions, addresses and FUN_ names normalised
-  find <term> [--regex] [--in strings,named,...]  instant search over the inventory (no Ghidra start)
+  find <term> [--regex] [--in strings,named,...]  instant search over the inventory (no Ghidra start;
+                                needs `inventory` to have been run)
+  whereis <name...>             data -> exe index: string, LEA sites, call after each (no Ghidra start)
+  whereis --raw <text...>       any exe string containing the text (paths, log text), same sites (no Ghidra start)
+  whereis --func <addr...>      every string a function loads, in order, with the next call (no Ghidra start)
+  entry <addr...>               real function start from .pdata, chained chunks followed (no Ghidra start)
   inventory [dir]               map the whole exe for agents (sections, PE dirs, imports,
                                 functions incl. stub flag, named, raw-scanned strings)
   recover <addr...>             disassemble by flow + rebuild a 1-byte stub body, list its references
@@ -286,14 +315,58 @@ current:      project=$Project  program=$Program  root=$ProjectRoot
     }
     'py' { $PyArgs = @('run') + $Forward.ToArray() }
     'pe' {
-        # PE header facts (hardening, load config, certificate, imports, imphash); no JVM.
-        & python -I (Join-Path $PSScriptRoot 'pe_inspect.py') @($Forward.ToArray())
+        # PE header facts (hardening, load config, certificate, imports, imphash); no JVM. The pinned
+        # interpreter, not a PATH python: pefile is installed in the venv only.
+        & $Python -I (Join-Path $PSScriptRoot 'pe_inspect.py') @($Forward.ToArray())
         exit $LASTEXITCODE
     }
     'find' {
         # Instant search over the inventory files; no JVM, no project lock.
-        & python -I (Join-Path $PSScriptRoot 'inventory_view.py') find @($Forward.ToArray())
+        & $Python -I (Join-Path $PSScriptRoot 'inventory_view.py') find @($Forward.ToArray())
         exit $LASTEXITCODE
+    }
+    'entry' {
+        # Function boundaries from the PE exception table: the real start of the function holding an
+        # address (chained unwind entries followed). No JVM.
+        if ($Forward.Count -lt 1) { Write-Error "usage: ghidra.ps1 entry <addr...>"; exit 2 }
+        $exe = Join-Path (Join-Path $RepoRoot 'tools') ([System.IO.Path]::GetFileName($Program))
+        & $Python -I (Join-Path $PSScriptRoot 'pe_unwind.py') $exe @($Forward.ToArray())
+        exit $LASTEXITCODE
+    }
+    'whereis' {
+        # Data -> exe index: where a name the game data uses is loaded in the exe, and the call after it.
+        # Built by data_exe_index.py from the read-all census; no JVM.
+        if ($Forward.Count -lt 1) { Write-Error "usage: ghidra.ps1 whereis <name...> | whereis --raw <text...>"; exit 2 }
+        if ($Forward[0] -eq '--func') {
+            # Every string a function loads, in order, with the register and the next call: for a
+            # serializer, its field list and the reader per field. Scans the exe file; no JVM.
+            $exe = Join-Path (Join-Path $RepoRoot 'tools') ([System.IO.Path]::GetFileName($Program))
+            & $Python -I (Join-Path $PSScriptRoot 'data_exe_index.py') --func $exe @($Forward.ToArray() | Select-Object -Skip 1)
+            exit $LASTEXITCODE
+        }
+        if ($Forward[0] -eq '--raw') {
+            # Any string in the exe containing the text (engine paths, format strings, log text), with
+            # the LEA sites that load it and the call after each. Scans the exe file; no JVM.
+            $exe = Join-Path (Join-Path $RepoRoot 'tools') ([System.IO.Path]::GetFileName($Program))
+            & $Python -I (Join-Path $PSScriptRoot 'data_exe_index.py') --find $exe @($Forward.ToArray() | Select-Object -Skip 1)
+            exit $LASTEXITCODE
+        }
+        $index = Join-Path $RepoRoot ("docs\anno$Game\readers\data\ANNO$Game-DATA-EXE-INDEX.tsv")
+        if (-not (Test-Path $index)) {
+            Write-Error "no index for Anno $Game at $index; build it with tools\annore\data_exe_index.py"
+            exit 2
+        }
+        $rc = 0
+        foreach ($name in $Forward) {
+            $rows = Select-String -Path $index -Pattern ('^' + [regex]::Escape($name) + "`t") -CaseSensitive
+            if (-not $rows) { Write-Host "$name  not in the index (no data name, or no string in the exe)"; $rc = 1; continue }
+            foreach ($r in $rows) {
+                $c = $r.Line -split "`t"
+                Write-Host ("{0}  [{1}]  {2} string at 0x{3}  {4} site(s), {5} with the name in RDX" -f $c[0], $c[1], $c[2], $c[3], $c[4], $c[5])
+                if ($c.Count -gt 6 -and $c[6]) { foreach ($e in ($c[6] -split ' ')) { Write-Host "    $e" } }
+            }
+        }
+        exit $rc
     }
     'decomp' { $PyArgs = @('decomp') + $Forward.ToArray() }
     'xref' { $PyArgs = @('xref') + $Forward.ToArray() }
@@ -314,7 +387,7 @@ current:      project=$Project  program=$Program  root=$ProjectRoot
     'namescan' { $PyArgs = @('namescan') + $Forward.ToArray() }
     { $_ -in 'symbolise', 'symbolize' } { $PyArgs = @('symbolise') + $Forward.ToArray() }
     'dumpall' { $PyArgs = @('dumpall') + $Forward.ToArray() }
-    { $_ -in 'searchbytes', 'dossier', 'path', 'rename', 'diff', 'inventory', 'recover', 'refs', 'callargs', 'stores', 'emu', 'fsearch' } { $PyArgs = @($cmd) + $Forward.ToArray() }
+    { $_ -in 'searchbytes', 'dossier', 'path', 'rename', 'diff', 'inventory', 'recover', 'refs', 'callargs', 'stores', 'emu', 'fsearch', 'types', 'decomptree' } { $PyArgs = @($cmd) + $Forward.ToArray() }
     'tool' {
         if ($Forward.Count -lt 1) { Write-Error "usage: ghidra.ps1 tool <AnnoTool args...>"; exit 2 }
         $UseTool = $true

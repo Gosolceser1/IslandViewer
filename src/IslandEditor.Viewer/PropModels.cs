@@ -13,7 +13,7 @@ namespace IslandEditor.Viewer;
 
 /// <summary>
 /// Assembles the island's props from the game's own data, following the chain proven in
-/// docs/anno1800/island/PROP-MODELS.md:
+/// docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md:
 ///
 /// <code>
 /// rd3d.data PropGrid/FileNames[i] → &lt;prop&gt;.prp → MeshFileName → &lt;mesh&gt;_lod0.rdm
@@ -65,8 +65,12 @@ public sealed partial class PropScene
 	public long InstanceVertices => Instances.Sum(i => i.FileIndex >= 0 && i.FileIndex < Models.Count ? (long)Models[i.FileIndex].Mesh.Vertices.Length : 0);
 	public long InstanceTriangles => Instances.Sum(i => i.FileIndex >= 0 && i.FileIndex < Models.Count ? (long)Models[i.FileIndex].Mesh.Indices.Length / 3 : 0);
 
-	public static PropScene Load(IslandScene scene, IGameDataSource source, GameProfile profile)
+	/// <param name="propGridInstances">How many of <paramref name="scene"/>'s instances are the island's own
+	/// <c>PropGrid/Instances</c> (the caller appends the <c>.tmc</c> GroundObjects after them); null = all of them.</param>
+	public static PropScene Load(IslandScene scene, IGameDataSource source, GameProfile profile, int? propGridInstances = null)
 	{
+		int staticPropInstances = Math.Min(propGridInstances ?? scene.PropInstances.Count, scene.PropInstances.Count);
+		scene = AddVegetationFiles(scene, source, out List<List<int>>? vegetationModels);
 		TextureRelocations.Clear();
 		_ddsByName = null;
 		PropDescriptor.ResetReports();
@@ -179,7 +183,7 @@ public sealed partial class PropScene
 				// descriptor: shipped ones carry LowPolyData (distance clusters) or only a Prop/ProbeGrid
 				// of SH light probes (rocks_coast/rock_coast_01..03.brp: no mesh or material reference).
 				// No shipped document read here links the prop to a mesh, so nothing is drawn and the
-				// gap is classified, not counted as an unresolved reference (docs/anno1800/island/PROP-MODELS.md §5).
+				// gap is classified, not counted as an unresolved reference (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §5).
 				Console.WriteLine($"RenderOmission  prop {declared}: the .prp display descriptor is not shipped; only {descriptorPath} is, and a .brp names no display mesh, so this PropGrid prop is not drawn (docs/anno1800/island/PROP-MODELS.md §5)");
 				models.Add(PropModel.Empty(declared));
 				continue;
@@ -393,6 +397,9 @@ public sealed partial class PropScene
 			AmbientPath = scene.Ambient.Path,
 			GrassTint = grassTint,
 			GrassTintSource = grassTintSource,
+			Scatter = scene.Vegetation.Set is { } scatterSet && vegetationModels != null
+				? new VegetationScatterInput(scatterSet, vegetationModels, staticPropInstances, scene.MaterialSet.Materials, scene.MaterialSet.Name)
+				: null,
 		};
 	}
 
@@ -542,17 +549,10 @@ public sealed partial class PropScene
 			Console.WriteLine($"NOT FOUND  vegetation prop: {noFile} <Prop> element(s) of set '{set.Name}' declare no <FileName>, so no .prp can be instantiated for them (0x141e03950 reads FileName at +0x00)");
 		}
 
-		Log.Omission("RO-PROP-SET", key,
-			$"vegetation set '{vegetation.Name}' (prop_sets.xml {listed}) is read ({set.Sections.Count} section(s), {set.PropCount} prop(s) above) but not scattered. "
-			+ "The engine scatters it in the compute pass data/shaders/fx/prop_generate.fx csPropGenerateExecute:274-455: a hexagonal candidate lattice per chunk "
-			+ "(cHexagonOffset/cCircleRadius/cCircleCount:289-313), a density MRT built from the chunk's static prop objects as one gradient blob per object "
-			+ "(vsPropDensity/psPropDensity:102-139, summed additively, then blurred by PropDensityBlurH/V:497-525), a band test against the section's "
-			+ "ThresholdMin/ThresholdMax (the VegetateThreshold pair when SampleVegetateMask>0.7:339-348; SampleVegetateMask is cTerrainVegetateMask, "
-			+ "include/functions_terrain.fxh:196-201), rejection under water (:362) and above a 35 slope difference over the section Radius (:383-390), then a "
-			+ "dominant-terrain-material lookup whose GroundType picks the prop (:403-445). Its CPU inputs are NOT recovered - cHexagonOffset, cCircleRadius, "
-			+ "cCircleCount, cMatIDBlockSize, the density MRT's size/contents and the ThresholdMin/Max scaling are filled from CPropManager (constructor "
-			+ "0x141e8e870, CPropManager string 0x14520b2b8, cbPropGenerate resolved at 0x141e910f4) - and the per-instance pick by Probability, the scale in "
-			+ "[MinScaleFactor, MaxScaleFactor], the rotation and the instance colour are chosen after the pass in code that was not located");
+		Console.WriteLine(
+			$"props    vegetation set '{vegetation.Name}' (prop_sets.xml {listed}): scattered on the GPU at device start by the shipped "
+			+ "data/shaders/fx/prop_generate.fx techniques per 8-WS chunk (Dx12Viewer.ShippedPropGenerate.cs; inputs docs/anno1800/scene/CBPROPGENERATE-RECOVERY-2026-11-12.md), "
+			+ "then placed by the CPU step of FUN_141f02fa0 (GeneratedPropPlacement); a run without a device (--dump-props) does not scatter");
 	}
 
 	/// <summary>
@@ -970,6 +970,29 @@ public sealed class PropModel
 
 	/// <summary>A <c>.cfg</c> Terrain <c>DECAL</c>: drawn by the <c>decal_pbr.fx</c> vertex rules in Prop.hlsl.</summary>
 	public bool TerrainDecal { get; init; }
+
+	/// <summary>
+	/// A <c>.cfg</c> MODEL whose material is <c>ShaderID 6</c> = <c>model_decal.fx</c> (the only shipped model effect
+	/// declaring that family's <c>TEXTURE_ATLAS_ENABLED</c>; census of 7,927 <c>.cfg</c>, 619 materials). That effect
+	/// <c>#define FORCE_ALPHA_BLEND</c>s with <c>USE_ALPHA_REF</c> off (model_decal.fx:2-3), draws with
+	/// <c>sbModelDecals</c> = <c>ZWriteEnable FALSE</c> + <c>PREMULT_ALPHA_BLEND_STATES</c> (:76-80) and biases depth
+	/// by 0.01 toward the camera (:57). E.g. the harbor dirt stains <c>landscape/terrain/decals/harbor/*.cfg</c>.
+	/// </summary>
+	public bool ModelDecal { get; init; }
+
+	/// <summary>
+	/// The part's effect compiles <c>cGlossinessFactor</c> out (<c>#define DISABLE_GLOSS_FACTOR</c>, which skips
+	/// <c>model_common.fxh:532-535</c>): <c>model_pbr.fx:8</c> (ShaderID 8) and <c>model_decal.fx:10</c> (ShaderID 6),
+	/// by the ShaderID → effect match in the dispatch doc §5. The authored factor is then not applied (factor 1).
+	/// </summary>
+	public bool GlossFactorDisabled { get; init; }
+
+	/// <summary>
+	/// The MATERIAL sets <c>ADJUST_TO_TERRAIN_HEIGHT</c> (and neither of its two variants): every vertex takes
+	/// <c>y + terrainHeight(xz) − objectY</c> (<c>model_common.fxh:146-155</c>, <c>functions_terrain.fxh:295-305</c>), the rule
+	/// Prop.hlsl's adapt mode 1 already evaluates for <c>.prp</c> instances.
+	/// </summary>
+	public bool AdjustToTerrainHeight { get; init; }
 
 	/// <summary>
 	/// The resolved normal map (<c>_0.dds</c>) for this draw, or null. A <c>.cfg</c> MODEL material

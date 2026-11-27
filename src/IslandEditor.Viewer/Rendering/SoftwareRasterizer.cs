@@ -196,7 +196,7 @@ public static class SoftwareRasterizer
 				{
 					float u = (float)(w0 * uv0.X + w1 * uv1.X + w2 * uv2.X);
 					float v = (float)(w0 * uv0.Y + w1 * uv1.Y + w2 * uv2.Y);
-					// Same signed-chroma decode as psTerrain (docs/anno1800/island/TINT-COMPOSITION.md); the tint page
+					// Same signed-chroma decode as psTerrain (docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md); the tint page
 					// is a scalar gain encoded in Cr/Cb/Y, not an RGB colour. The atlas's coverage
 					// channel decides whether a page covers this texel at all: where none does the
 					// multiplier is the exact identity 1, not the 8-bit neutral (128/255 = 1.0087).

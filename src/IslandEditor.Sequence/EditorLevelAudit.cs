@@ -41,8 +41,7 @@ public static class EditorLevelAudit
 		GameInstall install = GameInstall.Detect(gameFolder);
 		ArchiveGameDataSource source = new(index, reader);
 
-		List<string> islands = source.Paths
-			.Where(path => path.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
+		List<string> islands = IslandContainers.Find(source)
 			.Where(path => islandFilter == null || path.Contains(islandFilter, StringComparison.OrdinalIgnoreCase))
 			.Distinct(StringComparer.OrdinalIgnoreCase)
 			.Order(StringComparer.OrdinalIgnoreCase)

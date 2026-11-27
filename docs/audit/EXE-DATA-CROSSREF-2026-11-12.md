@@ -75,7 +75,7 @@ SMAA 1, Shader 2, PostEffects 1, VSYNC 1, Object 4, ViewDistance 4, FSRUpscaling
 The exe's preset applier (`0x141c35770`/`0x141c358fb`, 13 slots `+0x4c..+0x7c`) reads and clamps each
 row. The viewer applies six (ViewDistance, Texture, Terrain, AntiAliasing, Shader, VSync) and not the
 other seven (Water, Lighting, Shadow, Object, PostEffects, FSR, Feedback). Per-row applier addresses
-and proving instructions are in `docs/audit/SETTINGS-AUDIT-2026-11-12.md`.
+and proving instructions are in `docs/anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md`.
 
 Resolution: `CDevice3D12::Reset 0x141d44ef0` → `SetupSwapChain 0x141d461d0` re-creates size and frame
 buffers; **no tier is re-read** (145 settings-singleton sites image-wide, none in the device module

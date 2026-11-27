@@ -8,7 +8,7 @@ internal static class ShadowShader
 	/// <summary>
 	/// Depth-only vertex shader plus the prop cutout pixel shader. <b>ASCII only</b> - <c>Vortice.Dxc</c>
 	/// sizes the source in characters, so one non-ASCII character truncates the HLSL by a byte
-	/// (<c>Dx12Viewer.cs:39-45</c>, docs/anno1800/process/D3D12-RULES.md section 4).
+	/// (<c>Dx12Viewer.cs:39-45</c>, docs/anno1800/ANNO1800-16-RENDERER-CORE.md section 4).
 	/// </summary>
 	internal const string Source = """
 		// b0: the shadow pass' own constants. The light view-projection is the same for every caster of
@@ -56,13 +56,13 @@ internal static class ShadowShader
 		// Depth only: SV_Position.z is the ortho's own [0,1] depth (shadow.fx:456-457 maps light-space
 		// z in [1,800] to [0,1]). The engine renormalises the written depth over the partition's
 		// DepthRange (functions_shadow.fxh:389-394); the viewer writes the raw value instead, and the
-		// receiver compares against the raw value too (docs/anno1800/engine/ENGINE-SHADOWS.md section 8.2).
+		// receiver compares against the raw value too (docs/anno1800/ANNO1800-15-SHADOWS.md section 8.2).
 		float4 TerrainShadowVS(TerrainInput input) : SV_Position
 		{
 			return mul(float4(input.position, 1.0f), lightViewProjection);
 		}
 
-		// The instance transform is T * R * S (docs/anno1800/island/PROP-MODELS.md section 7), exactly as PropVS applies
+		// The instance transform is T * R * S (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md section 7), exactly as PropVS applies
 		// it before the view-projection (Dx12Viewer.cs:515-516). The UV must be interpolated to the
 		// pixel shader for the cutout test; returning only SV_Position leaves input.uv undefined.
 		struct PropShadowOutput
@@ -107,7 +107,7 @@ internal static class ShadowShader
 	internal static byte[] Compile(DxcShaderStage stage, string entryPoint)
 	{
 		// Guard: a non-ASCII character handed to DXC through this path truncates the source it parses,
-		// which surfaces as a bogus error on an unrelated line (docs/anno1800/process/D3D12-RULES.md section 4). Same
+		// which surfaces as a bogus error on an unrelated line (docs/anno1800/ANNO1800-16-RENDERER-CORE.md section 4). Same
 		// check as the viewer's own shader compile.
 		for (int i = 0; i < Source.Length; i++)
 		{

@@ -20,8 +20,11 @@ public sealed class IslandAssetIndex
 		IReadOnlyList<string> ValuesSections,
 		IReadOnlyList<string> ConfigFiles)
 	{
-		/// <summary><c>Values/Mesh/OnlyVisibleInEditor</c>, declared in <c>properties-toolone.xml</c>.</summary>
-		public bool OnlyVisibleInEditor { get; init; }
+		/// <summary><c>Values/Mesh/OnlyVisibleInEditor</c> as the asset states it; null when it does not (see <see cref="AssetMeshVisibility"/>).</summary>
+		public bool? OnlyVisibleInEditor { get; init; }
+
+		/// <summary><c>Values/Mesh/InitialVisibility</c> as the asset states it; null when it does not.</summary>
+		public bool? InitialVisibility { get; init; }
 	}
 
 	private readonly Dictionary<string, List<AssetRecord>> _records;
@@ -30,6 +33,12 @@ public sealed class IslandAssetIndex
 	{
 		_records = records;
 	}
+
+	/// <summary>
+	/// The template/property defaults the asset's own Mesh visibility fields fall back to. Without it only
+	/// the values the asset states are used, and an asset that states none is shown.
+	/// </summary>
+	public AssetMeshVisibility? Visibility { get; init; }
 
 	/// <summary>Every retained record with the GUID it was found under, in document order.</summary>
 	public IEnumerable<(string Guid, AssetRecord Record)> Records =>
@@ -40,12 +49,18 @@ public sealed class IslandAssetIndex
 	/// is <c>Asset/Values/Standard/GUID</c>; the ordered config vector is
 	/// <c>Asset/Values/Object/Variations/Item/Filename</c>.
 	/// </summary>
-	public static IslandAssetIndex Read(Stream assetsXml, IEnumerable<string> guids)
+	public static IslandAssetIndex Read(Stream assetsXml, IEnumerable<string> guids, AssetMeshVisibility? visibility = null)
 	{
 		HashSet<string> wanted = guids.ToHashSet(StringComparer.Ordinal);
 		return new IslandAssetIndex(wanted.Count == 0
 			? new Dictionary<string, List<AssetRecord>>(StringComparer.Ordinal)
-			: Parse(assetsXml, (guid, _) => guid != null && wanted.Contains(guid)));
+			: Parse(assetsXml, (guid, _) => guid != null && wanted.Contains(guid))) { Visibility = visibility };
+	}
+
+	/// <summary>Reads every record of the asset document that carries a GUID.</summary>
+	public static IslandAssetIndex ReadAll(Stream assetsXml)
+	{
+		return new IslandAssetIndex(Parse(assetsXml, (guid, _) => guid != null));
 	}
 
 	/// <summary>
@@ -79,7 +94,8 @@ public sealed class IslandAssetIndex
 		string? guid = null;
 		string? template = null;
 		string? name = null;
-		bool onlyVisibleInEditor = false;
+		bool? onlyVisibleInEditor = null;
+		bool? initialVisibility = null;
 		List<string> valuesSections = new();
 		List<string> configFiles = new();
 		// Shipped assets.xml nests Asset elements inside Asset (8,088 nested elements inside 1,601
@@ -106,7 +122,8 @@ public sealed class IslandAssetIndex
 					guid = null;
 					template = null;
 					name = null;
-					onlyVisibleInEditor = false;
+					onlyVisibleInEditor = null;
+					initialVisibility = null;
 					valuesSections = new List<string>();
 					configFiles = new List<string>();
 					continue;
@@ -145,7 +162,7 @@ public sealed class IslandAssetIndex
 					}
 					if (reader.Depth == assetDepth)
 					{
-						AssetRecord record = new(template, name, valuesSections.ToArray(), configFiles.ToArray()) { OnlyVisibleInEditor = onlyVisibleInEditor };
+						AssetRecord record = new(template, name, valuesSections.ToArray(), configFiles.ToArray()) { OnlyVisibleInEditor = onlyVisibleInEditor, InitialVisibility = initialVisibility };
 						if (guid != null && accept(guid, record))
 						{
 							if (!records.TryGetValue(guid, out List<AssetRecord>? matches))
@@ -176,6 +193,10 @@ public sealed class IslandAssetIndex
 			else if (leafName == "OnlyVisibleInEditor" && leafDepth == assetDepth + 3 && valuesSections.Count > 0 && valuesSections[^1] == "Mesh")
 			{
 				onlyVisibleInEditor = text == "1";
+			}
+			else if (leafName == "InitialVisibility" && leafDepth == assetDepth + 3 && valuesSections.Count > 0 && valuesSections[^1] == "Mesh")
+			{
+				initialVisibility = text == "1";
 			}
 			else if (leafName == "Name" && leafDepth == assetDepth + 3)
 			{
@@ -216,13 +237,18 @@ public sealed class IslandAssetIndex
 			return new IslandAssetResolution(placement.Guid, placement.Variation, null, $"assets.xml has {matches.Count} Asset records for this GUID");
 		}
 		AssetRecord record = matches[0];
-		if (record.OnlyVisibleInEditor)
+		string? hidden = Visibility != null
+			? Visibility.HiddenReason(record)
+			: record.OnlyVisibleInEditor == true ? $"Mesh/OnlyVisibleInEditor = 1 (asset; template {record.Template ?? "(none)"}, name '{record.Name}')"
+			: record.InitialVisibility == false ? $"Mesh/InitialVisibility = 0, invisible on map load (asset; template {record.Template ?? "(none)"}, name '{record.Name}')"
+			: null;
+		if (hidden != null)
 		{
 			return new IslandAssetResolution(
 				placement.Guid,
 				placement.Variation,
 				null,
-				$"asset is editor-only (Mesh/OnlyVisibleInEditor = 1, template {record.Template ?? "(none)"}, name '{record.Name}')",
+				$"asset mesh is not shown in a loaded session: {hidden}",
 				NonGraphic: true,
 				Template: record.Template,
 				AssetName: record.Name,
@@ -273,7 +299,10 @@ public sealed class IslandAssetIndex
 			$"variation {variation} selects entry {selected}/{files.Count}",
 			Template: record.Template,
 			AssetName: record.Name,
-			ValuesSections: record.ValuesSections);
+			ValuesSections: record.ValuesSections)
+		{
+			VariationCount = files.Count,
+		};
 	}
 }
 
@@ -295,4 +324,7 @@ public sealed record IslandAssetResolution(
 	IReadOnlyList<string>? ValuesSections = null)
 {
 	public bool Resolved => ConfigPath != null;
+
+	/// <summary>How many <c>Object/Variations</c> files the asset record names (0 when the record was not reached).</summary>
+	public int VariationCount { get; init; }
 }

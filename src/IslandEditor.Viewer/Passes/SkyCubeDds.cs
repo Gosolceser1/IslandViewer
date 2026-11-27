@@ -12,7 +12,7 @@ internal static class SkyCubeDds
 
 	/// <summary>
 	/// <c>'DXT5'</c> little-endian = <c>0x35545844</c>. The engine's DDS loader maps it to
-	/// <c>BC3_UNORM</c> (docs/anno1800/readers/DDS-READER.md:240, loader <c>0x141db9090</c>), which is why the cube is
+	/// <c>BC3_UNORM</c> (docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md:240, loader <c>0x141db9090</c>), which is why the cube is
 	/// uploaded block-compressed and <c>GammaToLinear</c> happens in the shader
 	/// (<c>functions_sky.fxh:38-39</c>) rather than in an <c>_SRGB</c> format.
 	/// </summary>

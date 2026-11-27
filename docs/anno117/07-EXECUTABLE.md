@@ -793,7 +793,7 @@ The `rd3d::CRenderInterface::Process*` command handlers survive almost unchanged
 89,949,544 ProcessAmbientCreateLocalWaterArea
 ```
 
-This is the same opcode-handler surface `docs/anno1800/readers/READER-COMMAND-STREAM.md` documents for 1800
+This is the same opcode-handler surface `docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` documents for 1800
 (`ProcessSessionCreateTerrain` = opcode `0x81` there), plus three new ambient-water handlers.
 **INFERRED**: the per-thread command-stream protocol is unchanged in 117; no byte of 117's
 dispatcher was read, so this is name-level only.

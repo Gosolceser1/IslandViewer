@@ -20,10 +20,15 @@ public static partial class GameProfiles
 	// GameEngineConstants for the individual NOT FOUND notes.
 	public static GameProfile Anno1800 { get; } = new GameProfile(GameId.Anno1800, "Anno 1800", new GameInstallEvidence("Bin/Win64/Anno1800.exe", "maindata", new ReadOnlySingleElementList<string>("^data0\\.rda$"), 916440, "Anno 1800" /* the engine's Documents product folder: %USERPROFILE%\Documents\Anno 1800\config\engine.ini, docs/anno1800/engine/ENGINE-DEBUGGING.md */), new GameFileDbFormat(new ReadOnlyArray<int>(new int[3] { 1, 2, 3 }), FileDbSchemaSet.Anno1800Island), new GameIslandValidation(new ReadOnlyArray<string>(new string[6] { "TerrainManager", "RegrowManager", "AreaManager", "AreaManagerData", "AreaIDs", "SpawnAreaPoints" }), null), new GameArchiveSet("^(?:data(?<order>\\d+)|(?<locale>[a-z]{2}_[a-z]{2})(?<order>\\d+)|(?<benchmark>benchmark))\\.rda$"), new GamePathTable("data", null, "", "config/export/main/asset/assets.xml", "config/export/main/asset/templates.xml", "config/export/main/asset/properties.xml", "config/engine", "config/engine/material_sets", "config/engine/ambientsettings/local", "config/engine/ambientsettings/global", "config/engine/enginesettings/default.xml", null, "config/engine/prop_sets/prop_sets.xml", "config/game/camera.xml", "graphics", "graphics/landscape/terrain", "graphics/effects/sky", "graphics/effects/color_grading", new GameEngineTextureSet("data/graphics/effects/water/foam01.psd", "data/graphics/effects/noise/noise_tex_3_16.png", "data/graphics/effects/noise/noise01.png", "data/graphics/effects/noise/noise_3d.dds")
 {
-		UnderwaterHeightMap = "data/graphics/effects/underwater/underwater_heightmap_quarter_0.dds",
+		// NOT FOUND: no string in Anno1800.exe names this file (`ghidra.ps1 whereis --raw underwater_heightmap`:
+		// 0 hits). The engine builds the underwater height texture at run time from underwater.xml's
+		// SplatHeightmaps with underwater_builder.fx (loader 0x141dedaa0, builder 0x141ded750/0x141def130;
+		// docs/anno1800/water/ANNO1800-WATER.md §R3, §S5-S6). The water pass reports the missing input as
+		// RenderOmission water.patch.underwater.
+		UnderwaterHeightMap = null,
 		WaveSmallXZ = "data/graphics/effects/water/waves_small_xz.dds",
 		WaveSmallY = "data/graphics/effects/water/waves_small_y.dds"
-}, "sessions/islands/pool/modded", "config/engine/posteffects/post/default.pfx" /* shipped post-effect chain: docs/anno1800/engine/ENGINE-AA-SSAO-BLOOM.md §3.1:702 */), new GameIslandFormats(2, 1 /* 2 = the RDA "Resource File V2.2" magic, proven; 1 = this editor's re-encode level, NOT a game value - see GameIslandFormats */), MaterialMapStorageKind.Rd3dRaster, new GameEngineConstants(0f /* sea level = world y 0; INFERRED, see GameEngineConstants. Shadow bias: NOT FOUND. */, TerrainBakedTexSize: 512 /* PROVEN: TERRAIN_BAKED_TEX_SIZE = 512, GlobalDefines of the compiled terrain effect (ShaderAudit dump of data/shaders/cache/<hash>.fxo; docs/anno1800/engine/ENGINE-TERRAIN-SURFACE.md §1:54-55, docs/anno1800/engine/ENGINE-TERRAIN-SPLAT.md U3). The engine registers the define by name at 0x141e09d10. Consumed by the viewer's albedo bake (Terrain.cs -> BakeAlbedo). */, TerrainNormalMapIntensity: 20f /* MEASURED live cTrnRenderParams.x (constants_terrain.fxh:24), docs/anno1800/audit/LIVE-READ-2026-11-06.md; writer in the exe not recovered. */, TerrainParallaxIntensity: 7f, TerrainSelfShadowIntensity: 3f, TerrainSelfShadowLength: 1.5f /* MEASURED live cTrnRenderParams.y/.z/.w, same copies (docs/anno1800/audit/LIVE-READ-2026-11-06.md); writer not recovered */, GlowBrightness: 4.59479f /* MEASURED live cbPerFrame+0x12C cGlowBrightness (constants.fxh:127), docs/anno1800/audit/LIVE-READ-2026-11-06.md; writer not recovered. */), GameRendererKind.Forward1800, new GameModPackaging(null, null), new GameRd3dBlockMaps(new Rd3dBlockMapFormat("GritMap2", 8), new Rd3dBlockMapFormat("SlushMap", 4), new Rd3dBlockMapFormat("TintsMap", 4)), new GameObjectShaders(new Dictionary<int, ObjectShaderFamily>
+}, "sessions/islands/pool/modded", "config/engine/posteffects/post/default.pfx" /* shipped post-effect chain: docs/anno1800/engine/ENGINE-AA-SSAO-BLOOM.md §3.1:702 */), new GameIslandFormats(2, 1 /* 2 = the RDA "Resource File V2.2" magic, proven; 1 = this editor's re-encode level, NOT a game value - see GameIslandFormats */), MaterialMapStorageKind.Rd3dRaster, new GameEngineConstants(0f /* sea level = world y 0; INFERRED, see GameEngineConstants. Shadow bias: NOT FOUND. */, TerrainBakedTexSize: 0 /* not typed: read at run time from the LocalDefines of the island's own shipped terrain effect variants (Viewer ShippedTerrainDefines; 864/864 state 512, SequenceCore --fxo-audit 2026-11-24) */, TerrainNormalMapIntensity: 20f /* MEASURED live cTrnRenderParams.x (constants_terrain.fxh:24), docs/anno1800/audit/LIVE-READ-2026-11-06.md; writer in the exe not recovered. */, TerrainParallaxIntensity: 7f, TerrainSelfShadowIntensity: 3f, TerrainSelfShadowLength: 1.5f /* MEASURED live cTrnRenderParams.y/.z/.w, same copies (docs/anno1800/audit/LIVE-READ-2026-11-06.md); writer not recovered */, GlowBrightness: 4.59479f /* MEASURED live cbPerFrame+0x12C cGlowBrightness (constants.fxh:127), docs/anno1800/audit/LIVE-READ-2026-11-06.md; writer not recovered. */), GameRendererKind.Forward1800, new GameModPackaging(null, null), new GameRd3dBlockMaps(new Rd3dBlockMapFormat("GritMap2", 8), new Rd3dBlockMapFormat("SlushMap", 4), new Rd3dBlockMapFormat("TintsMap", 4)), new GameObjectShaders(new Dictionary<int, ObjectShaderFamily>
 	{
 		[0] = ObjectShaderFamily.Cloth,
 		[1] = ObjectShaderFamily.Model,
@@ -76,7 +81,7 @@ public static partial class GameProfiles
 		// PROVEN word counts per block, measured on a shipped island bundle
 		// (moderate_3rdparty06_01.a7m -> rd3d.data): GritMap2 64x64x8 = 32,768 int16,
 		// SlushMap 64x64x4 = 16,384, TintsMap 128x128x4 = 65,536 — each exactly the decoded
-		// attribute length (docs/anno1800/audit/PROJECT-AUDIT-CORE.md §3.1).
+		// attribute length (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md §3.1).
 		foreach (Rd3dBlockMapFormat map in profile.Rd3dBlockMaps.Maps)
 		{
 			RenderProvenance.DeclareGame("game.rd3d." + map.Element + ".words_per_block", map.WordsPerBlock, "island bundle rd3d.data " + map.Element + " (64x64x8 / 64x64x4 / 128x128x4 match the decoded lengths)", "GameProfiles.Anno1800 GameRd3dBlockMaps");
@@ -84,13 +89,12 @@ public static partial class GameProfiles
 
 		// INFERRED 0: no shipped file states a sea-level offset. The height encoding puts gamedata raw 0
 		// at world 0 and the engine mirrors the ocean reflection about a plane the viewer places at
-		// y = 0 (docs/anno1800/engine/ENGINE-WATER.md §7, constants.fxh:235). The plane height itself is not recovered.
+		// y = 0 (docs/anno1800/water/ANNO1800-WATER.md §7, constants.fxh:235). The plane height itself is not recovered.
 		RenderProvenance.DeclareConstant("game.sea_level_world_metres", profile.Engine.SeaLevelWorldMetres, "GameProfiles.Anno1800 GameEngineConstants.SeaLevelWorldMetres; INFERRED, not stated by any shipped file");
 
-		// PROVEN: TERRAIN_BAKED_TEX_SIZE = 512 in the GlobalDefines of the compiled terrain effect
-		// (ShaderAudit dump of data/shaders/cache/<hash>.fxo, docs/anno1800/engine/ENGINE-TERRAIN-SURFACE.md §1:54-55);
-		// the engine registers the define by name at 0x141e09d10. The viewer's albedo bake
-		// (Terrain.cs -> BakeAlbedo) now consumes it instead of a typed 1024.
+		// TERRAIN_BAKED_TEX_SIZE is not a profile value for Anno 1800: the viewer reads it per island from the
+		// LocalDefines of the shipped terrain effect the material set's ShaderType selects (ShippedTerrainDefines).
+		// A profile that still states it (Anno 117, which ships no .fx to identify the family) is declared here.
 		if (profile.Engine.TerrainBakedTexSize > 0)
 		{
 			RenderProvenance.DeclareGame("game.terrain_baked_tex_size", profile.Engine.TerrainBakedTexSize, "compiled terrain effect GlobalDefines TERRAIN_BAKED_TEX_SIZE (data/shaders/cache/*.fxo; define registered at 0x141e09d10)", "GameProfiles.Anno1800 GameEngineConstants.TerrainBakedTexSize");

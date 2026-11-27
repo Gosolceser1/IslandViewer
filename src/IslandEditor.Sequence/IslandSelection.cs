@@ -15,10 +15,12 @@ namespace IslandEditor.Sequence;
 internal static class IslandSelection
 {
 	/// <summary>
-	/// Precedence: exact index path, exact bundle stem, then a unique substring match. Ambiguity is
-	/// reported instead of resolved by list order.
+	/// Picks one of <paramref name="islands"/> - the island containers found by content
+	/// (<see cref="IslandContainers.Find(IGameDataSource)"/>), not every path. Precedence: exact path, exact
+	/// container stem, then a unique substring match. Ambiguity is reported instead of resolved by list order.
+	/// The ".a7m" handling below only normalises what the user typed; it does not select files.
 	/// </summary>
-	public static string? Resolve(IEnumerable<string> paths, string filter, out string? problem)
+	public static string? Resolve(IEnumerable<string> islands, string filter, out string? problem)
 	{
 		string normalised = filter.Trim().Replace('\\', '/').TrimStart('/');
 		if (normalised.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
@@ -27,21 +29,19 @@ internal static class IslandSelection
 		}
 		string stem = normalised.Contains('/') ? normalised[(normalised.LastIndexOf('/') + 1)..] : normalised;
 
-		List<string> islands = paths
-			.Where(path => path.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
-			.ToList();
+		List<string> candidates = islands.ToList();
 
 		string? match =
-			islands.FirstOrDefault(path => string.Equals(path, normalised + ".a7m", StringComparison.OrdinalIgnoreCase))
-			?? islands.FirstOrDefault(path => string.Equals(Path.GetFileNameWithoutExtension(path), stem, StringComparison.OrdinalIgnoreCase))
-			?? islands.FirstOrDefault(path => path.EndsWith("/" + normalised + ".a7m", StringComparison.OrdinalIgnoreCase));
+			candidates.FirstOrDefault(path => string.Equals(path, normalised + ".a7m", StringComparison.OrdinalIgnoreCase))
+			?? candidates.FirstOrDefault(path => string.Equals(Path.GetFileNameWithoutExtension(path), stem, StringComparison.OrdinalIgnoreCase))
+			?? candidates.FirstOrDefault(path => path.EndsWith("/" + normalised + ".a7m", StringComparison.OrdinalIgnoreCase));
 		if (match != null)
 		{
 			problem = null;
 			return match;
 		}
 
-		List<string> loose = islands
+		List<string> loose = candidates
 			.Where(path => path.Contains(normalised, StringComparison.OrdinalIgnoreCase))
 			.ToList();
 		if (loose.Count == 1)

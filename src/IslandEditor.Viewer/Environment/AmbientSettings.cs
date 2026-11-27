@@ -100,7 +100,7 @@ public sealed record AmbientSettings(
 {
 	/// <summary>
 	/// The engine's per-frame ambient colour: <c>pow(AmbientGraph(t) * AmbientVariance, 2.2)</c>
-	/// (docs/anno1800/engine/ENGINE-LIGHTING.md §1/§8.2, 0x141c719f0 + 0x141e79570). Null when the global graph did
+	/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §1/§8.2, 0x141c719f0 + 0x141e79570). Null when the global graph did
 	/// not resolve, in which case the caller prints an omission instead of inventing a colour.
 	///
 	/// <para>
@@ -767,7 +767,7 @@ public sealed record AmbientSettings(
 
 	/// <summary>
 	/// The engine evaluates the lighting graphs at the session clock, not the document's <c>&lt;Time&gt;</c>
-	/// (docs/anno1800/engine/ENGINE-LIGHTING.md section 8, ANNO1800-CBPERFRAME-FILL.md section 8d). An island the
+	/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 8, ANNO1800-CBPERFRAME-FILL.md section 8d). An island the
 	/// shipped configuration does not place in a session keeps the document's value and says so.
 	/// </summary>
 	private static float? SessionTime(GameIsland island, IGameDataSource source, GameProfile profile, float? documentTime, out bool fromSession)
@@ -820,7 +820,7 @@ public sealed record AmbientSettings(
 	/// <summary>
 	/// Reads one keyframe graph from the global ambient document. The sections are flat, so the block
 	/// is bounded by the next top-level element rather than by a matching close tag
-	/// (docs/anno1800/engine/ENGINE-LIGHTING.md §8.1).
+	/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §8.1).
 	/// </summary>
 	private static LightingGraph? Graph(string text, string element, string next)
 	{
@@ -919,7 +919,7 @@ public sealed record AmbientSettings(
 /// which two of the three prefiltered cubes to blend and the blend factor from the time of day.
 /// The engine's factor is <c>1 - (saturate((cDayNight.y - 0.25) * 4) + saturate((cDayNight.z - 0.5) * 2))</c>
 /// (<c>141e67d70..141e67db3</c>); this time-based form and its <see cref="DipHalfWidth"/> are unconfirmed
-/// until the writer of <c>cDayNight</c> is read (docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md section 2).
+/// until the writer of <c>cDayNight</c> is read (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 2).
 /// </summary>
 public static class PrefilteredCubeSelection
 {
@@ -961,7 +961,7 @@ public static class PrefilteredCubeSelection
 
 /// <summary>
 /// One keyframe of a shipped lighting graph: time, linear colour and the <c>c.a</c> scale. The engine
-/// interpolates the <c>rgb * a</c> product, not the rgb alone (docs/anno1800/engine/ENGINE-LIGHTING.md §2).
+/// interpolates the <c>rgb * a</c> product, not the rgb alone (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §2).
 /// </summary>
 public readonly record struct LightingKey(float Time, Vector3 Colour, float Scale)
 {

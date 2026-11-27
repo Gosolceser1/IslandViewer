@@ -15,7 +15,7 @@ namespace IslandEditor.Viewer;
 /// (once, shared by every placement of that stream), the texture the stream samples - the atlas for
 /// an atlas-crop stream, the animated filmstrip for a movie stream - and record one
 /// <c>DrawInstanced(6, ParticleCount)</c> per emitter after the water and the transparent props
-/// (<c>docs\anno1800\water\ENGINE-WATERFALLS.md</c> §6.3, the engine's "Particles After Transparent").
+/// (<c>docs\anno1800\water\docs/anno1800/water/ANNO1800-WATER.md (old ENGINE-WATERFALLS)</c> §6.3, the engine's "Particles After Transparent").
 /// </summary>
 public sealed partial class Dx12Viewer
 {
@@ -45,6 +45,9 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
+		// LineType-1 streams go to the shipped marching volume line (Dx12Viewer.WaterfallVolumeLines.cs);
+		// the quad pass below draws what remains. ISLAND_WATERFALL_NO_VOLUMELINE=1 keeps them here.
+		scene = CreateWaterfallVolumeLines(scene, textureReader);
 		// One group per (stream, texture): the baked textures are identical for every placement of the
 		// same .rdp, and the texture a stream samples is a property of the stream, not of the placement.
 		Dictionary<string, int> groups = new(StringComparer.OrdinalIgnoreCase);
@@ -181,6 +184,55 @@ public sealed partial class Dx12Viewer
 		int biasCount = scene.Emitters.Count(e => e.UseDepthBias);
 		int veryHighCount = scene.Emitters.Count(e => e.VeryHighDepthBias);
 		Console.WriteLine($"water    waterfall depth bias: {biasCount} of {scene.Emitters.Count} emitter(s) set UseDepthBias ({veryHighCount} of them UseVeryHighDepthBias); the VS moves those 1 unit (18 units with the high bias) toward the camera and re-projects z (particle.fx:218)");
+		// functions_particle.fxh:655-696: the shipped particle colour multiplies by
+		// (1 - cDayNight.y * 0.65 * DarkenAtNight) and by the material's ColorBoost; both are applied.
+		int darkenCount = scene.Emitters.Count(e => e.DarkenAtNight);
+		int shadowCount = scene.Emitters.Count(e => e.ReceiveShadows);
+		int boostCount = scene.Emitters.Count(e => e.ColorBoost > 1.0001f);
+		int softCount = scene.Emitters.Count(e => e.SoftParticles);
+		Console.WriteLine($"water    waterfall shading: night factor from cDayNight.y, {darkenCount} of {scene.Emitters.Count} emitter(s) set DarkenAtNight (colour *= 1 - night * 0.65), {boostCount} carry a material ColorBoost (pow(byte * 0.07, 2.1) + 1), {softCount} set SoftParticles (alpha fade applied)");
+		if (softCount > 0)
+		{
+			Log.Info("waterfall.softparticles",
+				$"water    waterfall soft particles: {softCount} of {scene.Emitters.Count} emitter(s) set SoftParticles; the shipped alpha fade is applied (GetSoftParticleFactor, functions_particle.fxh:655-695, SOFT_DELTA_THRESHOLD 0.2 at particle.fx:2) against the water pass's depth copy (cDepthBufferCopy as cReadOnlyDepthBuffer, t7); totalScaleX is the quad's x scale (scale texel x MaxScale)");
+		}
+		// The psParticle lighting variants (particle.fx:870-944), selected per emitter by the defines
+		// FUN_141cb6f40 pushes (ANNO1800-WATER.md C10.8): each only for a non-additive emitter.
+		int lightingCount = scene.Emitters.Count(e => e.System.Lighting && !e.Additive);
+		int occlusionCount = scene.Emitters.Count(e => e.System.SelfOcclusion && !e.Additive);
+		int shadowMapCount = scene.Emitters.Count(e => e.ReceiveShadows && !e.Additive);
+		bool shadowMapBound = _shadowPass is { IsInitialized: true };
+		if (WaterfallLightingOff)
+		{
+			Console.WriteLine("debug    ISLAND_WATERFALL_NO_LIGHTING=1: the waterfall pixel shader uses the pre-port shading (night factor x ColorBoost), not psParticle's totalBrightness; a diagnostic A/B arm, not a shipped path");
+		}
+		else
+		{
+			Log.Info("waterfall.lighting",
+				$"water    waterfall lighting (psParticle, particle.fx:870-944): totalBrightness = ambient * AMBIENT_FACTOR 0.7 + diffuse * DIFFUSE_FACTOR 1.0 (particle.fx:15-16), additive (AMBIENT+DIFFUSE) * lerp(1, 0.3, night); "
+				+ $"PARTICLE_ENABLE_LIGHTING (P.Lighting P+0x40) on {lightingCount} of {scene.Emitters.Count} emitter(s): cLgtAmbient, lerp(1, cLgtDiffuse, 0.4), nDotL = pow(dot(n, -cLgtDirection) * 0.5 + 0.5, 2.5); "
+				+ $"PARTICLE_ENABLE_SELF_OCCLUSION (P.SelfOcclusion P+0x41) on {occlusionCount}: GetSelfOcclusion (functions_particle.fxh:312-337); "
+				+ $"PARTICLE_USE_SHADOWMAP (cfg ReceiveShadows +0xd0) on {shadowMapCount}: psShadow2Obj(5, 12) with cShadowSampleOffsets (exe 0x14550e0f8), SHADOWMAP_INFLUENCE 0.9 (particle.fx:11), shadow map {(shadowMapBound ? "bound at t8" : "NOT bound")}");
+			if (shadowMapCount > 0 && !shadowMapBound)
+			{
+				Log.Omission("RO-WATERFALL", "waterfall.shadowmap", $"{shadowMapCount} waterfall emitter(s) define PARTICLE_USE_SHADOWMAP but no shadow map exists, so psShadow2Obj returns 1 (lit)");
+			}
+			if (shadowMapCount > 0)
+			{
+				Log.Omission("RO-WATERFALL", "waterfall.cloudshadow",
+					$"{shadowMapCount} waterfall emitter(s) define PARTICLE_USE_SHADOWMAP: the cloud-shadow terms (CalculateCloudShadowNoise / CalculateInverseCloudShadowFac, functions_shadow.fxh:157-185) need cCloudTex and cCloudShadowsDeltas, which this pass does not bind; they are the identity (cloud shadow 1, inverse factor 1)");
+			}
+			if (shadowMapCount > 0)
+			{
+				Log.Omission("RO-WATERFALL", "waterfall.shadowcascade",
+					"psShadow2Obj's SDSM cascade selection, per-cascade depth range and zBias (functions_shadow.fxh:232-324) are replaced by the viewer's single shadow projection and its depth bias (the same receiver the water's ShadowFactor uses)");
+			}
+			if (lightingCount > 0)
+			{
+				Log.Omission("RO-WATERFALL", "waterfall.normalmap",
+					$"{lightingCount} waterfall emitter(s) define PARTICLE_ENABLE_LIGHTING: ParticleNormalEnabled and cParticleNormalTex are NOT FOUND (no shipped waterfall material names a normal texture, and the per-draw flag's source is not traced), so the ParticleNormalEnabled = 0 path is used: CalculateNormalWSQuadParticle (functions_particle.fxh:567-578, SPHERE_NORMAL_CURVATURE 0.8 at particle.fx:5) and no normal-map perturbation");
+			}
+		}
 		_waterfallPass = new WaterfallPass(_device, _msaaSamples, positions.Count, scene.Emitters.Count);
 		for (int i = 0; i < positions.Count; i++)
 		{
@@ -188,6 +240,9 @@ public sealed partial class Dx12Viewer
 			_waterfallPass.WriteStream(i, positions[i], rotations[i], scales[i], colours[i], borns[i], materialTextures[i], cropBuffers[i]);
 		}
 		_waterfallPass.SetEmitters(scene.Emitters, groups);
+		_waterfallPass.WriteDepthSrv(_depthCopy, FrameDepthSrvFormat);
+		// t8: the same R32_Float view of RT_SHADOW_DEPTH the water reads at t46.
+		_waterfallPass.WriteShadowSrv(shadowMapBound ? _shadowPass!.Map : null);
 		// The draw count is the pass's own, not the emitter count: a stream whose texture did not
 		// resolve contributes no draw, and saying otherwise was how the report overstated the pass.
 		int draws = _waterfallPass.DrawCount;
@@ -235,18 +290,49 @@ public sealed partial class Dx12Viewer
 			else
 			{
 				// A material without a cropUVWH is reported and drawn as the whole atlas, which is
-				// the identity for (u0, v0, du, dv) rather than a plausible sub-cell.
-				crops.Add(new Vector4(1f, 0f, 0f, 1f));
+				// the identity for (u0, v0, du, dv) = (0, 0, 1, 1) - the same tuple UploadCropRow
+				// writes for an empty row. (1, 0, 0, 1) was written here before: du = 0 collapsed
+				// every particle to the atlas's u = 1 column.
+				crops.Add(new Vector4(0f, 0f, 1f, 1f));
 				Log.NotFound("NF-WATERFALL", "waterfall.crop", $"{emitter.System.Path}: a material declares no cropUVWH group; it is drawn as the whole atlas");
 			}
 		}
 		return crops;
 	}
 
+	/// <summary>Diagnostic `ISLAND_WATERFALL_NO_SOFT=1`: the A/B arm without the soft-particle fade.</summary>
+	private static readonly bool WaterfallSoftOff = Environment.GetEnvironmentVariable("ISLAND_WATERFALL_NO_SOFT") == "1";
+
+	/// <summary>Diagnostic ISLAND_WATERFALL_NO_LIGHTING=1: the A/B arm with the pre-port shading (night factor x ColorBoost).</summary>
+	private static readonly bool WaterfallLightingOff = Environment.GetEnvironmentVariable("ISLAND_WATERFALL_NO_LIGHTING") == "1";
+
 	/// <summary>Records the waterfall draws; the caller has the scene colour and depth targets bound.</summary>
 	private void DrawWaterfalls(ID3D12GraphicsCommandList commandList, Matrix4x4 viewProjection, int frameIndex)
 	{
-		_waterfallPass?.Draw(commandList, viewProjection, _camera.Right, _camera.Up, _camera.Position, SceneSeconds, frameIndex);
+		// cDayNight.y is the frame's night factor (the same value cbPerFrame carries at +0x54 for the
+		// sky and the water); the shipped particle colour darkens with it only when the cfg sets
+		// DarkenAtNight (functions_particle.fxh:655-696).
+		// t7: the soft-particle fade reads the water pass's depth copy (already in PIXEL_SHADER_RESOURCE,
+		// refreshed by CopyDepthForWater this frame). Without a water pass the copy is not refreshed, so
+		// the fade is gated off rather than reading a stale depth.
+		DrawWaterfallVolumeLines(commandList, viewProjection, frameIndex);
+		if (_waterfallPass == null)
+		{
+			return;
+		}
+		// The light block: the shadow tail of the frame's scattering constants (dwords 28..47, the
+		// terrain's and water's cMtxShadowVP), cLgtDirection / cLgtAmbient / cLgtDiffuse as
+		// cbPerFrame carries them for the shipped-effect draws (ShippedPlants), and the exe's
+		// cShadowSampleOffsets kernel.
+		WaterfallLight light = new(
+			_scattering[28..48],
+			_shadowPass is { IsInitialized: true } && _shadowProjection != null,
+			_cLgtDirection,
+			_ambientShare,
+			_diffuseShare,
+			ShippedShadowOffsets,
+			WaterfallLightingOff);
+		_waterfallPass.Draw(commandList, viewProjection, _camera.Right, _camera.Up, _camera.Position, _camera.Forward, SceneSeconds, frameIndex, _dayNight.Y, _water != null && _depthCopy != null && !WaterfallSoftOff, light);
 	}
 
 	/// <summary>

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using IslandEditor.Formats;
+using IslandEditor.Sequence;
 
 namespace IslandEditor.Viewer;
 
@@ -124,6 +125,38 @@ public sealed class ObjectConfig
 	private static string? _nonUniformExample;
 	private static bool _scalePairReported;
 	private static bool _renderFlagsReported;
+
+	/// <summary>
+	/// Distinct object configs that carried a <c>Common [ModelWater]</c> material this run (the model
+	/// water waterfall meshes); the water look itself is not implemented, so each is reported once.
+	/// </summary>
+	private static int _modelWaterConfigs;
+
+	private static readonly HashSet<string> ReportedModelWater = new(StringComparer.Ordinal);
+
+	/// <summary>How many distinct configs carried a model-water material (printed by the placement report).</summary>
+	public static int ModelWaterConfigs => Volatile.Read(ref _modelWaterConfigs);
+
+	private static int _absentTransformNodes;
+
+	/// <summary>
+	/// Transform groups (PROP node, ORIENTATION_TRANSFORM position+rotation, its scale, decal extents) this run
+	/// that omit at least one component; the reader keeps the identity (position 0, rotation (0,0,0,1), scale 1, extents 0) for it.
+	/// The engine's own default for an absent component is not recovered. Printed by the placement report.
+	/// </summary>
+	public static int AbsentTransformNodes => Volatile.Read(ref _absentTransformNodes);
+
+	private static void CountAbsentTransform(PropNode node, params string[] fields)
+	{
+		foreach (string field in fields)
+		{
+			if (Float(node, field) is null)
+			{
+				Interlocked.Increment(ref _absentTransformNodes);
+				return;
+			}
+		}
+	}
 	private static int _renderFlagDocuments;
 
 	/// <summary>Documents this process decoded through the XML branch.</summary>
@@ -157,6 +190,14 @@ public sealed class ObjectConfig
 		"CUT_OUT_WATER", "CUT_OUT_TERRAIN", "ALPHA_BLEND_ENABLED",
 		"cGlossinessFactor", "cOpacity", "GLOW_ENABLED",
 		"cEmissiveColor.r", "cEmissiveColor.g", "cEmissiveColor.b",
+		// The model-water material group (Anno 117's waterfall meshes: Common [ModelWater] with
+		// CUT_OUT off and FLIPBOOK_ENABLED on). Read into ObjectMaterial.ModelWater / .Flipbook.
+		"ShaderID", "Common [ModelWater]",
+		"cFlowNormalIntensity", "cWaterTexScale", "cWaterDistortion", "cWaterDepthFade",
+		"cAbsorption", "cScattering",
+		"Common [Flipbook]", "FLIPBOOK_ENABLED",
+		"cNumSubImagesX", "cNumSubImagesY", "cNumFrames", "cFrameDuration",
+		"cFlipbookTiling.x", "cFlipbookTiling.y",
 	};
 
 	/// <summary>
@@ -164,6 +205,24 @@ public sealed class ObjectConfig
 	/// (<see cref="ObjectConfigFormat.Detect"/>): the engine's pseudo-XML text, or a FileDB document.
 	/// The same <see cref="Collect"/> pass produces the model in both cases.
 	/// </summary>
+	/// <summary>
+	/// The same read with access to the models' <c>.rdm</c> bytes, so a <c>BONELINK_TRANSFORM</c> entry is placed on its
+	/// bone's rest pose (<see cref="RdmSkeleton"/>) instead of being held back.
+	/// </summary>
+	public static ObjectConfig? Read(byte[] bytes, string path, out string error, Func<string, byte[]?> meshBytes)
+	{
+		Func<string, byte[]?>? previous = _meshBytes;
+		_meshBytes = meshBytes;
+		try
+		{
+			return Read(bytes, path, out error);
+		}
+		finally
+		{
+			_meshBytes = previous;
+		}
+	}
+
 	public static ObjectConfig? Read(byte[] bytes, string path, out string error)
 	{
 		ObjectConfigContainer container = ObjectConfigFormat.Detect(bytes, out string reason);
@@ -192,6 +251,7 @@ public sealed class ObjectConfig
 	{
 		error = "";
 		Interlocked.Increment(ref _xmlDocuments);
+		_documentPath = path;
 		PropNode root = PropNode.Parse(text);
 		List<ObjectModel> models = new();
 		List<ObjectProp> props = new();
@@ -199,7 +259,12 @@ public sealed class ObjectConfig
 		int clothCount = 0;
 		string? nonDrawable = null;
 		List<ObjectDecal> decals = new();
-		Collect(root, models, props, files, decals, ref clothCount, ref nonDrawable, path);
+		// The engine dispatch (docs/anno1800/engine/ANNO1800-CFG-CONFIG-DISPATCH-2026-11-27.md): every top-level <Config>
+		// typed through the 31-name table and read with its serializer's field list.
+		foreach (EngineConfig.EngineConfigNode config in EngineConfig.EngineConfigLoader.Load(root))
+		{
+			Collect(config, models, props, files, decals, ref clothCount, ref nonDrawable, path, ContainerFrame.Identity);
+		}
 		int? renderPropertyFlags = DocumentInt(root, "RenderPropertyFlags");
 		if (renderPropertyFlags != null)
 		{
@@ -235,6 +300,21 @@ public sealed class ObjectConfig
 			if (!declared.Contains(candidate) && !undeclared.Contains(candidate, StringComparer.OrdinalIgnoreCase))
 			{
 				undeclared.Add(candidate);
+			}
+		}
+		ObjectMaterial? water = models.SelectMany(model => model.Materials).FirstOrDefault(material => material.ModelWater != null);
+		if (water != null)
+		{
+			Interlocked.Increment(ref _modelWaterConfigs);
+			lock (ReportedModelWater)
+			{
+				if (ReportedModelWater.Add(path))
+				{
+					string flip = water.Flipbook is { } book
+						? $"{book.SubImagesX}x{book.SubImagesY} {book.Frames} frame(s) at {book.FrameDuration.ToString("0.###", CultureInfo.InvariantCulture)} s"
+						: "absent";
+					Console.WriteLine($"RenderOmission  model-water material: {path} carries ShaderID {water.ShaderId} 'Common [ModelWater]' (absorption {water.ModelWater!.Absorption.ToString("0.###", CultureInfo.InvariantCulture)}, scattering {water.ModelWater.Scattering.ToString("0.###", CultureInfo.InvariantCulture)}, flip-book {flip}); the ModelWater shading and its flip-book animation are not implemented, so the mesh draws with the generic prop shading");
+				}
 			}
 		}
 		return new ObjectConfig
@@ -293,10 +373,164 @@ public sealed class ObjectConfig
 		return char.IsAsciiLetterOrDigit(value) || value is '_' or '-' or '.' or '/' or '\\';
 	}
 
-	private static void Collect(PropNode node, List<ObjectModel> models, List<ObjectProp> props, List<ObjectFile> files, List<ObjectDecal> decals, ref int clothCount, ref string? nonDrawable, string documentPath)
+	/// <summary>
+	/// <see cref="ParticleGate"/>'s mesh rule over this entry's transformers: null when nothing holds the mesh back on a
+	/// placed object (no sequence or gameplay state), else every reason (VISIBILITY/DAMAGE/BONELINK/OBJECTLINK, ...).
+	/// </summary>
+	/// <summary>
+	/// Reads a model's <c>.rdm</c> for the current <see cref="Read(byte[], string, out string, Func{string, byte[]?})"/>
+	/// call; null outside one, in which case a BONELINK stays a gate.
+	/// </summary>
+	[ThreadStatic]
+	private static Func<string, byte[]?>? _meshBytes;
+
+	/// <summary>The document the current <see cref="Read(string, string, out string)"/> is collecting (for the BONELINK report).</summary>
+	[ThreadStatic]
+	private static string? _documentPath;
+
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (RdmSkeleton? Skeleton, string Error)> Skeletons = new(StringComparer.OrdinalIgnoreCase);
+
+	private static int _boneLinksPlaced;
+	private static int _boneLinksHeld;
+
+	/// <summary>BONELINK entries placed at their bone's rest pose / held back this process (printed by the placement report).</summary>
+	public static (int Placed, int Held) BoneLinks => (Volatile.Read(ref _boneLinksPlaced), Volatile.Read(ref _boneLinksHeld));
+
+	private static readonly HashSet<string> ReportedBoneLinks = new(StringComparer.Ordinal);
+
+	/// <summary>Documents that placed at least one BONELINK entry (for the placement report's first-instance position).</summary>
+	public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> BoneLinkedDocuments = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// A <c>BONELINK_TRANSFORM</c> (ModelID, SkeletonID, BoneID — serializer <c>0x14f914ad0</c>) puts the entry on that bone
+	/// of the document's MODEL <c>ModelID</c> (MODEL entries only, document order, like OBJECTLINK). An object that runs
+	/// no animation keeps its bones at the rest pose, read from the model's <c>.rdm</c> (<see cref="RdmSkeleton"/>). Null
+	/// when the entry has no BONELINK or it cannot be resolved; the unresolved case stays a gate (<see cref="GateOf"/>).
+	/// </summary>
+	private static ContainerFrame? BoneFrame(PropNode node, List<ObjectModel> models)
+	{
+		if (node.Child("Transformer")?.Children.Any(child => child.Text("ConfigType") == "BONELINK_TRANSFORM") != true || _meshBytes == null)
+		{
+			return null;
+		}
+		ContainerFrame? frame = TryBone(node, models, out string? reason);
+		if (frame != null)
+		{
+			Interlocked.Increment(ref _boneLinksPlaced);
+			return frame;
+		}
+		Interlocked.Increment(ref _boneLinksHeld);
+		lock (ReportedBoneLinks)
+		{
+			if (ReportedBoneLinks.Add(reason!))
+			{
+				Console.WriteLine($"RenderOmission  placement BONELINK: {reason}; the entry stays held back");
+			}
+		}
+		return null;
+	}
+
+	private static bool BoneFrameResolves(PropNode node, List<ObjectModel> models) => TryBone(node, models, out _) != null;
+
+	private static ContainerFrame? TryBone(PropNode node, List<ObjectModel> models, out string? reason)
+	{
+		reason = null;
+		PropNode? link = node.Child("Transformer")?.Children.FirstOrDefault(child => child.Text("ConfigType") == "BONELINK_TRANSFORM");
+		if (link == null || _meshBytes == null)
+		{
+			reason = "no BONELINK_TRANSFORM or no mesh source";
+			return null;
+		}
+		ContainerFrame? frame = null;
+		ObjectModel? target = int.TryParse(link.Text("ModelID"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int modelId)
+			? models.Where(model => !model.IsCloth).ElementAtOrDefault(modelId)
+			: null;
+		if (target == null)
+		{
+			reason = $"ModelID {link.Text("ModelID") ?? "(absent)"} names no MODEL of the document read before it";
+		}
+		else
+		{
+			Func<string, byte[]?> read = _meshBytes;
+			(RdmSkeleton? skeleton, string error) = Skeletons.GetOrAdd(target.FileName, path =>
+				read(path) is { } bytes ? (RdmSkeleton.Read(bytes, out string readError), readError) : (null, $"{path} is not in the data source"));
+			int skeletonId = int.TryParse(link.Text("SkeletonID"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int s) ? s : -1;
+			int boneId = int.TryParse(link.Text("BoneID"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int b) ? b : -1;
+			if (skeleton == null)
+			{
+				reason = $"{target.FileName}: {error}";
+			}
+			else if (skeleton.RestPose(skeletonId, boneId, out string poseError) is { } pose)
+			{
+				frame = ContainerFrame.Identity.Compose(target.Position, target.Rotation, target.Scale).Compose(pose.Position, pose.Rotation, Vector3.One) with { Gate = target.Gate };
+				BoneLinkedDocuments.TryAdd(_documentPath ?? "", 0);
+				string key = $"{_documentPath}|{target.FileName}|{skeletonId}|{boneId}";
+				lock (ReportedBoneLinks)
+				{
+					if (ReportedBoneLinks.Add(key))
+					{
+						Console.WriteLine($"placement BONELINK {_documentPath}: model {modelId} {target.FileName} skeleton {skeletonId} bone {boneId} '{skeleton.Skeletons[skeletonId][boneId].Name}' rest position ({pose.Position.X:0.###}, {pose.Position.Y:0.###}, {pose.Position.Z:0.###}) in the model");
+					}
+				}
+			}
+			else
+			{
+				reason = $"{target.FileName}: {poseError}";
+			}
+		}
+		return frame;
+	}
+
+	private static EntryGate? GateOf(PropNode node, List<ObjectModel>? models = null)
+	{
+		// A BONELINK that BoneFrame resolved is a transform, not a gate; an unresolved one keeps holding the entry back.
+		bool boneResolved = models != null && _meshBytes != null && BoneFrameResolves(node, models);
+		ParticleGate.Transformer[] transformers = (node.Child("Transformer")?.Children ?? []).Where(child => child.Text("ConfigType") is not null)
+			.Where(child => !(boneResolved && child.Text("ConfigType") == "BONELINK_TRANSFORM")).Select(child =>
+			new ParticleGate.Transformer(
+				child.Text("ConfigType")!,
+				name => child.Text(name),
+				child.Children.Where(state => state.Name == "State").Select(state => new ParticleGate.ColorState(
+					uint.TryParse(state.Text("Condition"), NumberStyles.Integer, CultureInfo.InvariantCulture, out uint condition) ? condition : 0u,
+					Float(state, "Color.a"))).ToArray())).ToArray();
+		return transformers.Length == 0 ? null : new EntryGate(transformers, null);
+	}
+
+	private static EntryGate? JoinGate(EntryGate? outer, EntryGate? inner) => outer == null ? inner : inner == null ? outer : outer.Join(inner);
+
+	/// <summary>
+	/// The frame an <c>OBJECTLINK_TRANSFORM</c> puts an entry in: the transform of the document's <c>MODEL</c> at index
+	/// <c>ModelID</c> (MODEL entries only, document order; residence_tier04_07.cfg links its containers to models 0-2
+	/// of its 3), carrying that model's own gate. Identity when the entry has no link; a link naming no MODEL read so
+	/// far is a gate, printed, not a guess.
+	/// </summary>
+	private static ContainerFrame LinkFrame(PropNode node, List<ObjectModel> models)
+	{
+		if (BoneFrame(node, models) is { } bone)
+		{
+			return bone;
+		}
+		PropNode? link = node.Child("Transformer")?.Children.FirstOrDefault(child => child.Text("ConfigType") == "OBJECTLINK_TRANSFORM");
+		if (link == null)
+		{
+			return ContainerFrame.Identity;
+		}
+		string? id = link.Text("ModelID");
+		ObjectModel? target = int.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index)
+			? models.Where(model => !model.IsCloth).ElementAtOrDefault(index)
+			: null;
+		if (target == null)
+		{
+			return ContainerFrame.Identity with { Gate = new EntryGate([], $"OBJECTLINK_TRANSFORM ModelID {id ?? "(absent)"} names no MODEL of the document read before it") };
+		}
+		return ContainerFrame.Identity.Compose(target.Position, target.Rotation, target.Scale) with { Gate = target.Gate };
+	}
+
+	private static void Collect(EngineConfig.EngineConfigNode node, List<ObjectModel> models, List<ObjectProp> props, List<ObjectFile> files, List<ObjectDecal> decals, ref int clothCount, ref string? nonDrawable, string documentPath, ContainerFrame container)
 	{
 		Census(node, documentPath);
-		string? type = node.Text("ConfigType");
+		// The engine table names the type (0x145f047c0); a name outside it keeps its text and is reported by the census.
+		string? type = node.Type?.Name ?? (node.TypeText.Length > 0 ? node.TypeText : null);
 		if (type is not null
 			&& !string.Equals(type, "MAIN", StringComparison.Ordinal)
 			&& !string.Equals(type, "FILE", StringComparison.Ordinal)
@@ -314,70 +548,100 @@ public sealed class ObjectConfig
 		// A CLOTH node names an ordinary .rdm and carries a MATERIAL list like a MODEL; only the
 		// simulation that moves it is absent, so it draws at its authored rest shape (reported by PlacementGraphic).
 		if ((string.Equals(type, "MODEL", StringComparison.Ordinal) || string.Equals(type, "CLOTH", StringComparison.Ordinal))
-			&& node.Text("FileName") is { Length: > 0 } file)
+			&& node.Field("FileName") is { Length: > 0 } file)
 		{
 			List<ObjectMaterial> materials = new();
 			// <Materials> (plural, one material per child) is the shipped form; <Material> (singular)
 			// is the engine's one-material case, the same pair the .prp reader handles
-			// (PropDescriptor.Read, docs/anno1800/island/PROP-MODELS.md §3.1).
-			if (node.Child("Materials") is { } materialsNode)
+			// (PropDescriptor.Read, docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §3.1).
+			if (node.Lists.ContainsKey("Materials"))
 			{
-				foreach (PropNode child in materialsNode.Children)
+				foreach (EngineConfig.EngineConfigNode child in node.List("Materials"))
 				{
-					if (string.Equals(child.Text("ConfigType"), "MATERIAL", StringComparison.Ordinal))
+					if (string.Equals(child.Type?.Name, "MATERIAL", StringComparison.Ordinal))
 					{
-						materials.Add(ReadMaterial(child));
+						materials.Add(ReadMaterial(child.Source));
 					}
 				}
 			}
-			else if (node.Child("Material") is { } single)
+			else if (node.Source.Child("Material") is { } single)
 			{
 				materials.Add(ReadMaterial(single));
 			}
-			(Vector3 position, Quaternion rotation, Vector3 scale) = ReadOrientation(node);
-			bool invisibleAtStart = ReadStartInvisible(node);
-			models.Add(new ObjectModel(file.Replace('\\', '/').Trim(), materials, position, rotation, scale, invisibleAtStart));
+			(Vector3 position, Quaternion rotation, Vector3 scale) = ReadOrientation(node.Source);
+			// COLOR_TRANSFORM visibility is now the per-placement gate (ParticleGate.ColorAlpha, 0x141c952b0): for an object
+			// with mask 0 and no sequence it reproduces the former StartInvisible / ApplyAlways-alpha-0 rule.
+			const bool invisibleAtStart = false;
+			ContainerFrame placed = LinkFrame(node.Source, models).Compose(position, rotation, scale);
+			models.Add(new ObjectModel(file.Replace('\\', '/').Trim(), materials, placed.Position, placed.Rotation, placed.Scale, invisibleAtStart)
+			{
+				Gate = JoinGate(placed.Gate, GateOf(node.Source, models)),
+				IsCloth = string.Equals(type, "CLOTH", StringComparison.Ordinal),
+			});
 		}
 		if (string.Equals(type, "DECAL", StringComparison.Ordinal)
-			&& string.Equals(node.Text("Type"), "Terrain", StringComparison.Ordinal))
+			&& string.Equals(node.Field("Type"), "Terrain", StringComparison.Ordinal))
 		{
 			List<ObjectMaterial> decalMaterials = new();
-			foreach (PropNode child in node.Child("Materials")?.Children ?? [])
+			foreach (EngineConfig.EngineConfigNode child in node.List("Materials"))
 			{
-				if (string.Equals(child.Text("ConfigType"), "MATERIAL", StringComparison.Ordinal))
+				if (string.Equals(child.Type?.Name, "MATERIAL", StringComparison.Ordinal))
 				{
-					decalMaterials.Add(ReadMaterial(child));
+					decalMaterials.Add(ReadMaterial(child.Source));
 				}
 			}
-			(Vector3 position, Quaternion rotation, Vector3 scale) = ReadOrientation(node);
-			decals.Add(new ObjectDecal(decalMaterials, position, rotation, scale, Float(node, "Extents.x") ?? 0f, Float(node, "Extents.z") ?? 0f));
+			(Vector3 position, Quaternion rotation, Vector3 scale) = ReadOrientation(node.Source);
+			CountAbsentTransform(node.Source, "Extents.x", "Extents.z");
+			decals.Add(new ObjectDecal(decalMaterials, position, rotation, scale, node.Float("Extents.x") ?? 0f, node.Float("Extents.z") ?? 0f));
+		}
+		if (string.Equals(type, "PROPCONTAINER", StringComparison.Ordinal))
+		{
+			// The container's own <Transformer> ORIENTATION_TRANSFORM places every PROP inside it, e.g.
+			// 3rd_party_10_firebowl_fire_daynight.cfg: position (-0.0498, 0.01, 0.1056), Scale 0.160295 around
+			// wood_log_pile_04.prp. Until 2026-11-26 it was not read, so the 7,917 placed containers with a
+			// non-identity transform (45 islands; 2,154 of them scaled) drew their props unscaled, unturned and
+			// unshifted - the fire-bowl log piles 6.2x too large (SequenceCore --placed-models).
+			(Vector3 containerPosition, Quaternion containerRotation, Vector3 containerScale) = ReadOrientation(node.Source);
+			// OBJECTLINK_TRANSFORM puts the container in one of this document's models' frame first.
+			ContainerFrame link = LinkFrame(node.Source, models);
+			container = container.Compose(link.Position, link.Rotation, link.Scale).Compose(containerPosition, containerRotation, containerScale) with
+			{
+				Gate = JoinGate(JoinGate(container.Gate, link.Gate), GateOf(node.Source, models)),
+			};
 		}
 		if (string.Equals(type, "PROP", StringComparison.Ordinal)
-			&& node.Text("FileName") is { Length: > 0 } propFile)
+			&& node.Field("FileName") is { Length: > 0 } propFile)
 		{
-			props.Add(new ObjectProp(
-				propFile.Replace('\\', '/').Trim(),
-				new Vector3(Float(node, "Position.x") ?? 0f, Float(node, "Position.y") ?? 0f, Float(node, "Position.z") ?? 0f),
+			CountAbsentTransform(node.Source, "Position.x", "Position.y", "Position.z", "Rotation.x", "Rotation.y", "Rotation.z", "Rotation.w", "Scale.x", "Scale.y", "Scale.z");
+			// A PROP on a bone sits in that bone's frame inside its container, as a linked container does above.
+			ContainerFrame propBase = BoneFrame(node.Source, models) is { } bone ? container.Compose(bone.Position, bone.Rotation, bone.Scale) : container;
+			ContainerFrame placed = propBase.Compose(
+				new Vector3(node.Float("Position.x") ?? 0f, node.Float("Position.y") ?? 0f, node.Float("Position.z") ?? 0f),
 				Quaternion.Normalize(new Quaternion(
-					Float(node, "Rotation.x") ?? 0f,
-					Float(node, "Rotation.y") ?? 0f,
-					Float(node, "Rotation.z") ?? 0f,
-					Float(node, "Rotation.w") ?? 1f)),
-				new Vector3(Float(node, "Scale.x") ?? 1f, Float(node, "Scale.y") ?? 1f, Float(node, "Scale.z") ?? 1f)));
+					node.Float("Rotation.x") ?? 0f,
+					node.Float("Rotation.y") ?? 0f,
+					node.Float("Rotation.z") ?? 0f,
+					node.Float("Rotation.w") ?? 1f)),
+				new Vector3(node.Float("Scale.x") ?? 1f, node.Float("Scale.y") ?? 1f, node.Float("Scale.z") ?? 1f));
+			props.Add(new ObjectProp(propFile.Replace('\\', '/').Trim(), placed.Position, placed.Rotation, placed.Scale)
+			{
+				Gate = JoinGate(container.Gate, GateOf(node.Source, models)),
+			});
 		}
 		if (string.Equals(type, "FILE", StringComparison.Ordinal)
-			&& node.Text("FileName") is { Length: > 0 } nestedFile)
+			&& node.Field("FileName") is { Length: > 0 } nestedFile)
 		{
-			(Vector3 position, Quaternion rotation, Vector3 scale) = ReadOrientation(node);
-			files.Add(new ObjectFile(nestedFile.Replace('\\', '/').Trim(), position, rotation, scale));
+			(Vector3 position, Quaternion rotation, Vector3 scale) = ReadOrientation(node.Source);
+			ContainerFrame placed = LinkFrame(node.Source, models).Compose(position, rotation, scale);
+			files.Add(new ObjectFile(nestedFile.Replace('\\', '/').Trim(), placed.Position, placed.Rotation, placed.Scale) { Gate = JoinGate(placed.Gate, GateOf(node.Source, models)) });
 		}
 		if (string.Equals(type, "CLOTH", StringComparison.Ordinal))
 		{
 			clothCount++;
 		}
-		foreach (PropNode child in node.Children)
+		foreach (EngineConfig.EngineConfigNode child in node.Children)
 		{
-			Collect(child, models, props, files, decals, ref clothCount, ref nonDrawable, documentPath);
+			Collect(child, models, props, files, decals, ref clothCount, ref nonDrawable, documentPath, container);
 		}
 	}
 
@@ -393,12 +657,22 @@ public sealed class ObjectConfig
 	/// understood the config" from being an overstatement.
 	/// </para>
 	/// </summary>
-	private static void Census(PropNode node, string documentPath)
+	private static void Census(EngineConfig.EngineConfigNode node, string documentPath)
 	{
-		if (ConsumedNames.Contains(node.Name))
+		// Only tags the type's engine serializer does not read (EngineConfigNode.Unread) and no viewer consumer reads
+		// (ConsumedNames: the material/decal/model keys read from the element text) are reported, per ConfigType.
+		foreach (EngineConfig.EngineUnread unread in node.Unread)
 		{
-			return;
+			if (!ConsumedNames.Contains(unread.Tag))
+			{
+				CensusTag(new PropNode($"{unread.Tag}", unread.Text), node.Type?.Name ?? node.TypeText, documentPath);
+			}
 		}
+	}
+
+	private static void CensusTag(PropNode node, string type, string documentPath)
+	{
+		_ = type;
 		int count;
 		lock (UnmappedElements)
 		{
@@ -500,6 +774,11 @@ public sealed class ObjectConfig
 		// A MODEL scale is shipped as one scalar (<Scale>1.600000</Scale>); the per-axis form is
 		// accepted too because the PROP node uses it and the reader must not silently drop either.
 		float? uniform = Float(orientation, "Scale");
+		CountAbsentTransform(orientation, "Position.x", "Position.y", "Position.z", "Rotation.x", "Rotation.y", "Rotation.z", "Rotation.w");
+		if (uniform is null)
+		{
+			CountAbsentTransform(orientation, "Scale.x", "Scale.y", "Scale.z");
+		}
 		// Anno 117 writes a per-axis form beside the scalar on every one of its 125,038 shipped
 		// ORIENTATION_TRANSFORM nodes: <Scale>1.2119284</Scale> with <NonUniformScale.x/y/z>1,1,1 is a
 		// uniform placement, <Scale>1</Scale> with <NonUniformScale>1,1,0.5999999</NonUniformScale> is a
@@ -633,7 +912,33 @@ public sealed class ObjectConfig
 			Opacity = Float(material, "cOpacity"),
 			GlowEnabled = material.Text("GLOW_ENABLED") is { } glow ? glow == "1" : null,
 			EmissiveColor = Color3(material, "cEmissiveColor"),
+			ShaderId = Integer(material, "ShaderID"),
+			// Shader parameters of the MATERIAL's parameter block (0x141ec99b0 / 0x141ecd7f0, catalogue §13), read by the
+			// model vertex shader: model_common.fxh:146-155 -> model_base.fxh AdaptModelToTerrainHeight.
+			AdjustToTerrainHeight = material.Text("ADJUST_TO_TERRAIN_HEIGHT")?.Trim() == "1",
+			AbsoluteTerrainAdaption = material.Text("ABSOLUTE_TERRAIN_ADAPTION")?.Trim() == "1",
+			VertexColoredTerrainAdaption = material.Text("VERTEX_COLORED_TERRAIN_ADAPTION")?.Trim() == "1",
+			ModelWater = material.Child("Common [ModelWater]") == null ? null : new ModelWaterMaterial(
+				Float(material, "cFlowNormalIntensity") ?? 0f,
+				Float(material, "cWaterTexScale") ?? 1f,
+				Float(material, "cWaterDistortion") ?? 0f,
+				Float(material, "cWaterDepthFade") ?? 0f,
+				Float(material, "cAbsorption") ?? 0f,
+				Float(material, "cScattering") ?? 0f),
+			Flipbook = material.Child("Common [Flipbook]") == null ? null : new FlipbookMaterial(
+				(material.Text("FLIPBOOK_ENABLED") ?? "0") == "1",
+				Integer(material, "cNumSubImagesX") ?? 1,
+				Integer(material, "cNumSubImagesY") ?? 1,
+				Integer(material, "cNumFrames") ?? 0,
+				Float(material, "cFrameDuration") ?? 0f,
+				new Vector2(Float(material, "cFlipbookTiling.x") ?? 1f, Float(material, "cFlipbookTiling.y") ?? 1f)),
 		};
+	}
+
+	private static int? Integer(PropNode node, string name)
+	{
+		string? text = node.Text(name);
+		return text != null && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : null;
 	}
 
 	private static float? Float(PropNode node, string name)
@@ -666,7 +971,14 @@ public sealed record ObjectModel(
 	Vector3 Position,
 	Quaternion Rotation,
 	Vector3 Scale,
-	bool InvisibleAtStart);
+	bool InvisibleAtStart)
+{
+	/// <summary>Why a placed object does not draw this mesh (<see cref="ParticleGate"/>'s mesh rule), or null.</summary>
+	public EntryGate? Gate { get; init; }
+
+	/// <summary>A CLOTH entry: drawn like a MODEL, but not counted by an OBJECTLINK_TRANSFORM's ModelID.</summary>
+	public bool IsCloth { get; init; }
+}
 
 /// <summary>
 /// One <c>DECAL</c> node of <c>&lt;Type&gt;Terrain</c>. <paramref name="ExtentX"/> and <paramref name="ExtentZ"/>
@@ -679,14 +991,57 @@ public sealed record ObjectDecal(IReadOnlyList<ObjectMaterial> Materials, Vector
 /// read from the shipped <c>&lt;Position.*&gt;</c>, <c>&lt;Rotation.*&gt;</c> quaternion and
 /// <c>&lt;Scale.*&gt;</c>.
 /// </summary>
-public sealed record ObjectProp(string FileName, Vector3 Position, Quaternion Rotation, Vector3 Scale);
+public sealed record ObjectProp(string FileName, Vector3 Position, Quaternion Rotation, Vector3 Scale)
+{
+	/// <summary>The PROP's own gate joined with its containers' (<see cref="ParticleGate"/>'s mesh rule), or null.</summary>
+	public EntryGate? Gate { get; init; }
+}
+
+/// <summary>
+/// The local frame of the <c>PROPCONTAINER</c>s around a <c>PROP</c>, composed with the rule
+/// <see cref="PlacementGraphic"/> applies between a config and its <c>FILE</c>/<c>PROP</c> children: the child's
+/// position is scaled and rotated by the parent, rotations compose as <c>child * parent</c>, scales multiply.
+/// </summary>
+internal readonly record struct ContainerFrame(Vector3 Position, Quaternion Rotation, Vector3 Scale)
+{
+	public static ContainerFrame Identity { get; } = new(Vector3.Zero, Quaternion.Identity, Vector3.One);
+
+	/// <summary>The containers' joined gate: a gated PROPCONTAINER holds back every PROP inside it.</summary>
+	public EntryGate? Gate { get; init; }
+
+	public ContainerFrame Compose(Vector3 position, Quaternion rotation, Vector3 scale) =>
+		new(Position + Vector3.Transform(position * Scale, Rotation), Quaternion.Normalize(rotation * Rotation), Scale * scale) { Gate = Gate };
+}
+
+/// <summary>
+/// The transformers that decide whether a placed object draws an entry (its own and its containers'), plus a fixed
+/// reason when the document itself rules it out. <see cref="Evaluate"/> applies <see cref="ParticleGate"/>'s mesh rule
+/// for one placement's state (Mesh/Conditions, Mesh/SequenceData/CurrentSequenceID).
+/// </summary>
+public sealed record EntryGate(IReadOnlyList<ParticleGate.Transformer> Transformers, string? Fixed)
+{
+	public EntryGate Join(EntryGate other) => new(
+		[.. Transformers, .. other.Transformers],
+		Fixed == null ? other.Fixed : other.Fixed == null ? Fixed : Fixed + "; " + other.Fixed);
+
+	/// <summary>Null when the entry draws for <paramref name="state"/>, else every reason.</summary>
+	public string? Evaluate(ParticleGate.ObjectState state)
+	{
+		string? rule = ParticleGate.Of(Transformers, null, drawable: true, state);
+		return Fixed == null ? rule : rule == null ? Fixed : Fixed + "; " + rule;
+	}
+}
 
 /// <summary>
 /// One <c>FILE</c> node: a nested <c>.cfg</c> the object composes, with its local transform from the
 /// node's own <c>ORIENTATION_TRANSFORM</c>. The shipped <c>small_boats_04.cfg</c> is a <c>MAIN</c>
 /// config whose <c>&lt;Files&gt;</c> list holds two <c>FILE</c> nodes pointing at boat models.
 /// </summary>
-public sealed record ObjectFile(string FileName, Vector3 Position, Quaternion Rotation, Vector3 Scale);
+public sealed record ObjectFile(string FileName, Vector3 Position, Quaternion Rotation, Vector3 Scale)
+{
+	/// <summary>The FILE entry's gate (<see cref="ParticleGate"/>'s mesh rule); a gated FILE holds back its whole document.</summary>
+	public EntryGate? Gate { get; init; }
+}
 
 /// <summary>
 /// One <c>MATERIAL</c> node of a <c>.cfg</c>. Every field is a shipped key read by name —
@@ -694,7 +1049,7 @@ public sealed record ObjectFile(string FileName, Vector3 Position, Quaternion Ro
 /// <c>METALLIC_TEX_ENABLED</c>, <c>cModelMetallicTex</c>, <c>cDiffuseColor.r/.g/.b</c>,
 /// <c>cAlphaRef</c>, <c>ALPHA_BLEND_ENABLED</c> — plus the two cutout flags
 /// <c>CUT_OUT_WATER</c>/<c>CUT_OUT_TERRAIN</c>. The engine's material reader looks these up by name
-/// (docs/anno1800/engine/ENGINE-PROP-SHADING.md §"material keys", docs/anno1800/island/PROP-MODELS.md §3.2 for the same reader on
+/// (docs/anno1800/ANNO1800-12-PROPS-RENDER.md §"material keys", docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §3.2 for the same reader on
 /// <c>.prp</c>).
 /// </summary>
 /// <param name="DiffusePath">The authored <c>.psd</c>/<c>.png</c>, not the <c>_0.dds</c>.</param>
@@ -736,4 +1091,49 @@ public sealed record ObjectMaterial(
 
 	/// <summary><c>&lt;cEmissiveColor&gt;</c> (<c>model_materials.fxh:277-286</c>, declared default 2.0), or null when absent.</summary>
 	public Vector3? EmissiveColor { get; init; }
+
+	/// <summary>The shipped <c>&lt;ShaderID&gt;</c>; 7 is the water family the model-water waterfalls use.</summary>
+	public int? ShaderId { get; init; }
+
+	/// <summary><c>ADJUST_TO_TERRAIN_HEIGHT</c>: each vertex y += terrainHeight(xz) − objectY (functions_terrain.fxh:295-305).</summary>
+	public bool AdjustToTerrainHeight { get; init; }
+
+	/// <summary><c>ABSOLUTE_TERRAIN_ADAPTION</c>: y = terrainHeight + 0.01 instead (model_base.fxh AdaptModelToTerrainHeight).</summary>
+	public bool AbsoluteTerrainAdaption { get; init; }
+
+	/// <summary><c>VERTEX_COLORED_TERRAIN_ADAPTION</c>: the adapted y is lerped by 1 − vertex color.r (model_base.fxh).</summary>
+	public bool VertexColoredTerrainAdaption { get; init; }
+
+	/// <summary>The <c>Common [ModelWater]</c> parameters, or null when the material is not model water.</summary>
+	public ModelWaterMaterial? ModelWater { get; init; }
+
+	/// <summary>The <c>Common [Flipbook]</c> parameters, or null when the material is not a flip-book.</summary>
+	public FlipbookMaterial? Flipbook { get; init; }
 }
+
+/// <summary>
+/// A material's <c>Common [ModelWater]</c> block. Shipped example
+/// <c>data/base/graphics/library/effects/water/waterfall_thin_02.cfg</c>: <c>cAbsorption 8</c>,
+/// <c>cScattering 1</c>, <c>cWaterTexScale 1</c>, <c>cWaterDistortion 0.5</c>,
+/// <c>cWaterDepthFade 0</c>, <c>cFlowNormalIntensity 1</c>. Read so the delivery gap is named; no
+/// ModelWater shader is implemented, so the mesh still draws with the generic prop shading.
+/// </summary>
+public sealed record ModelWaterMaterial(
+	float FlowNormalIntensity,
+	float WaterTexScale,
+	float WaterDistortion,
+	float WaterDepthFade,
+	float Absorption,
+	float Scattering);
+
+/// <summary>
+/// A material's <c>Common [Flipbook]</c> block. Shipped example <c>waterfall_thin_02.cfg</c>: 16x5
+/// sub-images, 80 frames, 0.03 s per frame, tiling 1 x 0.1. Read; the animation is not implemented.
+/// </summary>
+public sealed record FlipbookMaterial(
+	bool Enabled,
+	int SubImagesX,
+	int SubImagesY,
+	int Frames,
+	float FrameDuration,
+	Vector2 Tiling);

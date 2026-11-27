@@ -43,6 +43,8 @@ public static partial class Log
 		("object-config transform scale", "RO-CFG-SCALE"),
 		("object-config render flags", "RO-CFG-RENDERFLAGS"),
 		("prop terrain height", "RO-PROP-TERRAIN-HEIGHT"),
+		("feedback actor",    "RO-FEEDBACK"),
+		("island data:",      "RO-ISLAND-DATA"),
 		("placement skinned", "RO-SKINNED"),
 		("placement cloth",   "RO-CLOTH"),
 		("cutout volume",     "RO-CUTOUT-VOLUME"),
@@ -77,6 +79,8 @@ public static partial class Log
 		("object-config container", "NF-CFG-CONTAINER"),
 		// A 117 .cfg MODEL names the authoring .fbx; its cooked sibling .rdm is absent from the install.
 		("prop mesh", "NF-PROP-MESH"),
+		// A constant the viewer computes but no reflected layout holds (Dx12Viewer.ShippedPlants.Set).
+		("shipped constants", "NF-SHIPPED-CONSTANT"),
 		("tint",      "NF-TINT"),
 		("material",  "NF-MATERIAL"),
 		("mesh page", "NF-MESH-PAGE"),
@@ -147,7 +151,7 @@ public static partial class Log
 
 	// Long hex only (>= 8 digits) so struct offsets like root+0x0C stay out; shader file:line; docs sections.
 	// The docs alternative allows subdirectories: since the 2026-11-14 reorganisation citations look like
-	// `docs/anno1800/water/OCEAN.md`, and the old `docs/[\w-]+\.md` silently dropped every one of them.
+	// `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN), and the old `docs/[\w-]+\.md` silently dropped every one of them.
 	private static readonly Regex EvidenceRx = new(
 		@"0x[0-9a-fA-F]{8,}|\b[\w./-]+\.(?:fxh?|hlsli?):\d+(?:-\d+)?|docs/[\w./-]+\.md(?: §[\d.]+)?",
 		RegexOptions.Compiled | RegexOptions.CultureInvariant);

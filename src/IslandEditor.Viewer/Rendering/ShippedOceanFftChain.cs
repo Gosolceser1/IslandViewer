@@ -14,7 +14,7 @@ namespace IslandEditor.Viewer;
 /// The chain is <c>InitWaveHeightMap</c> -> <c>UpdateWaveSpectrumCS</c> -> the six radix-8 stages ->
 /// <c>OceanFFTWrapUp</c> -> <c>OceanGradients2</c> (large-wave gradient) and <c>OceanGradients</c>
 /// (small-wave gradient) -> mip generation. Order, target sizes, formats, strides, thread counts and
-/// barriers are the ones in <c>docs/anno1800/engine/WATER-FFT-RESOURCES.md</c> §3-§4; every constant
+/// barriers are the ones in <c>docs/anno1800/water/ANNO1800-WATER.md</c> §3-§4; every constant
 /// the passes read comes from <see cref="OceanFftConstants"/>, whose sources are the shipped
 /// <c>&lt;Water&gt;</c> block and the exe's stores at <c>0x141daaf70</c>.
 /// </para>
@@ -508,8 +508,14 @@ internal sealed class ShippedOceanFftChain : IDisposable
 		int[] smallLevels = new int[GradientMipLevels];
 		foreach ((ID3D12Resource map, int[] levels) in new[] { (largeGradient, largeLevels), (smallGradient, smallLevels) })
 		{
-			for (int level = 0; level < GradientMipLevels; level++)
+			// The descriptors are written from the last level down, so the table a mip step binds at
+			// levels[L + 1] reads [L + 1, L]: generate_mips.fx's table is (u0 = destination, u1 = source).
+			// Binding [L, L + 1] (the earlier order) made every frame's first step write a 256x256 block of
+			// stale level-1 data into level 0 of both gradient maps - the flat squares on the open sea
+			// (A/B 2026-11-24, moderate_s_05 --target 64,-1,-30 --distance 60: squares present / gone).
+			for (int k = 0; k < GradientMipLevels; k++)
 			{
+				int level = GradientMipLevels - 1 - k;
 				levels[level] = next;
 				device.CreateUnorderedAccessView(map, null, new UnorderedAccessViewDescription
 				{
@@ -995,7 +1001,7 @@ internal sealed class ShippedOceanFftChain : IDisposable
 			list.ResourceBarrierUnorderedAccessView(map);
 			list.SetComputeRootSignature(_mips.Root);
 			list.SetPipelineState(_mips.Pipeline);
-			list.SetComputeRootDescriptorTable(_mipTableParameter, Gpu(levels[level]));
+			list.SetComputeRootDescriptorTable(_mipTableParameter, Gpu(levels[level + 1]));
 			list.SetComputeRootConstantBufferView(_mipConstantParameter, _constantBuffer.GPUVirtualAddress + (ulong)(CbMipGen + (level * 256)));
 			list.Dispatch((uint)Math.Max(1, dst / MipGroupEdge), (uint)Math.Max(1, dst / MipGroupEdge), 1);
 			Dispatches++;

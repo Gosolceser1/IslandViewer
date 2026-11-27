@@ -6,7 +6,7 @@ namespace IslandEditor.Viewer.Passes;
 /// The engine's per-instance prop cull after the frustum test: the type- and category-scaled distance cull
 /// (<c>0x141d82d40</c>, <c>0x141da6f80</c>) and the screen-size cull (renderer.c 85370-85378). Pure arithmetic over
 /// the tier's shipped ObjectViewDistance / PropFadeDistanceMultiplier / MinimumObjectSizeInPixels
-/// (CEngineSettings +0x98 / +0xbc / +0xb8, parsed by FUN_141c72190; docs/anno1800/engine/ENGINE-VEGETATION.md §3.1).
+/// (CEngineSettings +0x98 / +0xbc / +0xb8, parsed by FUN_141c72190; docs/anno1800/ANNO1800-11-VEGETATION.md §3.1).
 /// </summary>
 internal readonly struct PropCuller
 {

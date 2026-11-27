@@ -12,7 +12,7 @@ Index: `file.db` v3, **442,067 live files**, **38 archives** (`data0..data33` + 
 |---|---|---|---|---|
 | 1 | reader audit (`SequenceCore --island-audit`, no filter) | 301 `.a7minfo` | **300 PASS, 1 FINDING** | `%TEMP%\opencode\island-audit-all.csv` |
 | 2 | archive/index audit (`SequenceCore --archive-audit`) | 38 archives, 442,067 records | **0 missing in merge, 0 duplicate paths, 0 different location** | console |
-| 3 | DDS inventory (`DdsAudit`) | 160,374 `.dds` | **0 unreadable**, 20 format classes | `docs/anno1800/audit/DDS-INVENTORY.md` |
+| 3 | DDS inventory (`DdsAudit`) | 160,374 `.dds` | **0 unreadable**, 20 format classes | `docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md` |
 | 4 | island page inventory (live index) | 301 island folders | **301/301 ship tint pages and mesh pages** | `%TEMP%\opencode\island-page-inventory.csv` |
 | 5 | size classes (one render per world size) | 7 sizes | 6 of 7 sizes rendered on the pre-final binary; re-run pending | `%TEMP%\opencode\size-*.png` |
 | 6 | scene / material / placement load (`--dump-props`) | 300 islands | **running** (restarted after a server restart; the cancelled run reached 200/300 with 1 finding - `campaign_moderate_enemy01_01`, one stale `.cfg` material path) | `%TEMP%\opencode\island-material-all.csv` |
@@ -42,7 +42,7 @@ missing in merge 0  virtual .a7m member 695  extra in merge 0  different locatio
 
 ## 3. DDS inventory
 
-`DdsAudit "<game>" --out docs/anno1800/audit/DDS-INVENTORY.md` reads the header of every shipped
+`DdsAudit "<game>" --out docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md` reads the header of every shipped
 `.dds` through the editor's own index and reader:
 
 - **160,374** `.dds`, **39,222,297,477 B**, **0 unreadable headers**.
@@ -50,7 +50,7 @@ missing in merge 0  virtual .a7m member 695  extra in merge 0  different locatio
   pages), 2,562 `DXT1` with mips, 423 `BC4U`, 62 `DXT5`, plus BC6H, R8G8, R8G8B8A8 and
   uncompressed 8/32-bpp.
 - Every shipped format has a named decoder or a named omission; the mapping is in
-  `docs/anno1800/audit/DDS-INVENTORY.md`.
+  `docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md`.
 
 ## 4. Island page inventory
 

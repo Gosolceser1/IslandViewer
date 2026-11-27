@@ -36,7 +36,7 @@ Both are answered below with the file and line that proves it, not with intent.
 | `work\` | scratch | 83 files, **15.0 MB** (`veg-diagnostics\` 80 / 15.02, `water-misc\` 3 / 0.01) | neither build nor runtime; **written by scripts**: `tools\veg-gallery.ps1:9` and `tools\veg-region-before-after.ps1:10` default `$Out = "work\veg-diagnostics"`; `tools\scatter-region-frames.ps1:2` compares against `work\veg-diagnostics\cloud-<region>-after.png` | **keep** (this is the designated scratch dir) |
 | `workspace\` | scratch | 809 files, **128.0 MB** — `opencode-rescue-2026-11-09\` 628 / 3.1, `run-2026-11-06\` 162 / 47.3, `loose-root-2026-11-07\` 5 / 40.5, `diagnostics\` 10 / 36.8, `loose-root-2026-11-09\` 4 / 0.3 | runtime writes a directory *of this name*: `src\IslandEditor.Core\Common\DiagnosticsPaths.cs:8` → `Path.Combine(AppContext.BaseDirectory, "workspace", "diagnostics")` — under the **executable's** directory, not this root, so the root `workspace\diagnostics\` is a run artefact from a run whose base directory was the root | **move to `work\`** (proposed, **not executed** here; see §5.5) |
 | `mods\` | data | 10 files, **0.06 MB** — `cheat-keybind-display\` and `notification-fulltext\` (`modinfo.json`, `README.md`, `data\base\config\export\assets.xml`, `gui\texts_{english,german}.xml`) | neither: no csproj, script, `.cmd` or `.jsonc` names `mods\` (the three matches are an `anno-mods/FileDBReader` URL, the `-mods\` **CLI argument** in `src\IslandEditor.Core\Games\GameModPackaging.cs:6`, and a game-internal `mods/mod-loader.log` in `tools\annore\xref_literals.py:22`). Cited as content: `docs\anno117\08-MODS.md:224,229,629` | **keep but document** (authored mods, not build input) |
-| `analysis\` | docs (stub) | 1 file, **3,660 B** (`analysis\README.md`) | neither. Cited from docs: `docs\anno1800\engine\ENGINE-BOOT-ORDER.md:78` names `analysis/README.md` as the record of the Binary Ninja mislabels | **keep but document** — its subject now lives in `tools\` (§5.1) |
+| `analysis\` | docs (stub) | 1 file, **3,660 B** (`analysis\README.md`) | neither. Cited from docs: `docs\anno1800\ANNO1800-08-LOAD-SEQUENCE-STREAMING.md:78` names `analysis/README.md` as the record of the Binary Ninja mislabels | **keep but document** — its subject now lives in `tools\` (§5.1) |
 | `.claude\` | config | 1 file, **267 B** (`launch.json`) | neither; read by the agent harness — `launch.json` starts `python -I tools/annore/serve_inventory.py 8765` | **keep** (agent config) |
 | `.cursor\` | config | 6 files, **~13 KB** (`rules\{diagnostics,island-scale,no-debug-probes,project-rules,provenance,streaming-only}.mdc`) | neither; read by the Cursor agent as project rules | **keep** (agent config) |
 | `.opencode\` | config | 1 file, **65.6 KB** (`.opencode\skills\binary-ninja-mcp\SKILL.md`) | neither; loaded by OpenCode as a project skill | **keep** (agent config) |
@@ -113,7 +113,7 @@ Why each entry survives:
 | 5 | `opencode.jsonc`, `.claude\`, `.cursor\`, `.opencode\` | Agent configuration. `opencode.jsonc` declares the `binaryninja` and `windows-mcp` MCP servers and names `tools\annore\win_mcp_start.ps1`; `.claude\launch.json` starts `tools/annore/serve_inventory.py`; `.cursor\rules\*.mdc` are the six project rules the Cursor agent loads. Moving them disables tooling with no error. |
 | 6 | `AGENTS.md` | Every session's binding rules. It is read by pathless name from the harness root and cites `docs/process/ENGINEERING-STANDARDS.md`, `docs/RULES.md` and `docs/anno1800/preview/ANNO1800-PREVIEW-DECOMPILED.md`. |
 | 7 | `docs\` | Owned by a different step; also the write target of `tools\docs_inventory.py`, `tools\omission_baseline.py` and the `tools\annore\re\*.py` doc generators, whose output paths are constants in those scripts. |
-| 8 | `analysis\` | `docs\anno1800\engine\ENGINE-BOOT-ORDER.md:78` cites `analysis/README.md` by that path as the record of the Binary Ninja mislabels. |
+| 8 | `analysis\` | `docs\anno1800\ANNO1800-08-LOAD-SEQUENCE-STREAMING.md:78` cites `analysis/README.md` by that path as the record of the Binary Ninja mislabels. |
 | 9 | `Run-IslandViewer.cmd`, `README.md`, `.gitignore` | The only written build/run entry points (`README.md` "Build"/"Run" blocks are the same commands); `.gitignore` encodes which of `bin\`/`obj\`/`artifacts\` is expected to be disposable. |
 
 ---
@@ -223,7 +223,7 @@ the name in code is a run-artefact convention, not a repo path.
 |---|---|
 | removed `NVIDIA Corporation\` | `dir /a` before: `0 File(s), 0 bytes`, one empty subdirectory `umdlogs`; `Test-Path` after: `False` |
 | removed `export_interpreted.xml` | `Length=0` before; 0 occurrences of `export_interpreted` in 2,129 code/doc/script files; `Test-Path` after: `False`. The single hit that exists now is the ledger row in `docs\MOVED.md:679` |
-| kept `analysis\README.md` | cited at `docs\anno1800\engine\ENGINE-BOOT-ORDER.md:78`; reported stale instead (§5.1) |
+| kept `analysis\README.md` | cited at `docs\anno1800\ANNO1800-08-LOAD-SEQUENCE-STREAMING.md:78`; reported stale instead (§5.1) |
 
 Nothing else was deleted, moved or edited. `dist\`, `work\`, `workspace\`, `mods\`, `reference\` and
 `tools\` are untouched; `src\`, `tests\`, `tools\` were not modified; `docs\` received only this file

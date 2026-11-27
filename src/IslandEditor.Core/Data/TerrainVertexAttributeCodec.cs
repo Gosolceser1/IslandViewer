@@ -129,7 +129,7 @@ public static class TerrainVertexAttributeCodec
 	/// <summary>
 	/// Height-field normal from four height samples. <paramref name="rawUnitScale"/> is the island's
 	/// shipped <c>Terrain/UnitScale</c> (world units per grid step); it has no default because the
-	/// former 1/32 was the shipped island's value typed into the codec (docs/anno1800/audit/PROJECT-AUDIT-CORE.md
+	/// former 1/32 was the shipped island's value typed into the codec (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md
 	/// §3.5). A non-positive or non-finite scale is a missing document field, not a usable number.
 	/// </summary>
 	public static Float3 CalculateHeightFieldNormal(double rawX, double rawZ, Func<double, double, float> sampleWorldHeight, double sampleStepRawX, double sampleStepRawZ, float rawUnitScale)

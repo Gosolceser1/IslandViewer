@@ -8,7 +8,7 @@
 //                                          float2 texCoord, float3 physicalNormals, float scale)
 //   reference/shaders/1800/data/shaders/fx/water_ocean.fx:509   the only shipped call site
 //   reference/shaders/1800/data/shaders/fx/water_ocean.fx:513   the composition of the caustics vector
-//   docs/audit/CAPTURE-CROSSREF-1800.md section 2   the constants measured on capture frame 100367
+//   docs/anno1800/water/ANNO1800-WATER.md section K.X section 2   the constants measured on capture frame 100367
 //   docs/anno1800/engine/WATER-CROSS-REFERENCE.md G1/G2  the port plan and the shipped data field
 //
 // ---------------------------------------------------------------------------------------------
@@ -46,7 +46,7 @@
 // CONSTANTS - every literal below is the shipped shader's own, and each line names it
 //   :110  m = 0.3                              refraction scale for the ray back to the light
 //   :112  k = 0.25                             lateral spacing of the 3x3 gradient taps
-//   :113  water_depth = (0.5 - y) * 0.5        shipped literal; see CAUSTICS-PORT.md "approximated"
+//   :113  water_depth = (0.5 - y) * 0.5        shipped literal; see docs/anno1800/water/ANNO1800-WATER.md (old CAUSTICS-PORT) "approximated"
 //   :127  pixelToLight = normalize(float3(1, 0.07, 0))   fixed direction, not the light direction
 //   :143  samplePos = terrainPosWS.xz * scale * cDisplacementScale * 6.0 + float2(i,j) * k * m
 //   :145  mip level 1, explicit (SAMPLETEXTURE2D_LOD, defines.fxh:150 = SampleLevel)
@@ -62,7 +62,7 @@
 //   :509  64.0 in the physicalNormals pre-composition, 1.0 for scale
 //
 // MEASURED CONSTANTS (not literals in this file - they arrive as arguments)
-//   cCausticsIntensity = 0.5 on capture frame 100367 (CAPTURE-CROSSREF-1800.md section 2). It is the
+//   cCausticsIntensity = 0.5 on capture frame 100367 (docs/anno1800/water/ANNO1800-WATER.md section K.X section 2). It is the
 //     shipped ambient field <Water><CausticsIntensity> (constants.fxh:171; exe name string 0x1451e8ca8,
 //     WATER-CROSS-REFERENCE.md G2), so read it from the island's ambient document, never from here.
 //   cDisplacementScale = 0.0039062, cTexelLengthX2 = 16 (both measured on the same frame, section 1).
@@ -88,7 +88,7 @@
 
 #ifdef CAUSTICS_SELFTEST
 	// Standalone bindings for `dxc -E CausticSelfTestPS -D CAUSTICS_SELFTEST`. The two values are the
-	// ones measured on capture frame 100367 (CAPTURE-CROSSREF-1800.md section 1); they stand in for
+	// ones measured on capture frame 100367 (docs/anno1800/water/ANNO1800-WATER.md section K.X section 1); they stand in for
 	// cbOceanFFT, which a host supplies through the macros above.
 	Texture2D<float4> causticSelfTestGradient : register(t0);
 	SamplerState causticSelfTestSampler : register(s0);

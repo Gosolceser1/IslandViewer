@@ -135,7 +135,7 @@ public sealed partial class TerrainMaterialColors
 	/// <para>
 	/// <b>Per-material grit.</b> The set marks materials <c>GritEnabled=1</c> (4 of 37 on
 	/// <c>terra_01.xml</c>). The engine draws those in a second splat loop
-	/// (<c>0x141de70be</c>, docs/anno1800/island/MATERIAL-ID-SPACE.md §1.2) whose coverage carries an extra per-material
+	/// (<c>0x141de70be</c>, docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md §1.2) whose coverage carries an extra per-material
 	/// slope mask, <c>GetGritCoverage</c> = <c>pow(saturate(1 - saturate(|GritDirection - N.y|) +
 	/// GritSlopeThreshold), 16)</c> (<c>functions_terrain_internal.fxh:183-190</c>). That is a different
 	/// field from the set header's <c>GritSlope</c>, which the runtime layer uses; both are honoured

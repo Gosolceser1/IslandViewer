@@ -59,7 +59,7 @@ the same `RdaFileSystem`/`RdaArchive` code that `RdaConsole` wraps. No tool was 
 | 117 | 196 | **v3 196** (sentinel `0xFFFFFFFD`, 24-byte footer) | 196/196 |
 | 1800 | 301 | **v1 209, v2 30, v3 62** | 301/301 |
 
-v3 is `docs/anno1800/readers/READER-FILEDB.md` §1.3–§1.5 (record `u32 size, u16 id, u16 0`, value
+v3 is `docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` §1.3–§1.5 (record `u32 size, u16 id, u16 0`, value
 padded to 8, footer `-0x14` = node count including the root). Measured on all 196 117 documents:
 `tag records + attribute records + 1 == footer node count` on **196/196**, body ends exactly at
 `tagTableOffset` on **196/196**.

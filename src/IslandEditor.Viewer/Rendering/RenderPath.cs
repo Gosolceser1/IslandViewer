@@ -148,7 +148,7 @@ public sealed class RenderPathMismatchException : InvalidOperationException
 ///
 /// <para>
 /// The evidence for each row is the shipped artifact the two games differ in:
-/// <c>docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md</c> / <c>.fx/sky.fx</c> for 1800's graphs,
+/// <c>docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md</c> / <c>.fx/sky.fx</c> for 1800's graphs,
 /// <c>fx/sky.fx:853-927</c> and <c>functions_atmosphere.fxh:55-189</c> for 117's model,
 /// <c>water_ocean.fx</c> (1800 source, hash-keyed <c>.fxo</c>) against <c>ocean_simulation.fx</c> and
 /// the 117 documents' <c>&lt;CoastalWave*&gt;</c>/<c>&lt;OffshoreWave*&gt;</c> fields, and

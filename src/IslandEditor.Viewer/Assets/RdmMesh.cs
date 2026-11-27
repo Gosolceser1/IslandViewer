@@ -4,7 +4,7 @@ namespace IslandEditor.Viewer;
 
 /// <summary>
 /// Reads a shipped <c>.rdm</c> prop mesh. The format is a pointer-linked block file
-/// (docs/anno1800/island/PROP-MODELS.md §4): every 32-bit field is a file offset to a payload, and that payload's
+/// (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4): every 32-bit field is a file offset to a payload, and that payload's
 /// <c>count</c>/<c>stride</c> sit 8 bytes before the offset it points at.
 ///
 /// <para>
@@ -62,7 +62,7 @@ public sealed partial class RdmMesh
 	/// The material index of the <b>first</b> mesh instance (<c>meshInfo+0x08</c>). The engine
 	/// copies three dwords per <c>0xC</c> element into <c>meta+0x60</c> and
 	/// <c>rd3d::CLowPolyData::Add</c> @ <c>0x141cd9050</c> reads that vector, so the index is part
-	/// of the file (docs/anno1800/audit/READER-AUDIT.md §1.1, <c>FUN_144286700:5037-5055</c>). Stored rather than
+	/// of the file (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md §1.1, <c>FUN_144286700:5037-5055</c>). Stored rather than
 	/// dropped; whether a caller binds it is the caller's decision. Callers that need the material
 	/// of every instance read <see cref="Instances"/> instead.
 	/// </summary>
@@ -70,7 +70,7 @@ public sealed partial class RdmMesh
 
 	/// <summary>
 	/// One record per shipped <c>meshInfo</c> instance (stride 28: <c>startIndexLocation@+0x00</c>,
-	/// <c>indexCount@+0x04</c>, <c>material@+0x08</c>, docs/anno1800/island/PROP-MODELS.md §4.5). Shipped files with
+	/// <c>indexCount@+0x04</c>, <c>material@+0x08</c>, docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.5). Shipped files with
 	/// 2+ instances reference different materials per instance — byte-verified on
 	/// <c>fishing_boat_lod0.rdm</c> (instance 0 = start 0, count 1467, material 0; instance 1 =
 	/// start 1467, count 3741, material 1) and on all nine 2-instance meshes of
@@ -89,11 +89,12 @@ public sealed partial class RdmMesh
 
 	/// <summary>
 	/// Records in the <c>meta</c> block. The engine allocates one mesh per record and reads each; this
-	/// reader decodes <b>record 0 only</b>, so a file with N records currently draws 1 of N sub-meshes.
+	/// reader decodes every record whose vertex format matches record 0 and merges them into this mesh
+	/// (a record with another format is printed as a RenderOmission and not drawn).
 	/// Measured over the shipped population: 415 files carry 2..261 records (3,911 sub-meshes), 120 of
 	/// them are named by a shipped <c>.cfg</c>/<c>.prp</c> (1,139 meshes) — e.g. <c>harbor_14_lod0.rdm</c>
 	/// has 4 (small/big/medium tank + harbour), <c>mining_07_slot_01_lod0.rdm</c> has 258.
-	/// <c>docs/audit/READER-RDM-2026-11-10.md</c> §3. Reported by the loader; not a silent drop.
+	/// <c>docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md</c> §3. Reported by the loader; not a silent drop.
 	/// </summary>
 	public int DeclaredSubMeshes { get; init; } = 1;
 
@@ -119,7 +120,7 @@ public sealed partial class RdmMesh
 	///
 	/// <para>
 	/// <see cref="Tangent"/>/<see cref="Bitangent"/> are the <c>G4b</c>/<c>B4b</c> semantics (2 G
-	/// tangent, 3 B bitangent, docs/anno1800/island/PROP-MODELS.md §4.4, byte-checked on
+	/// tangent, 3 B bitangent, docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.4, byte-checked on
 	/// <c>tree_moderate_var05_02_lod0.rdm</c>). Both are zero when the format does not carry them.
 	/// </para>
 	/// </summary>
@@ -176,7 +177,7 @@ public sealed partial class RdmMesh
 			return Reject(path, "bad-root", $"bad root (offset {root}, count {rootCount}, stride {rootStride})", out error);
 		}
 
-		// The root record (docs/anno1800/island/PROP-MODELS.md §4.2, byte-verified on the shipped meshes of
+		// The root record (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.2, byte-verified on the shipped meshes of
 		// moderate_3rdparty06_01) carries: exportInfo@+0x00, meta@+0x04, blobToMat@+0x08,
 		// skin@+0x0C (0 = no skeleton) and metaAnim@+0x10 (0 = not an animation). The shipped
 		// data/graphics/.../anim/*.rdm files are animation clips, not meshes: all 24 of them in the
@@ -204,57 +205,120 @@ public sealed partial class RdmMesh
 			return Reject(path, "bad-meta-block", $"bad meta block (offset {meta}, count {metaCount}, stride {metaStride})", out error);
 		}
 
+		// The engine allocates and reads one mesh per meta record (READER-RDM §3); every record whose vertex
+		// format matches record 0 is decoded and merged here (vertices appended, indices rebased, instances
+		// kept with their material index, bounds unioned), so a multi-record file draws all its sub-meshes.
+		RecordPart? first = null;
+		List<RdmVertex> allVertices = [];
+		List<byte> allRaw = [];
+		List<uint> allIndices = [];
+		List<RdmMeshInstance> allInstances = [];
+		Vector3 boundsMin = new(float.MaxValue), boundsMax = new(float.MinValue);
+		int merged = 0;
+		for (int r = 0; r < metaCount; r++)
+		{
+			RecordPart? part = ReadRecord(data, path, meta + (r * metaStride), out string recordError, out string recordKind);
+			if (part == null)
+			{
+				if (r == 0)
+				{
+					return Reject(path, recordKind, recordError, out error);
+				}
+				ReportSkippedRecord(path, r, metaCount, recordError);
+				continue;
+			}
+			if (first != null && (part.Format != first.Format || part.RawStride != first.RawStride))
+			{
+				ReportSkippedRecord(path, r, metaCount, $"vertex format {part.Format} (stride {part.RawStride}) differs from record 0's {first.Format} (stride {first.RawStride}); one GPU vertex buffer cannot carry both");
+				continue;
+			}
+			first ??= part;
+			uint baseVertex = (uint)allVertices.Count;
+			int baseIndex = allIndices.Count;
+			allVertices.AddRange(part.Vertices);
+			allRaw.AddRange(part.Raw);
+			foreach (uint index in part.Indices)
+			{
+				allIndices.Add(index + baseVertex);
+			}
+			foreach (RdmMeshInstance instance in part.Instances)
+			{
+				allInstances.Add(instance with { StartIndex = instance.StartIndex + baseIndex });
+			}
+			boundsMin = Vector3.Min(boundsMin, part.BoundsMin);
+			boundsMax = Vector3.Max(boundsMax, part.BoundsMax);
+			merged++;
+		}
+		if (merged > 1)
+		{
+			ReportMergedRecords(path, merged, metaCount);
+		}
+		return new RdmMesh
+		{
+			Format = first!.Format,
+			ModelName = first.ModelName,
+			BoundsMin = boundsMin,
+			BoundsMax = boundsMax,
+			Vertices = allVertices.ToArray(),
+			RawVertices = allRaw.ToArray(),
+			RawStride = first.RawStride,
+			Indices = allIndices.ToArray(),
+			MaterialIndex = first.MaterialIndex,
+			Instances = allInstances,
+			HasUv = first.HasUv,
+			DeclaredSubMeshes = metaCount,
+		};
+	}
+
+	/// <summary>One decoded meta record.</summary>
+	private sealed record RecordPart(string Format, string ModelName, Vector3 BoundsMin, Vector3 BoundsMax, RdmVertex[] Vertices, byte[] Raw, int RawStride, uint[] Indices, List<RdmMeshInstance> Instances, int MaterialIndex, bool HasUv);
+
+	private static RecordPart? ReadRecord(byte[] data, string path, int meta, out string error, out string kind)
+	{
+		error = "";
+		kind = "";
 		int modelNamePayload = (int)U32(data, meta + MetaModelName);
 		int formatPayload = (int)U32(data, meta + MetaFormat);
 		int indexFormatPayload = (int)U32(data, meta + MetaIndexFormat);
 		int vertexPayload = (int)U32(data, meta + MetaVertices);
 		int indexPayload = (int)U32(data, meta + MetaIndices);
 		int meshInfoPayload = (int)U32(data, meta + MetaMeshInfo);
-
 		(int vertexCount, int vertexStride) = Block(data, vertexPayload);
 		(int indexCount, int indexStride) = Block(data, indexPayload);
 		(int meshInfoCount, int meshInfoStride) = Block(data, meshInfoPayload);
 		if (vertexCount <= 0 || vertexStride <= 0 || !Fits(data, vertexPayload, vertexCount * vertexStride))
 		{
-			return Reject(path, "bad-vertex-block", $"bad vertex block (offset {vertexPayload}, count {vertexCount}, stride {vertexStride})", out error);
+			(kind, error) = ("bad-vertex-block", $"bad vertex block (offset {vertexPayload}, count {vertexCount}, stride {vertexStride})");
+			return null;
 		}
 		if (indexCount <= 0 || indexStride is not (2 or 4) || !Fits(data, indexPayload, indexCount * indexStride))
 		{
-			return Reject(path, "bad-index-block", $"bad index block (offset {indexPayload}, count {indexCount}, stride {indexStride})", out error);
+			(kind, error) = ("bad-index-block", $"bad index block (offset {indexPayload}, count {indexCount}, stride {indexStride})");
+			return null;
 		}
-
-		// The vertex layout comes from the format identifiers: a block of VertId records whose
-		// first record points at a container of 16-byte descriptors.
 		List<Descriptor> descriptors = ReadDescriptors(data, formatPayload, out string descriptorError, out string descriptorKind);
 		if (descriptors.Count == 0)
 		{
-			return Reject(path, descriptorKind, descriptorError, out error);
+			(kind, error) = (descriptorKind, descriptorError);
+			return null;
 		}
 		int declaredStride = DeclaredStride(descriptors);
 		if (declaredStride != vertexStride)
 		{
-			return Reject(path, "descriptor-stride-mismatch", $"descriptor stride {declaredStride} does not match vertex block stride {vertexStride}", out error);
+			(kind, error) = ("descriptor-stride-mismatch", $"descriptor stride {declaredStride} does not match vertex block stride {vertexStride}");
+			return null;
 		}
 		string undecodable = UndecodableStorage(descriptors);
 		if (undecodable.Length != 0)
 		{
-			// The stride check above already passed, so the file is real; what is missing is the
-			// viewer's per-component decode for this storage id. Rejecting by name keeps it honest
-			// instead of emitting vertices whose components were never read (AGENTS.md: no silent
-			// fallback). The engine's full size table is known (DAT_1454DAF50, ids 0..9); the decode
-			// is implemented for 3/5/6/7 only.
-			return Reject(path, "unsupported-storage", undecodable, out error);
+			(kind, error) = ("unsupported-storage", undecodable);
+			return null;
 		}
-
-		if (skinPayload != 0)
-		{
-			RecordSkinned(path);
-		}
-
 		int elementType = indexFormatPayload > 0 ? (int)U32(data, indexFormatPayload) : IndexElementU16;
 		if (elementType is not (IndexElementU16 or IndexElementU32))
 		{
-			return Reject(path, "unsupported-index-elementType", $"unsupported index elementType {elementType} (shipped .rdm carry u16 (3) or u32 (5))", out error);
+			(kind, error) = ("unsupported-index-elementType", $"unsupported index elementType {elementType} (shipped .rdm carry u16 (3) or u32 (5))");
+			return null;
 		}
 		uint[] indices = ReadIndices(data, indexPayload, indexCount, indexStride, elementType);
 		if (elementType == IndexElementU32)
@@ -262,32 +326,47 @@ public sealed partial class RdmMesh
 			ReportU32IndicesOnce(path, indices);
 		}
 		(indices, List<RdmMeshInstance> instances, int materialIndex) = MergeInstances(data, path, indices, meshInfoPayload, meshInfoCount, meshInfoStride);
-
 		RdmVertex[]? vertices = DecodeVertices(data, path, vertexPayload, vertexCount, vertexStride, descriptors, out bool hasUv, out error);
 		if (vertices is null)
 		{
+			kind = "vertex-decode";
 			return null;
 		}
+		return new RecordPart(
+			FormatName(descriptors),
+			ReadString(data, modelNamePayload),
+			new Vector3(F32(data, meta + MetaBoundsMin), F32(data, meta + MetaBoundsMin + 4), F32(data, meta + MetaBoundsMin + 8)),
+			new Vector3(F32(data, meta + MetaBoundsMax), F32(data, meta + MetaBoundsMax + 4), F32(data, meta + MetaBoundsMax + 8)),
+			vertices,
+			data.AsSpan(vertexPayload, vertexCount * vertexStride).ToArray(),
+			vertexStride,
+			indices,
+			instances,
+			materialIndex,
+			hasUv);
+	}
 
-		Vector3 boundsMin = new(F32(data, meta + MetaBoundsMin), F32(data, meta + MetaBoundsMin + 4), F32(data, meta + MetaBoundsMin + 8));
-		Vector3 boundsMax = new(F32(data, meta + MetaBoundsMax), F32(data, meta + MetaBoundsMax + 4), F32(data, meta + MetaBoundsMax + 8));
-		string modelName = ReadString(data, modelNamePayload);
-		string format = FormatName(descriptors);
-		return new RdmMesh
+	private static int _mergedFiles;
+	private static int _skippedRecords;
+	private static readonly HashSet<string> ReportedRecordSkips = new(StringComparer.Ordinal);
+
+	private static void ReportMergedRecords(string path, int merged, int declared)
+	{
+		if (Interlocked.Increment(ref _mergedFiles) <= 3)
 		{
-			Format = format,
-			ModelName = modelName,
-			BoundsMin = boundsMin,
-			BoundsMax = boundsMax,
-			Vertices = vertices,
-			RawVertices = data.AsSpan(vertexPayload, vertexCount * vertexStride).ToArray(),
-			RawStride = vertexStride,
-			Indices = indices,
-			MaterialIndex = materialIndex,
-			Instances = instances,
-			HasUv = hasUv,
-			// The engine reads every meta record; this reader decodes record 0 only (READER-RDM §3).
-			DeclaredSubMeshes = metaCount,
-		};
+			Console.WriteLine($"rdm      {path}: {merged} of {declared} meta record(s) merged into one mesh (every record the engine reads, READER-RDM §3)");
+		}
+	}
+
+	private static void ReportSkippedRecord(string path, int record, int declared, string reason)
+	{
+		Interlocked.Increment(ref _skippedRecords);
+		lock (ReportedRecordSkips)
+		{
+			if (ReportedRecordSkips.Add(path + "|" + reason))
+			{
+				Console.WriteLine($"RenderOmission  rdm {path}: meta record {record} of {declared} not drawn: {reason}");
+			}
+		}
 	}
 }

@@ -373,7 +373,7 @@ with `DEFAULT_MATERIAL_SET = 'data/config/engine/material_sets/terra_01.xml'`
 (`island1800.py:28`, `:104-105`).
 
 This matches the engine: `rd3d::CTerrainIsland::SerializeBinary 0x141dd6890` defaults to the same
-path when the field is absent (`docs/anno1800/reference/testings/HEIGHT-PAGE-PROOF.md:80`, citing
+path when the field is absent (`docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md:80`, citing
 `FileDb_ReadStringField(…, "MaterialSetFileName", …)`). The 117 `IslandView` does **not** have the
 None check (`islandview.py:108` decodes unconditionally) — the 1800 reader is the more tolerant
 one.
@@ -427,7 +427,7 @@ Details that matter:
 ### 4.3 What `terra_01.xml` actually contains
 
 Measured on the shipped file (`data/config/engine/material_sets/terra_01.xml`, 11,606 B) in
-`docs/anno1800/reference/testings/TERRAIN-MATERIAL-SET.md:1-93`: 37 `<Material>` entries, `Type 0` = ground
+`docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md:1-93`: 37 `<Material>` entries, `Type 0` = ground
 material XML (28 entries, ids 0…31), `Type 1` = a `.prp` vegetation prop (9 entries, ids 32…41 —
 outside the 5-bit range by construction), `<Repetition>` 2…10, and the per-material files are
 `moderate/m_beach_01.xml`, `texture_pool/a_hill_12.xml`, … (`TERRAIN-MATERIAL-SET.md:41-79`).
@@ -660,12 +660,12 @@ editor/3D path. `A7mViewer.objects` maps it through `asset_details`/`asset_model
    whole-island baked albedo invents a resolution the engine never had.
 2. **The material map is 2 texels per world unit.** `texels = MaterialMapWidth // size` (§2.1) and
    `size` is the island span in WS (§2.3). On the 117 corpus we measured exactly this: a 128-WS
-   island carries a 256² material map (`docs/anno1800/archive/DECODED-ISLANDS-STUDY.md:33-43`,
-   `docs/anno1800/reference/testings/TERRAIN-MATERIAL-SET.md:95-100`). For `moderate_l_01` (size class **Large =
+   island carries a 256² material map (`docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md:33-43`,
+   `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md:95-100`). For `moderate_l_01` (size class **Large =
    384**, `island1800.py:31`) that is a **768 × 768** material map. The tag sizes at block 2 are
    `MaterialIDs2` = 589,824 B and `MaterialAlphas2` = 2,359,296 B (§3.2).
 3. **The diffuse maps are 256 × 256 at `<Repetition>` 2…10 WS.** The shipped terrain material
-   textures are 256² on the measured islands (`docs/anno1800/archive/DECODED-ISLANDS-STUDY.md` §3), and
+   textures are 256² on the measured islands (`docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` §3), and
    `terra_01.xml` gives repetitions 2, 3, 4, 6, 8, 10 (`TERRAIN-MATERIAL-SET.md:41-79`).
    So the finest ground detail the engine can show is a 256² texture repeated every 2 WS — i.e.
    **128 texels/WS for the tightest material, 25.6 for the loosest** — while the *coverage* mask
@@ -673,7 +673,7 @@ editor/3D path. `A7mViewer.objects` maps it through `asset_details`/`asset_model
    deliberately soft; that is the engine's look, not a limitation to fix.
 4. **The albedo density of the shipped bake is per node, not per island.** `TERRAIN_BAKED_TEX_SIZE
    = 512` per node, L2 node = 4 WS → 128 texels/WS at the finest shipped level
-   (`docs/anno1800/archive/DECODED-ISLANDS-STUDY.md:51-65`). Any "whole island at N px" target must be checked
+   (`docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md:51-65`). Any "whole island at N px" target must be checked
    against that, not against the preview PNG's size.
 5. **`heights()` (int16/256) is the render height; `game_heights()` (int16/128) is the game's own
    grid.** They differ by exactly 2× for the same raw value (§2.2). Mixing them up shifts every
@@ -726,7 +726,7 @@ alpha** gates the layer, which the reference tool never reads.
 
 Order: the engine walks the material-set descriptor vector **twice**, once for `GritEnabled == 0`
 (loop entry `0x141de6f50`, test `0x141de6f59`) and once for `GritEnabled == 1`
-(`0x141de70be`/`0x141de70ce`) — cited in `docs/anno1800/engine/ENGINE-TERRAIN-PARITY-BAKE.md:13` and implemented
+(`0x141de70be`/`0x141de70ce`) — cited in `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md:13` and implemented
 as `SplatOrder = _orderNoGrit.Concat(_orderGrit)` (`TerrainMaterialColors.cs:369-373, 414`). The
 composite is a sequential "over", so that order is part of the result.
 
@@ -791,12 +791,12 @@ simpler model and is not what we render.
 | `alpha[0]=1`, loop 5→0 | `islandview.py:186-191` | `:2249-2295` |
 | `albedo`: `worldXZ/rep`, magenta sentinel, per-id sum | `islandview.py:198-217` | `:2365-2582` |
 | `materials()` regexes, defaults 4 / 1, `order=len(out)` | `islandview.py:116-134` | `:1402-1602` |
-| `terra_01.xml` contents (37 materials, Type 0/1, repetitions) | shipped file | `docs/anno1800/reference/testings/TERRAIN-MATERIAL-SET.md:15-93` |
+| `terra_01.xml` contents (37 materials, Type 0/1, repetitions) | shipped file | `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md:15-93` |
 | `.psd`→`_0.dds`, texconv, RGB, resize, /255 | `islandview.py:144-154` | `:1711-1792` |
 | `shaded`: gradient normal, light, 0.75/0.35, water | `islandview.py:223-234` | `:2641-2767` |
 | `render_all` outputs | `islandview.py:731-765` | `:8051-8356` |
 | `objects()` groups + `_object` fields | `island1800.py:119-141` | `:1342-1602` |
 | engine: coverage per id, BlendSplat, one material per draw | shipped `terrain_baking.fx:287-361` | — |
 | engine: coverage = sum of matching slots | shipped `functions_terrain_internal.fxh:147-170` | — |
-| engine: splat order GritEnabled 0 then 1 | `0x141de6f50` / `0x141de70be` | `docs/anno1800/engine/ENGINE-TERRAIN-PARITY-BAKE.md:13` |
+| engine: splat order GritEnabled 0 then 1 | `0x141de6f50` / `0x141de70be` | `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md:13` |
 | viewer: per-pixel path, id-derived slice count, shipped array edges, set order | `Dx12Viewer.cs:460-529, 5458-5555, 5720-5760`; `TerrainMaterialColors.cs:414` | — |

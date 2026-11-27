@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModOps>
+  <!-- ASAI_CustomNPC_Test: the new NPC's name, biography and infotip -->
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text><GUID>2001000001</GUID><Text>Ada Sterling</Text></Text>
+  </ModOp>
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text><GUID>2001000005</GUID><Text>No one has seen Ada Sterling's face. The silvered mask is the only thing her partners, rivals and creditors agree on. Behind it sits a strategist who treats a city as a machine and a treaty as a delay: she settles the moment a coast is sighted, builds faster than any rival in the Old World, and answers every offer with a demand for more. Alliances are not refused out of pride — they are simply not part of the plan.</Text></Text>
+  </ModOp>
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text><GUID>2001000006</GUID><Text>Nightmare opponent. Builds and settles faster than any rival, fields the largest fleet, attacks without pause and does not make alliances.</Text></Text>
+  </ModOp>
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text><GUID>2001000007</GUID><Text>Sterling's Lighthouse</Text></Text>
+  </ModOp>
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text><GUID>2001000011</GUID><Text>The Nightmare's Toll</Text></Text>
+  </ModOp>
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text><GUID>2001000012</GUID><Text>Ada Sterling does not ask twice. Thirty tonnes of timber, stacked at the foot of Sterling's Lighthouse, and the Nightmare will remember your name — favourably, for once. Fail her, and the ledger keeps the debt.</Text></Text>
+  </ModOp>
+  <ModOp Type="add" Path="/TextExport/Texts">
+    <Text><GUID>2001000013</GUID><Text>Deliver 30 tonnes of timber to Sterling's Lighthouse.</Text></Text>
+  </ModOp>
+</ModOps>

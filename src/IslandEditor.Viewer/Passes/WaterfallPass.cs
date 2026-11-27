@@ -11,7 +11,7 @@ namespace IslandEditor.Viewer.Passes;
 
 /// <summary>
 /// The waterfall particle draw: the engine's "Particles After Transparent" pass for the baked
-/// waterfall streams (<c>docs\anno1800\water\ENGINE-WATERFALLS.md</c> §3.7, §6).
+/// waterfall streams (<c>docs\anno1800\water\docs/anno1800/water/ANNO1800-WATER.md (old ENGINE-WATERFALLS)</c> §3.7, §6).
 ///
 /// <para>
 /// One <c>DrawInstanced(6, ParticleCount)</c> per emitter instance: no vertex or index buffer, the
@@ -26,8 +26,12 @@ internal sealed class WaterfallPass : IDisposable
 	/// <summary>The seven SRVs of one stream, in register order t0..t6.</summary>
 	public const int StreamSrvCount = 7;
 
-	private const int CameraFloats = 28;    // viewProjection (16) + right (4) + up (4) + eye (4)
-	private const int EmitterFloats = 36;   // position, extent, state, colour, 4x4, flags
+	// viewProjection (16) + right + up + eye (12) + inverse viewProjection (16) + forward (4), then the
+	// lighting block: cMtxShadowVP (16), shadow params, light direction, ambient, diffuse (16) and the
+	// 16 cShadowSampleOffsets pairs (32).
+	private const int CameraFloats = 112;
+	private const int CameraSlotBytes = 512;
+	private const int EmitterFloats = 48;   // position, extent, state, colour, 4x4, flags, shading, soft, light
 	private const int ConstantSlotBytes = 256;
 	private const int FrameCount = Dx12Viewer.FrameCount;
 
@@ -74,13 +78,67 @@ internal sealed class WaterfallPass : IDisposable
 			SampleMask = uint.MaxValue,
 		});
 		_increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
+		// One more slot after the streams: t7, the scene depth the soft-particle fade reads.
+		_depthSlot = Math.Max(0, streamCount * StreamSrvCount);
+		_sampleCount = Math.Max(1, sampleCount);
 		_heap = device.CreateDescriptorHeap(new DescriptorHeapDescription(
 			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView,
-			(uint)Math.Max(1, streamCount * StreamSrvCount),
+			(uint)(_depthSlot + 2),
 			DescriptorHeapFlags.ShaderVisible,
 			0));
-		_cameraConstants = GpuUpload.CreateBuffer(device, (ulong)ConstantSlotBytes * FrameCount);
-		_emitterConstants = GpuUpload.CreateBuffer(device, (ulong)ConstantSlotBytes * (uint)Math.Max(1, emitterCount));
+		WriteDepthSrv(null, Format.R32_Float);
+		WriteShadowSrv(null);
+		_cameraConstants = GpuUpload.CreateBuffer(device, (ulong)CameraSlotBytes * FrameCount);
+		// One block per emitter PER FRAME IN FLIGHT, like the camera block: a single shared set was rewritten for frame
+		// N+1 while the GPU could still be drawing frame N from it, so a waterfall's age/matrix changed under a draw
+		// in flight (the waterfall flicker reported 2026-11-26).
+		_emitterCapacity = Math.Max(1, emitterCount);
+		_emitterConstants = GpuUpload.CreateBuffer(device, (ulong)ConstantSlotBytes * (uint)_emitterCapacity * FrameCount);
+	}
+
+	private readonly int _emitterCapacity;
+
+	private readonly int _depthSlot;
+	private readonly int _sampleCount;
+
+	/// <summary>
+	/// Points t7 at the scene depth copy (the water pass's <c>cDepthBufferCopy</c>, which the engine's
+	/// particles read as <c>cReadOnlyDepthBuffer</c>). The copy stays in PIXEL_SHADER_RESOURCE between the
+	/// water's refresh and the next frame, so no barrier and no second copy is needed. A null resource
+	/// writes a null view so the table is always valid.
+	/// </summary>
+	public void WriteDepthSrv(ID3D12Resource? depthCopy, Format srvFormat)
+	{
+		CpuDescriptorHandle handle = _heap.GetCPUDescriptorHandleForHeapStart();
+		handle.Ptr += (nuint)(_increment * (uint)_depthSlot);
+		_device.CreateShaderResourceView(depthCopy, new ShaderResourceViewDescription
+		{
+			Format = srvFormat,
+			ViewDimension = _sampleCount > 1
+				? Vortice.Direct3D12.ShaderResourceViewDimension.Texture2DMultisampled
+				: Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
+			Shader4ComponentMapping = 5768,
+			Texture2D = new Texture2DShaderResourceView { MostDetailedMip = 0, MipLevels = 1, PlaneSlice = 0 },
+		}, handle);
+	}
+
+	/// <summary>
+	/// Points t8 at the shadow map (RT_SHADOW_DEPTH, the R32_Float view the water reads at t46). The map is
+	/// in PIXEL_SHADER_RESOURCE after ShadowPass.EndPass and after the water's own transition back, which
+	/// is where the waterfalls draw. A null resource writes a null view; the shader is then gated off by
+	/// the bound flag in the light constants.
+	/// </summary>
+	public void WriteShadowSrv(ID3D12Resource? shadowMap)
+	{
+		CpuDescriptorHandle handle = _heap.GetCPUDescriptorHandleForHeapStart();
+		handle.Ptr += (nuint)(_increment * (uint)(_depthSlot + 1));
+		_device.CreateShaderResourceView(shadowMap, new ShaderResourceViewDescription
+		{
+			Format = Format.R32_Float,
+			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
+			Shader4ComponentMapping = 5768,
+			Texture2D = new Texture2DShaderResourceView { MostDetailedMip = 0, MipLevels = 1 },
+		}, handle);
 	}
 
 	public bool IsEmpty => _draws.Count == 0;
@@ -155,32 +213,38 @@ internal sealed class WaterfallPass : IDisposable
 		Vector3 cameraRight,
 		Vector3 cameraUp,
 		Vector3 cameraEye,
+		Vector3 cameraForward,
 		double sceneSeconds,
-		int frameIndex)
+		int frameIndex,
+		float nightFactor,
+		bool depthValid,
+		in WaterfallLight light)
 	{
 		if (IsEmpty)
 		{
 			return;
 		}
-		WriteConstants(viewProjection, cameraRight, cameraUp, cameraEye, (float)sceneSeconds, frameIndex);
+		WriteConstants(viewProjection, cameraRight, cameraUp, cameraEye, cameraForward, (float)sceneSeconds, frameIndex, nightFactor, depthValid, light);
 		commandList.SetPipelineState(Pipeline);
 		commandList.SetGraphicsRootSignature(RootSignature);
 		commandList.SetDescriptorHeaps(_heap);
-		commandList.SetGraphicsRootConstantBufferView(0, _cameraConstants.GPUVirtualAddress + (ulong)(frameIndex * ConstantSlotBytes));
+		commandList.SetGraphicsRootConstantBufferView(0, _cameraConstants.GPUVirtualAddress + (ulong)(frameIndex * CameraSlotBytes));
+		commandList.SetGraphicsRootDescriptorTable(3, HeapSlot(_depthSlot));
 		for (int i = 0; i < _draws.Count; i++)
 		{
 			DrawCall draw = _draws[i];
-			commandList.SetGraphicsRootConstantBufferView(1, _emitterConstants.GPUVirtualAddress + (ulong)(i * ConstantSlotBytes));
+			commandList.SetGraphicsRootConstantBufferView(1, _emitterConstants.GPUVirtualAddress + (ulong)(((frameIndex * _emitterCapacity) + i) * ConstantSlotBytes));
 			commandList.SetGraphicsRootDescriptorTable(2, HeapSlot(draw.SrvSlot));
 			commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 			commandList.DrawInstanced(6, (uint)Math.Max(1, draw.ParticleCount), 0, 0);
 		}
 	}
 
-	private void WriteConstants(Matrix4x4 viewProjection, Vector3 right, Vector3 up, Vector3 eye, float sceneSeconds, int frameIndex)
+	private void WriteConstants(Matrix4x4 viewProjection, Vector3 right, Vector3 up, Vector3 eye, Vector3 forward, float sceneSeconds, int frameIndex, float nightFactor, bool depthValid, in WaterfallLight light)
 	{
 		int slotFloats = ConstantSlotBytes / sizeof(float);
-		Span<float> camera = _cameraConstants.Map<float>(0, slotFloats * FrameCount).Slice(frameIndex * slotFloats, CameraFloats);
+		int cameraSlotFloats = CameraSlotBytes / sizeof(float);
+		Span<float> camera = _cameraConstants.Map<float>(0, cameraSlotFloats * FrameCount).Slice(frameIndex * cameraSlotFloats, CameraFloats);
 		camera.Clear();
 		Dx12Viewer.WriteMatrix(camera, 0, viewProjection);
 		camera[16] = right.X;
@@ -192,9 +256,33 @@ internal sealed class WaterfallPass : IDisposable
 		camera[24] = eye.X;
 		camera[25] = eye.Y;
 		camera[26] = eye.Z;
+		Matrix4x4.Invert(viewProjection, out Matrix4x4 inverse);
+		Dx12Viewer.WriteMatrix(camera, 28, inverse);
+		camera[44] = forward.X;
+		camera[45] = forward.Y;
+		camera[46] = forward.Z;
+		// The shadow tail (dwords 28..47 of the frame's scattering block): cMtxShadowVP, cShadowMapSize,
+		// cShadowDepthBias, cDepthRangeMax.
+		light.ShadowTail.AsSpan(0, 20).CopyTo(camera.Slice(48, 20));
+		camera[68] = light.Direction.X;
+		camera[69] = light.Direction.Y;
+		camera[70] = light.Direction.Z;
+		camera[71] = light.ShadowBound ? 1f : 0f;
+		camera[72] = light.Ambient.X;
+		camera[73] = light.Ambient.Y;
+		camera[74] = light.Ambient.Z;
+		camera[75] = light.LegacyShading ? 1f : 0f;
+		camera[76] = light.Diffuse.X;
+		camera[77] = light.Diffuse.Y;
+		camera[78] = light.Diffuse.Z;
+		light.ShadowOffsets.AsSpan(0, Math.Min(32, light.ShadowOffsets.Length)).CopyTo(camera.Slice(80, 32));
 		_cameraConstants.Unmap(0);
 
-		Span<float> target = _emitterConstants.Map<float>(0, slotFloats * _draws.Count);
+		if (_draws.Count > _emitterCapacity)
+		{
+			throw new InvalidOperationException($"waterfall pass: {_draws.Count} draw(s) for {_emitterCapacity} constant slot(s)");
+		}
+		Span<float> target = _emitterConstants.Map<float>(0, slotFloats * _emitterCapacity * FrameCount).Slice(frameIndex * _emitterCapacity * slotFloats, slotFloats * _draws.Count);
 		for (int i = 0; i < _draws.Count; i++)
 		{
 			DrawCall draw = _draws[i];
@@ -237,6 +325,28 @@ internal sealed class WaterfallPass : IDisposable
 			// particle.fx:215-218: the two .cfg keys that select the world-space depth bias.
 			slot[34] = emitter.UseDepthBias ? 1f : 0f;
 			slot[35] = emitter.VeryHighDepthBias ? 1f : 0f;
+			// functions_particle.fxh:655-696 / particle.fx:896-903, 930-940: the shipped particle colour
+			// darkens at night only when the cfg sets DarkenAtNight, and the material's ColorBoost
+			// scales it. x carries the product cDayNight.y * DarkenAtNight (the PS chooses the normal or
+			// the additive form), y the boost, z the unapplied ReceiveShadows flag, w the additive flag.
+			slot[36] = nightFactor * (emitter.DarkenAtNight ? 1f : 0f);
+			slot[37] = emitter.ColorBoost;
+			slot[38] = emitter.ReceiveShadows ? 1f : 0f;
+			slot[39] = emitter.Additive ? 1f : 0f;
+			// functions_particle.fxh:37-41 UseSoftParticles: the cfg's SoftParticles flag; y gates on
+			// the depth copy being this frame's.
+			slot[40] = emitter.SoftParticles ? 1f : 0f;
+			slot[41] = depthValid ? 1f : 0f;
+			// emitterScale (functions_particle.fxh:377, particle.fx:132): the same draw.Scale the matrix
+			// below carries; the view-aligned offset and totalScaleX need it explicitly.
+			slot[42] = draw.Scale;
+			slot[43] = OldScale ? 1f : 0f;
+			// The technique defines FUN_141cb6f40 pushes (ANNO1800-WATER.md C10.8): each only for a
+			// non-additive emitter. The waterfall mode is 1 (alpha), so the mode-not-in-{3,6} /
+			// mode-not-3 terms hold for every drawn emitter.
+			slot[44] = emitter.System.Lighting && !emitter.Additive ? 1f : 0f;        // P.Lighting (P+0x40) -> PARTICLE_ENABLE_LIGHTING
+			slot[45] = emitter.System.SelfOcclusion && !emitter.Additive ? 1f : 0f;   // P.SelfOcclusion (P+0x41) -> PARTICLE_ENABLE_SELF_OCCLUSION
+			slot[46] = emitter.ReceiveShadows && !emitter.Additive ? 1f : 0f;         // cfg.ReceiveShadows (+0xd0) -> PARTICLE_USE_SHADOWMAP
 		}
 		_emitterConstants.Unmap(0);
 	}
@@ -284,6 +394,9 @@ internal sealed class WaterfallPass : IDisposable
 		return description;
 	}
 
+	/// <summary>Diagnostic ISLAND_WATERFALL_OLD_SCALE=1: the pre-fix view-aligned scale, round(w*255) material index and no edge-on fade.</summary>
+	private static readonly bool OldScale = Environment.GetEnvironmentVariable("ISLAND_WATERFALL_OLD_SCALE") == "1";
+
 	private static ID3D12RootSignature CreateRootSignature(ID3D12Device device)
 	{
 		RootSignatureDescription1 description = new(
@@ -296,10 +409,17 @@ internal sealed class WaterfallPass : IDisposable
 				// t0..t5: the five baked textures and the atlas. All stages: the vertex shader reads the
 				// position/rotation/scale/colour tracks to build the quad.
 				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, StreamSrvCount, 0, 0, 0)]), ShaderVisibility.All),
+				// t7: the scene depth copy for the soft-particle fade, t8: the shadow map (pixel stage only).
+				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 2, StreamSrvCount, 0, 0)]), ShaderVisibility.Pixel),
 			],
 			[
 				// The vertex shader samples too, so the sampler is visible to all stages.
 				new StaticSamplerDescription(0, Filter.MinMagMipLinear, TextureAddressMode.Wrap, TextureAddressMode.Wrap, TextureAddressMode.Wrap, 0f, 1, ComparisonFunction.None, StaticBorderColor.OpaqueBlack, 0f, float.MaxValue, ShaderVisibility.All, 0),
+				// s1: the shadow comparison sampler, the same state the terrain and water bind at s3
+				// (ComparisonMinMagMipLinear / LessEqual / clamp / OpaqueWhite).
+				new StaticSamplerDescription(1, Filter.ComparisonMinMagMipLinear, TextureAddressMode.Clamp, TextureAddressMode.Clamp, TextureAddressMode.Clamp, 0f, 1, ComparisonFunction.LessEqual, StaticBorderColor.OpaqueWhite, 0f, float.MaxValue, ShaderVisibility.Pixel, 0),
+				// s2: cPointClampSampler for the born row (functions_particle.fxh:237, 282-308).
+				new StaticSamplerDescription(2, Filter.MinMagMipPoint, TextureAddressMode.Clamp, TextureAddressMode.Clamp, TextureAddressMode.Clamp, 0f, 1, ComparisonFunction.None, StaticBorderColor.OpaqueBlack, 0f, float.MaxValue, ShaderVisibility.All, 0),
 			]);
 		return device.CreateRootSignature(description);
 	}
@@ -313,3 +433,13 @@ internal sealed class WaterfallPass : IDisposable
 		_emitterConstants.Dispose();
 	}
 }
+
+/// <summary>The frame's light and shadow inputs for the waterfall pixel shader (particle.fx:874-923).</summary>
+internal readonly record struct WaterfallLight(
+	float[] ShadowTail,
+	bool ShadowBound,
+	Vector3 Direction,
+	Vector3 Ambient,
+	Vector3 Diffuse,
+	float[] ShadowOffsets,
+	bool LegacyShading);

@@ -50,7 +50,7 @@ handler → consumer`
 - Queue vtable slots (`+0x30` begin, `+0x38` append, `+0x40` submit on `rd3d::CMessageQueue`) are **not**
   opcodes; the opcode is an argument and may be computed.
 - Consumer side is read from the dispatcher (`ProcessRenderMessage 0x141c46150`, jump table
-  `0x141c53648`, name table `0x1451f0d10` in Anno 1800; `docs/anno1800/engine/ANNO1800-RENDER-MESSAGES.md`).
+  `0x141c53648`, name table `0x1451f0d10` in Anno 1800; `docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md`).
 - Do not claim a producer calls a handler directly unless a direct call is shown.
 
 ## 5. Structures: existence is not meaning

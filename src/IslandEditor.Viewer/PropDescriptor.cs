@@ -7,7 +7,7 @@ namespace IslandEditor.Viewer;
 /// <summary>
 /// One shipped <c>.prp</c> prop descriptor. The format is pseudo-XML: every element — leaf or
 /// container — closes with a bare <c>&lt;/&gt;</c>, so it cannot be parsed with an XML reader
-/// (docs/anno1800/island/PROP-MODELS.md §3.1). A stack tokeniser recovers the tree.
+/// (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §3.1). A stack tokeniser recovers the tree.
 ///
 /// <para>
 /// Element names are the engine's own keys, not a modding convention: <c>FUN_141f05280</c> @
@@ -16,7 +16,7 @@ namespace IslandEditor.Viewer;
 /// <c>Color%d.r/.g/.b</c> (<c>0x1451ea3d0</c> / <c>0x1451e9fa8</c> / <c>0x1451e9f98</c>) and
 /// <c>FUN_141ca9ff0</c> @ <c>0x141ca9ff0</c> reads the material keys by name. The grammar itself is
 /// <c>FUN_14008c860</c> (tree) + <c>FUN_14008eb40</c> (tokeniser) — see
-/// <c>docs/anno1800/readers/READER-FILEDB.md</c> §3.
+/// <c>docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md</c> §3.
 /// </para>
 ///
 /// <para>
@@ -74,7 +74,7 @@ public sealed class PropDescriptor
 	/// This is what makes trees on a tinted shore/grove match the ground; without it the foliage keeps
 	/// its raw diffuse colour everywhere.</item>
 	/// </list>
-	/// docs/anno1800/engine/ENGINE-PROP-SHADING.md §7.
+	/// docs/anno1800/ANNO1800-12-PROPS-RENDER.md §7.
 	/// </summary>
 	public bool UseTerrainTint { get; init; }
 
@@ -208,6 +208,18 @@ public sealed class PropDescriptor
 
 	private static bool _reportedColors;
 
+	/// <summary><c>cNormalSkirtHeight</c>'s shipped default (data/shaders/fx/prop_terrain.fx:101-107: min 0, max 10, default 0.0 = skirt off).</summary>
+	private const float ShippedNormalSkirtHeightDefault = 0f;
+
+	private static int _materialsWithoutAlphaRef;
+
+	/// <summary>
+	/// .prp MATERIALs read this run that declare no <c>cAlphaRef</c>; the neutral 0 (no clip) is stored. The
+	/// effects' annotation default is 0.3 (prop_plant.fx:125-131, prop_terrain_object.fxh:91-97) and is not
+	/// applied here. Printed by the placement report.
+	/// </summary>
+	public static int MaterialsWithoutAlphaRef => Volatile.Read(ref _materialsWithoutAlphaRef);
+
 	/// <summary>
 	/// The <c>&lt;Colors&gt;</c> palette is the per-instance colour: the engine packs one authored entry
 	/// per instance into <c>data3.x</c> (<c>include/functions_prop.fxh:11-18,101-110</c>) and the plant
@@ -227,12 +239,17 @@ public sealed class PropDescriptor
 	}
 	private static PropMaterial ReadMaterial(PropNode material)
 	{
+		float? alphaRef = Float(material, "cAlphaRef");
+		if (alphaRef is null)
+		{
+			Interlocked.Increment(ref _materialsWithoutAlphaRef);
+		}
 		PropMaterial value = new(
 			material.Text("cModelDiffTex") ?? material.Text("cPropDiffuseTex"),
 			material.Text("cModelNormalTex") ?? material.Text("cPropNormalTex"),
 			material.Text("cModelMetallicTex"),
 			Color3(material, "cDiffuseColor") ?? Vector3.One,
-			Float(material, "cAlphaRef") ?? 0f,
+			alphaRef ?? 0f,
 			(material.Text("DOUBLE_SIDED") ?? "0") == "1",
 			(material.Text("GLOW_ENABLED") ?? "0") == "1",
 			// cEmissiveColor as authored. Null when the material does not declare it: the effect's
@@ -250,7 +267,7 @@ public sealed class PropDescriptor
 			TerrainNormalPath = material.Text("cPropTerrainNormalTex"),
 			TerrainRepetition = Float(material, "cTerrainTexRepetition"),
 			AdaptToTerrainNormal = material.Text("cAdaptToTerrainNormal") == "1",
-			NormalSkirtHeight = Float(material, "cNormalSkirtHeight") ?? 0f,
+			NormalSkirtHeight = Float(material, "cNormalSkirtHeight") ?? ShippedNormalSkirtHeightDefault,
 			UseTerrainGrit = material.Text("cUseTerrainGrit") != "0",
 			Opacity = Float(material, "cOpacity"),
 			AlignOnWater = Float(material, "cAlignOnWater"),
@@ -540,7 +557,7 @@ public sealed class PropNode
 			// A self-closing element (<Name/>) closes itself. Without this branch the tag was stored as
 			// "Name/" and pushed, so every following sibling became its child: 63 such tags ship, and
 			// monument_01_05.cfg lost all 17 FILE nodes while the reader reported no problem
-			// (docs/audit/READER-PRP-2026-11-10.md §6).
+			// (docs/anno1800/ANNO1800-03-CFG-OBJECT-CONFIG.md §6).
 			if (tag.EndsWith('/'))
 			{
 				stack.Peek().Children.Add(new PropNode(tag[..^1].Trim(), ""));

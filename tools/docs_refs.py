@@ -39,10 +39,10 @@ EXTS = (".md", ".cs", ".ps1", ".py", ".json", ".csv", ".tsv")
 # Vendored trees: their text is not ours to rewrite, and it dwarfs the real hits.
 SKIP_DIRS = {
     "__pycache__", "bin", "obj", ".git", ".vs", "node_modules", "dist",
-    "ghidra_12.3", "third_party", "Ghidra",
+    "Ghidra_12.3-DEV_2026-11-24", "third_party", "Ghidra",
 }
 # A doc name token: a path of name characters ending in .md, e.g. `ENGINE-WATER.md`
-# or `docs/anno1800/engine/ENGINE-WATER.md` (the last component is the basename).
+# or `docs/anno1800/water/ANNO1800-WATER.md` (the last component is the basename).
 # Anything not ending in .md, or followed by more name characters, is not a token.
 TOKEN = re.compile(r"[A-Za-z0-9_.\-/]*\.md(?![A-Za-z0-9_])")
 

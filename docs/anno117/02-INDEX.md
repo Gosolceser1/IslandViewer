@@ -97,7 +97,7 @@ The tail is a **24-byte footer** plus the two dictionaries that precede it.
 
 | off | value | hex | proven to be |
 |---|---:|---|---|
-| `-24` | 0 | `00000000` | **reserved / zero.** First word of the 24-byte footer; never read by `FileDb_ParseFooter` (`docs/anno1800/readers/READER-FILEDB.md` §1.3: "`uVar3 & 0xffffffff` is never read"). `0` in 1800's `file.db` too. |
+| `-24` | 0 | `00000000` | **reserved / zero.** First word of the 24-byte footer; never read by `FileDb_ParseFooter` (`docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` §1.3: "`uVar3 & 0xffffffff` is never read"). `0` in 1800's `file.db` too. |
 | `-20` | 3,550,039 | `57 2B 36 00` | **node count including the implicit root.** Walk = 3,550,038 nodes; 3,550,038 + 1 = 3,550,039, exact. |
 | `-16` | 148,229,704 | `48 CE D5 08` | **tag-table offset.** The node stream starting at 0 ends at exactly this byte (`body_end == 148,229,704`), and a v2-style dictionary parses there: `count = 6`, 6 ids, 6 NUL-terminated names. |
 | `-12` | 148,229,792 | `A0 CE D5 08` | **attribute-table offset.** Same test: `count = 8`, 8 ids, 8 names, names end at `0x08D5CF1E`. |
@@ -151,7 +151,7 @@ right. (`tools/` is not modified; see §11.)
 
 **The table's order is not the id order** (position 3 is id 6, position 4 is id 5). The id array is a
 permutation; `names[i]` pairs with `ids[i]` **positionally**. A reader that computes `id = base + i`
-is wrong. (Same fact for 1800 — `docs/anno1800/readers/READER-FILEDB.md` §1.4 point 2.)
+is wrong. (Same fact for 1800 — `docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` §1.4 point 2.)
 
 **Tag id 1 is used 452,519 times in the stream but has no dictionary entry.** It is the implicit
 "None"/root tag that separates a node's name (`0x8000`) from its body — `FileDbDocument.TagId("None")
@@ -544,7 +544,7 @@ archive has **0** explicit records. So archive 0 is referenced **only** by omiss
 
 `INFERRED`, but two independent supports: (a) path prefix and size bound both point at
 `cdlc01_graphics.rda`; (b) 1800's reader rule is "absent `ArchiveFileIndex` means 0"
-(`docs/anno1800/engine/ENGINE-BOOT-ORDER.md` §3.4, "omission rules"). The 117 reader's omission rule was **not** decompiled,
+(`docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` §3.4, "omission rules"). The 117 reader's omission rule was **not** decompiled,
 so treat "absent ⇒ 0" as inferred until §13 Q4 is closed. A reader must **not** default to −1 or throw.
 
 ---

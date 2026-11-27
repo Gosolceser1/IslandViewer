@@ -226,30 +226,30 @@ empty rather than hiding the gap.
 
 | old | new | note |
 |---|---|---|
-| `anno1800/engine/ANNO1800-WATER-CONSTANTS-TRACE.md` | `anno1800/water/DATA.md` | merge source (step 3) |
-| `anno1800/engine/ANNO1800-WATER-WEATHER-PLAN.md` | `anno1800/water/OCEAN.md` | merge source (step 3) |
-| `anno1800/engine/ENGINE-WATER-IMPL.md` | `anno1800/water/OCEAN.md` | merge source (step 3) |
-| `anno1800/engine/ENGINE-WATER.md` | `anno1800/water/OCEAN.md` | merge source (step 3) |
-| `anno1800/engine/WATER-COMPLETENESS.md` | `anno1800/water/DATA.md` | merge source (step 3) |
-| `anno1800/engine/WATER-CROSS-REFERENCE.md` | `anno1800/water/DATA.md` | merge source (step 3) |
-| `anno1800/engine/WATER-FFT-PORT.md` | `anno1800/water/OCEAN.md` | merge source (step 3) |
-| `anno1800/engine/WATER-FFT-RESOURCES.md` | `anno1800/water/OCEAN.md` | merge source (step 3) |
-| `anno1800/island/WATER-AUDIT.md` | `anno1800/water/INLAND.md` | merge source (step 3) |
-| `anno1800/water/CAUSTICS-PORT.md` | `anno1800/water/EFFECTS.md` | merge source (step 3) |
-| `anno1800/water/ENGINE-REFLECTION.md` | `anno1800/water/OCEAN.md` | merge source (step 3) |
-| `anno1800/water/ENGINE-WATER-MISSING-PRODUCERS.md` | `anno1800/water/DATA.md` | merge source (step 3) |
-| `anno1800/water/ENGINE-WATERFALLS.md` | `anno1800/water/EFFECTS.md` | merge source (step 3) |
-| `anno1800/water/RIVER-FLOW-MAP.md` | `anno1800/water/INLAND.md` | merge source (step 3) |
-| `anno1800/water/WATER-ANIMATION-SPEC-2026-11-12.md` | `anno1800/water/EFFECTS.md` | merge source (step 3) |
-| `anno1800/water/WATER-ASSETS-2026-11-11.md` | `anno1800/water/DATA.md` | merge source (step 3) |
-| `anno1800/water/WATER-COAST-BLOCKINESS.md` | `anno1800/water/OCEAN.md` | merge source (step 3) |
-| `anno1800/water/WATER-FFT-NORMAL-SCALE.md` | `anno1800/water/OCEAN.md` | merge source (step 3) |
-| `anno1800/water/WATER-POPULATION-2026-11-11.md` | `anno1800/water/INLAND.md` | merge source (step 3) |
-| `anno1800/water/WATER-REFLECTION-MATH.md` | `anno1800/water/OCEAN.md` | merge source (step 3) |
-| `anno1800/water/WATER-REFLECTION-PLAN.md` | `anno1800/water/OCEAN.md` | merge source (step 3) |
-| `anno1800/water/WATERFALL-EFFECT-DATA.md` | `anno1800/water/EFFECTS.md` | merge source (step 3) |
-| `audit/CAPTURE-WATER-EVIDENCE.md` | `anno1800/water/DATA.md` | merge source (step 3) |
-| `audit/DELIVERY-WATER-2026-11-10.md` | `anno1800/water/DATA.md` | merge source (step 3) |
+| `anno1800/engine/ANNO1800-WATER-CONSTANTS-TRACE.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA) | merge source (step 3) |
+| `anno1800/engine/ANNO1800-WATER-WEATHER-PLAN.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | merge source (step 3) |
+| `anno1800/engine/ENGINE-WATER-IMPL.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | merge source (step 3) |
+| `anno1800/engine/ENGINE-WATER.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | merge source (step 3) |
+| `anno1800/engine/WATER-COMPLETENESS.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA) | merge source (step 3) |
+| `anno1800/engine/WATER-CROSS-REFERENCE.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA) | merge source (step 3) |
+| `anno1800/engine/WATER-FFT-PORT.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | merge source (step 3) |
+| `anno1800/engine/WATER-FFT-RESOURCES.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | merge source (step 3) |
+| `anno1800/island/WATER-AUDIT.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old INLAND) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old CAUSTICS-PORT) | `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-REFLECTION) | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-WATER-MISSING-PRODUCERS) | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-WATERFALLS) | `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old RIVER-FLOW-MAP) | `docs/anno1800/water/ANNO1800-WATER.md` (old INLAND) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-ANIMATION-SPEC-2026-11-12) | `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-ASSETS-2026-11-11) | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-COAST-BLOCKINESS) | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-FFT-NORMAL-SCALE) | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-POPULATION-2026-11-11) | `docs/anno1800/water/ANNO1800-WATER.md` (old INLAND) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-REFLECTION-MATH) | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-REFLECTION-PLAN) | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | merge source (step 3) |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATERFALL-EFFECT-DATA) | `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS) | merge source (step 3) |
+| `audit/docs/anno1800/water/ANNO1800-WATER.md` §K.E | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA) | merge source (step 3) |
+| `audit/DELIVERY-WATER-2026-11-10.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA) | merge source (step 3) |
 
 ### docs/anno1800/data — 40 file(s)
 
@@ -474,7 +474,7 @@ empty rather than hiding the gap.
 | `anno1800/rendering/RENDERING-DELIVERY-STATUS-2026-11-12.md` | `audit/RENDERING-DELIVERY-STATUS-2026-11-12.md` | dated status report |
 | `audit/ALL-ISLAND-RENDER-2026-11-08.md` | `audit/ALL-ISLAND-RENDER-2026-11-08.md` | (unchanged) |
 | `audit/ANNO117-NAME-HYGIENE-2026-11-14.md` | `audit/ANNO117-NAME-HYGIENE-2026-11-14.md` | (unchanged) |
-| `audit/CAPTURE-CROSSREF-1800.md` | `audit/CAPTURE-CROSSREF-1800.md` | (unchanged) |
+| `audit/docs/anno1800/water/ANNO1800-WATER.md` §K.X | `audit/docs/anno1800/water/ANNO1800-WATER.md` §K.X | (unchanged) |
 | `audit/CLEANUP-DEEPSEEK-2026-11-07.md` | `audit/CLEANUP-DEEPSEEK-2026-11-07.md` | (unchanged) |
 | `audit/CORRECTIONS-2026-11-13.md` | `audit/CORRECTIONS-2026-11-13.md` | (unchanged) |
 | `audit/DELIVERY-LIGHTING-2026-11-10.md` | `audit/DELIVERY-LIGHTING-2026-11-10.md` | (unchanged) |
@@ -715,56 +715,56 @@ measurement".
 
 | source | sections that move | destination |
 |---|---|---|
-| `engine/ENGINE-WATER.md` | §0.0 corrections applied 2026-11-14; §1 pass chain at a glance; §2 producers (water renderer `0x08`, FFT pass `0x12`, ocean surface `0x10`, `cSkyRenderTarget`); §3 targets and formats; §4 `psWaterFFT` formula by formula (§4.1–§4.8); §5 constants XML → struct → GPU; §7 the viewer change; §8 not found/not proven | `OCEAN.md` §1–§7 |
+| `engine/ENGINE-WATER.md` | §0.0 corrections applied 2026-11-14; §1 pass chain at a glance; §2 producers (water renderer `0x08`, FFT pass `0x12`, ocean surface `0x10`, `cSkyRenderTarget`); §3 targets and formats; §4 `psWaterFFT` formula by formula (§4.1–§4.8); §5 constants XML → struct → GPU; §7 the viewer change; §8 not found/not proven | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §1)–§7 |
 | same | §6 "corrections to earlier notes" | **drops** — superseded by §0.0 of the same file; keep in the archived source |
-| `engine/ENGINE-WATER-IMPL.md` | §1 whole pass on one page; §2 resources; §3 constant tables (cbWater, cbOceanFFT, cbHeightMapInit, cbPerFrame, cbCamera, cbScattering, cbFFTPerCall); §4 sampling order; §5 pass order; §6 the FFT (compute vs CPU, the chain); §7 reflection/refraction targets; §8 the 64² sky cube; §9 what the viewer has; §10 DX12 checklist; §11 UNKNOWN | `OCEAN.md` §8–§14 |
-| same | §12 "corrections to ENGINE-WATER.md" | folded into `OCEAN.md` §0 (one correction block, both sources) |
-| `engine/ENGINE-REFLECTION.md` | §0 answers; §1 the reflection render run; §2 water-side sampling; §3 `water_reflection.fx`; §4 exe ↔ data ↔ capture; §5 how to port | `OCEAN.md` §15 "planar reflection" |
-| same | §6 UNKNOWNs and scans | `OCEAN.md` §16 "not proven" |
-| `engine/WATER-REFLECTION-MATH.md` | §0–§5 (mirrored camera, oblique near plane, culling/winding, draw order, sampling formula), §8 port checklist | `OCEAN.md` §15 (formulas replace the prose above) |
-| same | §6 "where this corrects WATER-REFLECTION-PLAN.md" | **drops** — both sources vanish into one section |
-| `engine/WATER-REFLECTION-PLAN.md` | §3 what must not happen; §4 acceptance | `OCEAN.md` §15.9 (acceptance list) |
+| `engine/ENGINE-WATER-IMPL.md` | §1 whole pass on one page; §2 resources; §3 constant tables (cbWater, cbOceanFFT, cbHeightMapInit, cbPerFrame, cbCamera, cbScattering, cbFFTPerCall); §4 sampling order; §5 pass order; §6 the FFT (compute vs CPU, the chain); §7 reflection/refraction targets; §8 the 64² sky cube; §9 what the viewer has; §10 DX12 checklist; §11 UNKNOWN | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §8)–§14 |
+| same | §12 "corrections to ENGINE-WATER.md" | folded into `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §0) (one correction block, both sources) |
+| `engine/ENGINE-REFLECTION.md` | §0 answers; §1 the reflection render run; §2 water-side sampling; §3 `water_reflection.fx`; §4 exe ↔ data ↔ capture; §5 how to port | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §15) "planar reflection" |
+| same | §6 UNKNOWNs and scans | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §16) "not proven" |
+| `engine/WATER-REFLECTION-MATH.md` | §0–§5 (mirrored camera, oblique near plane, culling/winding, draw order, sampling formula), §8 port checklist | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §15) (formulas replace the prose above) |
+| same | §6 "where this corrects docs/anno1800/water/ANNO1800-WATER.md (old WATER-REFLECTION-PLAN)" | **drops** — both sources vanish into one section |
+| `engine/WATER-REFLECTION-PLAN.md` | §3 what must not happen; §4 acceptance | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §15.9) (acceptance list) |
 | same | §1 what the engine does; §2 port plan | **drops** — superseded by WATER-REFLECTION-MATH §0–§8 |
-| `engine/WATER-FFT-NORMAL-SCALE.md` | §0 answer; §1 spectrum and constants; §2 what each map holds and where world scale applies; §3 measurements; §4 which surface terms use the FFT; §5 shipped vs our `Water.hlsl` | `OCEAN.md` §17 "FFT output and world scale" |
+| `engine/WATER-FFT-NORMAL-SCALE.md` | §0 answer; §1 spectrum and constants; §2 what each map holds and where world scale applies; §3 measurements; §4 which surface terms use the FFT; §5 shipped vs our `Water.hlsl` | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §17) "FFT output and world scale" |
 | same | §6 UNKNOWNs; §7 reproduction | §16; appendix A |
-| `engine/WATER-FFT-PORT.md` | contract | `OCEAN.md` §17.6 |
-| `engine/WATER-FFT-RESOURCES.md` | resource map per dispatch | `OCEAN.md` §17.7 |
-| `engine/WATER-COAST-BLOCKINESS.md` | §0 verdict; §1 how the engine samples `cWaterInfoMap`; §2 is the blockiness ours; §3 what the grid is; §4 coast terms + deep-ocean fallback; §5 the deep ocean; §6 order of work and verification | `OCEAN.md` §18 "coast and shallows" |
-| same | §7 evidence ledger | `DATA.md` §6 (evidence index) |
-| `engine/ANNO1800-WATER-WEATHER-PLAN.md` | ocean/weather portion | `OCEAN.md` §19 "weather" |
-| same | rivers/waterfalls portion | `INLAND.md` §4 / `EFFECTS.md` §9 |
-| same | shipped-data inventory | `DATA.md` §2 |
-| `water/WATER-POPULATION-2026-11-11.md` | §1 shipped water features per island; §2 real water per region; §3 real water at run time; §6 where a water colour lives | `INLAND.md` §1–§3 |
-| same | §5 every water asset in the install | `DATA.md` §3 (already duplicated by WATER-ASSETS) |
+| `engine/WATER-FFT-PORT.md` | contract | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §17.6) |
+| `engine/WATER-FFT-RESOURCES.md` | resource map per dispatch | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §17.7) |
+| `engine/WATER-COAST-BLOCKINESS.md` | §0 verdict; §1 how the engine samples `cWaterInfoMap`; §2 is the blockiness ours; §3 what the grid is; §4 coast terms + deep-ocean fallback; §5 the deep ocean; §6 order of work and verification | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §18) "coast and shallows" |
+| same | §7 evidence ledger | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §6) (evidence index) |
+| `engine/ANNO1800-WATER-WEATHER-PLAN.md` | ocean/weather portion | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN §19) "weather" |
+| same | rivers/waterfalls portion | `docs/anno1800/water/ANNO1800-WATER.md` (old INLAND §4) / `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS §9) |
+| same | shipped-data inventory | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §2) |
+| `water/WATER-POPULATION-2026-11-11.md` | §1 shipped water features per island; §2 real water per region; §3 real water at run time; §6 where a water colour lives | `docs/anno1800/water/ANNO1800-WATER.md` (old INLAND §1)–§3 |
+| same | §5 every water asset in the install | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §3) (already duplicated by WATER-ASSETS) |
 | same | §4 what is missing + the F12 recipe | appendix "how to measure" |
-| `water/RIVER-FLOW-MAP.md` | §1–§7, §9 API, §10 what is left | `INLAND.md` §5 "the cluster flow map" |
+| `water/RIVER-FLOW-MAP.md` | §1–§7, §9 API, §10 what is left | `docs/anno1800/water/ANNO1800-WATER.md` (old INLAND §5) "the cluster flow map" |
 | same | §8 the build against frame 100367 | appendix "how to measure" |
-| `water/WATER-AUDIT.md` (74 KB, from `island/`) | ambient sea, rivers, lakes, per-island water | `INLAND.md` §6 |
-| same | waterfall/particle portion | `EFFECTS.md` §10 |
-| `water/ENGINE-WATERFALLS.md` | §1 chain; §2 who reads `.rdp`; §3 track replay; §4 `T_Rotations`; §5 `T_Occlusion`/`MaxSH`/`cropUVWH`; §6 the draw; §7 exe vs maindata; §8 port plan | `EFFECTS.md` §1–§6 |
-| same | §9 UNKNOWN with scans; §10 evidence index | `EFFECTS.md` §11; `DATA.md` §6 |
-| `water/WATERFALL-EFFECT-DATA.md` | §1 what ships; §2 the document format | `DATA.md` §4 |
-| same | §3 field meaning; §4 stream layout; §5 centre±extents; §6 colours/scales/rotation; §7 derived velocity/gravity | `EFFECTS.md` §7–§9 |
-| `water/CAUSTICS-PORT.md` | §1 module; §2 exact; §3 approximated; §5 integration contract; §6 compile proof | `EFFECTS.md` §12 |
-| same | §4 measured constants | `DATA.md` §5 |
-| `water/WATER-ANIMATION-SPEC-2026-11-12.md` | §0 measured state; §1 what is animated and with what; §2 port order + §2.1 implemented; §3 must not happen; §4 the per-frame strobe; §5 CVB alignment errors; §6 `csPhysicalWaves` surf; §8 refraction/absorption/caustics | `EFFECTS.md` §13 "animation and port order" |
-| same | §9 the river flow field and `psRiver` | `INLAND.md` §7 |
-| `audit/CAPTURE-WATER-EVIDENCE.md` | §0 reproduction; §1 what each capture binds; §2 one table per capture; §3 merged ranges; §4 `cbInlandWater`; §5 `cbWaterReflection`/`cbWaterEffects`; §6 one ocean draw and one reflection event; §7 answers | `DATA.md` §7 "measured constants", §8 "captures" |
-| same | §2 raw per-capture tables (8 captures, 140 lines) | **does not fit a current-truth doc** — the file stays as `captures/CAPTURE-WATER-EVIDENCE-2026-11-12.md` and `DATA.md` §8 links it |
+| `water/WATER-AUDIT.md` (74 KB, from `island/`) | ambient sea, rivers, lakes, per-island water | `docs/anno1800/water/ANNO1800-WATER.md` (old INLAND §6) |
+| same | waterfall/particle portion | `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS §10) |
+| `water/ENGINE-WATERFALLS.md` | §1 chain; §2 who reads `.rdp`; §3 track replay; §4 `T_Rotations`; §5 `T_Occlusion`/`MaxSH`/`cropUVWH`; §6 the draw; §7 exe vs maindata; §8 port plan | `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS §1)–§6 |
+| same | §9 UNKNOWN with scans; §10 evidence index | `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS §11); `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §6) |
+| `water/WATERFALL-EFFECT-DATA.md` | §1 what ships; §2 the document format | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §4) |
+| same | §3 field meaning; §4 stream layout; §5 centre±extents; §6 colours/scales/rotation; §7 derived velocity/gravity | `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS §7)–§9 |
+| `water/CAUSTICS-PORT.md` | §1 module; §2 exact; §3 approximated; §5 integration contract; §6 compile proof | `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS §12) |
+| same | §4 measured constants | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §5) |
+| `water/WATER-ANIMATION-SPEC-2026-11-12.md` | §0 measured state; §1 what is animated and with what; §2 port order + §2.1 implemented; §3 must not happen; §4 the per-frame strobe; §5 CVB alignment errors; §6 `csPhysicalWaves` surf; §8 refraction/absorption/caustics | `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS §13) "animation and port order" |
+| same | §9 the river flow field and `psRiver` | `docs/anno1800/water/ANNO1800-WATER.md` (old INLAND §7) |
+| `audit/docs/anno1800/water/ANNO1800-WATER.md` §K.E | §0 reproduction; §1 what each capture binds; §2 one table per capture; §3 merged ranges; §4 `cbInlandWater`; §5 `cbWaterReflection`/`cbWaterEffects`; §6 one ocean draw and one reflection event; §7 answers | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §7) "measured constants", §8 "captures" |
+| same | §2 raw per-capture tables (8 captures, 140 lines) | **does not fit a current-truth doc** — the file stays as `captures/CAPTURE-WATER-EVIDENCE-2026-11-12.md` and `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §8) links it |
 | same | §8 what the captures do NOT show; §9 corrections to existing docs | §9 "limits"; §0 correction block |
-| `audit/DELIVERY-WATER-2026-11-10.md` | §1 headline; §2 the chain one row per resource; §3 where each disappears; §4 defects; §5 loader gaps; §7 ranked fix list | `DATA.md` §10 "delivery chain" |
-| same | §6 Anno 117 differences | `DATA.md` §10.7 with a `(117)` prefix (no 117 water doc exists; the claims already name their game) |
-| same | §9 unknowns; §10 re-verify commands; §11 the 2026-11-13 waterfall correction | §11; appendix A; `EFFECTS.md` §14 |
-| `engine/WATER-CROSS-REFERENCE.md` | whole (viewer ↔ shipped shaders ↔ exe, per feature) | `DATA.md` §12 |
-| `engine/WATER-COMPLETENESS.md` | whole (what the engine uses, what we use, what is missing) | `DATA.md` §13 |
-| `engine/ANNO1800-WATER-CONSTANTS-TRACE.md` | whole (where each ocean constant comes from) | `DATA.md` §5.2 |
-| `engine/ENGINE-WATER-MISSING-PRODUCERS.md` | §0 summary; §1 `cPropBlurredVisibilityTex`; §2 `cWaveHeightsFFT`; §3 wind into `cbPerFrame`; §4 `cWaterQuality`; §5 cross-cutting viewer corrections | `DATA.md` §14 "missing producers" |
+| `audit/DELIVERY-WATER-2026-11-10.md` | §1 headline; §2 the chain one row per resource; §3 where each disappears; §4 defects; §5 loader gaps; §7 ranked fix list | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §10) "delivery chain" |
+| same | §6 Anno 117 differences | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §10.7) with a `(117)` prefix (no 117 water doc exists; the claims already name their game) |
+| same | §9 unknowns; §10 re-verify commands; §11 the 2026-11-13 waterfall correction | §11; appendix A; `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS §14) |
+| `engine/WATER-CROSS-REFERENCE.md` | whole (viewer ↔ shipped shaders ↔ exe, per feature) | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §12) |
+| `engine/WATER-COMPLETENESS.md` | whole (what the engine uses, what we use, what is missing) | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §13) |
+| `engine/ANNO1800-WATER-CONSTANTS-TRACE.md` | whole (where each ocean constant comes from) | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §5.2) |
+| `engine/ENGINE-WATER-MISSING-PRODUCERS.md` | §0 summary; §1 `cPropBlurredVisibilityTex`; §2 `cWaveHeightsFFT`; §3 wind into `cbPerFrame`; §4 `cWaterQuality`; §5 cross-cutting viewer corrections | `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §14) "missing producers" |
 
 Sections that do **not** fit any of the four, and what happens to them:
 
 1. **Raw measurement tables** — `CAPTURE-WATER-EVIDENCE` §2 (eight capture dumps), `WATER-ASSETS`'s
    41,276-file island listing, `WATERFALL-EFFECT-DATA` §8's CSV recipe. They stay as files (moved to
-   `captures/`, linked from `DATA.md` §6/§8); folding them in would make `DATA.md` unreadable.
+   `captures/`, linked from `docs/anno1800/water/ANNO1800-WATER.md` (old DATA §6)/§8); folding them in would make `docs/anno1800/water/ANNO1800-WATER.md` (old DATA) unreadable.
 2. **Reproduction logs and command bundles** — `ENGINE-WATER` §0, `DELIVERY-WATER` §10,
    `WATER-FFT-NORMAL-SCALE` §7, `WATER-POPULATION` §4, `RIVER-FLOW-MAP` §8. They go to appendix A of
    the relevant merged doc (one appendix per doc, not one per source).
@@ -879,7 +879,7 @@ handle them by full path.
 | 1 | `PROP-MODELS.md` | 171 | 49 | `anno1800/island/PROP-MODELS.md` | `anno1800/objects/PROP-MODELS.md` | yes |
 | 2 | `ENGINE-SHADOWS.md` | 117 | 29 | `anno1800/engine/ENGINE-SHADOWS.md` | `anno1800/frame/ENGINE-SHADOWS.md` | yes |
 | 3 | `04-ISLANDS.md` | 107 | 20 | `anno117/04-ISLANDS.md` | `anno117/terrain/04-ISLANDS.md` | yes |
-| 4 | `ENGINE-WATER.md` | 89 | 30 | `anno1800/engine/ENGINE-WATER.md` | `anno1800/water/OCEAN.md` | yes |
+| 4 | `ENGINE-WATER.md` | 89 | 30 | `anno1800/engine/ENGINE-WATER.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | yes |
 | 5 | `ENGINE-STREAMING.md` | 83 | 30 | `anno1800/engine/ENGINE-STREAMING.md` | `anno1800/readers/ENGINE-STREAMING.md` | yes |
 | 6 | `ENGINE-PROP-SHADING.md` | 79 | 22 | `anno1800/engine/ENGINE-PROP-SHADING.md` | `anno1800/engine/ENGINE-PROP-SHADING.md` | same |
 | 7 | `PROJECT-AUDIT-CORE.md` | 72 | 22 | `anno1800/audit/PROJECT-AUDIT-CORE.md` | `audit/PROJECT-AUDIT-CORE.md` | yes |
@@ -892,13 +892,13 @@ handle them by full path.
 | 14 | `HEIGHT-PAGE.md` | 54 | 23 | `anno1800/island/HEIGHT-PAGE.md` | `anno1800/terrain/HEIGHT-PAGE.md` | yes |
 | 15 | `FORMAT-SURVEY.md` | 50 | 18 | `anno117/FORMAT-SURVEY.md` | `anno117/data/FORMAT-SURVEY.md` | yes |
 | 16 | `ENGINE-ATMOSPHERE-IMPL.md` | 50 | 18 | `anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md` | `anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md` | same |
-| 17 | `ENGINE-WATERFALLS.md` | 50 | 15 | `anno1800/water/ENGINE-WATERFALLS.md` | `anno1800/water/EFFECTS.md` | yes |
+| 17 | `docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-WATERFALLS) | 50 | 15 | `docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-WATERFALLS) | `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS) | yes |
 | 18 | `READER-AUDIT.md` | 49 | 15 | `anno1800/audit/READER-AUDIT.md` | `audit/READER-AUDIT.md` | yes |
 | 19 | `TINT-COMPOSITION.md` | 49 | 21 | `anno1800/island/TINT-COMPOSITION.md` | `anno1800/terrain/TINT-COMPOSITION.md` | yes |
 | 20 | `ENGINE-TERRAIN-SURFACE.md` | 48 | 20 | `anno1800/engine/ENGINE-TERRAIN-SURFACE.md` | `anno1800/terrain/ENGINE-TERRAIN-SURFACE.md` | yes |
 | 21 | `ENGINE-BOOT-ORDER.md` | 44 | 18 | `anno1800/engine/ENGINE-BOOT-ORDER.md` | `anno1800/data/ENGINE-BOOT-ORDER.md` | yes |
 | 22 | `ENGINE-EYE-ADAPTATION.md` | 44 | 13 | `anno1800/engine/ENGINE-EYE-ADAPTATION.md` | `anno1800/frame/ENGINE-EYE-ADAPTATION.md` | yes |
-| 23 | `ENGINE-WATER-IMPL.md` | 44 | 13 | `anno1800/engine/ENGINE-WATER-IMPL.md` | `anno1800/water/OCEAN.md` | yes |
+| 23 | `ENGINE-WATER-IMPL.md` | 44 | 13 | `anno1800/engine/ENGINE-WATER-IMPL.md` | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | yes |
 | 24 | `ENGINE-POST-CONSTANTS.md` | 43 | 16 | `anno1800/engine/ENGINE-POST-CONSTANTS.md` | `anno1800/frame/ENGINE-POST-CONSTANTS.md` | yes |
 | 25 | `ENGINE-SHADOW-PASS.md` | 43 | 15 | `anno1800/engine/ENGINE-SHADOW-PASS.md` | `anno1800/frame/ENGINE-SHADOW-PASS.md` | yes |
 
@@ -934,7 +934,7 @@ The 20 worst, and whether this plan moves them. Every "moves" row is a link rewr
 | doc | files citing it | refs | path after the move | moves |
 |---|---|---|---|---|
 | `PROP-MODELS.md` | 49 | 171 | `anno1800/objects/PROP-MODELS.md` | yes |
-| `ENGINE-WATER.md` | 30 | 89 | `anno1800/water/OCEAN.md` | yes |
+| `ENGINE-WATER.md` | 30 | 89 | `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | yes |
 | `ENGINE-STREAMING.md` | 30 | 83 | `anno1800/readers/ENGINE-STREAMING.md` | yes |
 | `ENGINE-SHADOWS.md` | 29 | 117 | `anno1800/frame/ENGINE-SHADOWS.md` | yes |
 | `READER-FILEDB.md` | 27 | 65 | `anno1800/readers/READER-FILEDB.md` | same |
@@ -967,7 +967,7 @@ Full ranked list: `python tools/docs_refs.py --top 120`.
 Most are comments with the doc path in them (`// … docs/audit/PROJECT-AUDIT-CORE.md`), and the code
 already uses **game-relative** short forms (`docs/engine/ENGINE-WATER.md`, `docs/island/PROP-MODELS.md`,
 `docs/readers/READER-TMC.md`) that do not exist on disk even today. Step 8 must therefore decide the
-comment convention *and* apply it: either the full repo path (`docs/anno1800/water/OCEAN.md`) or a
+comment convention *and* apply it: either the full repo path (`docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN)) or a
 documented game-relative form (`docs/<subdir>/…`). The second is one substitution shorter but will
 break as soon as a doc leaves its game tree, so this plan recommends full repo paths in code.
 

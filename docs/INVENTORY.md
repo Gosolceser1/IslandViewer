@@ -364,34 +364,34 @@ Columns: `game` = 1800 | 117 | both | tool | unknown; `status` = current | super
 | `docs/anno1800/tools/RENDERDOC-PLAYBOOK.md` | 1800 | tools | current | 2026-11-11 (doc) | — |
 | `docs/anno1800/tools/RUNTIME-CAPTURE.md` | 1800 | tools | current | 2026-11-11 (doc) | — |
 | `docs/anno1800/tools/SHADER-DECODE.md` | 1800 | tools | current | 2026-11-02 (doc) | — |
-| `docs/anno1800/water/CAUSTICS-PORT.md` | 1800 | water | current | 2026-11-12 (doc) | — |
-| `docs/anno1800/water/DATA-DESIGN.md` | 1800 | water | current | 2026-11-14 (doc) | — |
-| `docs/anno1800/water/DATA.md` | 1800 | water | current | 2026-11-14 (doc) | — |
-| `docs/anno1800/water/EFFECTS.md` | 1800 | water | current | 2026-11-14 (doc) | — |
-| `docs/anno1800/water/ENGINE-REFLECTION.md` | 1800 | water | current | 2026-11-13 (doc) | — |
-| `docs/anno1800/water/ENGINE-WATER-MISSING-PRODUCERS.md` | 1800 | water | current | 2026-11-13 (doc) | — |
-| `docs/anno1800/water/ENGINE-WATERFALLS.md` | 1800 | water | current | 2026-11-13 (doc) | — |
-| `docs/anno1800/water/FFT-CHAIN-AUDIT.md` | 1800 | water | current | 2026-11-14 (mtime) | — |
-| `docs/anno1800/water/INLAND.md` | 1800 | water | current | 2026-11-14 (doc) | — |
-| `docs/anno1800/water/OCEAN.md` | 1800 | water | current | 2026-11-14 (doc) | — |
-| `docs/anno1800/water/PORT-PLAN.md` | 1800 | water | current | 2026-11-14 (mtime) | — |
-| `docs/anno1800/water/REFLECTION-DESIGN.md` | 1800 | water | current | 2026-11-14 (doc) | — |
-| `docs/anno1800/water/RIVER-FLOW-MAP.md` | 1800 | water | current | 2026-11-12 (doc) | — |
-| `docs/anno1800/water/WATER-ANIMATION-SPEC-2026-11-12.md` | 1800 | water | current | 2026-11-12 (doc) | — |
-| `docs/anno1800/water/WATER-ASSETS-2026-11-11.md` | 1800 | water | current | 2026-11-11 (doc) | — |
-| `docs/anno1800/water/WATER-COAST-BLOCKINESS.md` | 1800 | water | current | 2026-11-13 (doc) | — |
-| `docs/anno1800/water/WATER-FFT-NORMAL-SCALE.md` | 1800 | water | current | 2026-11-13 (doc) | — |
-| `docs/anno1800/water/WATER-POPULATION-2026-11-11.md` | 1800 | water | current | 2026-11-11 (doc) | — |
-| `docs/anno1800/water/WATER-REFLECTION-MATH.md` | 1800 | water | current | 2026-11-13 (doc) | — |
-| `docs/anno1800/water/WATER-REFLECTION-PLAN.md` | 1800 | water | current | 2026-11-12 (doc) | — |
-| `docs/anno1800/water/WATERFALL-EFFECT-DATA.md` | 1800 | water | current | 2026-11-12 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old CAUSTICS-PORT) | 1800 | water | current | 2026-11-12 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old DATA-DESIGN) | 1800 | water | current | 2026-11-14 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old DATA) | 1800 | water | current | 2026-11-14 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old EFFECTS) | 1800 | water | current | 2026-11-14 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-REFLECTION) | 1800 | water | current | 2026-11-13 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-WATER-MISSING-PRODUCERS) | 1800 | water | current | 2026-11-13 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-WATERFALLS) | 1800 | water | current | 2026-11-13 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old FFT-CHAIN-AUDIT) | 1800 | water | current | 2026-11-14 (mtime) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old INLAND) | 1800 | water | current | 2026-11-14 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old OCEAN) | 1800 | water | current | 2026-11-14 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old PORT-PLAN) | 1800 | water | current | 2026-11-14 (mtime) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old REFLECTION-DESIGN) | 1800 | water | current | 2026-11-14 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old RIVER-FLOW-MAP) | 1800 | water | current | 2026-11-12 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-ANIMATION-SPEC-2026-11-12) | 1800 | water | current | 2026-11-12 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-ASSETS-2026-11-11) | 1800 | water | current | 2026-11-11 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-COAST-BLOCKINESS) | 1800 | water | current | 2026-11-13 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-FFT-NORMAL-SCALE) | 1800 | water | current | 2026-11-13 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-POPULATION-2026-11-11) | 1800 | water | current | 2026-11-11 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-REFLECTION-MATH) | 1800 | water | current | 2026-11-13 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-REFLECTION-PLAN) | 1800 | water | current | 2026-11-12 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` (old WATERFALL-EFFECT-DATA) | 1800 | water | current | 2026-11-12 (doc) | — |
 | `docs/audit/ALL-ISLAND-RENDER-2026-11-08.md` | 1800 | audit | current | 2026-11-08 (doc) | — |
 | `docs/audit/ANNO117-FRAME-AND-LOD.md` | 117 | audit | current | 2026-11-14 (mtime) | — |
 | `docs/audit/ANNO117-JOLT-LIFECYCLE.md` | 117 | audit | current | 2026-11-13 (doc) | — |
 | `docs/audit/ANNO117-MODEL-AND-STREAMING.md` | 117 | audit | current | 2026-11-14 (mtime) | — |
 | `docs/audit/ANNO117-NAME-HYGIENE-2026-11-14.md` | 117 | audit | current | 2026-11-14 (doc) | — |
-| `docs/audit/CAPTURE-CROSSREF-1800.md` | 1800 | audit | current | 2026-11-12 (doc) | — |
-| `docs/audit/CAPTURE-WATER-EVIDENCE.md` | 1800 | audit | current | 2026-11-12 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` §K.X | 1800 | audit | current | 2026-11-12 (doc) | — |
+| `docs/anno1800/water/ANNO1800-WATER.md` §K.E | 1800 | audit | current | 2026-11-12 (doc) | — |
 | `docs/audit/CLEANUP-DEEPSEEK-2026-11-07.md` | 1800 | audit | current | 2026-11-07 (doc) | — |
 | `docs/audit/CORRECTIONS-2026-11-13.md` | both | audit | current | 2026-11-13 (doc) | — |
 | `docs/audit/DELIVERY-LIGHTING-2026-11-10.md` | 1800 | audit | current | 2026-11-10 (doc) | — |
@@ -727,25 +727,25 @@ Columns: `game` = 1800 | 117 | both | tool | unknown; `status` = current | super
   - `docs/anno1800/tools/RENDERDOC-PLAYBOOK.md:6` — Supersedes: -        Superseded by: -
   - `docs/anno1800/tools/RUNTIME-CAPTURE.md:6` — Supersedes: -        Superseded by: -
   - `docs/anno1800/tools/SHADER-DECODE.md:6` — Supersedes: -        Superseded by: -
-  - `docs/anno1800/water/CAUSTICS-PORT.md:6` — Supersedes: -        Superseded by: -
-  - `docs/anno1800/water/DATA.md:965` — is superseded by §6.3 here.
-  - `docs/anno1800/water/ENGINE-WATER-MISSING-PRODUCERS.md:6` — Supersedes: -        Superseded by: -
-  - `docs/anno1800/water/ENGINE-WATERFALLS.md:6` — Supersedes: -        Superseded by: -
-  - `docs/anno1800/water/PORT-PLAN.md:6` — Supersedes: -        Superseded by: -
-  - `docs/anno1800/water/RIVER-FLOW-MAP.md:6` — Supersedes: -        Superseded by: -
-  - `docs/anno1800/water/WATER-ANIMATION-SPEC-2026-11-12.md:6` — Supersedes: -        Superseded by: -
-  - `docs/anno1800/water/WATER-ASSETS-2026-11-11.md:6` — Supersedes: -        Superseded by: -
-  - `docs/anno1800/water/WATER-COAST-BLOCKINESS.md:6` — Supersedes: -        Superseded by: -
-  - `docs/anno1800/water/WATER-POPULATION-2026-11-11.md:6` — Supersedes: -        Superseded by: -
-  - `docs/anno1800/water/WATER-REFLECTION-PLAN.md:6` — Supersedes: -        Superseded by: -
-  - `docs/anno1800/water/WATERFALL-EFFECT-DATA.md:6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md (old CAUSTICS-PORT):6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md (old DATA):965` — is superseded by §6.3 here.
+  - `docs/anno1800/water/ANNO1800-WATER.md (old ENGINE-WATER-MISSING-PRODUCERS):6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md (old ENGINE-WATERFALLS):6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md (old PORT-PLAN):6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md (old RIVER-FLOW-MAP):6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md (old WATER-ANIMATION-SPEC-2026-11-12):6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md (old WATER-ASSETS-2026-11-11):6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md (old WATER-COAST-BLOCKINESS):6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md (old WATER-POPULATION-2026-11-11):6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md (old WATER-REFLECTION-PLAN):6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md (old WATERFALL-EFFECT-DATA):6` — Supersedes: -        Superseded by: -
   - `docs/audit/ALL-ISLAND-RENDER-2026-11-08.md:6` — Supersedes: -        Superseded by: -
   - `docs/audit/ANNO117-FRAME-AND-LOD.md:6` — Supersedes: -        Superseded by: -
   - `docs/audit/ANNO117-JOLT-LIFECYCLE.md:6` — Supersedes: -        Superseded by: -
   - `docs/audit/ANNO117-MODEL-AND-STREAMING.md:6` — Supersedes: -        Superseded by: -
   - `docs/audit/ANNO117-NAME-HYGIENE-2026-11-14.md:6` — Supersedes: -        Superseded by: -
-  - `docs/audit/CAPTURE-CROSSREF-1800.md:6` — Supersedes: -        Superseded by: -
-  - `docs/audit/CAPTURE-WATER-EVIDENCE.md:6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md §K.X:6` — Supersedes: -        Superseded by: -
+  - `docs/anno1800/water/ANNO1800-WATER.md §K.E:6` — Supersedes: -        Superseded by: -
   - `docs/audit/CLEANUP-DEEPSEEK-2026-11-07.md:6` — Supersedes: -        Superseded by: -
   - `docs/audit/CORRECTIONS-2026-11-13.md:6` — Supersedes: -        Superseded by: -
   - `docs/audit/DELIVERY-LIGHTING-2026-11-10.md:6` — Supersedes: -        Superseded by: -

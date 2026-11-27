@@ -14,7 +14,7 @@ internal static class SkyShader
 	/// <c>cLgtDirectionUncapped</c>). The viewer keeps them in one block because its root signature
 	/// has one <c>b0</c>; the engine spreads them over <c>cbPerFrame</c> and <c>cbCamera</c>.
 	/// <b>ASCII only</b> - <c>Vortice.Dxc</c> marshals the source as UTF-8 but sizes it in characters,
-	/// so a non-ASCII character truncates the HLSL (Dx12Viewer.cs:39-45, docs/anno1800/process/D3D12-RULES.md section 4).
+	/// so a non-ASCII character truncates the HLSL (Dx12Viewer.cs:39-45, docs/anno1800/ANNO1800-16-RENDERER-CORE.md section 4).
 	/// </summary>
 	internal const string Source = """
 		cbuffer SkyFrame : register(b0)
@@ -273,7 +273,7 @@ internal static class SkyShader
 	/// Compiles one entry point of <see cref="Source"/>. This is the same call the viewer's own
 	/// shader path makes (<c>Dx12Viewer.CompileShader</c>), including the ASCII guard: handing DXC a
 	/// non-ASCII character through <c>Vortice.Dxc</c> truncates the source it parses, which surfaces
-	/// as a bogus error on an unrelated line (docs/anno1800/process/D3D12-RULES.md section 4).
+	/// as a bogus error on an unrelated line (docs/anno1800/ANNO1800-16-RENDERER-CORE.md section 4).
 	/// </summary>
 	internal static byte[] Compile(DxcShaderStage stage, string entryPoint)
 	{

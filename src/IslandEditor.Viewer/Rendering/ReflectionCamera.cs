@@ -3,8 +3,8 @@ using System.Numerics;
 namespace IslandEditor.Viewer;
 
 /// <summary>
-/// The engine's planar-reflection camera (docs/anno1800/water/OCEAN.md §5.6.2–§5.6.3, port recipe in
-/// §5.6.7, and docs/anno1800/water/WATER-REFLECTION-MATH.md §1–§2):
+/// The engine's planar-reflection camera (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.2)–§5.6.3, port recipe in
+/// §5.6.7, and docs/anno1800/water/ANNO1800-WATER.md (old WATER-REFLECTION-MATH §1)–§2):
 ///
 /// <list type="bullet">
 /// <item>the view is the <b>main</b> view multiplied by the mirror about the water plane —
@@ -18,7 +18,7 @@ namespace IslandEditor.Viewer;
 ///
 /// <para>
 /// Geometry, world matrices and <c>cbTerrainRenderParams</c> are untouched: the captured per-object
-/// block is byte-identical between the main and the reflection draw (OCEAN.md §5.6.2).
+/// block is byte-identical between the main and the reflection draw (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.2)).
 /// </para>
 /// </summary>
 internal static class ReflectionCamera
@@ -27,14 +27,14 @@ internal static class ReflectionCamera
 	/// Height of the mirror plane. An engine constant, not island data: <c>V_refl = R(h)·V_main</c>
 	/// fits the captured matrices at <c>h = 0.02000119 / 0.01999980 / 0.01999471</c> on three frames,
 	/// and the reflection projection's offset column is +0.0391235 / +0.0399017 / +0.0386968 off the
-	/// main one (OCEAN.md §5.6.2 table). <c>0.02f</c> is not a readable literal in Anno1800.exe — the
+	/// main one (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.2) table). <c>0.02f</c> is not a readable literal in Anno1800.exe — the
 	/// pattern occurs 5 times, none of them a mirror setup — so it is the fitted value, printed on
 	/// every run by <see cref="Report"/>.
 	/// </summary>
 	public const float MirrorHeight = 0.02f;
 
 	/// <summary>
-	/// <c>R(h) = { 1,0,0,0 | 0,-1,0,0 | 0,0,1,0 | 0,2h,0,1 }</c> (OCEAN.md §5.6.2), applied as a matrix
+	/// <c>R(h) = { 1,0,0,0 | 0,-1,0,0 | 0,0,1,0 | 0,2h,0,1 }</c> (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.2)), applied as a matrix
 	/// product with the row-vector convention the viewer's camera and shaders use
 	/// (<c>clip = p·M</c>): <c>V_mirror = R(h)·V_main</c>.
 	/// </summary>
@@ -82,7 +82,7 @@ internal static class ReflectionCamera
 	/// <c>P[3][2] = −d_cam</c> in the doc's notation with <c>n_cam·q = d_cam</c>; storing the fourth
 	/// component of the homogeneous plane (<c>−d_cam</c>) is the same equation, which is why the
 	/// captured column's w entry is <c>−42.5861282</c> for a plane whose <c>d_cam</c> is
-	/// <c>+42.5819812</c> (OCEAN.md §5.6.3). <c>clip.w</c> stays <c>z_cam</c> (<c>P[2][3] = 1</c>,
+	/// <c>+42.5819812</c> (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.3)). <c>clip.w</c> stays <c>z_cam</c> (<c>P[2][3] = 1</c>,
 	/// <c>P[3][3] = 0</c>), so <c>ndc.z = (plane·q) / q.z</c>.
 	/// </summary>
 	public static Matrix4x4 ObliqueProjection(Matrix4x4 projection, Vector4 plane)
@@ -107,7 +107,7 @@ internal static class ReflectionCamera
 	private static bool _reported;
 
 	/// <summary>
-	/// Prints the OCEAN.md §5.6.7 checklist items 1, 3 and 4 once per process, with the numbers that
+	/// Prints the docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.7) checklist items 1, 3 and 4 once per process, with the numbers that
 	/// decide them: the row-1 negation, <c>det = −1</c>, the row-3 offset <c>2h·row1</c>, and
 	/// <c>ndc.z = 0</c> for three world points on the water plane. A violated identity prints as
 	/// <c>RenderOmission</c>, so a broken mirror can never look like a working one in the log.
@@ -122,7 +122,7 @@ internal static class ReflectionCamera
 		Vector4 mainRow1 = new(view.M21, view.M22, view.M23, view.M24);
 		Vector4 mirrorRow1 = new(mirrorView.M21, mirrorView.M22, mirrorView.M23, mirrorView.M24);
 		float determinant = mirrorView.GetDeterminant();
-		// row3(mirror) == row3(main) + 2h·row1(main) (OCEAN.md §5.6.2, measured Δ = +0.0391 = 2·0.02·0.978).
+		// row3(mirror) == row3(main) + 2h·row1(main) (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.2), measured Δ = +0.0391 = 2·0.02·0.978).
 		Vector4 mainRow3 = new(view.M41, view.M42, view.M43, view.M44);
 		Vector4 expectedRow3 = mainRow3 + (2f * MirrorHeight * mainRow1);
 		Vector4 mirrorRow3 = new(mirrorView.M41, mirrorView.M42, mirrorView.M43, mirrorView.M44);
@@ -158,7 +158,7 @@ internal static class ReflectionCamera
 			+ $"det {determinant:0.######}, row3 offset 2h·row1 max|Δ| {row3Delta:0.#######}, "
 			+ $"P_oblique third column ({oblique.M13:0.#######}, {oblique.M23:0.#######}, {oblique.M33:0.#######}, {oblique.M43:0.#####}) = the plane in mirrored camera space, "
 			+ $"ndc.z on the plane max|·| {worst:0.######} at {travel:0.#} m (three points 20 m apart), ndc.z 1 m above the plane {above:0.######}, far-field asymptote P[2][2] {oblique.M33:0.#####} "
-			+ $"[OCEAN.md §5.6.7 items 1/3/4]");
+			+ $"[docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.7) items 1/3/4]");
 		if (!rowFlipped || !determinantNegative || !planeOnZero || !abovePositive)
 		{
 			Log.Omission("RO-WATER", "water.reflection.camera",
@@ -166,9 +166,9 @@ internal static class ReflectionCamera
 		}
 		// The engine packs the mirrored eye into cbCamera (cCamPosition.y = −eye.y exactly). The water
 		// does NOT read that block: it reads the MAIN pass's, because the reflection pass's
-		// cCamDirection is garbage (OCEAN.md §5.6.2, both bugs to reproduce, neither used here).
+		// cCamDirection is garbage (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.2), both bugs to reproduce, neither used here).
 		Console.WriteLine(
-			$"reflection camera: cbCamera for the reflection draw packs cCamPosition ({eye.X:0.####}, {-eye.Y:0.####}, {eye.Z:0.####}) (y negated: OCEAN.md §5.6.7 item 2); "
+			$"reflection camera: cbCamera for the reflection draw packs cCamPosition ({eye.X:0.####}, {-eye.Y:0.####}, {eye.Z:0.####}) (y negated: docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.7) item 2); "
 			+ $"the water-side cCamDirection is the main pass's ({camera.Forward.X:0.######}, {camera.Forward.Y:0.######}, {camera.Forward.Z:0.######}), never the reflection pass's (0x141e4ddd0 packs +eye.y there, the engine bug)");
 	}
 }

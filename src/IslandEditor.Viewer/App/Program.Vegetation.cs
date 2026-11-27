@@ -25,7 +25,7 @@ internal static partial class Program
 	/// <para>
 	/// A prop counts as vegetation when its <c>&lt;Type&gt;</c> is one of the engine's vegetation
 	/// families (<c>Plant</c>, <c>Grass</c>, <c>Pebble</c>, <c>Arctic</c> —
-	/// docs/anno1800/engine/ENGINE-VEGETATION.md §3.2) <b>or</b> its path is under
+	/// docs/anno1800/ANNO1800-11-VEGETATION.md §3.2) <b>or</b> its path is under
 	/// <c>.../props/terrain_props/vegetation/</c>. Both rules are recorded in the <c>why</c> column, so
 	/// a prop included only by path is visible as such.
 	/// </para>
@@ -43,9 +43,7 @@ internal static partial class Program
 		ArchiveGameDataSource source = new(index, reader);
 		GameInstall install = GameInstall.Detect(gameFolder);
 
-		List<string> islands = index.Files
-			.Select(file => file.Path)
-			.Where(path => path.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
+		List<string> islands = IslandContainers.Find(source)
 			.Distinct(StringComparer.OrdinalIgnoreCase)
 			.Order(StringComparer.OrdinalIgnoreCase)
 			.ToList();

@@ -54,6 +54,22 @@ public static class GameInstallLocator
 	public static bool IsInstallOf(string folder, GameProfile profile) =>
 		!string.IsNullOrWhiteSpace(folder) && GameInstall.TryDetect(folder, out GameInstall? install, out _) && install.Profile == profile;
 
+	/// <summary>
+	/// The install root of <paramref name="folder"/> — the folder that holds <c>maindata</c> and
+	/// <c>Bin</c> — whichever install folder was pointed at (the root itself, or <c>maindata</c> inside
+	/// it). Null when the folder is not an install of any supported game. This is what a picker must
+	/// remember: a folder handed back to a relaunch is opened as the game folder, and only the root
+	/// works for both games' archive layout.
+	/// </summary>
+	public static string? InstallRootOf(string folder)
+	{
+		if (string.IsNullOrWhiteSpace(folder) || !GameInstall.TryDetect(folder, out GameInstall? install, out _))
+		{
+			return null;
+		}
+		return Path.GetDirectoryName(install.ArchiveFolder) is { Length: > 0 } parent ? parent : install.ArchiveFolder;
+	}
+
 	/// <summary>Remembers the user's choice for later launches.</summary>
 	public static void Save(string folder)
 	{

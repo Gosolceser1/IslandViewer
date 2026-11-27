@@ -11,7 +11,7 @@ namespace IslandEditor.Viewer;
 /// blur/copy pair. The engine's pass 8 registers five content stages (model 0, terrain 1, prop 2,
 /// cloth 5, particle 10) into one pass, and in every capture only the terrain stage drew anything -
 /// 109 <c>vsTerrain</c>/<c>psTerrain#3</c> draws, no model, prop or particle draw (ENGINE-WATER.md
-/// #6, docs/anno1800/water/OCEAN.md §5.6.1). This pass therefore draws the terrain and prints that
+/// #6, docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.1)). This pass therefore draws the terrain and prints that
 /// the other four stages have no content in the reference frames.
 ///
 /// <para>
@@ -21,7 +21,7 @@ namespace IslandEditor.Viewer;
 /// between the main and the reflection draw requires. The shipped cull pair
 /// (<c>terrain.fxh:2296-2297</c> swaps the two state-block slots) is satisfied by the viewer's
 /// terrain PSO being <c>CullNone</c>, which draws both windings; that is a fact about the PSO, not a
-/// substitute for the engine's rule (REFLECTION-DESIGN.md gap G9).
+/// substitute for the engine's rule (docs/anno1800/water/ANNO1800-WATER.md (old REFLECTION-DESIGN) gap G9).
 /// </para>
 /// </summary>
 public sealed partial class Dx12Viewer
@@ -85,7 +85,7 @@ public sealed partial class Dx12Viewer
 			+ "the shipped cull pair (terrain.fxh:2296-2297) is covered by the terrain PSO's CullNone; CROP() is skipped because the water target is uncropped (cViewportCropFactor = (1,1)); "
 			+ "DecompressLDR is the identity because the map is RGBA16F and the terrain writes it through the same LDR_COMPRESS_FACTOR = 1.0 as the main target");
 		// The engine packs the mirrored eye into cbCamera for this draw (cCamPosition.y = -eye.y);
-		// cbTerrainRenderParams and the geometry are untouched (OCEAN.md §5.6.2).
+		// cbTerrainRenderParams and the geometry are untouched (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.2)).
 		Console.WriteLine(
 			$"reflection pass: cbCamera for the reflection draw = the main block with cCamPosition.y negated ({-_camera.Position.Y:0.####}) and the mirrored view-projection at b0[0..15]; "
 			+ "cCamDirection is not read in this pass (the engine's jittered one there is a bug it never notices, since water is not drawn)");

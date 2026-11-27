@@ -20,7 +20,7 @@ public sealed record PortRule(int Number, string Name, string Status, string Fie
 /// <summary>
 /// Validator for one island copied out of a game: reads the island from a folder, everything it
 /// refers to from the 1800 install, and reports every rule the shipped engine relies on
-/// (<c>docs/anno1800/engine/ANNO1800-PORT-VALIDATOR-DESIGN.md</c>). It never feeds the renderer.
+/// (<c>docs/anno1800/ANNO1800-24-PORT-1800-117.md</c>). It never feeds the renderer.
 /// </summary>
 public static class IslandPortValidator
 {
@@ -42,8 +42,7 @@ public static class IslandPortValidator
 		ArchiveGameDataSource archive = new(index, reader);
 		FolderIslandSource source = new(islandFolder, archive);
 
-		string? container = source.Paths
-			.Where(path => path.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
+		string? container = IslandContainers.Find(source)
 			.OrderBy(path => path.Length)
 			.FirstOrDefault();
 		if (container == null)

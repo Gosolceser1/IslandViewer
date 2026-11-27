@@ -42,7 +42,7 @@ internal sealed class WaterPass : IDisposable
 	/// <summary>
 	/// t7 <c>cDepthBufferCopy</c> (constants.fxh:302) for the surface: a copy of the opaque frame depth,
 	/// heap slot 187. The engine makes this copy in its own "Copy Default" pass after the opaque phase
-	/// (OCEAN.md §5.5.1 pass 1, <c>vs 2062 / ps 2063</c>), and it is what <c>psWaterFFT</c> samples at
+	/// (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.5.1) pass 1, <c>vs 2062 / ps 2063</c>), and it is what <c>psWaterFFT</c> samples at
 	/// t7 (<c>water_ocean.fx:443</c>). The surface cannot sample the live target: D3D12 forbids one
 	/// resource being a DSV and an SRV at once, and the surface now binds the frame DSV to write the
 	/// water stencil bit.
@@ -61,22 +61,12 @@ internal sealed class WaterPass : IDisposable
 	public const int PhysicalWavesReadState1SrvSlot = 190;
 
 	/// <summary>
-	/// <c>defines.fxh:71</c> <c>WATER_CUTOUT_STENCIL_REF</c> (0x01): the bit cut-out shaders set for
-	/// clipping the water. The ocean reads it as its stencil mask (<c>water_ocean.fx:1238</c>), so a
-	/// pixel whose bit 0 is set is not water.
-	/// </summary>
-	public const int WaterCutoutStencilRef = 0x01;
-
-	/// <summary>
-	/// <c>defines.fxh:73</c> <c>WATER_STENCIL_REF</c> (0x04): the bit the ocean and the inland water
-	/// write for every pixel their surface covers, and the bit <c>prop_decal.fx:317-334</c> tests with
-	/// <c>EQUAL</c>. It is the stencil reference, not a PSO field: the draw sets it with
-	/// <c>OMSetStencilRef</c>.
+	/// The water stencil bits are per game and live in <see cref="WaterStencil"/>: 1800 uses
+	/// <c>WATER_STENCIL_REF</c> 4 and <c>WATER_CUTOUT_STENCIL_REF</c> 1, 117 uses 8 and 1 with an
+	/// inland cut-out bit 2 (captured PSOs 3897/3900/4033/4030/4071 and the state blocks in
+	/// <c>water_inland_water.fx</c>). Read <see cref="Stencil"/> rather than a shared constant.
 	/// </summary>
 	public const int WaterStencilRef = 0x04;
-
-	/// <summary>The ocean's per-draw stencil reference: <c>WATER_CUTOUT_STENCIL_REF | WATER_STENCIL_REF</c> = 5.</summary>
-	public const int OceanStencilRef = WaterCutoutStencilRef | WaterStencilRef;
 
 	/// <summary>First slot the material-map array does not use: <c>MaterialMapSlot + MaterialMapSlots</c> = 162.</summary>
 	public const int InfoSrvSlot = 162;
@@ -179,6 +169,13 @@ internal sealed class WaterPass : IDisposable
 	/// the load line. Passed in by <c>Dx12Viewer</c>, never re-derived here.
 	/// </summary>
 	private readonly RenderPath _renderPath;
+
+	/// <summary>
+	/// This session's water stencil scheme; the viewer sets it from <see cref="RenderPath.Game"/> before
+	/// any PSO is created. The two games do not share the bits (<see cref="WaterStencil"/>), so the
+	/// PSOs and every per-draw <c>OMSetStencilRef</c> read this property, never a constant.
+	/// </summary>
+	public WaterStencil Stencil { get; set; } = WaterStencil.Anno1800;
 	private ID3D12Resource? _quad;
 	private uint _quadVertices;
 	private ID3D12Resource? _camera;
@@ -291,10 +288,10 @@ internal sealed class WaterPass : IDisposable
 	public bool WaterInfosBound => _waterInfosBound;
 
 	/// <summary><c>cDisplacementScale</c> of cbOceanFFT, the surf step's displacement scale.</summary>
-	public float FftDisplacementScale => _fft?.DisplacementScale ?? 0.0039062f;
+	public float FftDisplacementScale => _fft?.DisplacementScale ?? 0f;
 
 	/// <summary><c>cUVScale</c> of cbOceanFFT, the surf step's wave coordinate scale.</summary>
-	public float FftUvScale => _fft?.UVScale ?? 0.0625f;
+	public float FftUvScale => _fft?.UVScale ?? 0f;
 
 	public Vector3 DeepColour { get; private set; }
 
@@ -325,6 +322,15 @@ internal sealed class WaterPass : IDisposable
 	/// one shared 129x129 vertex grid (<see cref="OceanPatchMesh"/>), drawn by
 	/// <c>WaterPatch.hlsl</c>'s vertex stage and shaded by <c>Water.hlsl</c>'s <c>WaterPS</c>.
 	/// </summary>
+	/// <summary>
+	/// The region's <c>&lt;Water&gt;</c> values the shipped passes read from <c>cbPerFrame</c> (constants.fxh:170-173):
+	/// cAbsorption, cCausticsIntensity, cWaterLightDepth, cWaterViewDepth. Capture 100367 binds 4 / 0.5 / 13.7 / 27.9,
+	/// exactly that island's south_america_caribic_01.xml <c>&lt;Absorption&gt;/&lt;CausticsIntensity&gt;/&lt;LightDepth&gt;/&lt;ViewDepth&gt;</c>
+	/// (anno-editor-trunk FRAME.md:738,821,823), so each island binds its own region's document.
+	/// </summary>
+	public (float Absorption, float CausticsIntensity, float LightDepth, float ViewDepth) FrameWaterValues =>
+		(_absorption, _causticsIntensity, _lightDepth, _viewDepth);
+
 	public void Load(WaterPlane water)
 	{
 		DeepColour = water.Color;
@@ -333,6 +339,12 @@ internal sealed class WaterPass : IDisposable
 		_lightDepth = water.LightDepth;
 		_absorption = water.Absorption;
 		_fft = water.Fft;
+		if (_fft == null)
+		{
+			// No typed stand-ins: every cbOceanFFT slot falls to the neutral 0 and the gap is reported,
+			// instead of silently running on one region's captured values (AGENTS.md "no hardcoded content").
+			Log.NotFound("NF-WATER-FFT", "water.fft.constants", "the ocean FFT constants (cbOceanFFT: cUVScale, cChoppyScale, perlin sets, PATCH_BLEND band) were not built from this island's ambient <Water> block; the slots are 0 and the open-sea waves are not drawn from data");
+		}
 		_causticsIntensity = water.CausticsIntensity ?? 0f;
 		// The wave simulation named here is the session's render path, so the line never claims the
 		// other game's spectrum.
@@ -344,7 +356,7 @@ internal sealed class WaterPass : IDisposable
 				"water    surface: the shading is WaterPS (psWaterFFT); the wave simulation feeding it is this session's <CoastalWave*>/<OffshoreWave*> spectrum (Rendering/OceanSpectrum117) integrated by the viewer's compute chain (Shaders/Ocean117.hlsl, dispatched from Rendering/OceanWaves117.cs - a transcription of ocean_simulation.fx's initialiser, H(t) product and gradient pass, because this install's ocean_simulation.fx has no resolvable .fxo variant and its own chain targets eight-slice band arrays with a different consumer); the displacement is vsWaterFFT's, applied per vertex in WaterPatch.hlsl (:148-160, :164-183), and the gradient-fed normal is psWaterFFT's (:248-308)",
 			_ => throw new InvalidOperationException("render path: no ocean spectrum")
 		});
-		Console.WriteLine("water    surface geometry: the engine's camera-centred quadtree of 8/16/32/64/128 m patches over one shared 129x129 vertex grid (water_ocean.fx:85-86, OCEAN.md 0.0 #3 and 0.0 #16), displaced per vertex by Shaders/WaterPatch.hlsl's WaterPatchVS (vsWaterFFT) and shaded by Shaders/Water.hlsl's WaterPS (psWaterFFT); both entry points compile from one translation unit, so the wave field that moves the vertex is the one the pixel stage samples");
+		Console.WriteLine("water    surface geometry: the engine's camera-centred quadtree of 8/16/32/64/128 m patches over one shared 129x129 vertex grid (water_ocean.fx:85-86, docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #3 and 0.0 #16), displaced per vertex by Shaders/WaterPatch.hlsl's WaterPatchVS (vsWaterFFT) and shaded by Shaders/Water.hlsl's WaterPS (psWaterFFT); both entry points compile from one translation unit, so the wave field that moves the vertex is the one the pixel stage samples");
 		// The patch cascade is the surface. Its geometry file is Water/OceanPatchMesh.cs; this pass owns
 		// the per-patch constant (b2) and the frustum cull, and nothing else about the ocean changes:
 		// the FFT maps, the wave amplitudes, the colours and cUVBase = 0 are the frame's.
@@ -388,15 +400,15 @@ internal sealed class WaterPass : IDisposable
 	private void ReportPatchOmissions()
 	{
 		Log.Omission("RO-WATER-PATCH", "water.patch.drycull",
-			"the ocean quadtree's dry-patch cull (OCEAN.md 0.0 #16: patches entirely over land are culled) is not applied: the viewer has no CPU island water mask over a patch rectangle - the surface rejects land per pixel from the scene depth (Water.hlsl:546) - so every leaf of the cascade is drawn and the printed patch count is the tree's full set, not the engine's visible set");
+			"the ocean quadtree's dry-patch cull (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16: patches entirely over land are culled) is not applied: the viewer has no CPU island water mask over a patch rectangle - the surface rejects land per pixel from the scene depth (Water.hlsl:546) - so every leaf of the cascade is drawn and the printed patch count is the tree's full set, not the engine's visible set");
 		Log.Omission("RO-WATER-PATCH", "water.patch.seams",
-			"the engine's patch joins are a separate no-cull triangle list, technique 1, 15 of its 161 surface draws (OCEAN.md 0.0 #4 and .2.3); the 288/570-index seam packing is not established, so the cascade is drawn as technique 0's shared grid with the 2:1 edge stitch OceanPatchMesh.BuildIndices builds (INFERRED) and no separate seam draw is issued");
+			"the engine's patch joins are a separate no-cull triangle list, technique 1, 15 of its 161 surface draws (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #4 and .2.3); the 288/570-index seam packing is not established, so the cascade is drawn as technique 0's shared grid with the 2:1 edge stitch OceanPatchMesh.BuildIndices builds (INFERRED) and no separate seam draw is issued");
 		Log.Omission("RO-WATER-PATCH", "water.patch.visibilityblock",
 			"vsWaterFFT damps the waves where buildings stand: water_ocean.fx:107-113 multiplies the wave-depth blend and the perlin amplitude by wavesBlockedByBuildings = 1 - cPropBlurredVisibilityTex.a (a blurred prop-visibility map, sampled with cTerrainSize.zw). The viewer has no prop-visibility texture, so the neutral 1.0 is used - nothing damps the waves - and the displacement under a coastal building is the open-sea one");
 		Log.Omission("RO-WATER-PATCH", "water.patch.underwater",
 			"vsWaterFFT re-writes WaterInfos.r from cUnderwaterHeightMap (water_ocean.fx:115-126) so hills under the sea show through the water; that map has no producer in the installation state the viewer reads, so the water-info depth is the shipped grid's own r channel in both stages (the pixel stage has never had it either)");
 		Log.Omission("RO-WATER-PATCH", "water.patch.extent",
-			"the cascade's own extent is not recovered (the engine's level clamp is watermgr+0x1fc - 2, renderer.c:463091, with a 4.0 LOD distance factor per level, OCEAN.md .5.3); the viewer runs the rule over the camera far plane - the footprint rule the single quad used - so the sea keeps its extent and the quadtree's own 128 m grid decides where the levels stop");
+			"the cascade's own extent is not recovered (the engine's level clamp is watermgr+0x1fc - 2, renderer.c:463091, with a 4.0 LOD distance factor per level, docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) .5.3); the viewer runs the rule over the camera far plane - the footprint rule the single quad used - so the sea keeps its extent and the quadtree's own 128 m grid decides where the levels stop");
 	}
 
 	public void SetIslandFootprint(TerrainMesh terrain)
@@ -463,14 +475,74 @@ internal sealed class WaterPass : IDisposable
 	/// <summary>True when <c>cPerlinNoiseTex</c> resolved (t51).</summary>
 	public void SetPerlinBound(bool bound) => _perlinBound = bound;
 
+	/// <summary>
+	/// Every SRV this pass created, by heap slot: the resource and the view description. A shipped pass
+	/// that binds the same texture from its own descriptor heap re-creates the identical view with
+	/// <see cref="RecreateSrv"/> (D3D12 cannot copy from a shader-visible heap, d3d12:654).
+	/// </summary>
+	private readonly Dictionary<int, (ID3D12Resource? Resource, ShaderResourceViewDescription Description)> _views = new();
+
+	private ID3D12DescriptorHeap? _viewHeap;
+
+	private int SlotOf(CpuDescriptorHandle handle) =>
+		_viewHeap == null ? -1 : (int)((handle.Ptr - _viewHeap.GetCPUDescriptorHandleForHeapStart().Ptr) / _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView));
+
+	private void CreateView(int slot, ID3D12Resource? resource, ShaderResourceViewDescription description, CpuDescriptorHandle handle)
+	{
+		_device.CreateShaderResourceView(resource, description, handle);
+		if (slot >= 0)
+		{
+			_views[slot] = (resource, description);
+		}
+	}
+
+	/// <summary>Writes the view this pass holds at <paramref name="slot"/> into <paramref name="destination"/>; false when it holds none.</summary>
+	public bool RecreateSrv(int slot, CpuDescriptorHandle destination)
+	{
+		if (!_views.TryGetValue(slot, out (ID3D12Resource? Resource, ShaderResourceViewDescription Description) view))
+		{
+			return false;
+		}
+		_device.CreateShaderResourceView(view.Resource, view.Description, destination);
+		return true;
+	}
+
+	/// <summary>
+	/// The shipped <c>cbOceanFFT</c> and <c>cbWater</c> blocks (constants_water.fxh), written by variable name into the
+	/// reflected layouts of a shipped effect, from the same values this pass's own block carries (<see cref="WriteConstants"/>):
+	/// the document-derived <see cref="OceanFftConstants"/>, the scene clock and the ambient water colours.
+	/// <c>cWaterInfoCoord</c> is <c>1 / span</c> of the island's water-info block: the shipped lookup is
+	/// <c>positionWS.xz * cWaterInfoCoord</c> (functions_water.fxh:51) with no origin, so it is exact when the block
+	/// starts at 0, and the caller reports any other origin. <c>cWaterCausticsOffset</c> and
+	/// <c>cWaterInfoDebugMode</c> are left 0: their writer is not traced, and the caller prints that.
+	/// </summary>
+	public void WriteShippedWaterBlocks(Action<string, string, float[]> set, double sceneSeconds, Vector2 infoReciprocal)
+	{
+		set("cbOceanFFT", "cPerlinAmplitude", [_fft?.PerlinAmplitude.X ?? 0f, _fft?.PerlinAmplitude.Y ?? 0f, _fft?.PerlinAmplitude.Z ?? 0f]);
+		set("cbOceanFFT", "cTexelLengthX2", [_fft?.TexelLengthX2 ?? 0f]);
+		set("cbOceanFFT", "cPerlinOctave", [_fft?.PerlinOctave.X ?? 0f, _fft?.PerlinOctave.Y ?? 0f, _fft?.PerlinOctave.Z ?? 0f]);
+		set("cbOceanFFT", "cUVScale", [_fft?.UVScale ?? 0f]);
+		set("cbOceanFFT", "cPerlinGradient", [_fft?.PerlinGradient.X ?? 0f, _fft?.PerlinGradient.Y ?? 0f, _fft?.PerlinGradient.Z ?? 0f]);
+		set("cbOceanFFT", "cPerlinSize", [_fft?.PerlinSize ?? 0f]);
+		set("cbOceanFFT", "cUVOffset", [_fft?.UVOffset ?? 0f]);
+		set("cbOceanFFT", "cWaveTime", [(float)(sceneSeconds * OceanFftConstants.WaveTimeScale)]);
+		set("cbOceanFFT", "cChoppyScale", [_fft?.ChoppyScale ?? 0f]);
+		set("cbOceanFFT", "cGridLen", [_fft?.GridLength ?? 0f]);
+		set("cbOceanFFT", "cDisplacementScale", [_fft?.DisplacementScale ?? 0f]);
+		set("cbWater", "cWaterColorDeep", [DeepColour.X, DeepColour.Y, DeepColour.Z]);
+		set("cbWater", "cWaterColorShallow", [_shallow.X, _shallow.Y, _shallow.Z]);
+		set("cbWater", "cWaterInfoCoord", [infoReciprocal.X, infoReciprocal.Y]);
+	}
+
 	/// <summary>Writes an SRV at one of the pass's descriptor slots (the caller owns the resource).</summary>
 	public void WriteSrv(ID3D12DescriptorHeap srvHeap, int slot, ID3D12Resource resource, Format format, bool volume, uint levels = 1)
 	{
+		_viewHeap = srvHeap;
 		CpuDescriptorHandle handle = srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * (uint)slot);
 		if (volume)
 		{
-			_device.CreateShaderResourceView(resource, new ShaderResourceViewDescription
+			CreateView(SlotOf(handle), resource, new ShaderResourceViewDescription
 			{
 				Format = format,
 				ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture3D,
@@ -479,7 +551,7 @@ internal sealed class WaterPass : IDisposable
 			}, handle);
 			return;
 		}
-		_device.CreateShaderResourceView(resource, new ShaderResourceViewDescription
+		CreateView(SlotOf(handle), resource, new ShaderResourceViewDescription
 		{
 			Format = format,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -524,7 +596,7 @@ internal sealed class WaterPass : IDisposable
 		commandList.SetPipelineState(Pipeline);
 		// water_ocean.fx:1239 StencilRef = WATER_CUTOUT_STENCIL_REF | WATER_STENCIL_REF: the reference is
 		// per draw, never a PSO field. The test is (stencil & 1) != 1 and the pass REPLACEs bit 2.
-		commandList.OMSetStencilRef(OceanStencilRef);
+		commandList.OMSetStencilRef((uint)Stencil.OceanRef);
 		WriteCameraBlock(cameraConstants, frameIndex);
 		commandList.SetGraphicsRootConstantBufferView(0, _camera!.GPUVirtualAddress + (ulong)(FrameSlot(frameIndex) * CameraBlockBytes));
 		DrawPatches(commandList, cameraConstants, viewProjection, farPlane);
@@ -710,7 +782,7 @@ internal sealed class WaterPass : IDisposable
 			return;
 		}
 		_patchSignature = signature;
-		_patchLine = $"water    ocean surface: {_patches.Describe()}, coverage = the camera far plane ({_farPlane:0.#} m: the footprint rule the single quad used, so the sea is still unbounded), {_patches.Culled} culled by the frustum, {_patches.DryCulled} culled dry, {_patches.LeafCount} leaf/leaves in the tree; eye-distance rule subdivide while eye closer than {OceanPatchMesh.RingRatio:0}x P (OCEAN.md 0.0 #16) over the shared {OceanPatchMesh.GridVertices}x{OceanPatchMesh.GridVertices} vertex grid, P in 8/16/32/64/128 m, cUVBase = 0 for every patch (world-anchored uvCoords, water.perlin.base)";
+		_patchLine = $"water    ocean surface: {_patches.Describe()}, coverage = the camera far plane ({_farPlane:0.#} m: the footprint rule the single quad used, so the sea is still unbounded), {_patches.Culled} culled by the frustum, {_patches.DryCulled} culled dry, {_patches.LeafCount} leaf/leaves in the tree; eye-distance rule subdivide while eye closer than {OceanPatchMesh.RingRatio:0}x P (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16) over the shared {OceanPatchMesh.GridVertices}x{OceanPatchMesh.GridVertices} vertex grid, P in 8/16/32/64/128 m, cUVBase = 0 for every patch (world-anchored uvCoords, water.perlin.base)";
 		Log.Info("water.patches", _patchLine);
 	}
 
@@ -742,12 +814,12 @@ internal sealed class WaterPass : IDisposable
 		if (RiverClearDepthPipeline != null)
 		{
 			commandList.SetPipelineState(RiverClearDepthPipeline);
-			commandList.OMSetStencilRef(WaterStencilRef);
+			commandList.OMSetStencilRef((uint)Stencil.WaterRef);
 			commandList.DrawIndexedInstanced(_riverIndexCount, 1, 0, 0, 0);
 		}
-		// p1: the river. sbInlandWater: stencil ALWAYS, ref 4, write mask 4 (water_inland_water.fx:1330-1336).
+		// p1: the river. sbInlandWater (1800: ALWAYS ref 4; 117: NOT_EQUAL ref 10, read mask 2).
 		commandList.SetPipelineState(RiverPipeline!);
-		commandList.OMSetStencilRef(WaterStencilRef);
+		commandList.OMSetStencilRef((uint)Stencil.SurfaceRef);
 		commandList.DrawIndexedInstanced(_riverIndexCount, 1, 0, 0, 0);
 	}
 
@@ -795,28 +867,28 @@ internal sealed class WaterPass : IDisposable
 		// (a missing <Water> field, reported as NOT FOUND) the pass keeps the live-measured values of
 		// frame100367 / frame12456 so the small-wave path reads what it did before.
 		target[40] = (float)(sceneSeconds * OceanFftConstants.WaveTimeScale); // cWaveTime, 0x141daa5b0
-		target[41] = _fft?.UVScale ?? 0.0625f;
-		target[42] = _fft?.UVOffset ?? 0.0009766f;
-		target[43] = _fft?.DisplacementScale ?? 0.0039062f;
-		target[44] = _fft?.TexelLengthX2 ?? 16f;
-		target[45] = _fft?.ChoppyScale ?? 1.4f;
-		target[46] = _fft?.GridLength ?? 0.125f;
+		target[41] = _fft?.UVScale ?? 0f;
+		target[42] = _fft?.UVOffset ?? 0f;
+		target[43] = _fft?.DisplacementScale ?? 0f;
+		target[44] = _fft?.TexelLengthX2 ?? 0f;
+		target[45] = _fft?.ChoppyScale ?? 0f;
+		target[46] = _fft?.GridLength ?? 0f;
 		target[47] = _wavesBound ? _waveTexel : 1f;
 		// Perlin far-field blend (:139-143, :260-268) and the blend band PATCH_BLEND_BEGIN/END.
-		target[100] = _fft?.PerlinAmplitude.X ?? 35f;
-		target[101] = _fft?.PerlinAmplitude.Y ?? 39f;
-		target[102] = _fft?.PerlinAmplitude.Z ?? 46f;
-		target[103] = _fft?.PerlinSize ?? 2.6f;
-		target[104] = _fft?.PerlinOctave.X ?? 0.45f;
-		target[105] = _fft?.PerlinOctave.Y ?? 0.23f;
-		target[106] = _fft?.PerlinOctave.Z ?? 1.09f;
+		target[100] = _fft?.PerlinAmplitude.X ?? 0f;
+		target[101] = _fft?.PerlinAmplitude.Y ?? 0f;
+		target[102] = _fft?.PerlinAmplitude.Z ?? 0f;
+		target[103] = _fft?.PerlinSize ?? 0f;
+		target[104] = _fft?.PerlinOctave.X ?? 0f;
+		target[105] = _fft?.PerlinOctave.Y ?? 0f;
+		target[106] = _fft?.PerlinOctave.Z ?? 0f;
 		target[107] = _perlinBound ? 1f : 0f;
-		target[108] = _fft?.PerlinGradient.X ?? 2f;
-		target[109] = _fft?.PerlinGradient.Y ?? 2.2f;
-		target[110] = _fft?.PerlinGradient.Z ?? 2.6f;
+		target[108] = _fft?.PerlinGradient.X ?? 0f;
+		target[109] = _fft?.PerlinGradient.Y ?? 0f;
+		target[110] = _fft?.PerlinGradient.Z ?? 0f;
 		target[111] = 0f;
-		target[112] = _fft?.PatchBlendBegin ?? 35f;
-		target[113] = _fft?.PatchBlendEnd ?? 320f;
+		target[112] = _fft?.PatchBlendBegin ?? 0f;
+		target[113] = _fft?.PatchBlendEnd ?? 0f;
 		// cPerlinMovement: measured from the capture (frame100367: cWaveTime 159.0618 -> (-47.7233429, 0),
 		// i.e. -0.3 x cWaveTime; the doc's decode of 0x141d1af5f, now with its input established).
 		target[114] = (float)(-0.3 * sceneSeconds * OceanFftConstants.WaveTimeScale);
@@ -832,7 +904,7 @@ internal sealed class WaterPass : IDisposable
 		// fallback rather than a map that was never written.
 		target[120] = _physicalOrigin.X;
 		target[121] = _physicalOrigin.Y;
-		target[122] = PhysicalWavesPass.InverseWorldSize;
+		target[122] = _physicalInverseWorldSize;
 		target[123] = _physicalParity;
 		target[124] = _physicalBound ? 1f : 0f;
 		// Diagnostic view (ISLAND_WATER_SURF_VIEW=1): the surface writes the surf data straight to the
@@ -856,7 +928,7 @@ internal sealed class WaterPass : IDisposable
 		// cCamDirection.xy of the MAIN camera block: the reflection lookup's vertical slide is
 		// saturate(dot(cCamDirection.xz, normal.xz)) * 0.5 * reflectionDepth (water_ocean.fx:408).
 		// Never the reflection pass's block: the engine packs +eye.y into cCamDirection there
-		// (OCEAN.md section 5.6.2) and the water would inherit that bug.
+		// (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) section 5.6.2) and the water would inherit that bug.
 		target[140] = cameraDirection.X;
 		target[141] = cameraDirection.Z;
 		// The vertex stage's cTerrainSize.zw and the t53 bound flag (Water.hlsl SampleTerrainHeight):
@@ -912,6 +984,8 @@ internal sealed class WaterPass : IDisposable
 	private Vector2 _physicalOrigin;
 	private int _physicalParity;
 	private bool _physicalBound;
+	/// <summary>1 / surf world size (1800 1/256, 117 1/1440): cPhysicalWaves.z of the ocean block.</summary>
+	private float _physicalInverseWorldSize = 1f / 256f;
 	private float _causticsIntensity;
 	private Vector2 _riverFlowOrigin;
 	private Vector2 _riverFlowReciprocal;
@@ -931,11 +1005,12 @@ internal sealed class WaterPass : IDisposable
 		_riverFlowBound = bound;
 	}
 
-	public void SetPhysicalWaves(Vector2 origin, int parity, bool bound)
+	public void SetPhysicalWaves(Vector2 origin, int parity, bool bound, float inverseWorldSize)
 	{
 		_physicalOrigin = origin;
 		_physicalParity = parity;
 		_physicalBound = bound;
+		_physicalInverseWorldSize = inverseWorldSize;
 	}
 
 	/// <summary>
@@ -966,7 +1041,7 @@ internal sealed class WaterPass : IDisposable
 			// water_ocean.fx:1228-1239 (sbWaterFFT / sbWaterFFTNoCull): the cut-out test and the water
 			// stencil write. The block never assigns ZEnable/ZFunc/ZWriteEnable, so the engine's own
 			// defaults apply (RD3D-PASSBIND.md §6.3: ZEnable TRUE, ZFunc LESS, ZWriteEnable TRUE).
-			DepthStencilState = OceanDepthStencilState(),
+			DepthStencilState = OceanDepthStencilState(Stencil),
 			InputLayout = new InputLayoutDescription(new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0)),
 			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
 			RenderTargetFormats = [Format.R16G16B16A16_Float],
@@ -984,23 +1059,23 @@ internal sealed class WaterPass : IDisposable
 	/// cut-out bit is set is not water) and every fragment that passes REPLACEs bit 2
 	/// (<c>StencilWriteMask = WATER_STENCIL_REF</c>). Fail and z-fail KEEP. The reference (5) is per draw.
 	/// </summary>
-	private static DepthStencilDescription OceanDepthStencilState()
+	private DepthStencilDescription OceanDepthStencilState(WaterStencil stencil)
 	{
 		DepthStencilOperationDescription face = new()
 		{
 			StencilFailOp = StencilOperation.Keep,
 			StencilDepthFailOp = StencilOperation.Keep,
 			StencilPassOp = StencilOperation.Replace,
-			StencilFunc = ComparisonFunction.NotEqual,
+			StencilFunc = stencil.OceanFunc,
 		};
 		return new DepthStencilDescription
 		{
 			DepthEnable = true,
 			DepthWriteMask = DepthWriteMask.All,
-			DepthFunc = ComparisonFunction.Less,
+			DepthFunc = stencil.OceanDepthFunc,
 			StencilEnable = true,
-			StencilReadMask = (byte)WaterCutoutStencilRef,
-			StencilWriteMask = (byte)WaterStencilRef,
+			StencilReadMask = (byte)stencil.OceanCutoutRef,
+			StencilWriteMask = (byte)stencil.WaterRef,
 			FrontFace = face,
 			BackFace = face,
 		};
@@ -1014,7 +1089,7 @@ internal sealed class WaterPass : IDisposable
 		// water_inland_water.fx:1330-1336 (sbInlandWater): StencilFunc ALWAYS, StencilPass REPLACE,
 		// StencilWriteMask = StencilRef = WATER_STENCIL_REF (4), fail/zfail KEEP; StencilMask is not
 		// assigned, so the engine default 0xff applies. ZEnable/ZWriteEnable TRUE, ZFunc default LESS.
-		description.DepthStencilState = RiverDepthStencilState();
+		description.DepthStencilState = RiverDepthStencilState(Stencil);
 		return description;
 	}
 
@@ -1046,31 +1121,36 @@ internal sealed class WaterPass : IDisposable
 			DepthWriteMask = DepthWriteMask.All,
 			DepthFunc = ComparisonFunction.Always,
 			StencilEnable = true,
-			StencilReadMask = (byte)WaterStencilRef,
-			StencilWriteMask = (byte)WaterStencilRef,
+			StencilReadMask = (byte)Stencil.WaterRef,
+			StencilWriteMask = (byte)Stencil.WaterRef,
 			FrontFace = face,
 			BackFace = face,
 		};
 		return description;
 	}
 
-	private static DepthStencilDescription RiverDepthStencilState()
+	/// <summary>
+	/// The river/lake surface's state: 1800 <c>sbInlandWater</c> ALWAYS ref 4 mask 0xFF, ZFunc LESS;
+	/// 117 the captured 4030/4071 — NOT_EQUAL ref 10, read mask 2 (the inland cut-out bit), write mask 8,
+	/// pass REPLACE, ZFunc GREATER. Public so the PSO description is testable without a device.
+	/// </summary>
+	public static DepthStencilDescription RiverDepthStencilState(WaterStencil stencil)
 	{
 		DepthStencilOperationDescription face = new()
 		{
 			StencilFailOp = StencilOperation.Keep,
 			StencilDepthFailOp = StencilOperation.Keep,
 			StencilPassOp = StencilOperation.Replace,
-			StencilFunc = ComparisonFunction.Always,
+			StencilFunc = stencil.SurfaceFunc,
 		};
 		return new DepthStencilDescription
 		{
 			DepthEnable = true,
 			DepthWriteMask = DepthWriteMask.All,
-			DepthFunc = ComparisonFunction.Less,
+			DepthFunc = stencil.SurfaceDepthFunc,
 			StencilEnable = true,
-			StencilReadMask = 0xFF,
-			StencilWriteMask = (byte)WaterStencilRef,
+			StencilReadMask = (byte)stencil.SurfaceReadMask,
+			StencilWriteMask = (byte)stencil.SurfaceWriteMask,
 			FrontFace = face,
 			BackFace = face,
 		};
@@ -1121,7 +1201,7 @@ internal sealed class WaterPass : IDisposable
 		string source = ShaderSources.Load("Water.hlsl");
 		// The caustics module is a separate file for review, but DXC is handed one source string with a
 		// null include handler (Dx12Viewer.CompileShader), so an #include would not resolve:
-		// docs/anno1800/water/CAUSTICS-PORT.md. Splice it at its marker instead.
+		// docs/anno1800/water/ANNO1800-WATER.md (old CAUSTICS-PORT). Splice it at its marker instead.
 		source = source.Replace("// @@CAUSTICS_MODULE@@", ShaderSources.Load("WaterCaustics.hlsl"));
 		if (sampleCount > 1)
 		{
@@ -1203,9 +1283,10 @@ internal sealed class WaterPass : IDisposable
 	/// </summary>
 	public void WriteSpareSrv(ID3D12DescriptorHeap srvHeap)
 	{
+		_viewHeap = srvHeap;
 		CpuDescriptorHandle handle = srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * SpareSrvSlot);
-		_device.CreateShaderResourceView(null, new ShaderResourceViewDescription
+		CreateView(SlotOf(handle), null, new ShaderResourceViewDescription
 		{
 			Format = Format.R8G8B8A8_UNorm,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -1217,9 +1298,10 @@ internal sealed class WaterPass : IDisposable
 	/// <summary>A 1x1 R32_Float SRV at t46 when no shadow map exists: depth 1.0 keeps every pixel lit.</summary>
 	public void WriteShadowFallbackSrv(ID3D12DescriptorHeap srvHeap, ID3D12Resource resource)
 	{
+		_viewHeap = srvHeap;
 		CpuDescriptorHandle handle = srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * ShadowSrvSlot);
-		_device.CreateShaderResourceView(resource, new ShaderResourceViewDescription
+		CreateView(SlotOf(handle), resource, new ShaderResourceViewDescription
 		{
 			Format = Format.R32_Float,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -1231,9 +1313,10 @@ internal sealed class WaterPass : IDisposable
 	/// <summary>Writes the WaterInfos 2D SRV the pass samples at t40.</summary>
 	public void WriteInfoSrv(ID3D12DescriptorHeap srvHeap, ID3D12Resource resource)
 	{
+		_viewHeap = srvHeap;
 		CpuDescriptorHandle handle = srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * InfoSrvSlot);
-		_device.CreateShaderResourceView(resource, new ShaderResourceViewDescription
+		CreateView(SlotOf(handle), resource, new ShaderResourceViewDescription
 		{
 			Format = Format.R8G8B8A8_UNorm,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -1322,9 +1405,10 @@ internal sealed class WaterPass : IDisposable
 
 	private void WriteTexture2DSrv(ID3D12DescriptorHeap srvHeap, int slot, ID3D12Resource resource, Format format, uint levels = 1)
 	{
+		_viewHeap = srvHeap;
 		CpuDescriptorHandle handle = srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * (uint)slot);
-		_device.CreateShaderResourceView(resource, new ShaderResourceViewDescription
+		CreateView(SlotOf(handle), resource, new ShaderResourceViewDescription
 		{
 			Format = format,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -1342,9 +1426,10 @@ internal sealed class WaterPass : IDisposable
 
 	public void WriteVolumeSrv(ID3D12DescriptorHeap srvHeap, int slot, ID3D12Resource resource, Format format)
 	{
+		_viewHeap = srvHeap;
 		CpuDescriptorHandle handle = srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * (uint)slot);
-		_device.CreateShaderResourceView(resource, new ShaderResourceViewDescription
+		CreateView(SlotOf(handle), resource, new ShaderResourceViewDescription
 		{
 			Format = format,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture3D,

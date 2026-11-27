@@ -68,7 +68,7 @@ public sealed partial class TerrainHeightPages
 		// engine's height texture. This reconstruction returns WORLD heights, so the equivalent slope is
 		// dh_world / texel_world = dh * TexelsPerWorldUnit. The two forms are equal only if that
 		// normalisation is 256; the equivalence is INFERRED (the texture format in
-		// CHeightPage::UploadPages 0x141dd41c0 was not read). docs/anno1800/readers/READER-CTTPAGE.md.
+		// CHeightPage::UploadPages 0x141dd41c0 was not read). docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md.
 		int i1 = Math.Min(i + 1, page.Width - 1);
 		int j1 = Math.Min(j + 1, page.Height - 1);
 		float h0 = page.WorldHeightAt(i, j);

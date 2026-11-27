@@ -61,17 +61,141 @@ public sealed class RiverMeshTests
 		Assert.Equal(4f, MathF.Abs(mesh.Vertices[1].Position.X), 4);
 	}
 
+	/// <summary>
+	/// CONFIRMED lake rule (Claude session 2026-11-15: 14 lakes, 9 islands, 2 frames byte-exact
+	/// against 1800's <c>inland_mesh::lake_mesh</c>, <c>FUN_141e3f440</c>): one vertex per stored
+	/// <c>Lake</c> path point at its own y, and the closed XZ polygon ear-clipped into n-2 triangles.
+	/// The old centroid fan (centre vertex + one triangle per rim point) is gone.
+	/// </summary>
 	[Fact]
-	public void LakeSplineBecomesARibbonToo()
+	public void LakeIsOneVertexPerPathPointEarClippedInXz()
 	{
-		WaterSpline lake = new("4", "c", "Lake", unchecked((int)0xFF129AB2), "0xff129ab2", [Knot(0f, 5f, 0f, 10f), Knot(0f, 5f, 10f, 10f), Knot(10f, 5f, 10f, 10f)], 0);
-		RiverMesh mesh = RiverMesh.Build([lake]);
+		Vector3[] ring =
+		[
+			new(0f, 5f, 0f), new(0f, 5f, 10f), new(10f, 5f, 10f), new(10f, 5f, 0f),
+		];
+		RiverMesh mesh = RiverMesh.Build([Lake(ring)]);
 
 		Assert.Equal(0, mesh.Rivers);
 		Assert.Equal(1, mesh.Lakes);
-		// A lake is filled from its centroid: 1 centre + 3 rim vertices, one triangle per rim knot.
+		// One vertex per stored path point: four points, four vertices, no centroid.
 		Assert.Equal(4, mesh.Vertices.Length);
-		Assert.Equal(9, mesh.Indices.Length);
+		for (int i = 0; i < ring.Length; i++)
+		{
+			Assert.Equal(ring[i], mesh.Vertices[i].Position);
+			Assert.Equal(5f, mesh.Vertices[i].Position.Y, 4);
+		}
+		// n-2 triangles, and the indices address exactly those stored points.
+		Assert.Equal(2, mesh.Indices.Length / 3);
+		foreach (uint index in mesh.Indices)
+		{
+			Assert.Equal(ring[index], mesh.Vertices[index].Position);
+		}
+		Assert.Equal(0, mesh.LakeFallbacks);
+		Assert.Equal(100f, Area(mesh), 2);
+	}
+
+	/// <summary>A concave lake: five points, an inward notch at (5,5), three triangles, area 75.</summary>
+	[Fact]
+	public void ConcaveLakeTriangulatesWithoutAFallback()
+	{
+		Vector3[] ring =
+		[
+			new(0f, 2f, 0f), new(10f, 2f, 0f), new(10f, 2f, 10f), new(5f, 2f, 5f), new(0f, 2f, 10f),
+		];
+		RiverMesh mesh = RiverMesh.Build([Lake(ring)]);
+
+		Assert.Equal(5, mesh.Vertices.Length);
+		Assert.Equal(3, mesh.Indices.Length / 3);
+		Assert.Equal(0, mesh.LakeFallbacks);
+		Assert.Equal(75f, Area(mesh), 2);
+	}
+
+	/// <summary>The stored winding is not normalised: a reversed lake triangulates to the same area.</summary>
+	[Fact]
+	public void LakeWindingEitherWayGivesTheSameArea()
+	{
+		Vector3[] ccw =
+		[
+			new(0f, 1f, 0f), new(0f, 1f, 10f), new(10f, 1f, 10f), new(10f, 1f, 0f),
+		];
+		Vector3[] cw = [.. ccw.Reverse()];
+		RiverMesh a = RiverMesh.Build([Lake(ccw)]);
+		RiverMesh b = RiverMesh.Build([Lake(cw)]);
+
+		Assert.Equal(2, a.Indices.Length / 3);
+		Assert.Equal(2, b.Indices.Length / 3);
+		Assert.Equal(100f, Area(a), 2);
+		Assert.Equal(100f, Area(b), 2);
+	}
+
+	/// <summary>A path whose XZ points are collinear has no surface; it is reported, not drawn flat.</summary>
+	[Fact]
+	public void ZeroAreaLakeIsSkippedWithAReason()
+	{
+		Vector3[] line = [new(0f, 1f, 0f), new(1f, 1f, 1f), new(2f, 1f, 2f)];
+		RiverMesh mesh = RiverMesh.Build([Lake(line)]);
+
+		Assert.Equal(0, mesh.Lakes);
+		Assert.Equal(1, mesh.Skipped);
+		Assert.Empty(mesh.Indices);
+		RiverSkip skip = Assert.Single(mesh.Skips);
+		Assert.Contains("zero XZ area", skip.Reason);
+	}
+
+	/// <summary>
+	/// The offset direction is the left perpendicular of the <b>normalised bisector of the unit XZ
+	/// directions</b> — the same rule in both games (Anno 1800's capture frame 100367,
+	/// <c>docs/anno1800/water/ANNO1800-WATER.md (old INLAND):157</c>; Anno 117's 67/67-point check, trunk
+	/// <c>docs/anno117/WATER.md</c> "The 117 river strip rule"). On a 1 WS-in / 10 WS-out turn the
+	/// bisector is (1, 1)/√2, <em>not</em> the (1, 10) chord: the central chord is 117's frame tangent
+	/// T, which this mesh does not carry (no N/T/B columns), not its offset.
+	/// </summary>
+	[Fact]
+	public void UnequalNeighbourSegmentsUseTheXzBisector()
+	{
+		RiverMesh mesh = RiverMesh.Build([River(Knot(0f, 5f, 0f, 10f), Knot(1f, 5f, 0f, 10f), Knot(1f, 5f, 10f, 10f))]);
+
+		Assert.Equal(6, mesh.Vertices.Length);
+		Vector3 a = mesh.Vertices[2].Position;
+		Vector3 b = mesh.Vertices[3].Position;
+		Vector3 centre = (a + b) * 0.5f;
+		Assert.Equal(1f, centre.X, 4);
+		Assert.Equal(0f, centre.Z, 4);
+		// unit bisector = normalize(1, 0) + normalize(0, 1) = (1, 1); perp = (-1, 1)/sqrt(2);
+		// offset = +- 5 * perp.
+		float inv = 1f / MathF.Sqrt(2f);
+		Assert.Equal(1f - (5f * inv), MathF.Min(a.X, b.X), 4);
+		Assert.Equal(1f + (5f * inv), MathF.Max(a.X, b.X), 4);
+		Assert.Equal(-5f * inv, MathF.Min(a.Z, b.Z), 4);
+		Assert.Equal(5f * inv, MathF.Max(a.Z, b.Z), 4);
+		// The pair's ORDER is the engine's captured one (FUN_141e3fff0: the first vertex is the left
+		// shore = p - (w/2)·perp, the second the right shore = p + (w/2)·perp) and equals the flow
+		// map's order. Here perp = (-1, 1)/√2, so the first vertex is (1 + 5/√2, -5/√2).
+		Assert.Equal(1f + (5f * inv), a.X, 4);
+		Assert.Equal(-5f * inv, a.Z, 4);
+		Assert.Equal(1f - (5f * inv), b.X, 4);
+		Assert.Equal(5f * inv, b.Z, 4);
+	}
+
+	private static WaterSpline Lake(params Vector3[] points)
+	{
+		WaterKnot[] knots = [.. points.Select(p => new WaterKnot(p, null, null, null))];
+		return new WaterSpline("4", "c", "Lake", unchecked((int)0xFF129AB2), "0xff129ab2", knots, 0);
+	}
+
+	/// <summary>Sum of the mesh's triangle areas in XZ: the surface the lake covers.</summary>
+	private static float Area(RiverMesh mesh)
+	{
+		float sum = 0f;
+		for (int i = 0; i < mesh.Indices.Length; i += 3)
+		{
+			Vector3 a = mesh.Vertices[mesh.Indices[i]].Position;
+			Vector3 b = mesh.Vertices[mesh.Indices[i + 1]].Position;
+			Vector3 c = mesh.Vertices[mesh.Indices[i + 2]].Position;
+			sum += MathF.Abs(((b.X - a.X) * (c.Z - a.Z)) - ((b.Z - a.Z) * (c.X - a.X))) * 0.5f;
+		}
+		return sum;
 	}
 
 	[Fact]
@@ -80,10 +204,23 @@ public sealed class RiverMeshTests
 		WaterSpline noColour = new("2", "c", "River", null, null, [Knot(0f, 0f, 0f, 4f), Knot(4f, 0f, 0f, 4f)], 0);
 		WaterSpline noWidth = new("3", "c", "River", unchecked((int)0xFF129AB2), "0xff129ab2", [Knot(0f, 0f, 0f, 0f), Knot(4f, 0f, 0f, 0f)], 0);
 		RiverMesh mesh = RiverMesh.Build([noColour, noWidth]);
-		Assert.Equal(0, mesh.Rivers);
-		Assert.Equal(1, mesh.SkippedNoColour);
+		// 1800: a river with no <WaterColor> is drawn with the property serializer's own default
+		// (0xff0a5596, FUN_140da6080), so it is built and counted as defaulted, not skipped.
+		Assert.Equal(1, mesh.Rivers);
+		Assert.Equal(1, mesh.DefaultedWaterColor);
+		Assert.Equal(0, mesh.SkippedNoColour);
 		Assert.Equal(1, mesh.SkippedNoWidth);
-		Assert.Empty(mesh.Indices);
+		Assert.Equal(6, mesh.Indices.Length);
+		Vector3 colour = mesh.Vertices[0].Colour;
+		Assert.Equal(10f / 255f, colour.X, 6);
+		Assert.Equal(85f / 255f, colour.Y, 6);
+		Assert.Equal(150f / 255f, colour.Z, 6);
+		// 117 has no WaterColor field at all, so the same document stays reported, never defaulted
+		// with the 1800 value.
+		RiverMesh anno117 = RiverMesh.Build([noColour, noWidth], IslandEditor.Core.Games.GameId.Anno117);
+		Assert.Equal(0, anno117.Rivers);
+		Assert.Equal(0, anno117.DefaultedWaterColor);
+		Assert.Equal(1, anno117.SkippedNoColour);
 	}
 
 	/// <summary>A knot that carries its shipped handles: <c>o</c> of this knot, <c>i</c> of the next.</summary>

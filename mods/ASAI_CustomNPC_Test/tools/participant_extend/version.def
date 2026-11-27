@@ -1,0 +1,5 @@
+LIBRARY version
+EXPORTS
+    GetFileVersionInfoSizeA = fwd_GetFileVersionInfoSizeA
+    GetFileVersionInfoA = fwd_GetFileVersionInfoA
+    VerQueryValueA = fwd_VerQueryValueA

@@ -209,7 +209,7 @@ public static class SessionAudit
 			if (positionAttribute is { } position && position.Content.Length == 8)
 			{
 				// MapTemplate/TemplateElement/Element/Position is an Int32 pair: "lower-left corner of
-				// the island square, in cells" (docs/anno1800/water/DATA-DESIGN.md, 1,400 values over
+				// the island square, in cells" (docs/anno1800/water/ANNO1800-WATER.md (old DATA-DESIGN), 1,400 values over
 				// 71/71 session templates, 0..2560). It was read as two float32, which yields denormals
 				// (~1e-42) for every real cell coordinate - a decode bug, not a data problem.
 				x = BinaryPrimitives.ReadInt32LittleEndian(position.Content);

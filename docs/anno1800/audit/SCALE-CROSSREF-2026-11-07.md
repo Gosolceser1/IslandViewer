@@ -33,7 +33,7 @@ Every number below comes from a shipped field:
 | `ws` | `rd3d.data` `Terrain/GridWidth` · `Terrain/UnitScale` |
 | prop scale | `rd3d.data` `PropGrid/Instances/None/Scale` (3 × f32 per instance) |
 | placement scale | `gamedata.data` `AreaObjectManager/*/objects/*/Mesh/Scale` or `Prop/Scale` |
-| mesh extent | `.rdm` `meta+0x1C` / `meta+0x28` (`docs/anno1800/island/PROP-MODELS.md` §4.3) |
+| mesh extent | `.rdm` `meta+0x1C` / `meta+0x28` (`docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md` §4.3) |
 
 ## Population
 
@@ -140,7 +140,7 @@ island and on a 768 WS island. It is per-instance variation around 1.
    what a viewer that multiplies mesh bounds by the instance scale will reproduce.
 4. Mesh extents are already in WS: the `.rdm` bounds of `tree_city_cypress_01_lod0` are
    `(−0.2078, −0.0515, −0.2048) … (0.2078, 1.0273, 0.2048)`, read from `meta+0x1C`/`+0x28` and
-   identical to `docs/anno1800/island/PROP-MODELS.md` §4.3. A tree is ~1–9 WS tall, i.e. 0.3–2.3 % of a 384 WS
+   identical to `docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md` §4.3. A tree is ~1–9 WS tall, i.e. 0.3–2.3 % of a 384 WS
    island (`moderate_l_01`, `ws = 12288 · 0.03125 = 384`).
 
 So a prop that renders oversized in the viewer is not missing a constant from the data: the
@@ -189,5 +189,5 @@ would change `--dump-props` output and the viewer's placement transforms).
   the others) would therefore be invisible here; it was not measured, and the per-island CSV
   counts what that reader exposes.
 - Mesh extents come from `meta+0x1C`/`+0x28` only; vertices were not decoded (the `.rdm` vertex
-  decode is the viewer's, and `docs/anno1800/island/PROP-MODELS.md` §4.3 already validates the bounds against
+  decode is the viewer's, and `docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md` §4.3 already validates the bounds against
   them for 98 meshes).

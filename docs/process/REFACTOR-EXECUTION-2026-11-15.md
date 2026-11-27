@@ -152,7 +152,7 @@ src/IslandEditor.Viewer.Anno1800/   forward renderer: terrain/cluster/prop/shado
 src/IslandEditor.Viewer.Anno117/    deferred renderer: G-buffer, hi-Z, tiled/clustered resolve, ocean
 ```
 
-The contracts for both already exist (`docs/anno1800/engine/ENGINE-RENDER-CONTRACT.md`,
+The contracts for both already exist (`docs/anno1800/ANNO1800-16-RENDERER-CORE.md`,
 `docs/anno117/ENGINE-117-RENDER-CORE.md`) and are the specification each renderer is built against.
 No shared abstraction is introduced unless both games' own bytes agree on it.
 

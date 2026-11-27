@@ -10,10 +10,11 @@ namespace IslandEditor.Viewer.Passes;
 /// run once per frame between the opaque depth and the water surface.
 ///
 /// <para>
-/// The targets are the shipped sizes and format: two 2048x2048 <c>R16G16B16A16_FLOAT</c> state maps
-/// that ping-pong (height .x, previous height .y, FFT foam .z, physical foam .w) and one normals map
-/// (Sobel .xy, choppy offset .zw), stepped with <c>Dispatch(256,256,1)</c> at 8x8 threads - the same
-/// dispatch both captures record (anno1800_frame100367 / frame125265, events 9801 / 9655).
+/// The targets are the shipped sizes and format: two ping-pong <c>R16G16B16A16_FLOAT</c> state maps
+/// (height .x, previous height .y, FFT foam .z, physical foam .w) and one normals map (Sobel .xy,
+/// choppy offset .zw). The window is per game (<see cref="Water.PhysicalWaveMap"/>): 2048² over 256 m
+/// stepped with <c>Dispatch(256,256,1)</c> at 8x8 threads on Anno 1800, 1440² over 180 m with
+/// <c>Dispatch(180,180,1)</c> on Anno 117 — both captured, not chosen.
 /// </para>
 ///
 /// <para>
@@ -22,25 +23,32 @@ namespace IslandEditor.Viewer.Passes;
 /// scroll. <c>cSettings1.xy</c> carries that per-step texel offset, which is how the shipped shader
 /// keeps the state world-anchored while the window moves (<c>water_physical_waves.fx:52</c>). The
 /// captured origins (1805.625, 2073.75) and (1803.875, 2099.875) sit 125.7 m and 128.2 m ahead of
-/// the eye, so 128 m is a measured fit; the code that fills <c>cSettings0</c> is not in the
-/// decompiled set and this placement is printed as a <c>RenderOmission</c>.
+/// the eye, so 128 m is a measured fit. Confirmed 2026-11-24 on two more Old World frames at very
+/// different pitches: centre = eye.xz + 128 x cCamDirection.xz (the full unit view direction) -
+/// top-down Wormways event 3722 gives (-19.04, -12.02) vs (-18.31, -11.75), low-angle coast event
+/// 6983 gives (20.50, 122.09) vs (20.09, 121.72), the rest being the 0.125 m snap
+/// (docs/anno1800/water/ANNO1800-WATER.md D1.2). The code that fills <c>cSettings0</c> is still not
+/// in the decompiled set, so the placement stays printed as a <c>RenderOmission</c>.
 /// </para>
 /// </summary>
 internal sealed class PhysicalWavesPass : IDisposable
 {
-	/// <summary>The shipped map edge: <c>2048</c> (both captures' RT 525/526/527).</summary>
-	public const int MapSize = 2048;
+	/// <summary>The surf window of this session's game (<see cref="Water.PhysicalWaveMap"/>).</summary>
+	private readonly PhysicalWaveMap _map;
 
-	/// <summary>The shipped world size of the map: 256 m (capture <c>cSettings0</c> zw).</summary>
-	private const float WorldSize = 256f;
+	/// <summary>The map edge: 2048 on 1800, 1440 on 117 (<see cref="Water.PhysicalWaveMap"/>).</summary>
+	public int MapSize => _map.MapSize;
 
-	/// <summary>World units per texel: 256 / 2048 = 0.125 m (both captured origins lie on that grid).</summary>
-	private const float Texel = WorldSize / MapSize;
+	/// <summary>The world size the map covers: 256 m on 1800, 180 m on 117.</summary>
+	private float WorldSize => _map.WorldSize;
+
+	/// <summary>World units per texel: 0.125 m in both games (both captured origins lie on that grid).</summary>
+	private float Texel => _map.Texel;
 
 	/// <summary>Measured fit of the map centre ahead of the eye (see the class remark).</summary>
 	private const float CentreAhead = 128f;
 
-	private const int ThreadGroups = MapSize / 8;
+	private int ThreadGroups => _map.ThreadGroups;
 
 	private const int ConstantFloats = 64;
 
@@ -66,15 +74,37 @@ internal sealed class PhysicalWavesPass : IDisposable
 	/// </summary>
 	private static readonly bool CaptureEnabled = Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_READBACK") == "1";
 
-	private const int MapBytes = MapSize * MapSize * 8;
-	private const int CaptureBytes = MapBytes * 2;
+	/// <summary>
+	/// Diagnostic source-term switches, carried in the shipped-unused <c>cTerrain.w</c>:
+	/// <list type="bullet">
+	/// <item><c>ISLAND_WATER_SURF_NO_CONTACT=1</c> (w = 1) drops the object-contact spawn
+	/// (<c>water_physical_waves.fx:180-216</c>: the <c>delta &lt; 1</c> / <c>delta &lt; 0.25</c>
+	/// blocks);</item>
+	/// <item><c>ISLAND_WATER_SURF_NO_COAST=1</c> (w = 2) drops the coast/beach spawn
+	/// (<c>:225-246</c>);</item>
+	/// <item><c>ISLAND_WATER_SURF_NO_SPAWN=1</c> (w = 3) drops both.</item>
+	/// </list>
+	/// The split exists because the offline simulation of the shipped equations (round 23) shows the
+	/// coast/beach bands alone cannot reach the clamp in tens of steps, while the contact term adds a
+	/// constant <c>0.025*borderPS*foam*coastalMask</c> on <b>every</b> step wherever <c>delta &lt; 1</c>
+	/// - so the delta region is the prime suspect for the measured saturation.
+	/// </summary>
+	private static readonly float SourceTermMask =
+		Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_NO_SPAWN") == "1" ? 3f
+		: Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_NO_COAST") == "1" ? 2f
+		: Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_NO_CONTACT") == "1" ? 1f
+		: 0f;
+
+	private int MapBytes => _map.MapBytes;
+	private int CaptureBytes => _map.MapBytes * 2;
 	private readonly ID3D12Resource? _capture;
 	private readonly PlacedSubresourceFootPrint _captureFootprint;
 	private bool _capturePending;
 
-	public PhysicalWavesPass(ID3D12Device device, int sampleCount)
+	public PhysicalWavesPass(ID3D12Device device, int sampleCount, PhysicalWaveMap map)
 	{
 		_device = device;
+		_map = map;
 		_state0 = CreateMap(device, ResourceFlags.AllowUnorderedAccess);
 		_state1 = CreateMap(device, ResourceFlags.AllowUnorderedAccess);
 		_normals = CreateMap(device, ResourceFlags.AllowUnorderedAccess);
@@ -164,6 +194,57 @@ internal sealed class PhysicalWavesPass : IDisposable
 			Log.Info("water.surf.readback.fftfoam", $"water    surf readback state   .z FFT foam      {Stats(mapped, 0, pitch, 4)}");
 			Log.Info("water.surf.readback.physfoam", $"water    surf readback state   .w physical foam {Stats(mapped, 0, pitch, 6)}");
 			Log.Info("water.surf.readback.normal", $"water    surf readback normals .x/.y Sobel     {Stats(mapped, MapBytes, pitch, 0)}");
+			// Where the non-zero height lives, in texels and in world metres: a surf wave belongs at the
+			// coast; a band in open sea is the artifact this diagnostic exists to find. The origin is the
+			// step's own window origin (the window follows the eye, see the class remark).
+			if (Origin is { } origin)
+			{
+				int minX = MapSize, maxX = -1, minY = MapSize, maxY = -1;
+				for (int y = 0; y < MapSize; y++)
+				{
+					int rowStart = y * (int)pitch;
+					for (int x = 0; x < MapSize; x++)
+					{
+						float value = (float)BitConverter.ToHalf(mapped.Slice(rowStart + (x * 8), 2));
+						if (value == 0f || !float.IsFinite(value))
+						{
+							continue;
+						}
+						minX = Math.Min(minX, x); maxX = Math.Max(maxX, x);
+						minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
+					}
+				}
+				if (maxX >= 0)
+				{
+					float x0 = origin.X + (minX * Texel), x1 = origin.X + ((maxX + 1) * Texel);
+					float z0 = origin.Y + (minY * Texel), z1 = origin.Y + ((maxY + 1) * Texel);
+					Log.Info("water.surf.readback.bbox",
+						$"water    surf readback state .x non-zero texels x {minX}..{maxX} y {minY}..{maxY} = world x {x0:0.###}..{x1:0.###} z {z0:0.###}..{z1:0.###} (window origin ({origin.X:0.###}, {origin.Y:0.###}), {WorldSize:0.#} m)");
+				}
+				// Diagnostic (ISLAND_WATER_SURF_DUMP=<path>): writes the height channel as a 16-bit PGM
+				// (P5), -1..+1 mapped to 0..65535, so the state's own pattern (the coast-wave contours the
+				// spawn traces) can be looked at instead of only its min/max. PGM keeps this dependency-free.
+				if (Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_DUMP") is { Length: > 0 } dumpPath)
+				{
+					using FileStream stream = File.Create(dumpPath);
+					byte[] header = System.Text.Encoding.ASCII.GetBytes($"P5\n{MapSize} {MapSize}\n65535\n");
+					stream.Write(header);
+					byte[] row = new byte[MapSize * 2];
+					for (int y = 0; y < MapSize; y++)
+					{
+						int rowStart = y * (int)pitch;
+						for (int x = 0; x < MapSize; x++)
+						{
+							float value = (float)BitConverter.ToHalf(mapped.Slice(rowStart + (x * 8), 2));
+							ushort encoded = (ushort)Math.Clamp((int)MathF.Round((value + 1f) * 32767.5f), 0, 65535);
+							row[x * 2] = (byte)(encoded >> 8);
+							row[(x * 2) + 1] = (byte)encoded;
+						}
+						stream.Write(row);
+					}
+					Log.Info("water.surf.readback.dump", $"water    surf readback: height channel written to {dumpPath} (16-bit PGM, -1..1 -> 0..65535; window origin ({Origin?.X:0.###}, {Origin?.Y:0.###}), {WorldSize:0.#} m)");
+				}
+			}
 		}
 		finally
 		{
@@ -172,7 +253,7 @@ internal sealed class PhysicalWavesPass : IDisposable
 	}
 
 	/// <summary>min/max/non-zero over one half-float channel of a mapped 2048x2048 R16G16B16A16 texture.</summary>
-	private static string Stats(Span<byte> mapped, int baseOffset, uint rowPitch, int channelOffset)
+	private string Stats(Span<byte> mapped, int baseOffset, uint rowPitch, int channelOffset)
 	{
 		float min = float.MaxValue, max = float.MinValue;
 		int nonZero = 0;
@@ -225,8 +306,25 @@ internal sealed class PhysicalWavesPass : IDisposable
 	/// <summary>The map origin in world units (x, z), or null before the first step.</summary>
 	public Vector2? Origin => _hasOrigin ? new Vector2(_origin.X, _origin.Z) : null;
 
-	/// <summary>1 / 256: <c>cPhysicalWaves.zw</c> of the ocean's per-frame block.</summary>
-	public static float InverseWorldSize => 1f / WorldSize;
+	/// <summary>1 / world size: <c>cPhysicalWaves.z</c> of the ocean's per-frame block (1800 1/256, 117 1/1440).</summary>
+	public float InverseWorldSize => _map.InverseWorldSize;
+
+	/// <summary>
+	/// Diagnostic <c>ISLAND_WATER_SURF_THROTTLE=1</c>: steps at most once per the shipped integrator's
+	/// <c>dt = 1.0 / (16.0 + coastHeightFac * 64)</c> (<c>water_physical_waves.fx:91</c>) instead of
+	/// once per rendered frame. It exists to bound the state's growth in screenshots; it is **not** the
+	/// shipped cadence. The capture shows the shipped one: the pass record
+	/// `MT_WATER (Physical Waves Simulation)` is **1 dispatch / 1 event per frame** (117 frame 12088,
+	/// eid 12402, `docs/anno117/audit/capture-12088-water-passes-2026-11-15.csv`) and both 1800
+	/// captures record the same single dispatch per frame, so the engine steps once per frame with the
+	/// shader's constant dt - the simulation's speed is frame-rate dependent in the shipped engine too.
+	/// </summary>
+	private const double ThrottlePeriodSeconds = 1.0 / 16.0;
+
+	/// <summary>Diagnostic <c>ISLAND_WATER_SURF_THROTTLE=1</c>; the default is the shipped one step per frame.</summary>
+	private static readonly bool Throttled = Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_THROTTLE") == "1";
+
+	private double _lastStepSeconds = double.NegativeInfinity;
 
 	/// <summary>
 	/// Steps the simulation once. <paramref name="waterInfosBound"/> says whether the island's grid is
@@ -250,6 +348,16 @@ internal sealed class PhysicalWavesPass : IDisposable
 		double sceneSeconds,
 		int frameIndex)
 	{
+		// The shipped cadence is one step per rendered frame (capture evidence in ThrottlePeriodSeconds);
+		// the optional throttle skips frames within the integrator's dt. Skipping leaves the ping-pong
+		// state maps, the parity and the window origin as the last step wrote them, which is what the
+		// surface reads on a frame that does not step.
+		if (Throttled && sceneSeconds - _lastStepSeconds < ThrottlePeriodSeconds)
+		{
+			return;
+		}
+		_lastStepSeconds = sceneSeconds;
+
 		// The desired centre, snapped to the shipped texel so every step is a whole-texel scroll.
 		float centreX = MathF.Round((cameraPosition.X + cameraForward.X * CentreAhead) / Texel) * Texel;
 		float centreZ = MathF.Round((cameraPosition.Z + cameraForward.Z * CentreAhead) / Texel) * Texel;
@@ -290,7 +398,10 @@ internal sealed class PhysicalWavesPass : IDisposable
 		target[52] = terrainReciprocal.X;
 		target[53] = terrainReciprocal.Y;
 		target[54] = terrainBound ? 1f : 0f;
-		target[55] = 0f;
+		// cTerrain.w is unused by the shipped program; the viewer uses it as the spawn-off diagnostic
+		// (ISLAND_WATER_SURF_NO_SPAWN=1), so the surf step can be run without its coast/beach/impact
+		// source terms: the A/B that separates the drive from the integrator when the state saturates.
+		target[55] = SourceTermMask;
 		target[56] = _seed ? 0f : (_parity == 1 ? 1f : 0f);
 		target[57] = _seed ? 1f : 0f;
 		target[58] = displacementScale;
@@ -316,7 +427,7 @@ internal sealed class PhysicalWavesPass : IDisposable
 		commandList.SetComputeRootDescriptorTable(4, HeapSlot(srvHeap, _parity == 0 ? WaterPass.PhysicalWavesReadState0SrvSlot : WaterPass.PhysicalWavesReadState1SrvSlot));
 		// csPhysicalWaves writes its own dispatch size nowhere: the shipped shader is numthreads 8x8
 		// (water_physical_waves.fx:42) and the capture dispatches 256x256 groups over the 2048 map.
-		commandList.Dispatch(ThreadGroups, ThreadGroups, 1);
+		commandList.Dispatch((uint)ThreadGroups, (uint)ThreadGroups, 1);
 
 		Transition(commandList, OtherState, ResourceStates.AllShaderResource);
 		Transition(commandList, _normals, ResourceStates.AllShaderResource);
@@ -363,12 +474,12 @@ internal sealed class PhysicalWavesPass : IDisposable
 		return sampleCount > 1 ? "#define MSAA_ENABLED\n" + source : source;
 	}
 
-	private static ID3D12Resource CreateMap(ID3D12Device device, ResourceFlags flags)
+	private ID3D12Resource CreateMap(ID3D12Device device, ResourceFlags flags)
 	{
 		return device.CreateCommittedResource(
 			new HeapProperties(HeapType.Default),
 			HeapFlags.None,
-			ResourceDescription.Texture2D(Format.R16G16B16A16_Float, MapSize, MapSize, 1, 1, 1, 0, flags),
+			ResourceDescription.Texture2D(Format.R16G16B16A16_Float, (uint)MapSize, (uint)MapSize, 1, 1, 1, 0, flags),
 			ResourceStates.AllShaderResource,
 			null);
 	}
@@ -427,3 +538,6 @@ internal sealed class PhysicalWavesPass : IDisposable
 		_normals.Dispose();
 	}
 }
+
+
+

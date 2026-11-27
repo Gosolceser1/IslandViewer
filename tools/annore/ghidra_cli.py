@@ -102,6 +102,12 @@ def cmd_decomp(argv):
             entry = r.get("entry")
             if isinstance(entry, tuple):
                 entry = entry[0]
+            if r.get("thunk_from"):
+                lines.append(f"# {r['thunk_from']} is a thunk (straight-line code ending in a direct JMP); "
+                             f"decompiling the jump target {r['address']} as itself")
+            if r.get("resolved_entry"):
+                lines.append(f"# {r['address']} is inside a function body; decompiling its .pdata entry "
+                             f"{r['resolved_entry']}")
             lines.append(f"===== FUNCTION AT {entry or r.get('address')} =====")
             lines.append(f"name={r['name']} body={r['body']}")
             for ln in r["code"].split("\n"):
@@ -245,14 +251,40 @@ def cmd_funcs(argv):
 
 # --------------------------------------------------------------------------- misc
 def cmd_disasm(argv):
+    """disasm <start> <end>   - a range
+    disasm <start> <length>   - when the second number is below <start> it is a byte count
+                                (decimal, or hex with 0x), e.g. `disasm 141ddcdf7 48`
+    disasm <addr>             - the whole .pdata chunk of the function holding <addr>"""
     pos, fl = parse_flags(argv, {"--limit": True})
-    if len(pos) < 2:
-        err("usage: disasm <start> <end>")
+    if not pos:
+        err("usage: disasm <start> [<end> | <byte count>]   (one address = its whole .pdata chunk)")
         return 2
     with gs.open_session() as s:
-        for addr, ins, fn in s.disasm(pos[0], pos[1],
-                                      max_instructions=int(fl.get("--limit", 5000) or 5000)):
-            out(f"{addr}: {ins}   [{fn}]")
+        start = int(pos[0], 16)
+        if len(pos) == 1:
+            hit = s.pdata_entry(start)
+            if hit is None:
+                err(f"{start:#x} is in no .pdata function; give an end address or a byte count")
+                return 2
+            entry, lo, hi = hit
+            out(f"# chunk [{lo:#x}, {hi:#x}) of the function at {entry:#x}")
+            first, last = hex(lo), hex(hi)
+        else:
+            second = int(pos[1], 16)
+            if second > start:
+                first, last = hex(start), hex(second)
+            else:
+                first, last = hex(start), hex(start + int(pos[1], 0))
+        # The label comes from .pdata, not from Ghidra: in these unanalysed projects every function is
+        # a 1-byte stub, so Ghidra's "containing" function can be one that starts after the range.
+        for addr, ins, ghidra_fn in s.disasm(first, last,
+                                              max_instructions=int(fl.get("--limit", 5000) or 5000)):
+            try:
+                hit = s.pdata_entry(int(addr, 16))
+                label = f"in 0x{hit[0]:x}" if hit else "no .pdata"
+            except Exception:  # noqa: BLE001 - never worse than before: Ghidra's label
+                label = ghidra_fn
+            out(f"{addr}: {ins}   [{label}]")
     return 0
 
 
@@ -282,6 +314,19 @@ def cmd_info(argv):
     pos, fl = parse_flags(argv, {"--no-strings": False, "--min-functions": True})
     with gs.open_session() as s:
         p = s.program
+        # The tool chain itself, so a stale install or interpreter is visible on every `info`.
+        try:
+            from ghidra.framework import Application
+            ghidra_version = f"{Application.getApplicationVersion()} {Application.getApplicationReleaseName()}"
+        except Exception as exc:  # noqa: BLE001 - reported, not hidden
+            ghidra_version = f"unknown ({exc})"
+        try:
+            import importlib.metadata as md
+            pyghidra_version = md.version("pyghidra")
+        except Exception:  # noqa: BLE001
+            pyghidra_version = "unknown"
+        out(f"ghidra     {ghidra_version}  ({gs.install_dir()})")
+        out(f"python     {sys.version.split()[0]}  pyghidra {pyghidra_version}  ({sys.executable})")
         out(f"project    {s.project}  ({s.project_dir})")
         out(f"program    {p.getName()}  open={getattr(s, 'open_seconds', 0):.1f}s")
         out(f"language   {p.getLanguageID()}  compiler={p.getCompiler()}")

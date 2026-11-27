@@ -16,18 +16,18 @@ namespace IslandEditor.Viewer;
 /// position into shadow UV.
 ///
 /// <para>
-/// The engine's structure is in <c>docs/anno1800/engine/ENGINE-SHADOWS.md</c>: <b>one</b> 2048x2048 shadow map divided
+/// The engine's structure is in <c>docs/anno1800/ANNO1800-15-SHADOWS.md</c>: <b>one</b> 2048x2048 shadow map divided
 /// into 1-4 screen-space partitions (<c>141ea05d0</c> creates it, <c>141e9da70</c> fixes the size), the
 /// partitions split geometrically over the visible view-space z range, and the map sampled through a
 /// hardware comparison sampler. This class implements <b>one</b> partition - division
 /// <c>{0,1,0,1}</c> (<c>0x14550f3d0</c>) - which is the engine's own 1-partition case, so no atlas
 /// remap and no split distance are needed. The deliberate deviations are printed as
-/// <c>RenderOmission</c> lines by <see cref="Initialize"/> (docs/anno1800/engine/ENGINE-SHADOWS.md section 8.2).
+/// <c>RenderOmission</c> lines by <see cref="Initialize"/> (docs/anno1800/ANNO1800-15-SHADOWS.md section 8.2).
 /// </para>
 ///
 /// <para>
 /// Every constant below carries the address or shipped <c>file:line</c> that produced it. The two that
-/// cannot be traced are the shadow-map <i>pixel format</i> (docs/anno1800/engine/ENGINE-SHADOW-PASS.md section 2.3
+/// cannot be traced are the shadow-map <i>pixel format</i> (docs/anno1800/ANNO1800-15-SHADOWS.md section 2.3
 /// lists both readings and proves neither) and the caster rasterizer/depth-test state (the engine's
 /// per-partition render state was never read); both fall back to the viewer's existing neutral state
 /// and are printed as omissions.
@@ -47,7 +47,7 @@ public sealed partial class ShadowPass : IDisposable
 	/// <summary>
 	/// <b>RenderOmission</b> - the engine's <c>RT_SHADOW_DEPTH</c> pixel format is not proven. The
 	/// descriptor built by <c>141ea05d0</c> leaves both candidate format slots self-consistent
-	/// (docs/anno1800/engine/ENGINE-SHADOW-PASS.md section 2.3: reading A = <c>RF_D24S8</c>, reading B = the device's
+	/// (docs/anno1800/ANNO1800-15-SHADOWS.md section 2.3: reading A = <c>RF_D24S8</c>, reading B = the device's
 	/// <c>RF_D32FS8</c>), and the create call is an indirect virtual, so neither can be closed. The
 	/// comparison is depth-only and the viewer's own depth path is <c>D32_Float</c>, so that is used;
 	/// <see cref="Initialize"/> prints the omission.
@@ -260,7 +260,7 @@ public sealed partial class ShadowPass : IDisposable
 
 	/// <summary>
 	/// Draws one prop instance into the shadow map. The instance transform is the caller's
-	/// <c>T * R * S</c> (docs/anno1800/island/PROP-MODELS.md section 7), the same matrix the main pass uploads
+	/// <c>T * R * S</c> (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md section 7), the same matrix the main pass uploads
 	/// (Dx12Viewer.Props.cs); the stride is <see cref="PropVertexStride"/>.
 	///
 	/// <para>

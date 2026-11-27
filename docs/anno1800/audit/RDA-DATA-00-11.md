@@ -217,7 +217,7 @@ island count.
 | `data/ui/studio/generated/*` (no extension) | `50 48 58 53` = `PHXS` | compiled Phoenix UI scene |
 | `.rdm` | `52 44 4D 01` = `RDM\x01`, version field `0x14` | render mesh / animation |
 | `.bk2` | `4B 42 32 6A` = `KB2j` | Bink 2 video |
-| `.dds` | `DDS ` + a legacy `DDS_PIXELFORMAT` or a `DX10` header | DDS texture — BC7 for the UI atlases in `data2`, DXT1 for the 512×512 tint pages, plus the rest of the shipped format set (`docs/anno1800/audit/DDS-INVENTORY.md`) |
+| `.dds` | `DDS ` + a legacy `DDS_PIXELFORMAT` or a `DX10` header | DDS texture — BC7 for the UI atlases in `data2`, DXT1 for the 512×512 tint pages, plus the rest of the shipped format set (`docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md`) |
 | `.cfg`, `.ifo`, `.prp` | `<Config>`, `<Info>`, `<Prop>` | XML object / material / bounding-box / prop documents |
 | `.fx`, `.fxh` | HLSL source | shipped shader source |
 | `.fxo` | opaque | compiled shader cache |

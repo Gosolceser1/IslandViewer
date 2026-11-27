@@ -16,7 +16,7 @@ namespace IslandEditor.Core.Terrain;
 ///
 /// <para>Kept only because <see cref="MeshCluster"/> and <see cref="MeshPage"/> reference it. Do
 /// not extend it: add a field to <see cref="IslandEditor.Core.Data.NuggetVertex"/> instead.
-/// See <c>docs/anno1800/readers/READER-TMC.md</c>.</para>
+/// See <c>docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md</c>.</para>
 /// </summary>
 public sealed class MeshVertex
 {

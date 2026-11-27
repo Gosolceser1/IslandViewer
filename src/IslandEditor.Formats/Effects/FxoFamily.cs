@@ -35,6 +35,16 @@ public sealed class FxoFamily
 
 	private static string Key(IEnumerable<string> locals) => string.Join(';', locals.Distinct(StringComparer.Ordinal).OrderBy(name => name, StringComparer.Ordinal));
 
+	/// <summary>
+	/// Every value the shipped variants give the local define <paramref name="name"/> (<c>NAME=VALUE</c> entries of
+	/// <see cref="Vocabulary"/>), sorted; empty when no variant carries it with a value.
+	/// </summary>
+	public IReadOnlyList<string> ValuesOf(string name) => Vocabulary
+		.Where(local => local.Length > name.Length + 1 && local[name.Length] == '=' && local.StartsWith(name, StringComparison.Ordinal))
+		.Select(local => local[(name.Length + 1)..])
+		.OrderBy(value => value, StringComparer.Ordinal)
+		.ToArray();
+
 	/// <summary>The variant built with exactly these local defines, or null when none shipped.</summary>
 	public string? Find(IEnumerable<string> locals) => _pathByLocals.GetValueOrDefault(Key(locals));
 

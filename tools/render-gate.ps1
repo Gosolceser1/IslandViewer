@@ -70,8 +70,11 @@ foreach ($row in $rows) {
 	$text = Get-Content $log -Raw -EA 0
 	$dx12 = -not ($text -match "DX12 UNAVAILABLE")
 	$firstFail = ""
+	# Case-sensitive, and a failed-invariant count must be nonzero: -match ignores case, so "FAIL"
+	# matched the routine "... 0 failed - no failures", and "failed invariant" matched the report's
+	# "0 failed invariant(s)"; both flagged every island (2026-11-24).
 	foreach ($line in Get-Content $log -EA 0) {
-		if ($line -match "FAIL|Exception|DX12 UNAVAILABLE|failed invariant") { $firstFail = $line.Trim(); break }
+		if ($line -cmatch "\bFAIL\b|Exception|DX12 UNAVAILABLE|\b[1-9][0-9]* failed invariant") { $firstFail = $line.Trim(); break }
 	}
 	$bytes = 0
 	$md5 = ""

@@ -6,7 +6,7 @@ namespace IslandEditor.Viewer;
 /// The engine's sun path, <c>0x141c719f0</c> (<c>141c71d1c..141c71fa9</c>): turns the ambient document's
 /// <c>&lt;LightDirection&gt;</c> by the day or night progress. Mid-day (progress 0.5) is the authored vector.
 /// Constants from the exe: <c>0x14550d938</c> π/2, <c>0x14550df30</c> 1440, <c>0x14550db50</c> π,
-/// <c>0x14550d5d4</c> π/20, <c>0x14550e10c</c> -π/8 (docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md section 8b).
+/// <c>0x14550d5d4</c> π/20, <c>0x14550e10c</c> -π/8 (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 8b).
 /// </summary>
 internal static class SunPath
 {

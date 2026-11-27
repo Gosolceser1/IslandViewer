@@ -328,12 +328,12 @@ public sealed partial class Dx12Viewer
 		long bytes = 0;
 		foreach (TerrainChunk chunk in ordered)
 		{
-			if (bytes + chunk.ByteSize > _streamBudgetBytes)
+			if (bytes + chunk.EngineByteSize > _streamBudgetBytes)
 			{
 				continue;
 			}
 			target.Add(chunk.Key);
-			bytes += chunk.ByteSize;
+			bytes += chunk.EngineByteSize;
 		}
 		foreach (string key in _resident.Keys.ToList())
 		{
@@ -411,7 +411,7 @@ public sealed partial class Dx12Viewer
 		if (bound && _waterPlane is { } printFootprint)
 		{
 			Console.WriteLine(
-				$"terrain  shoreline wetness: cWaterInfoMap {infoTexture!.Description.Width}x{infoTexture.Description.Height} at terrain table slot {IslandEditor.Viewer.Passes.WaterPass.InfoSrvSlot} (register t25, the water pass's own SRV), footprint {printFootprint.MinX:0.##}..{printFootprint.MaxX:0.##} x {printFootprint.MinZ:0.##}..{printFootprint.MaxZ:0.##} (WaterSettings, min(0, mesh.Min)..max(GridWorld, mesh.Max)), cWaterInfoCoord ({_scattering[55]:0.######}, {_scattering[56]:0.######}), origin ({_scattering[57]:0.##}, {_scattering[58]:0.##}); band y + 0.05 down to y ~ +0.33 m (terrain.fxh:1439-1450){(diagnosticOff ? "  [OFF: ISLAND_SHIPPED_DIAG=nowetness]" : "")}");
+				$"terrain  shoreline wetness: cWaterInfoMap {infoTexture!.Description.Width}x{infoTexture.Description.Height} at terrain table slot {IslandEditor.Viewer.Passes.WaterPass.InfoSrvSlot} (register t25, the water pass's own SRV), footprint {printFootprint.MinX:0.##}..{printFootprint.MaxX:0.##} x {printFootprint.MinZ:0.##}..{printFootprint.MaxZ:0.##} (WaterSettings, min(0, mesh.Min)..max(GridWorld, mesh.Max)), cWaterInfoCoord ({_scattering[55]:0.######}, {_scattering[56]:0.######}), origin ({_scattering[57]:0.##}, {_scattering[58]:0.##}); band y + 0.05 down to y ~ +0.33 m (terrain.fxh:1439-1450). The engine's session-wide map uses cWaterInfoCoord exactly 1/2016 (capture 12088 cbWater, 1/2016 as float 0x3A020821); this viewer value is footprint-derived because the island ships only its own grid — a viewer rule, not the engine constant{(diagnosticOff ? "  [OFF: ISLAND_SHIPPED_DIAG=nowetness]" : "")}");
 		}
 		if (diagnosticOff)
 		{
@@ -445,11 +445,11 @@ public sealed partial class Dx12Viewer
 			IndexBuffer = indexBuffer,
 			VertexCount = (uint)chunk.Vertices.Length,
 			IndexCount = (uint)chunk.Indices.Length,
-			Bytes = chunk.ByteSize,
+			Bytes = chunk.EngineByteSize,
 			Center = chunk.Center,
 			Radius = Vector3.Distance(chunk.Min, chunk.Max) * 0.5f,
 		};
-		_residentBytes += chunk.ByteSize;
+		_residentBytes += chunk.EngineByteSize;
 		_peakResidentBytes = Math.Max(_peakResidentBytes, _residentBytes);
 	}
 
@@ -843,6 +843,10 @@ public sealed partial class Dx12Viewer
 		_gritTilingRec = materials.Grit is { Tiling: > 0f } grit ? 1f / grit.Tiling : 0f;
 		_gritSlope = materials.Grit?.Slope ?? 0f;
 		_gritSharpness = materials.Grit?.Sharpness ?? 0f;
+		if (materials.Grit == null)
+		{
+			Log.Omission("RO-TERRAIN", "terrain.grit", "terrain grit: the material set carries no grit layer, so grit tiling/slope/sharpness stay the neutral 0 and no grit is drawn");
+		}
 		if (materials.Coverage == null)
 		{
 			// The grit mask is the coverage map; without it the layer is not drawn and the
@@ -1058,7 +1062,7 @@ public sealed partial class Dx12Viewer
 		for (int id = 0; id < sliceCount; id++)
 		{
 			// No shipped surface for this id: every field stays 0. The shader treats Repetition 0
-			// as "no material" and shows the reference preview's magenta sentinel. No default
+			// as "no material" and adds no colour for it (Terrain.hlsl:541-544). No default
 			// Repetition/AlphaSharpness is invented here.
 			float repetition = 0f;
 			float sharpness = 0f;

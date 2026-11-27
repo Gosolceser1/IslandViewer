@@ -24,7 +24,7 @@ namespace IslandEditor.Core.Terrain;
 /// <c>"UsedMaterialBits"</c>, <c>"GroundObjects"</c> — so <c>width</c>/<c>height</c> are written
 /// but never read by the engine; they are recorded here as data, not as a reader field.</para>
 ///
-/// <para>See <c>docs/anno1800/readers/READER-TMC.md</c>. The geometry is decoded by
+/// <para>See <c>docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md</c>. The geometry is decoded by
 /// <see cref="IslandEditor.Core.Data.NuggetVertexCodec"/>; the vertex and index widths are fixed
 /// by <see cref="IslandEditor.Sequence.MeshPageReader.Measure"/>.</para>
 /// </summary>

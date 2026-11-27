@@ -20,9 +20,9 @@ public static partial class IslandReferenceAudit
 					// normalises them before TryFind). Counting the raw form here reported a resolved
 					// placement as unresolved on the two islands that use DynamicVariation.
 					string normalised = direct.Replace('\\', '/').Trim();
-					// A dev/test placeholder is handled (classified non-drawable by the placement
-					// pass); the install not holding it is not an unresolved reference.
-					bool resolved = IslandPlacementAssets.IsDevPlaceholderPath(normalised) || Resolve(normalised);
+					// Resolved means the install ships it; a stale authoring path (test_data/...) is reported
+					// as not resolved, not hidden by a folder-name list.
+					bool resolved = Resolve(normalised);
 					Add("gamedata.placementconfig", normalised, resolved);
 					census.Add("gamedata.data", "placement/DynamicVariation/ConfigFilename", normalised, resolved);
 				}

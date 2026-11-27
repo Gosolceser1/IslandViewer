@@ -228,7 +228,7 @@ public sealed class OrbitCamera
 	/// <summary>
 	/// Projection far plane, the engine's <c>cProjDesc.y</c> (<c>constants.fxh:218</c>). It is the
 	/// far half of <c>cScatteringFactor</c>: the fill <c>0x141da2ef0</c> writes
-	/// <c>1 / (far − start − 5)</c> (<c>0x141da34d3</c>, docs/anno1800/engine/SCATTERING-PRODUCERS.md
+	/// <c>1 / (far − start − 5)</c> (<c>0x141da34d3</c>, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md
 	/// §3), which <see cref="Dx12Viewer"/> uploads every frame. The 10× near floor and the
 	/// 6 × scene-radius margin past the orbit distance are viewer-derived, not shipped numbers.
 	/// </summary>
@@ -296,7 +296,7 @@ public sealed class OrbitCamera
 	public void Orbit(float deltaX, float deltaY)
 	{
 		// Grab convention: the scene turns with the cursor (the engine's own yaw sign is not recovered,
-		// docs/anno1800/engine/ENGINE-CAMERA.md section 9.1, so this is a viewer input rule).
+		// docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md section 9.1, so this is a viewer input rule).
 		_goalYaw += deltaX * OrbitSensitivity;
 		_goalPitch = Math.Clamp(_goalPitch + deltaY * OrbitSensitivity, MinPitch, MaxPitch);
 	}

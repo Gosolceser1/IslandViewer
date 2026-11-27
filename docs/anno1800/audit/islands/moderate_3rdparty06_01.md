@@ -11,7 +11,7 @@ Supersedes: -        Superseded by: -
 
 Sources: `rd3d.data` `Terrain/GridWidth`·`Terrain/UnitScale` and `PropGrid/Instances/None/Scale`;
 `gamedata.data` `AreaObjectManager/*/objects/*/Mesh/Scale` (or `Prop/Scale`); mesh extents from
-`.rdm` `meta+0x1C`/`meta+0x28` (`docs/anno1800/island/PROP-MODELS.md` §4.3). No value is typed in.
+`.rdm` `meta+0x1C`/`meta+0x28` (`docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md` §4.3). No value is typed in.
 
 ## Prop-scale distribution (all three axes of every finite instance)
 

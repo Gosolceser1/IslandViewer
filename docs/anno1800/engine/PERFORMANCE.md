@@ -3,12 +3,23 @@
 Game: 1800        Topic: engine
 Status: current
 Sources: exe (Anno1800.exe, image base 0x140000000), captures (RenderDoc JSONL), shipped files
-Last verified: 2026-11-14
-Supersedes: docs/audit/ENGINE-PERFORMANCE-2026-11-13.md ; docs/audit/ENGINE-PERFORMANCE-WHERE.md ; docs/audit/ENGINE-PERFORMANCE-DECOMPILED.md
+Last verified: 2026-11-14 (newest source date; second merge 2026-11-27)
+Supersedes: audit/ENGINE-PERFORMANCE-2026-11-13.md ; audit/ENGINE-PERFORMANCE-WHERE.md ; audit/ENGINE-PERFORMANCE-DECOMPILED.md ;
+            anno1800/engine/ANNO1800-ENGINE-MEMORY-PERFORMANCE.md ; anno1800/engine/ENGINE-PRIORITY.md ;
+            audit/PERF-GAMEPLAY-2026-11-14.md (Anno 1800 parts; its Anno 117 parts are summarised in §18.5)
+Primary elsewhere: `ANNO1800-16-RENDERER-CORE.md` (pass objects, contexts, device — §17 here keeps the
+            prioritisation view only), `ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` (command stream), `docs/anno117/` (Anno 117)
+Ledger rows: none yet — proposed rows in §Z
 
 Consolidated 2026-11-14 from `audit/ENGINE-PERFORMANCE-{2026-11-13,WHERE,DECOMPILED}.md`. The three sources
 stay in place until the docs move (step 8 of `docs/process/REFACTOR-PLAN-2026-11-14.md`); this file is the
 current truth and the provenance table at the end says what each one contributed.
+
+**Second merge, 2026-11-27** (docs consolidation, `docs/process/ANNO1800-DOCS-CONSOLIDATION-PLAN-2026-11-27.md`
+target 19): §16 (memory: TMMU and the DXGI budget, from `ANNO1800-ENGINE-MEMORY-PERFORMANCE.md`), §17 (how the
+engine prioritises passes, submission and streaming, from `ENGINE-PRIORITY.md`) and §18 (the 1800 gameplay tick
+and the G5/G10 closure, from `audit/PERF-GAMEPLAY-2026-11-14.md`) are appended; §C/§O/§N/§Z close the document.
+The section map for the second merge is the table in §16.0.
 
 ---
 
@@ -43,7 +54,8 @@ Section order: measured costs (§1) → job/task system (§2) → the frame and 
 residency (§4) → culling and occlusion (§5) → LOD (§6) → the shipped constants (§7) → GPU timing and
 adaptive quality (§8) → where the code lives (§9) → the function index (§10) → the gap register (§11) →
 what could not be established (§12) → the implementation plan (§13) → Anno 117 status (§14) → external
-claims (§15) → provenance. Appendices A/B carry the reproduction commands and the scripts the sources
+claims (§15) → provenance → (2026-11-27) memory (§16) → pass/submit/streaming priority (§17) → gameplay
+tick and G5/G10 (§18) → corrections (§C) → open (§O) → not carried (§N) → proposed ledger rows (§Z). Appendices A/B carry the reproduction commands and the scripts the sources
 created.
 
 The two 2026-11-13 §4.4 blocks — the prop/terrain cull expression and the live tier measurement — live
@@ -2448,3 +2460,671 @@ installed binary with `FileShare.ReadWrite` (430 MB in about 3 s).
 | `docs/audit/ENGINE-PERFORMANCE-WHERE.md` | §9 the confirmed address map and the two rules; §14.1 the 117 status; §14.2 the name-overlay trap and "do not treat 1800's rule as the default"; §14.3 the 117 pool by import, mode A/B counts, edge-case table, nine-row slot ledger, T_A/T_B sums, capacity-vs-worker-groups analysis, mode-A/singleton resolution; §14.4 the Jolt scheduler, the four measurements, the six dimensions, the CRT path; §14.5 the 117 anchors and the two budgets; §14.9 search terms and procedure. |
 | `docs/audit/ENGINE-PERFORMANCE-DECOMPILED.md` | §3.5 the failed dispatcher; §4.2 the residency test in C; §10 the whole eight-dump function index with `.pdata` sizes, the three dump caveats, the engine source tree and the CONFIRMED file↔function pairs; §11 G1–G11, the stub status and the later additions; §14.6 the four 117 dossiers; §14.7 the 117 source tree; §14.8 the cross-game table; Appendix B the scripts. |
 | `docs/audit/CORRECTIONS-2026-11-13.md` §12 (**cross-reference, not a merge source**) | `K = 0.346561` and the closed `K` formula, carried into §6.1/§6.4(c)/§7 with **C7** because the value is absent from the three sources. |
+
+---
+
+## 16. Memory — the texture memory manager (TMMU) and the DXGI budget
+
+`Source: anno1800/engine/ANNO1800-ENGINE-MEMORY-PERFORMANCE.md (2026-11-09/10, Anno 1800), all sections.`
+That source used **CONFIRMED** (instruction + data) and **LEAD** (string or layout only); the labels are kept.
+§4.6 above is the short version and points here.
+
+### 16.0 Section map of the second merge (old § → new §)
+
+| source | old § | new § |
+|---|---|---|
+| `ANNO1800-ENGINE-MEMORY-PERFORMANCE.md` | 1 TMMU on in the shipped config | 16.1 |
+| | 1b TMMU algorithm | 16.2 |
+| | 1c applied to the viewer | 16.3 |
+| | 2 video memory budget from DXGI | 16.4 |
+| | 3 already established elsewhere | 16.5 (pointers only; facts live in §4/§6 and the cited docs) |
+| | 4 what it means for the viewer's memory (+ material arrays tried, one texture per material, all-island gate) | 16.6 |
+| `ENGINE-PRIORITY.md` | 0 retractions | 17.0 |
+| | 0.1 where GPU work is submitted, `EndFrame` call order | 17.1 |
+| | 1 frame order, `CRenderEngine::Create` | 17.2 |
+| | 2 registration append-only | 17.3 |
+| | 3 5-context split | 17.4 |
+| | 4 execution | 17.5 |
+| | 5 per-pass semantics | 17.6 |
+| | 6 pass ids | 17.7 |
+| | 7 streaming priority | 17.8 |
+| | 8 open | §O (rows O1–O7) |
+| `audit/PERF-GAMEPLAY-2026-11-14.md` | header, labels, §0 artifacts (1800 rows) | 18.0 |
+| | 1 117 statistics CSV writer | 18.5 (Anno 117 summary) + §N |
+| | 2 117 session terrain | 18.5 + §N |
+| | 3.1 G5 settings/island-header readers | 18.1 |
+| | 3.2 G10 `SelectTerrainLodByDistance` 4th arg | 18.2 |
+| | 4.1 1800 tick | 18.3 |
+| | 4.2 117 tick | 18.5 + §N |
+| | 4.3 ten questions | 18.4 (1800 column; 117 column → 18.5) |
+| | 5 117 `BeginFrame` | 18.5 + §N |
+| | 6 117 rows and anchors | 18.5 + §N |
+| | 7 open (rows 5, 6 = 1800) | §O (O8, O9); 117 rows → 18.5 |
+| | 8 corrections (2–4 = 1800) | §C (C8–C10); 1, 5 = 117 → 18.5 |
+| | 9 reproduce (1800 commands) | 18.6 |
+
+### 16.1 The TMMU exists and is on in the shipped config
+
+| fact | evidence | status |
+|---|---|---|
+| A texture memory manager exists and can be switched off by `engine.ini` `DisableTMMU` | settings serializer `0x140a6f7a0`: `FUN_1400c4110(param_2, "DisableTMMU" 0x1450ff6d0, param_1 + 0x35)` (bool at settings+0x35) | CONFIRMED |
+| It is **on** for this user | `Documents\Anno 1800\config\engine.ini`: `"DisableTMMU": false` | CONFIRMED (data) |
+| It reports Used Memory, Used Memory (current list only), **Deferred Upgrade Requests**, files loading | report `FUN_141eb52b0` (`0x141eb53e0` "TMMU INFOS"), labels `0x14520c8b0`/`c8e0`/`c938`/`c980`, fields stats+0x36518 (u64 bytes), +0x36538 (u32 bytes), +0x36520 (count), `[0x1462da2d8]+0xa0` | CONFIRMED (report) |
+| Textures carry a **Downgraded** state and a mip count | texture table writer `FUN_141ebfbf0` (`0x141ec02d4` "Downgraded", beside "MipMap Levels", "Depth", "BitDepth") | LEAD: the column exists; the downgrade rule is not read yet |
+| The stats block is cleared each frame | `FUN_141dc48e0`: `[+0x36518] = 0` (`0x141dc494d`), `[+0x36520] = 0`, `[+0x36538] = 0` | CONFIRMED |
+
+Reading: textures start below full resolution ("downgraded") and are upgraded on request; when memory is short the
+upgrade is **deferred**, not forced. The counter's producer is **OPEN**: no instruction uses displacement `0x36520`
+except the reset, the report copy (`0x141eb0eae/eb4`) and the report read (`0x141eb5510`) — the producer writes
+through another base.
+
+### 16.2 The TMMU algorithm (decompiled 2026-11-09; names in `names.json`)
+
+Owner: `CTextureManager` (ctor `TextureManagerBaseCtor` `0x141ebaf00`, vtable `0x1452068e0`, singleton
+`[0x1462bc750]`); the TMMU state is the sub-object at manager+0x50, enabled by bit 1 of `[0x1462d7748]+0xd0`.
+
+**Budget** — `TMMU_ComputeBudget 0x141dec590` (instructions read), CONFIRMED:
+```
+mem  = DXGI_ADAPTER_DESC.DedicatedVideoMemory     ; device+0xc0 holds the desc, slot 0xe8 of CDevice3D12 (0x141d45d70)
+                                                   ; copies +0x1d0 (= desc+0x110) to out+0x18
+hi   = max( (u32)(mem * 0.3),                      ; 0x141dec61a mulsd [0x14550d950] = 0.3 (f64 decoded)
+            (3 - textureLevel) * 512 MiB + 256 MiB ) ; 0x141dec63c sub 3-[settings+0x180], 0x141dec642 shl 0x1d, +0x10000000
+lo   = hi * 2 / 3                                  ; 0x141dec65b add rcx,rcx; mul 0xaaaaaaaaaaaaaaab; shr 1
+[+0xf8] = hi ; [+0xf0] = lo
+```
+Texture level 0 (the best) gives a 1,792 MiB floor; a 24 GB card would give hi ≈ 7.2 GB, lo ≈ 4.8 GB **before**
+the 32-bit cut — the measured value after the `(u32)` truncation is 2,686 MiB (§16.3; correction **C11**).
+
+**Load policy** — `TextureManager_ResolvePath 0x141ec1750`: start at `settings+0x180` and step toward finer levels
+until the texture ships that `_N.dds` (one byte per level at texture+0x38..+0x3c). `TextureManager_ResolveDowngradedPath
+0x141ec1830` (the TMMU path, when the texture is streamable: flags +0xbc bit 0 set, bit 1 clear, level ≤ 1): resolve
+the full level as the upgrade target and load a lower level first, from level 2 down, marking the texture
+**downgraded**. `TextureManager_OnTextureQualityChanged 0x141ebc2b0` re-resolves every texture when the quality setting
+changes.
+
+**Per frame** — `TMMU_Update 0x141dec6f0`:
+1. drain the thread-safe request queue, handing each texture to `TMMU_RequestUpgrade`;
+2. if used (+0xe0) > lo (+0xf0): over four priority lists, downgrade (`0x141ebd840`) textures not used for more than
+   +0x108 frames (last use +0xc0, frame number `[0x1462d7748]+1000` stored in +0x10c), and remember the least recently
+   used candidate; if used > hi (+0xf8): sort candidates and downgrade until used ≤ hi;
+3. upgrades, priority list 3 down to 0, while ≤ 4 are in flight and used + pending (+0x100) < hi; if blocked,
+   downgrade the least recently used candidate to make room.
+
+**Upgrade request** — `TMMU_RequestUpgrade 0x141dece80`: accepted only with fewer than 5 in flight and
+used + pending + full-level size (`0x141dba420(tex, 2 - level)`) ≤ hi; then pending += size, texture +0xcc |= 4
+(upgrading), and a file load is queued on the resource handler `[0x1462da2d8]` (`0x141f78490`). Otherwise the request
+is deferred — the "Deferred Upgrade Requests" count in the report.
+
+**The three remaining pieces (decompiled 2026-11-09), CONFIRMED:**
+
+| piece | answer | evidence |
+|---|---|---|
+| idle threshold TMMU+0x108 | **150 frames**, a constant | `TextureManagerBaseCtor`: `0x141ebb0d6 mov qword ptr [rsi+0x108], 0x96`, with `rsi` = the TMMU (the same run zeroes +0xe0 used, +0xf0/+0xf8 marks, +0x100 pending at `0x141ebb0e1..0x141ebb0fd`); no other writer in the TMMU/manager code (`0x141dedcab` is a stack slot) |
+| streamable flag texture+0xbc | bit 0 **on for every texture** by default, bits 1–3 cleared | texture ctor `0x141db8f8a..0x141db8f95`: `movzx eax,[rbx+0xbc]; and al,0xf1; or al,1; mov [rbx+0xbc],al`. What sets bit 1 (the "keep full" exemption) is NOT FOUND: no other write to +0xbc in the texture, manager or TMMU code |
+| list index | texture +0x94 low byte, **0 for every texture** (ctor `0x141db8ee4 xor ecx,ecx` … `0x141db8f29 mov [rbx+0x94],cl`); tracked while +0xb4 < 4, also 0 from the ctor (`0x141db8f70`) | register step `0x141dbaa80..0x141dbab20`: guard bit 0 (and bit 1 when one mip and not downgraded), `cmp byte [rbx+0xb4],4`, used += current size (`0x141dba310`), peak +0xe8 = max, list = TMMU + ((+0x94) + 2)·16 for full-level, ((+0x94) + 6)·16 for downgraded textures, insert `0x141ceeaa0` |
+
+So: the four "full" lists are TMMU+0x20..+0x50 (downgrade candidates), the four "downgraded" lists +0x60..+0x90
+(upgrade candidates, walked 3 → 0). With every texture at priority 0, the effective order is: downgrade the least
+recently used first (`TMMU_Update` keeps the minimum of +0xc0), and upgrade in the list's own order.
+
+Steady state for a view where every texture is drawn every frame (nothing idle for 150 frames): every streamable
+texture is upgraded to its full level while used + pending + its size ≤ hi; the rest stay downgraded (INFERRED from
+the three rules above). Still open (§O O10): what sets flag bit 1, the set's sort key (`0x141ceeaa0`), and the
+downgrade body `0x141ebd840`.
+
+### 16.3 Applied to the viewer (2026-11-09)
+
+`Rendering/TextureMemoryBudget.cs` (the budget and accept rule as decompiled, including the 32-bit truncation of
+0.3 × DedicatedVideoMemory) and `Rendering/Dx12Viewer.PropTextureBudget.cs` (prop textures uploaded as the shipped BC
+blocks with the file's own mips; full level while used + size ≤ hi, else the coarsest shipped level from 2 down).
+`engine.ini` `RenderEngine.DisableTMMU` is read (`EngineIni.DisableTmmu`).
+
+Measured (RTX, DedicatedVideoMemory 22,608 MiB → 0.3 × = 6,782 MiB → **2,686 MiB** after the engine's 32-bit cut;
+lo 1,791 MiB): colony03_3rdparty09_01 96 prop textures all full, 363 MiB; moderate_3rdparty06_01 197 all full,
+509 MiB. Prop stage +3.8 GB → **+1.3 GB**, peak commit 13.4 → **10.0 GB** (Arctic); debug layer clean. Frames change
+by 0.6 % / 3.2 % of pixels: the files' own mips are sharper than the viewer's box-filtered chain.
+Labelled (`RO-TMMU-ORDER`): accept order is load order and the size is the uploaded bytes, because the list sort key
+`0x141ceeaa0` and the size function `0x141dba420` are not decompiled.
+
+### 16.4 The video memory budget comes from DXGI
+
+The device object (`[0x1462bc600]`) keeps two `DXGI_QUERY_VIDEO_MEMORY_INFO` blocks: local (dedicated) at +0x268
+Budget, +0x270 CurrentUsage, +0x278 AvailableForReservation, +0x280 CurrentReservation; non-local (shared) at
++0x288..+0x2a0. Evidence: `CDevice3D12_BuildInfoString` (`0x141d454df` `mov r8,[rsi+0x268]` …) prints all eight; the
+memory report `FUN_141eb4790` prints Video/Shared Memory Budget and Used from +0x268/+0x270 and +0x288/+0x290. The
+query itself is the `lea r9,[rbx+0x268]` out-pointer at `0x141d4544b`/`0x141d46598` (callee not yet named).
+CONFIRMED for the layout; which system reads the budget to decide downgrades is **OPEN** (§O O11).
+
+### 16.5 Related budgets established elsewhere (pointers, not re-derived)
+
+- **Terrain bake cache**: a byte budget (settings+0x164, 200 MiB live) × the tier's `TerrainCacheSizeFactor` over the
+  BC1/BC4 slice set → 763 slices, LRU eviction, ≤ settings+0x170 bakes per frame (5 live), bypassed on screenshot
+  frames — `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` (was `ENGINE-TERRAIN-BAKE-ARRAYS.md`, `TERRAIN-BAKE-PORT.md`).
+- **Terrain node LOD**: quadtree split by projected error against a pixel scale (`CreateTerrainQuadNode 0x141de21d0`) — §6.1.
+- **Node normal pages**: residency budget 0x5000000 (80 MiB), filled nearest the camera — §4.2.
+- **Texture quality**: files open as `<stem>_<level>.dds`, start level = 2 − tier (`0x141c359bc`) — `ANNO1800-05-TEXTURES-DDS-PNG.md`.
+- **Props**: shipped LOD meshes per distance (`LODDistances`, `0x141e50380`), fade by category — §6.2/§6.4.
+- **All GPU textures stay block-compressed** (BC1/BC4 arrays, `RF_*` ids 0x21–0x2c; `ANNO1800-RENDER-FORMAT-IDS.md`,
+  now `ANNO1800-16-RENDERER-CORE.md`).
+- Other `engine.ini` switches in the same record: `EnableAnimationPruning` (+0x36, false here), `PreloadConfigs`
+  (+0x30), `EnablePropLoading` (+0x33), `EnableShaderCache` (+0x31) — `ANNO1800-17-GRAPHICS-SETTINGS.md`.
+
+### 16.6 What it meant for the viewer's memory (2026-11-09)
+
+The viewer decoded every shipped BC texture to RGBA8 (4–8× the engine's size) and kept CPU copies; the engine keeps
+the shipped blocks and their mips and starts textures downgraded. Measured on colony03_3rdparty09_01: 3.8 GB before
+GPU init, +4.6 GB terrain/material stage, +3.8 GB props. Next viewer steps then, in order of size: upload shipped BC
+blocks as-is (reader `Assets/RawDds.cs` written, not yet wired at the time), drop CPU copies after upload, and size
+every pool by the engine's byte budget (done for the hand bake pool: 2,003 → 325 MiB).
+
+**Terrain material arrays as shipped blocks — tried 2026-11-09, does not apply on real data.**
+`Rendering/Dx12Viewer.MaterialArraysBc.cs` built a BC `Texture2DArray` only when every slice of a map shares one
+format and size. On both islands tested it never did: colony03_3rdparty09_01 diffuse BC7 1024² (slice 0) vs 512²
+(slice 3), spec 512² vs 1024²; moderate_3rdparty06_01 diffuse BC7 2048² vs 1024². One array cannot hold mixed edges
+without resampling, and BC blocks cannot be upsampled, so every map fell back to the RGBA8 path (logged per map:
+`albedo   material arrays as shipped blocks: ... RGBA8 (<reason>)`). Memory unchanged (tint stage +4.5 GB). Frames
+unchanged within run-to-run noise (the same build differs 0.75 % between two runs on moderate_3rdparty06_01).
+The engine keeps **one texture per material** (`RD3D-TERRAIN-BAKE.md` 7.3, now `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md`),
+not an array.
+
+**Applied 2026-11-09: one texture per material map.** `Shaders/Terrain.hlsl` reads `Texture2D materialMaps[128]`
+(space1, index map·32 + id, `NonUniformResourceIndex`); the root table gains that range at heap slots 34..161
+(`MaterialMapSlot`), and t25 is no longer declared. `CreateMaterialTextures` uploads each shipped file as its own BC
+texture with the file's own mips (`UploadRawDdsTexture`); a non-BC file falls back to RGBA8 for that map only. The
+`Texture2DArray` path, its common-edge resample and `Dx12Viewer.MaterialArraysBc.cs` were removed.
+
+| island | maps | GPU size | tint stage (private) | peak commit | frame vs before | debug layer |
+|---|---|---|---|---|---|---|
+| colony03_3rdparty09_01 | 109, all BC (BC1/BC4/BC7, 512–2048) | 168.8 MiB | +4.5 GB → **+1.2 GB** | 11.5 → **6.5 GB** | 0.43 % (deterministic island: 0.000 % run to run) | clean |
+| moderate_3rdparty06_01 | 112, all BC | 109.8 MiB | +4.9 GB → **+0.8 GB** | 10.9 → **5.3 GB** | 0.87 % (run-to-run noise 0.75–1.27 %) | clean |
+
+The remaining frame change is expected: each material is sampled at its shipped size with the file's mips, instead
+of upsampled to the largest edge with a box-filtered chain.
+
+**All-island gate (2026-11-09 22:12 → 2026-11-10):** **301/301 PASS** — props load plus one 1280×720 frame with the
+D3D12 debug layer per island, every world size (64: 28, 128: 105, 192: 41, 256: 13, 320: 82, 384: 29, 768: 3).
+Report: `<scratchpad>\all-permat\islands.csv` (a session scratchpad; not kept). Unresolved references: 300 islands 0,
+`ggj_l_01` 1 — a shipped `.cfg` (`data/eoy21/.../mining_01_coal_heap_big.cfg <cModelDiffTex>`) names a
+`test_data/graphics/dummy/...` texture that does not ship (dev/test placeholder in the game data, not this change).
+Omission codes, newest run per island vs the earlier 301/301 gate of the same day: the material-map change adds
+**no** code. `RO-TMMU-ORDER` is new on 300 islands (the prop TMMU work, §16.3). The other differences are on 5
+islands whose newest run in the earlier window was a different kind of run (shipped-bake diag runs:
+`RO-SHIPPED-BAKE-*` on 3; a partial run on `colony02_3rdparty10_01`; `NF-LOADING-ART` vs `CLAMP-exposure` on
+`scenario03_d_07`) — INFERRED from the run mix, not a renderer change. Against the older checked-in baseline
+`docs/anno1800/audit/OMISSION-BASELINE-2026-11-07-b.json` the compare fails (1,723 new codes), because that baseline
+predates the shipped-terrain and TMMU work; it needs rebuilding from this run. The RAM throttle paused the run 6 times
+(549 s); peak commit 16.8 GB.
+
+---
+
+## 17. How the engine prioritises — passes, submission, streaming
+
+`Source: anno1800/engine/ENGINE-PRIORITY.md (Anno 1800, mtime 2026-11-06; its own labels CONFIRMED / OPEN).`
+The pass objects, contexts and device belong to `ANNO1800-16-RENDERER-CORE.md`; this section keeps the
+prioritisation facts because they decide frame time. §3.1 above (frame order from the command stream) and this
+section describe the same frame from two ends: §3.1 from the drain, §17 from `EndFrame` down.
+
+### 17.0 Retractions (the source's own §0, kept so they are not re-made)
+
+| earlier claim | why it is wrong |
+|---|---|
+| `EndFrame` → `ExecutePassList` | `EndFrame` `0x141c412f0` never calls it. It calls `FUN_141c41f80` in one branch and a single context flush in the other. `ExecutePassList` has **zero code xrefs**; it is only reachable through engine vtable slot `+0x10` (`0x1451f5648`). |
+| "Pass order = registration order" | Registration order only orders the **records inside one pass**. Across passes, execution order is a hard-coded **pass → context assignment** in `FUN_141c37c30`, plus a 4-thread split. |
+| the 15-step linear chain (Z → SDSM → shadows → … → post) | There is no such chain. There are **5 contexts**, 4 of which run on worker jobs and one on the main thread. |
+| `0x141c56340` = `FlushCommandLists` | **Refuted.** The binary contains no `FlushCommandLists` string at all. The body makes **zero calls**: it recomputes two float3 world points per node from a `(transform index, local offset)` pair, using `conjugate(q)/|q|²` then `position + rotate(q', scale*offset)`. It writes 6 floats (`+0x08..+0x1c`), not a 4×3 matrix. |
+| `0x141c42b00` = `BeginFrameNoPass` / "pass-less path" | It clears two per-pass vectors (`pass+0x90 = pass+0x88`, `pass+0xc8 = pass+0xc0`) and then builds resource-dependency descriptors for the pass ids in `engine+0x360`. |
+
+### 17.1 Where the GPU work is actually submitted — CONFIRMED
+
+`CRenderInterface::EndFrame` `0x141c54c40` contains **no** `ExecuteCommandLists`. The submit path is one level down:
+
+```
+FUN_141d56480   per-frame command-manager executor (reached via vtable 0x1451f3590)
+  ├ 0x141d56679, 0x141d566b6   cross-queue submits, then queue->Wait (+0x78)
+  └ loop over the 4 queue types in table &DAT_1451f4150
+        └ FUN_141d56a60(manager, queueIndex, vector<list*>*)
+             0x141d56bf6  list->Close()                 [COM slot 9  = +0x48]
+             0x141d56cc1  queue->ExecuteCommandLists()  [COM slot 10 = +0x50]
+             0x141d56ce7  queue->Signal(fence, value)   [COM slot 14 = +0x70]
+```
+
+- The queue is `CCommandQueue12+0x8` (the raw `ID3D12CommandQueue*`), found via `manager+0xb8+index*8`.
+- The submitted array is a **thread-local** `std::vector<ID3D12GraphicsCommandList*>` (`DAT_146421ad8`), filled from
+  each wrapper's `+0x1a8` only when `wrapper+0x1c0 != 0`. A parallel TLS vector (`DAT_146421af8`) collects the
+  matching allocators, and submit requires equal lengths (`0x141d56cb6`).
+- So submission is **per queue type, in `DAT_1451f4150` order**, and within a queue it is the TLS append order — not
+  a per-pass-context fixed order.
+
+`CRenderInterface::EndFrame` — call order (CONFIRMED):
+
+| # | target | purpose |
+|---:|---|---|
+| 1 | `FUN_141dca050` | per-frame hook on the render-context object |
+| 2 | `FUN_141d0f0f0` | hook when the job list is empty |
+| 3 | `FUN_141efd4a0` | renderer pre-pass (skipped while `+0x388` pends) |
+| 4,5 | `FUN_141c55b80` ×2 | flag-gated side passes (`+0x1cc` bits 0,1) |
+| 6 | `(*DAT_1462bc670+0x8)()` | virtual query returning bool |
+| 7 | `FUN_141da57b0` | conditional work gated by #6 |
+| 8 | `slot->vtable[0x10](slot, 0)` | per frame-slot virtual, then `+0x4e30++` |
+| 9 | `FUN_1400c9fe0` | 2-arg job helper |
+| 10 | queued task `vtable[0]` per slot element | **drains deferred tasks** (the only flush-like step) |
+| 11 | `FUN_141c56340` | link-endpoint recompute (§17.0) |
+| 12 | `FUN_141c412f0` | `CRenderEngine::EndFrame` — draw lists + present |
+| 13 | — | clears `+0x1d0` "frame running" |
+
+### 17.2 Frame order and what `Create` builds — CONFIRMED
+
+```
+CRenderEngine::Create                0x141c3f7b0   (own log string "rd3d::CRenderEngine::Create", RenderEngine.cpp)
+CRenderEngine::EndFrame              0x141c412f0
+  ├ (engine+0x300 & 1) == 0  →  ctx->vtable[0x38]()                    one call, nothing else
+  └ else                     →  FUN_141c42b00                          reset per-pass RT lists + dependency descriptors
+                                FUN_141db83c0 × 2
+                                FUN_141c41f80                          the real frame
+```
+
+`engine+0x300` bit 0 is **"the render engine finished one-time init and may render"**: set exactly once, by the first
+`CRenderEngine::BeginFrame` `0x141c40ce0` at `0x141c40efb`, after all 40 managers (`vtable+0x28`) and all 26
+renderers (`vtable+0x20`) report ready.
+
+| count | field | created by | stored at |
+|---:|---|---|---|
+| 40 | managers | engine vtable `+0x38` | `engine+0xf0` |
+| 26 | renderers | engine vtable `+0x30` | `engine+0x230` |
+| 6 | pass contexts | engine vtable `+0x40` → `FUN_141d1d480` | `engine+0x330` (vector) |
+| 19 | pass-object slots | — | `engine+0x348` (vector) |
+| — | pass record lists | — | `engine+0x318` (vector of vectors) |
+
+Then, in this order: `FUN_141c37c30` (build pass objects and distribute them), `FUN_141c389b0` (`RegisterPasses`),
+managers `vtable+0x78`, managers `vtable+0x18` gate, `FUN_141c398e0` (register pass I/O), renderers `vtable+0x10` gate.
+
+### 17.3 Registration is append-only — CONFIRMED
+
+`CRenderEngine::RegisterPass` `0x141c3d9f0`:
+
+```c
+if (passId >= passListCount) return;              // count = (engine+0x320 - engine+0x318) >> 3
+list = &engine->passList[passId];                 // vector<vector<record>> at engine+0x318
+list->push_back({ rendererIdx, callback, arg, name });   // 0x20-byte record, appended
+```
+
+No sort, no priority field, no insertion position. Record: `u8 rendererIdx` `+0x00`, `void* callback` `+0x08`,
+`void* arg` `+0x10`, `char* name` `+0x18` (0x20 stride). `RegisterPass` has **73 xrefs**: 70 calls, all inside
+`RegisterPasses` `0x141c389b0`, plus 3 data references (exception/unwind tables) — registration happens exactly once,
+from one function, in source order, and orders renderer callbacks *within* a pass only.
+
+### 17.4 The real pass order: a hard-coded 5-context split — CONFIRMED
+
+`FUN_141c37c30` creates the pass objects (`0xf8` bytes each, one vtable per pass type: `0x1451fb550`, `0x1451fb5f0`,
+`0x1451fbc28`, …) and pushes them into specific pass contexts with literal code
+(`lVar2 = **(longlong **)(engine + 0x330); lVar2->vec.push_back(passArray[10]);`). `engine+0x330` is a vector of
+context pointers, so `*(engine+0x330)` is `ctx[0]` and element offsets `+0x10/+0x18/+0x20/+0x28` are `ctx[2..5]`.
+(§10.3 describes the same function from the dump as "installs renderer objects for kinds 0xe, 0xb, 0xd into
+`[engine+0x348]`" — both readings stand, see **C12**.)
+
+| context | runs on | passes, in vector order |
+|---|---|---|
+| `ctx[0]` | main thread | 10 (SSR), 8 (Reflections), 9 (Wave Particles), 1 (Post) |
+| `ctx[1]` | — | **unused** (no push, no job) |
+| `ctx[2]` | worker job | 2 (Opaque) |
+| `ctx[3]` | worker job | 14 (Vegetation), 18 (Compute), 16 (Ocean), 3 (Transparent) |
+| `ctx[4]` | worker job | 13 (SDSM analysis), 11 (Z Pre-Pass) |
+| `ctx[5]` | worker job | 4, 5, 6, 7 (shadow cascades) |
+
+15 passes in contexts. Pass **0** is pushed nowhere; it is executed directly (§17.5). Pass context object: `0x48`
+bytes, vtable `0x1451f40b0`, `vector<pass*>` at `+0x10`/`+0x18`/`+0x20` — the constructor `FUN_141d1d480` zeroes
+exactly those three fields.
+
+### 17.5 Execution — CONFIRMED
+
+`FUN_141c41f80`:
+
+```c
+if (engine->jobIds[0] != -1 && !(engine->flags_e4 & 0x40)) {
+    for (i = 0; i < 4; i++)                                   // ctx[2..5]
+        JobManager::Run(engine->jobIds[i], engine, ctx[2+i], 0);
+    engine->vtable[0x10](engine, ctx[0]);                     // ExecutePassList on main thread
+    for (i = 0; i < 4; i++) JobManager::Wait(engine->jobIds[i]);
+}
+for (passId : engine->serialPassIds /* +0x360 .. +0x368 */) {
+    pass = passArray[passId];
+    if (pass && pass->id != 0) {
+        pass->vtable[0x38](pass);                             // prepare
+        if (pass->hasWork && (engine->jobIds[0] == -1 || (engine->flags_e4 & 0x40)))
+            FUN_141c423d0(engine, pass);                      // execute one pass
+    }
+}
+pass = passArray[0];
+bind(pass); pass->vtable[0x28](pass);                         // pass 0 runs last, directly
+```
+
+The four job ids are created in `Create` by `FUN_1400c9920(jobMgr, 7, mask)` with `mask` = 1, 2, 4, 8 — the source
+reads the `7` as "priority 7, one job per CPU-group bit". Against §2.4 (`FUN_1400c9920(pool, slot, affinity)`) and
+the slot-name array (§2.2b, `7 AdditionalRender`) the `7` is the **slot** argument and the mask the affinity — **C13**,
+INFERRED (the call-site argument order was not re-read here). They are only created when
+`(engine->deviceType - 1) < 2` and `(engine->flags_e4 & 0x40) == 0`.
+
+So the "priority" is not a sort key. It is (1) which context a pass belongs to (§17.4), (2) worker vs main thread,
+(3) whether it runs after the join (the `engine+0x360` serial list), (4) pass 0 always last.
+
+`engine+0x360` is a `vector<int>` of every pass id that has a pass object, in creation order:
+`0, 14, 11, 13, 9, 10, 18, 4, 5, 6, 7, 8, 2, 16, 3, 1` (16 ids). The `if (N < count)` guards in `FUN_141c37c30` are
+bounds checks against a vector `Create` resizes to 19, so every pass object below 19 is created unconditionally.
+
+| mode | condition | what runs |
+|---|---|---|
+| parallel | `engine[0x6f] != -1 && (engine+0xe4 & 0x40) == 0` | 4 jobs (ctx 2..5) + `ExecutePassList(ctx[0])` on the main thread, then pass 0 |
+| serial | `engine[0x6f] == -1 || (engine+0xe4 & 0x40) != 0` | the `+0x360` list in order (skipping id 0), then pass 0 |
+
+The serial loop skips id 0 explicitly (`if ((int)pass->id != 0)`), which is why pass 0 runs separately at the end in
+both modes.
+
+### 17.6 Per-pass semantics — CONFIRMED (twice)
+
+`ExecutePassList` `0x141c42170` and the single-pass `FUN_141c423d0` (`0x141c423d0`) contain **the same body**; one is the loop, the
+other one iteration.
+
+```c
+for (pass in context->vector /* ctx+0x10 .. ctx+0x18, in order */) {
+    if (!pass || !pass->hasWork /* +0xd */) continue;
+    bind(pass->context /* +0x18 */, pass->id /* u32 at +0x8 */);   // vtable+0x248
+    if (!pass->vtable[0x28](pass)) continue;                       // Execute
+    for (record in passList[pass->id]) {                           // 0x20-byte records, in order
+        renderer = renderers[record->rendererIdx];                 // engine+0x230
+        if (renderer && renderer->vtable[0x08]())                  // IsReady
+            record->callback(record->arg);
+    }
+    if (pass->id == 1) { FUN_141db83c0(DAT_1462bc820[0xa0]); FUN_141db83c0(DAT_1462bc820[0xa8]); }
+    if (pass->context) pass->context->vtable[0x30](pass->context);  // unbind
+}
+```
+
+Three gates in sequence: `hasWork` → `pass->Execute` → per-renderer `IsReady`. A renderer that is not ready is
+skipped silently; the pass still counts as executed.
+
+| offset | pass-object field |
+|---|---|
+| `+0x00` | vtable |
+| `+0x08` | `u32` pass id |
+| `+0x0c` | `u8` owning manager index |
+| `+0x0d` | `u8` has-work flag (cleared for every pass at the end of `EndFrame`) |
+| `+0x18` | bound render context |
+| `+0x18..+0x38` | four sub-object pointers, each with a flag byte at `+0x18` |
+| `+0x68`, `+0xa0`, `+0xd8..+0xe0` | per-pass vectors used by `FUN_141c42b00` |
+| `+0xf0` | mip-generate effect (`data/shaders/fx/generate_mips.fx`) |
+
+### 17.7 Pass ids — CONFIRMED from `RegisterPasses`
+
+`RegisterPasses` has 70 `RegisterPass` calls; ids are literal except in three loops.
+
+| id | name | records |
+|---:|---|---:|
+| 1 | Post (`Post Effects`, `Phoenix`, `ImGui`, `Post-GUI Post Effects`, `Copy Depth After Transparent`, `Copy SSR Source Targets`) | 6 |
+| 2 | Opaque (`Models`, `Props`, `Cloth`, `Distance Cluster`, `Physics`, `Sky (after opaque)`, …) | 14 |
+| 3 | Transparent (`Render Water Effects`, `Transparent Environment`, `Particles After Transparent`, `BorderLine`, …) | 12 |
+| 4–7 | Shadow cascades (`Terrain/CutOut/Cloth/Physics/Ghost/Model/Props Shadow`) | 7 each |
+| 8 | Reflections (`Model/Prop/Terrain/Cloth/Particle Reflection`) | 5 |
+| 9 | Wave Particles | 1 |
+| 10 | SSR (`Model SSR (Z Pre-Pass)`, `Model SSR`, `Inland Water SSR`) | 3 |
+| 11 | Z Pre-Pass (`Terrain/Streets/Decals/CutOut/Model/Props`) | 6 |
+| 13 | SDSM Screen-Space Analysis | 1 |
+| 14 | Dynamic vegetation generation | 1 |
+| 16 | `"Ocean water rendering"` (renderer index 8; `0x141c38f9f..0x141c38fbb`, id computed as `RSI+0x10`), manager index `0x1b` (27); active only when the water queue `DAT_1462bc748+0x4658/+0x4660` is non-empty | 1 |
+| 18 | Compute (`Water FFT simulation`, `Physical waves simulation`, +1 unnamed) | 3 |
+| 12, 15, 17 | **no records, no pass object — dead enum values** | 0 |
+
+Pass **0** is the base pass instance: id 0, manager index 0, no records (`RegisterPasses` never uses id 0 and the record
+loop skips it at `0x141c420b6`). Its `Execute` (`0x141dab7f0` → `0x141dacfc0`) submits its own command list at `+0x68`,
+notifies the engine object at `+0x60`, and returns 1. It runs **last** and renders nothing itself. The vegetation
+pass's callback is a 3-byte `ret` (`0x14004ee00`), which is why pass 14 exists but does nothing
+(`ANNO1800-11-VEGETATION.md`).
+
+### 17.8 Streaming priority — CONFIRMED
+
+`FUN_141dcfb40` is the terrain **`.ctt` page** requester (format string `L"%ls%d/%d%s%d%s"` with `.ctt`), not a
+generic texture loader (§4.1 carries the same cadence):
+
+| rule | value | evidence |
+|---|---|---|
+| re-request throttle | `this+0xd8 <= engineFrame(DAT_1462d7748+1000)` | the guard |
+| after a request | `this+0xd8 = frame + 2` | **exactly 2 frames** |
+| async job priority | `0x70` | `CONCAT44(1, 0x70)` argument to `FUN_141f78490` |
+| requested flag | `this+0x18 = 1` under `LOCK`/`UNLOCK` | atomic, so cross-thread |
+| sync path | taken when `this+0x65 == 0` | loads immediately via `FUN_141ebca50` |
+| async path | `FUN_141f78490(DAT_1462da2d8, name, this, 0, entry, 0x70, 1, …)` | queue submission |
+
+`FUN_141d5b340` is the **upload admission** step: budget `= *poolDesc` and used `= poolDesc[2]`, from
+`device+0x330 → +0x8 → +0x50`; it walks the pending lists **from the tail backwards** (`index = count-1 → 0`); admits an
+entry when `used + entry->size <= budget - 0x1400000` (**20 MiB reserve**); an entry that does not fit is left in place
+and the loop continues (no head-of-line blocking); admitted entries move to the ready lists at `+0x4d8` (0x20-byte) and
+`+0x458` (0x10-byte), then `FUN_1400ca070` kicks the upload job. There is no global sort and no size-based LRU eviction
+in either function.
+
+---
+
+## 18. The gameplay tick, and the G5/G10 closure (2026-11-14)
+
+`Source: audit/PERF-GAMEPLAY-2026-11-14.md §0, §3, §4.1, §4.3, §7 rows 5–6, §8 items 2–4, §9 (Anno 1800 parts).`
+Read-only; private clone `ghproj_ds1800` (cloned from `ghproj_anim`, source `.rep` mtime 11/6, never saved by a
+transient session, so a consistent snapshot). Labels of that source: PROVEN (instruction/literal read at the address),
+CORROBORATED (two independent facts agree), INFERRED, UNKNOWN, CONTRADICTED. In this document's vocabulary PROVEN and
+CORROBORATED map to CONFIRMED; the original word is kept next to each claim.
+
+### 18.0 Artifacts (1800 dossiers, `%TEMP%\opencode\`)
+
+`ds1800-settings1.txt` (settings reader `0x141c72190`), `ds1800-settings2.txt` (`CTerrainIsland_ReadRd3dHeader`
+`0x141c72510`), `ds1800-lodassign.txt` (`AssignTerrainInstanceLodLevels` `0x141da6d90`), `ds1800-lodbydist.txt`
+(`SelectTerrainLodByDistance` `0x141e50380`), `ds1800-lodcaller2.txt` (`FUN_141d82d40`, second LOD caller),
+`ds1800-lodargs2.txt`, `ds1800-tickslot.txt` (`callargs` at the two LOD calls and the tick submit),
+`ds1800-tick-job.txt`, `ds1800-tickdriver.txt`, `ds1800-clock.txt`, `ds1800-msgtick.txt` (tick path); helper
+`gx_tick.py` (kept outside the repo). Temp files, not kept in the repository.
+
+### 18.1 G5 — the island-header and settings readers (closes the G5 *reading*; §11 G5 asked for a dump)
+
+**`CTerrainIsland_ReadRd3dHeader` `0x141c72510`** (457 instructions), one caller (`0x141dd6f8d`, inside
+`CTerrainIsland::SerializeBinary`), PROVEN:
+
+| shipped element | destination | site |
+|---|---|---|
+| `GridWidth`, `GridHeight` | `+0x00`, `+0x04` | `0x141c72540`, `0x141c72556` |
+| `NodeSize` | `+0x08` | `0x141c7256c` |
+| `UnitScale` | `+0x0c` | `0x141c7258f` |
+| `GritMapWidth/Height` | `+0x24`, `+0x28` | `0x141c72b1b`, `0x141c72b31` |
+| `PageSize` | `+0x2c` | `0x141c72b47` |
+| `TintPageSize` | `+0x30` | `0x141c72b8c` |
+| **`MinMeshLevel`** | **`+0x34`** | **`0x141c72b5d`** |
+| **`MaxMeshLevel`** | **`+0x38`** | **`0x141c72b76`** |
+| `NodesPerMeshCluster` | `+0x3c` | `0x141c72ba2` |
+| `HeightPageBorderTexels`, `Flags`, material/tint map dims | other fields | same block |
+
+The quadtree reads `island+0xd8` / `+0xdc` (`0x141de224d` / `0x141de2253` in `CreateTerrainQuadNode`, §6.1). The copy
+from header `+0x34/+0x38` to island `+0xd8/+0xdc` is **INFERRED**: `stores 0x141dd6890` (`CTerrainIsland::SerializeBinary`)
+writes `+0xf8`, `+0x1f8..+0x268`, `+0x78/+0x90`, none of them `+0xd8/+0xdc` — the copy is in the island setup path, not
+the serializer (negative result, §O O8). Field-level detail of the header: `ANNO1800-07-ISLAND-DOCUMENTS.md`.
+
+**The settings reader `0x141c72190`** (180 instructions) reads nine keys in this order, PROVEN:
+
+| key | dest (float index) | byte offset |
+|---|---|---|
+| `ViewDistance` | `param_1[0]` | `+0x00` |
+| `ObjectViewDistance` | `param_1[2]` | `+0x08` |
+| `ClusterStartDistance` | `param_1[4]` | `+0x10` |
+| `ClusterViewDistance` | `param_1[6]` | `+0x18` |
+| `TerrainCacheSizeFactor` | `param_1[8]` | `+0x20` |
+| `DClusterCacheSizeFactor` | `param_1[9]` | `+0x24` |
+| **`MinimumObjectSizeInPixels`** | **`param_1[10]`** | **`+0x28`** |
+| **`PropFadeDistanceMultiplier`** | **`param_1[11]`** | **`+0x2c`** |
+| `LODDistances` → `LOD0..LOD4` | `param_1[0xc..0x10]` | `+0x30..+0x40` |
+
+then squares the distance fields into `+0x04/+0x0c/+0x14/+0x1c` and the five LOD values into `+0x44..+0x54` (PROVEN:
+`param_1[0x11] = param_1[0xc]²` … `[0x15] = [0x10]²`). With the sub-struct base at `settings+0x90` these become:
+`settings+0x9c = ObjectViewDistance²`, `settings+0xb8 = MinimumObjectSizeInPixels`,
+`settings+0xbc = PropFadeDistanceMultiplier`, `settings+0xd4..+0xe4 = LOD0²..LOD4²`. The base is **CORROBORATED** by
+three independent consumers (`0x9c` and `0xbc` in `AssignTerrainInstanceLodLevels`, the five-entry ladder in
+`SelectTerrainLodByDistance`), not PROVEN from a call-site expression: `callargs` at `0x141c35416` shows the pointer
+from an expression the decompiler could not simplify (§O O9). This matches §6.4(a)/(d).
+
+### 18.2 G10 (PERF-GAMEPLAY's numbering) — `SelectTerrainLodByDistance`'s fourth argument and `settings+0xb8`
+
+Note: PERF-GAMEPLAY calls this "G10"; §11's G10 is the `CMessageQueue` submit slot `0x141c366e0` — a different gap
+(**C14**). It closes §12's row "`SelectTerrainLodByDistance`'s fourth argument and `settings+0xb8`".
+
+`SelectTerrainLodByDistance` `0x141e50380` (78 instructions) reads: `settings+0x84` — level override (`< 0` =
+compute); `settings+0xd4..` — five **squared** distances, `if (param_3 < ladder[i]) level = i`; `settings+0x80` —
+minimum level (`iVar4 = max(settings+0x80, iVar5)`); `settings+0x9c` — maximum view distance², fade band
+`settings+0x9c - 10000.0` (the 10,000 m² band); **`settings+0xb8`** — the final cull
+`if (level < 5 && param_2 != 0 && param_4 < *(float*)(settings+0xb8)) level = 5;`.
+
+| site | 3rd arg (distance) | 4th arg | source |
+|---|---|---|---|
+| `0x141da7036` in `AssignTerrainInstanceLodLevels` | `sqrt(dist²)` scaled | **`0x7f7fffff` (FLT_MAX)** | literal at `0x141da7036` |
+| `0x141d82e54` in `FUN_141d82d40` | `instance+0x20` (×240 for type 7, ×`settings+0xbc` otherwise) | **`instance+0x24`**, forced `FLT_MAX` when LOD type == 4 | `uVar12 = *(undefined4*)(param_1+0x24)`, `0x141d82e5c` |
+
+Conclusions:
+
+1. The fourth argument is **not the distance** (that is the third). It is an instance-supplied size/limit
+   (`instance+0x24`, initialised to FLT_MAX by `AssignTerrainInstanceLodLevels`: `*(undefined4*)(plVar5+0x24) = 0x7f7fffff`).
+2. `settings+0xb8` is `MinimumObjectSizeInPixels` (CORROBORATED by the reader order). "Projected size below the
+   minimum → level 5" is **INFERRED**.
+3. In both shipped call sites the branch is **dead** — FLT_MAX is never `<` the finite settings value. The earlier
+   reading that the caller supplies a meaningful radius is **CONTRADICTED** (**C9**).
+4. `AssignTerrainInstanceLodLevels` is **5 chained `RUNTIME_FUNCTION` fragments** (`0x1da6d90..0x1da6db6`,
+   `..0x1da6e0f`, `..0x1da71a1`, `..0x1da71b9`, `..0x1da71c3`), not the 0x26-byte function the first `.pdata` entry
+   suggests; the call at `0x141da7036` lies in fragment 3 (**C10**).
+
+### 18.3 The Anno 1800 gameplay tick — driver → clock → job → per-system submits (PROVEN)
+
+| stage | address | content |
+|---|---|---|
+| tick driver | `FUN_1400e4940` `0x1400e4940..0x1400e54e0` (vtable slot `0x145054ad0`) | calls `CGameClock::TryToStep 0x1407241d0`, then `FUN_140724510`, phases `0x1400e54e0` / `0x1400e6340` / `0x1400e71b0`, and **eight** `FUN_1400ca070` submits at `0x1400e5368..0x1400e54b6` |
+| clock | `rdgs::CGameClock::TryToStep 0x1407241d0` (191 instr) | elapsed = `(t − [+8])·1000`; compares `[+0xe0] + 100`, `[+0xd0]`, `[+0x78]+100 <= [+0x60]+[+0x48]`; returns 0/1/2/3; pause path `[+0x104]` |
+| session tick job | `rdgc::CSessionGameJob::DoSessionGameTick 0x1400e92c0..0x1400e99fe` (474 instr) | session state `+0x20 ∈ {4,5}`; vtable `+8` for the tick count; submits the job list `param_1+0x20..+0x28` to pool `[0x1462bc210]` via `FUN_1400ca070` with slot `*(config+0x5c)` or `*(config+0x60)` selected by `param_1+0x44` (callargs at `0x1400e9731`: `RDX <- [RCX+0x60]`); clears each job's done byte `+8`, polls, runs the profile scope through vtable `0x178`/`0x180`/`0x188` |
+| job execute | `FUN_1400e9250` (vtable slot `0x145054918`) | increments tick counter `TLS+0x1588`, sets in-tick `TLS+0x1570 = 1`, calls the body, sets `job+8 = 1`, notifies `job+0x18`, decrements, restores |
+| message manager | `rdgs::CSessionMessageManager::SessionGameTick 0x140261530` | loops 16 entries at `+0xa8` stride `0x70`, calls `FUN_1402a87a0` / `FUN_140092240`, updates `TLS+0x1574` |
+
+**Tick rate.** `TryToStep` and the job body use **100 ms quanta** (`+ 100` at `0x14072448e`/`0x1407244a0`,
+`0x1400e98xx`): a fixed 10 Hz simulation step, not the frame rate; the lag accumulator is clamped at 100 ms. No
+variable step in the paths read.
+
+**Concurrency.** The tick is a **job**, not a dedicated thread: it runs on the pool slot `config+0x5c/+0x60` names
+(the pool of §2). The job submits child jobs and waits on their done flags, so the session tick does not overlap
+itself; children may run on other slots. `TLS+0x1570` is an additional reentrancy guard.
+
+### 18.4 The ten questions — Anno 1800 column
+
+| # | question | Anno 1800 |
+|---|---|---|
+| 1 | scheduling entry | `FUN_1400e4940` (vtable `0x145054ad0`) → `TryToStep` |
+| 2 | thread/slot | a pool slot named by `config+0x5c/+0x60` |
+| 3 | tick rate | fixed 100 ms (10 Hz) |
+| 4 | session vs meta | session job + message manager; meta (`rdgs::CMetaGameManager::MetaGameTick` in 1800) not re-read |
+| 5 | work per tick | per-system jobs submitted to the pool, 8 in the driver + the session job list |
+| 6 | duration contributors | children run concurrently; profile scopes `0x178/0x180/0x188` |
+| 7 | sync / submission | `FUN_1400ca070`; done byte `+8`; wait + `FUN_1400c9820` |
+| 8 | concurrent ticks | no self-overlap (wait on children); child jobs parallel |
+| 9 | stats | `SessionGameTick …` log + engine profiler; game tick counter TLS `+0x1588` |
+| 10 | equivalent to 117? | same architecture, different slots/offsets (see §18.5) |
+
+### 18.5 Anno 117 — summary only (not carried; see `docs/anno117/` and the source)
+
+**Anno 117** (`Anno117.exe`, project clone `ghproj_ds117`; nothing here transfers to Anno 1800): the same batch
+located 117's statistics CSV writer `rd3d::CStatisticsManager::BenchmarkStopped` (closing G11 above), the
+`ProcessSessionCreateTerrain` handler and its terrain constructor (closing G9; its "`+0xBC` field" premise is
+CONTRADICTED — it is an instruction offset), the 117 gameplay tick (also a fixed 100 ms step, read from 117's own
+immediates; submit primitive with an owner-thread fast path), the 117 `CRenderEngine::BeginFrame` body, the 117 LOD
+settings reader (`FadeDistanceMultiplier`, not `PropFade…`), and `ModelGPUCull_*` names with no `LEA` reference (bound
+by name). Every 117 address, table and open row stays in `audit/PERF-GAMEPLAY-2026-11-14.md` §1, §2, §4.2, §4.3 (117
+column), §5, §6, §7 rows 1–4 and 7–10, §8 items 1 and 5, §9 (117 commands); it belongs in `docs/anno117/` (§14 here
+gives 117's performance status). The tokens are listed in §N.
+
+### 18.6 Reproduce (Anno 1800 commands from the source)
+
+```
+powershell -File tools\annore\ghidra.ps1 clone ghproj_anim  ghproj_ds1800
+powershell -File tools\annore\ghidra.ps1 --project ghproj_ds1800 dossier 0x141c72190
+powershell -File tools\annore\ghidra.ps1 --project ghproj_ds1800 dossier 0x141c72510
+powershell -File tools\annore\ghidra.ps1 --project ghproj_ds1800 dossier 0x141da6d90
+powershell -File tools\annore\ghidra.ps1 --project ghproj_ds1800 dossier 0x141e50380
+python -I tools\annore\pe_unwind.py "<1800>\Bin\Win64\Anno1800.exe" --list 0x1da6d80 0x1da71e0
+powershell -File tools\annore\ghidra.ps1 --project ghproj_ds1800 dossier 0x1400e4940
+powershell -File tools\annore\ghidra.ps1 --project ghproj_ds1800 dossier 0x1400e92c0
+powershell -File tools\annore\ghidra.ps1 --project ghproj_ds1800 callargs 0x1400e9731 0x1400ca070
+```
+
+### 18.7 The binaries and artefacts the 2026-11-13 index was built from
+
+Carried from `audit/ENGINE-PERFORMANCE-2026-11-13.md` header and `audit/ENGINE-PERFORMANCE-DECOMPILED.md` §0 (the
+2026-11-14 merge kept the facts but not these identity lines):
+
+- **Anno 1800**: `Anno1800.exe`, 430,808,600 B, image base `0x140000000`, `PE` timestamp `1731336610`, sha256
+  `c323fd6b…50da1e7` (ellipsis as in the source). **Anno 117**: `Anno117.exe`, 396,163,064 B, same image base, `PE`
+  timestamp `1792077446`.
+- Dumps: `%TEMP%\opencode\annore\corpus\perf\*.c` (eight files, 753 functions), indexes `*.c.index.tsv`
+  (`entry<TAB>name<TAB>bytes`) and `*.c.headers.tsv`; Anno 117 dossiers `%TEMP%\opencode\annore\corpus\perf117\*.txt`;
+  string inventories `%TEMP%\opencode\annore\inventory\strings.tsv` (110,261) and `…\inventory-117\strings.tsv`
+  (133,131); PE exception directories `%TEMP%\opencode\annore\pdata-1800.tsv` (279,568 `RUNTIME_FUNCTION` entries)
+  and `…\pdata-117.tsv` (276,925). All are temp artefacts outside the repository.
+- §12's "slot 6 = the frame thread" cross-reference was `§1.2b` in the 2026-11-13 source; here it is §2.2b.
+- The 117 job-pool search in DECOMPILED §4 found only Win32/Storm/gameplay hits for `ThreadPool`/`JobQueue`/`Worker`/`CJob`
+  (stale row, superseded by WHERE — C2).
+
+---
+
+## C. Corrections (second merge, 2026-11-27; C1–C7 are in §0.3)
+
+| # | older claim | newer claim | evidence that decided | dates |
+|---|---|---|---|---|
+| **C8** | §12 row: `settings+0xb8` is "an unknown distance", name not established | `settings+0xb8 = MinimumObjectSizeInPixels` (CORROBORATED) | reader `0x141c72190` key order → `+0x28` at base `settings+0x90` (§18.1) | 2026-11-13 → 2026-11-14 |
+| **C9** | §12 row: the caller supplies `param_4` to `SelectTerrainLodByDistance` (radius? projected size?) | both shipped callers pass FLT_MAX (`0x7f7fffff`), so the `settings+0xb8` cull is dead in those paths | `0x141da7036` literal; `0x141d82e5c` `instance+0x24` initialised to `0x7f7fffff` (§18.2) | 2026-11-13 → 2026-11-14 |
+| **C10** | `AssignTerrainInstanceLodLevels` = the 0x26-byte first `.pdata` entry | five chained `RUNTIME_FUNCTION` fragments `0x1da6d90..0x1da71c3` | `pe_unwind.py --list 0x1da6d80 0x1da71e0` (§18.2) | 2026-11-14 |
+| **C11** | MEMORY §1b: "a 24 GB card gets hi ≈ 7.2 GB, lo ≈ 4.8 GB" | hi = **2,686 MiB**, lo 1,791 MiB on a 22,608 MiB card, because `(u32)(mem*0.3)` truncates | same source §1c, measured, and the `(u32)` cast in `TMMU_ComputeBudget 0x141dec590` (§16.2/§16.3) | 2026-11-09 (both) |
+| **C12** | §10.3: `0x141c37c30` "installs renderer objects for kinds 0xe, 0xb, 0xd into `[engine+0x348]`" | PRIORITY §3: it creates all pass objects (`0xf8` B) and pushes them into `ctx[0..5]` | not decided — both are readings of the same 3,313-byte body; neither excludes the other (the `0x348` vector is the 19-slot pass-object array of §17.2). Both kept | 2026-11-06 vs 2026-11-13 |
+| **C13** | PRIORITY §4: `FUN_1400c9920(jobMgr, 7, mask)` = "priority 7" | the `7` is the **slot** (`7 AdditionalRender`), mask = affinity | §2.4 signature `(pool, slot, affinity)` and §2.2b slot names; INFERRED, call site not re-read | 2026-11-06 → 2026-11-13 |
+| **C14** | PERF-GAMEPLAY "G10" = `SelectTerrainLodByDistance` 4th argument | §11 G10 = `CMessageQueue` submit slot `0x141c366e0` — two different gaps share a label | label clash only; both gaps keep their content (§11 G10 still open, §18.2 closed) | 2026-11-13 / 2026-11-14 |
+| **C15** | PRIORITY §8 (rule `FUN_141e50380`, selector `0x141E503AA`: first `i` with `dist² < d[i]²`, `5` = not drawn): live `LODDistances` tier = `30/60/100/200/600`, `viewDistance 750` (= `UltraHigh` of `enginesettings/default.xml`); compiled defaults `20/60/140/200/400` | §6.4(d): the running session reads `30/60/100/200/1000` with `PropFadeDistanceMultiplier 20` | **not decided** — two live reads of different sessions/tiers; both kept. §6.4 (2026-11-13, instruction-audited) is the body value; PRIORITY's read is carried here only | 2026-11-06 vs 2026-11-13 |
+| **C16** | PRIORITY §8: "no copy found in `.text`" of the XML table into the tier | the copy exists (live tier = XML values); the static gap is "almost certainly in `.text1`" (INFERRED) — still the `tiers[i] → settings+0x90` NOT FOUND of §6.4(e) | live memory read (source §8) | 2026-11-06 |
+
+## O. Open (second merge; §11 and §12 keep the earlier rows)
+
+| # | item | what was tried / next step |
+|---|---|---|
+| O1 | within-queue submission order — which code appends each pass context's lists to the TLS vector | submit path read to `FUN_141d56a60` (§17.1); appenders not traced |
+| O2 | whether renderer callbacks record or execute | 4 concurrent contexts + TLS list vector make per-context recording almost certain (INFERRED); callbacks not traced into the command layer |
+| O3 | pass 0's identity | id 0, owning manager 0 (`CMiscRenderer`), executed last, no record |
+| O4 | the name of `engine+0x300` bit 0 | semantics read (§17.2), name UNKNOWN |
+| O5 | the texture LRU key for the three lists at `+0x438/+0x450/+0x468` | not decompiled |
+| O6 | identity of `*DAT_1462bc698` (vtable `0x1451fc7c8`, 0x200 B) and the consumer of the two float3 `0x141c56340` computes | not traced |
+| O7 | the `tiers[i] → settings+0x90` copy | live values prove it happens (C16); static site NOT FOUND, see §6.4(e) |
+| O8 | 1800 header `+0x34/+0x38` → island `+0xd8/+0xdc` copy | `stores 0x141dd6890` negative (§18.1). Next: `refs 0x141c72510` (the header reader's caller chain) and `stores` on the function holding `0x141dd6f8d` |
+| O9 | the `settings+0x90` base from a call site | decompile the caller `0x141c35416`'s function (`0x141c352e0..0x141c35556`) and read `RCX` |
+| O10 | TMMU: what sets texture flag `+0xbc` bit 1; the sort key `0x141ceeaa0`; the downgrade body `0x141ebd840`; the size function `0x141dba420` | ctor and TMMU/manager code scanned for `+0xbc` writes — none (§16.2) |
+| O11 | the producer of "Deferred Upgrade Requests" (`+0x36520`), and which system reads the DXGI budget at device `+0x268` | displacement scan: only reset/report sites (§16.1); `0x141d4544b`/`0x141d46598` callee unnamed (§16.4) |
+
+## N. Not carried (on purpose)
+
+All of these are **Anno 117** evidence tokens from `audit/PERF-GAMEPLAY-2026-11-14.md` (§0 117 artefacts, §1 statistics
+CSV writer, §2 session terrain, §4.2 117 tick, §4.3 117 column, §5 117 `BeginFrame`, §6 117 rows/anchors, §7 117 rows,
+§8 items 1/5, §9 117 commands). Reason: Anno 117 — not carried into an Anno 1800 document (AGENTS.md: never carry a
+finding between games); summarised in §18.5; the source file stays in place and the facts belong in `docs/anno117/`.
+
+| kind | tokens |
+|---|---|
+| addresses | 0x1403afc30 0x1403b1de0 0x1403b29f0 0x1403b63d0 0x1403daff0 0x1403f7a30 0x14041f950 0x14046f130 0x14046f9e8 0x14046fff0 0x1404754c0 0x1404759a9 0x1404759ec 0x140477660 0x14056c170 0x1422b6180 0x1422b626a 0x1422b67a8 0x1422be070 0x1422c65ec 0x1422c6db8 0x1422c8890 0x1422c89c5 0x1422c8a39 0x1422c8a40 0x1422c8aff 0x1422c8c11 0x1422e4750 0x1422eed20 0x1422eed74 0x1422eed87 0x1422f4d10 0x142314980 0x142348840 0x1423f0000 0x1424541a0 0x142454f00 0x14246c460 0x142471c40 0x142477790 0x142477aee 0x142500000 0x142592e10 0x14259339f 0x1425f3f00 0x1425f436a 0x1425f44f4 0x1425f5017 0x1425f9ad0 0x142686ff0 0x142cb8f40 0x142cc06d0 0x142deabe0 0x142faed00 0x1455c7aa8 0x1455c8d40 0x1455fecd0 0x145602590 0x145602648 0x145602668 0x145602678 0x1456026b0 0x1456026c0 0x1456026f8 0x145602740 0x145602750 0x145602770 0x1457360d0 0x14573fa80 0x14735a9f0 0x14735b558 0x14735b5a8 0x14735b618 0x14735b620 0x14735b630 0x1474f54b8 0x14849ad20 0x14a5ad720 0x14a5ad7cd 0x14a5ad7f0 0x14a5ad91d 0x849ad8e |
+| numbers | 1034 36168 (`BenchmarkStopped` instruction count; size of the enclosing `.pdata` function) |
+| identifiers / strings / offsets | `%.2f` `%zu;%llu;%.2f;%.2f;` `(*dat_14735b558+0x78)` `(*dat_14735b558+0x90)()` `*(dat_14735b5a8+0x28)` `*(param_4+0x60)+0x164/+0x166` `*(param_4+0x78)` `*(param_4+0x98)+0x10` `*(pool+0x10f8)+0x10` `*(session+0x6c)` `+0x190` `+0x1c8` `+0x3c1` `+0x4c` `+0x80..+0x88` `+0xa4` `/benchmarks/` `0x14046f130..0x14046fff0` `0x14046f9e8` `0x1404759a9` `0x1422be070..0x1422c6db8` `0x1422c65ec` `0x1422c8890..0x1422c8a39` `0x1422c89c5` `0x1422c8a40..0x1422c8c11` `0x1422c8aff` `0x1422e4750` `0x1422eed20..0x1422eed74` `0x1422eed87` `0x1423f0000..0x142500000` `0x142477790..0x142477aee` `0x14259339f` `0x1425f3f00..0x1425f5017` `0x1425f436a` `0x1425f44f4` `0x1455c7aa8` `0x1455c8d40` `0x1455fecd0` `0x145602590` `0x145602648` `0x145602668` `0x145602678` `0x1456026b0` `0x1456026c0` `0x1456026f8` `0x145602740` `0x145602750` `0x145602770` `0x1457360d0` `0x14849ad20..0x849ad8e` `0x14a5ad720..0x14a5ad91d` `0x14a5ad7cd..0x14a5ad7f0` `0x190/0x198` `[+0x1e0]` `[+0xa8]++` `benchmark_<name>.csv` `benchmark_{}` `createfilew` `dat_14735a9f0` `dat_14735b5a8+0x28` `dat_14735b618` `dat_14735b618+0x28/+0x40` `dat_14735b620+0x20..+0x28` `dat_14735b630+0x19c0..+0x19c8` `dat_1474f54b8` `ds117-beginframe.txt` `ds117-beginrefs.txt` `ds117-clock.txt` `ds117-createterrain.txt` `ds117-lodcullrefs.txt` `ds117-lodsettings.txt` `ds117-metatick.txt` `ds117-sessionterrain.txt` `ds117-statcaller.txt` `ds117-statcaller2.txt` `ds117-stats.txt` `ds117-submit.txt` `ds117-tickjob.txt` `ds117-tickslot.txt` `engine+0x3a8` `engine+0x90..+0x218` `fun_1403afc30` `fun_1403b1de0` `fun_1403b29f0` `fun_1403b63d0()` `fun_1403daff0` `fun_1403f7a30()` `fun_14041f950()` `fun_14046f130` `fun_140477660` `fun_14056c170` `fun_1422b6180..0x1422b67a8` `fun_1422eed20` `fun_1422f4d10` `fun_142314980` `fun_142348840` `fun_1424541a0` `fun_142454f00` `fun_14246c460` `fun_142471c40` `fun_142477790` `fun_1425f3f00` `fun_1425f9ad0` `fun_142686ff0` `fun_142cc06d0` `fun_144f79c90` `fun_14849ad20` `fun_14a5ad720` `lod%d` `manager+0x4f` `model_culler_thread_groups_x` `modelgpucull_input/drawargs/output` `nextgametick` `param_4+0x1c0` `param_4+0x40` `param_4+0x58` `param_4+0x60` `param_4+0x70` `param_4+0xa8/+0xac/+0xb0/+0xb4` `pool+0x14f8` `pool+0x1500` `pool+0x1520` `rd3d::crenderengine::beginframe` `rd3d::crenderinterface::beginframe` `session+0x6c` `settings:` `std::filebuf` `terrain_shadow_cull.fx` `ushort` `writefile` |
+
+No Anno 1800 token is listed here; every 1800 token of the seven sources is carried in the body.
+
+## Z. Proposed ledger rows (for `audit/ANNO1800-GAP-LEDGER.md`; this merge does not edit it)
+
+| item | state | evidence | owner |
+|---|---|---|---|
+| TMMU budget + accept rule in the viewer | have | `Rendering/TextureMemoryBudget.cs`, `Dx12Viewer.PropTextureBudget.cs`; `TMMU_ComputeBudget 0x141dec590` (§16.3) | VW |
+| TMMU accept order / size (`RO-TMMU-ORDER`) | missing | sort key `0x141ceeaa0`, size `0x141dba420` not decompiled (O10) | DS |
+| one texture per terrain material map | have | `Shaders/Terrain.hlsl` `materialMaps[128]`, 301/301 gate 2026-11-10 (§16.6) | VW |
+| engine pass → context split (5 contexts, 4 jobs) | missing in viewer | `FUN_141c37c30`, `FUN_141c41f80` (§17.4/§17.5) | VW |
+| `.ctt` upload admission with 20 MiB reserve, no head-of-line blocking | missing in viewer | `FUN_141d5b340` (§17.8) | VW |
+| `MinimumObjectSizeInPixels` cull | not needed (dead in shipped callers) | C9, §18.2 | — |
+| gameplay tick (100 ms fixed step) | not applicable to the viewer (no simulation) | `TryToStep 0x1407241d0` (§18.3) | — |
+| island header `MinMeshLevel/MaxMeshLevel` → island copy site | missing (doc) | O8 | DS |
+| OMISSION baseline rebuilt after the TMMU/material work | missing | 1,723 new codes vs `OMISSION-BASELINE-2026-11-07-b.json` (§16.6) | VW |

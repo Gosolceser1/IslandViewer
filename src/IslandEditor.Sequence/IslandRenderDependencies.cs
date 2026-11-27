@@ -13,11 +13,16 @@ public sealed record IslandRenderDependency(string Path, string Kind);
 public static class IslandRenderDependencies
 {
 	/// <summary>
-	/// The shipped cBlueNoiseTex asset: the executable's path string at 0x14520a9c0 resolves to
-	/// data/graphics/effects/noise/blue_noise_32.png; the loader selects its _0.dds mip (see
-	/// docs/anno1800/engine/ENGINE-POST-CONSTANTS.md §4).
+	/// <c>cBlueNoiseTex</c> as the engine names it: UTF-16 string <c>0x14520a9c0</c>, loaded at <c>0x141e66874</c>
+	/// (<c>LEA RDX</c>, then the string constructor <c>0x140051850</c>). Not a viewer path.
 	/// </summary>
-	public const string BlueNoisePath = "data/graphics/effects/noise/blue_noise_32_0.dds";
+	public const string BlueNoiseEnginePath = "data/graphics/effects/noise/blue_noise_32.png";
+
+	/// <summary>
+	/// The file the engine's texture name rule opens for <see cref="BlueNoiseEnginePath"/> when the named file
+	/// does not ship (<see cref="EngineTextureName.Mip0"/>; docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §4).
+	/// </summary>
+	public static readonly string BlueNoisePath = EngineTextureName.Mip0(BlueNoiseEnginePath);
 
 	public static IReadOnlyList<IslandRenderDependency> Resolve(
 		IslandScene scene,
@@ -67,7 +72,7 @@ public static class IslandRenderDependencies
 			}
 		}
 
-		Add(BlueNoisePath, "render-texture");
+		Add(EngineTextureName.Read(read, BlueNoiseEnginePath, out string blueNoise) != null ? blueNoise : BlueNoisePath, "render-texture");
 		Add(profile.Paths.GamePath(profile.Paths.EngineSettingsFile), "engine-settings");
 		// The default camera document is the profile's CameraFile ("config/game/camera.xml"),
 		// the same path the boot reads; it is not retyped here.

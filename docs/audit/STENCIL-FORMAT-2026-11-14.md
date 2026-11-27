@@ -61,7 +61,7 @@ runs after the frame is submitted, so the removal surfaced at shutdown.
 
 - `FrameDepthResourceFormat = R32G8X24_Typeless`
 - `FrameDepthFormat = D32_Float_S8X24_UInt` (the engine's depth-stencil default,
-  `docs/anno1800/engine/ENGINE-WINDOW.md:1137`)
+  `docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md:1137`)
 - `FrameDepthSrvFormat = R32_Float_X8X24_Typeless`
 
 Every PSO that draws against the **frame** depth declares `FrameDepthFormat`: terrain, props,

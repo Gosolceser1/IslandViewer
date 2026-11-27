@@ -500,7 +500,7 @@ public sealed partial class Dx12Viewer
 	/// as the output alpha. So for an instance that came from a <c>.tmc</c> page the coverage moves
 	/// onto <c>objectScale.y</c> and the packed colour alpha goes back to the placement colour's own
 	/// (1 — every shipped vegetation instance carries <c>Color = (1,1,1,1)</c>,
-	/// docs/anno1800/island/PROP-MODELS.md:466). A PropGrid instance keeps its document scale.
+	/// docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md:466). A PropGrid instance keeps its document scale.
 	/// </para>
 	/// </summary>
 	private (Vector3 Scale, Vector4 Colour) GrassScaleAndColour(IslandPropInstance instance)
@@ -635,7 +635,7 @@ public sealed partial class Dx12Viewer
 	/// returns the albedo whatever the tint is.</item>
 	/// <item><c>cGrassViewDistance</c> (<c>constants.fxh:151</c>) has <b>no shipped field</b>: the engine
 	/// fills it from its terrain-scene object (<c>0x1462bc758+0x150</c>, cbPerFrame fill
-	/// <c>141e68416</c>, docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md:33) and no shipped document
+	/// <c>141e68416</c>, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md:33) and no shipped document
 	/// carries it. Its only consumer, <c>GetDistanceAlpha</c> (<c>prop_terrain_object.fxh:219-233</c>),
 	/// is called from code that is commented out in this effect version
 	/// (<c>:487-497</c>, <c>:791-801</c>), so the field cannot change a pixel. It stays 0 and the gap is

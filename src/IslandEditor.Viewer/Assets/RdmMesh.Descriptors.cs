@@ -18,11 +18,11 @@ public sealed partial class RdmMesh
 	private const uint SemanticTangent = 2;
 	private const uint SemanticBitangent = 3;
 	private const uint SemanticUv = 4;
-	/// <summary>C, the vertex colour semantic (docs/anno1800/island/PROP-MODELS.md §4.4). The first C is COLOR(0), the Plant attributes (prop_plant.fx:351).</summary>
+	/// <summary>C, the vertex colour semantic (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.4). The first C is COLOR(0), the Plant attributes (prop_plant.fx:351).</summary>
 	private const uint SemanticColor = 5;
-	/// <summary>W, bone weights (docs/anno1800/island/PROP-MODELS.md §4.4).</summary>
+	/// <summary>W, bone weights (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.4).</summary>
 	private const uint SemanticBoneWeights = 6;
-	/// <summary>I, bone indices (docs/anno1800/island/PROP-MODELS.md §4.4; one per vertex on fishing_boat_lod0.rdm).</summary>
+	/// <summary>I, bone indices (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.4; one per vertex on fishing_boat_lod0.rdm).</summary>
 	private const uint SemanticBoneIndices = 7;
 
 	/// <summary>One descriptor record: four u32 words at +0/+4/+8/+12.</summary>

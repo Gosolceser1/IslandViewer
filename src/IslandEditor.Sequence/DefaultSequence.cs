@@ -51,8 +51,8 @@ internal static class DefaultSequence
 		}
 	
 		string? island = args.Length > 1
-			? index.Files.Select(f => f.Path).FirstOrDefault(p => p.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase) && p.Contains(args[1], StringComparison.OrdinalIgnoreCase))
-			: index.Files.Select(f => f.Path).FirstOrDefault(p => p.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase));
+			? IslandContainers.Find(index, reader).FirstOrDefault(p => p.Contains(args[1], StringComparison.OrdinalIgnoreCase))
+			: IslandContainers.Find(index, reader).FirstOrDefault();
 		if (island == null)
 		{
 			Console.WriteLine("[4] island       NOT FOUND");

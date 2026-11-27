@@ -360,7 +360,7 @@ Proof: `m = n // …` (`:944-951`, `BINARY_OP 2 (//)`), the two length guards (`
 
 `texels = MaterialMapWidth // size` (§2.1) is the map's texels per **world unit**. INFERRED (not
 measured — no 1800 island was available): for an 1800 island whose `MaterialMapWidth` is twice its
-span this is **2 texels/WS**, the same density the 117 corpus shows (`docs/anno1800/archive/DECODED-ISLANDS-STUDY.md`).
+span this is **2 texels/WS**, the same density the 117 corpus shows (`docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md`).
 The code does not assert 2; it divides by the island's own span.
 
 The **117** path reads the same two arrays out of DDS containers instead —
@@ -1059,7 +1059,7 @@ was cross-checked against the writer, which is independent evidence for the pack
 
 | layer | reference rule | evidence | our viewer status |
 |---|---|---|---|
-| `.a7m` container | RDA archive; every member read to RAM; `gamedata.data`+`rd3d.data` are members, `.a7minfo` is a sibling | `_members` `island1800.py:50-57` — `othergames__island1800.dis.txt:399-520`; `__init__:63-86` — `:629-891` | **implemented** (`IslandCatalog`/`IslandDump` treat `.a7m` as the container, `.a7minfo` as the sibling; `docs/anno1800/island/ISLAND-PAGES.md`) |
+| `.a7m` container | RDA archive; every member read to RAM; `gamedata.data`+`rd3d.data` are members, `.a7minfo` is a sibling | `_members` `island1800.py:50-57` — `othergames__island1800.dis.txt:399-520`; `__init__:63-86` — `:629-891` | **implemented** (`IslandCatalog`/`IslandDump` treat `.a7m` as the container, `.a7minfo` as the sibling; `docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md`) |
 | FileDB layouts | v3 magic `-3`, v2 `-2`, v1 none; v1 u16 node id + varint size, v2/v3 `<iI>`; v3 pads attribute bodies to 8 | `version` `filedb.py:62-68` — `formats__filedb.dis.txt:732-779`; `_tables:114-123` — `:1160-1246`; `read:126-159` — `:1274-1465`; `_pad:58-59` — `:684-704` | **implemented** (`GameProfiles.Anno1800` declares FileDB 1,2,3; schema `Anno1800Island.Rd3d.xml`) |
 | coarse height | `CoarseHeightMap` int16 **÷256** world units; `size=(w−1)//2`; rows = z | `island1800.py:77-80` — `:778-820`; `heights()` `:100-102` — `:1048-1063`; `HEIGHT_UNITS=4.0` `islandgrid.py:10` — `:45-46` | **implemented** — `CoarseHeightSampler` (raw/256), `Terrain.cs:154` |
 | game height | `TerrainManager/HeightMap` int16 **÷128**; `(−1, w)` reshape | `island1800.py:104-108` — `:1089-1137`; `HEIGHT_SCALE=64·HEIGHT_UNITS` `:32-33` — `:113-116` | **audit only** — `IslandGeometryAudit.cs:322-326` compares sizes, not rendered |

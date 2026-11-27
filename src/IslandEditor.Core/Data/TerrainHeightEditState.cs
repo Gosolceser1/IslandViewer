@@ -16,7 +16,7 @@ public sealed class TerrainHeightEditState
 	public int Rd3dGridHeight { get; set; }
 
 	// Shipped field: the document declares its height encoding. Unknown is NOT FOUND, not a guess
-	// between GameDataRawUInt16 and MeshOrNormalRawUInt16 (docs/anno1800/audit/PROJECT-AUDIT-CORE.md §3.4).
+	// between GameDataRawUInt16 and MeshOrNormalRawUInt16 (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md §3.4).
 	public TerrainHeightSampleEncoding SampleEncoding { get; set; } = TerrainHeightSampleEncoding.Unknown;
 
 	public Dictionary<int, TerrainDirtySample> DirtyGameDataSamples { get; set; } = new Dictionary<int, TerrainDirtySample>();

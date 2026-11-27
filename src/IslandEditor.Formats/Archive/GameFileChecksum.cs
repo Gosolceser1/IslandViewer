@@ -43,7 +43,7 @@ public static class GameFileChecksum
 {
 	// Both names are the engine's own path strings: boot_load_filedb_and_config 0x1400e0db0
 	// builds "maindata/file.db" from 0x1450551f8 and "maindata/checksum.db" from 0x1450551c8
-	// (docs/anno1800/readers/READER-FILEDB.md §1.2). In the shipped exe the wide "checksum.db" sits at file offset
+	// (docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md §1.2). In the shipped exe the wide "checksum.db" sits at file offset
 	// 0x50547DA, followed by the wide "maindata/file.db".
 	private const string ChecksumFileName = "checksum.db";
 	/// <summary>Anno 117 ships the same checksum under this name (measured 2026-11-07).</summary>

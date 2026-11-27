@@ -4,7 +4,7 @@ namespace IslandEditor.Viewer;
 
 /// <summary>
 /// The engine's terrain quadtree level selection, ported from <c>CreateTerrainQuadNode</c>
-/// (<c>0x141de21d0</c>, docs/anno1800/engine/TERRAIN-BAKE-PORT.md §9 and §11). An iterative work stack starts at
+/// (<c>0x141de21d0</c>, docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md §9 and §11). An iterative work stack starts at
 /// the coarsest level; a node is accepted when it reaches the floor level or its projected size
 /// P ≤ 1, otherwise it is split into four children one level down. Nodes outside the view are
 /// dropped with their subtree (the engine's <c>EBX == 0</c> path).
@@ -105,7 +105,15 @@ public static class TerrainNodeSelection
 	/// <summary>
 	/// K = 2^lodBias · 512 / hEff (<c>GetTerrainLodPixelScale 0x141de3b60</c>): hEff is the viewport
 	/// height scaled down to a budget of factor · 1920·1200 pixels (<c>0x14550e010</c> = 2,304,000)
-	/// and floored at 1200 (<c>0x14550df24</c>); 512 is <c>0x14550ded0</c>.
+	/// and <b>capped</b> at 1200 (<c>0x14550df24</c>); 512 is <c>0x14550ded0</c>.
+	/// <para>
+	/// The cap, at instruction level: <c>141de3bcc MOVSS XMM0,[0x14550df24]</c> (1200.0) /
+	/// <c>141de3bd4 COMISS XMM0,XMM6</c> (XMM6 = hEff) / <c>141de3bd7 JA 0x141de3bdc</c> — the jump is
+	/// <i>away</i> from the move when 1200 &gt; hEff, so <c>141de3bd9 MOVAPS XMM6,XMM0</c> runs only when
+	/// hEff &gt;= 1200 and replaces it with 1200: that is <c>min(hEff, 1200)</c>, not a floor. This port
+	/// had it as <c>MathF.Max</c> until 2026-11-15, which made every 1800 frame split more eagerly than
+	/// the game (<c>p ∝ hEff</c>, so a 720-px viewport was evaluated as 1200 — 1.67× too eager).
+	/// </para>
 	/// </summary>
 	public static float PixelScale(int viewportWidth, int viewportHeight, float budgetFactor, float lodBias)
 	{
@@ -116,7 +124,10 @@ public static class TerrainNodeSelection
 		{
 			h *= MathF.Sqrt(budget / area);
 		}
-		h = MathF.Max(h, 1200f);
+		// Diagnostic (ISLAND_TERRAIN_LOD_FLOOR=1): the pre-2026-11-15 arm, MathF.Max. It splits more
+		// eagerly than the exe (the instruction-level evidence for min() is in the summary above), so it
+		// exists only to A/B a frame when the node LOD itself is the suspect.
+		h = Environment.GetEnvironmentVariable("ISLAND_TERRAIN_LOD_FLOOR") == "1" ? MathF.Max(h, 1200f) : MathF.Min(h, 1200f);
 		return MathF.Pow(2f, lodBias) * 512f / h;
 	}
 
@@ -177,3 +188,4 @@ public static class TerrainNodeSelection
 		return accepted;
 	}
 }
+

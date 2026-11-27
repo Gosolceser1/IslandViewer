@@ -75,10 +75,8 @@ public static partial class TerrainBuilder
 		public int kept;
 		public int pageNormalVertices;
 		public int coarseNormalVertices;
-		public int packedNormalVertices;
 		public int materialVertices;
-		public int missingColorVertices;
-		/// <summary>Lowered by the shipped skirt offset, from the island's own MinMeshLevel (terrain.fxh:752-755).</summary>
+		/// <summary>Lowered by the shipped skirt offset, from the chosen finest mesh level (terrain.fxh:752-755).</summary>
 		public float skirtDrop;
 	}
 

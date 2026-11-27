@@ -12,9 +12,9 @@ public static class TerrainHeightEncoding
 	// UNPACK_POSITION's y lane is `v * 1.0/256.0 + (-128.0)`
 	// (data/shaders/include/functions_terrain_internal.fxh:8), i.e. 1/256 = 0.00390625 world units
 	// per raw step with raw 32768 at world 0 — the same arithmetic the .tmc vertex decode uses
-	// (NuggetVertexCodec, cited there) and the scale proven in docs/anno1800/island/HEIGHT-PAGE.md:64.
+	// (NuggetVertexCodec, cited there) and the scale proven in docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md:64.
 	// GameDataUnitsPerRawStep (1/128): UNKNOWN — no shipped source was found
-	// (docs/anno1800/audit/PROJECT-AUDIT-CORE.md §3.3: rg over docs for 1/128 / 0.0078125 / GameDataRaw found
+	// (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md §3.3: rg over docs for 1/128 / 0.0078125 / GameDataRaw found
 	// nothing; HEIGHT-PAGE.md documents only 1/256). It is the editor-side gamedata height decode,
 	// not the viewer render path — the viewer samples heights through CoarseHeightSampler, the
 	// proven 1/256 port of 0x141dd8730. Kept for the editor's round-trip, flagged UNKNOWN here so
@@ -121,7 +121,7 @@ public static class TerrainHeightEncoding
 
 	// The document must declare the encoding (TerrainHeightSampleEncoding). When it does not, the
 	// former range thresholds (49152 / 8192 / -0.5) guessed between two scales with no shipped
-	// source and could silently change every height on the island (docs/anno1800/audit/PROJECT-AUDIT-CORE.md §3.4).
+	// source and could silently change every height on the island (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md §3.4).
 	// They are gone: an undeclared encoding is NOT FOUND and the neutral world height 0 is used.
 	private static int _unknownEncodingReported;
 
@@ -205,7 +205,7 @@ public static class TerrainHeightEncoding
 	/// <summary>
 	/// The document's own encoding, or <see cref="TerrainHeightSampleEncoding.Unknown"/> when it does
 	/// not declare one. The former range thresholds (49152 / 8192 / -0.5) had no shipped source and a
-	/// wrong guess silently changed every height on the island (docs/anno1800/audit/PROJECT-AUDIT-CORE.md §3.4).
+	/// wrong guess silently changed every height on the island (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md §3.4).
 	/// An undeclared encoding is therefore reported as NOT FOUND, never guessed.
 	/// </summary>
 	public static TerrainHeightSampleEncoding InferSampleEncoding(IReadOnlyList<float>? samples)

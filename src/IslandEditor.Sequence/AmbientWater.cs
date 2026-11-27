@@ -62,7 +62,22 @@ public sealed record AmbientWater(
 	float? OffshoreTransitionDist = null,
 	// <AbsorptionShallow>: 117's absorption strength (constants_water.fxh:34 cAbsorptionShallow). It is
 	// NOT 1800's <Absorption>; kept so the gap is named rather than the field silently dropped.
-	float? AbsorptionShallow = null)
+	float? AbsorptionShallow = null,
+	// The rest of the 117 <Water> vocabulary, from the region table in
+	// <anno-editor-trunk>/docs/anno117/WATER.md §"Anno 117 water values per region" (all 101 ambient
+	// presets parsed there; the shipped shape is <ScatterColor><x/><y/><z/>, <ScatterStrength>,
+	// <ShallowWaterDepth>, <AbsorptionSmoothness>, <SpraySizeFactor>, <WaveScatterScale0/1> and
+	// <AmbientLightFactorOcean>). Read so the session-preset differences are visible and no field is
+	// dropped silently: the capture's cbWater reads cIWScatterColor/cIWScatterStrength from this block,
+	// which is what separates amb_celtic_01 (ScatterStrength 0.15) from amb_celtic_03 (0.10).
+	Vector3? ScatterColor = null,
+	float? ScatterStrength = null,
+	float? ShallowWaterDepth = null,
+	float? AbsorptionSmoothness = null,
+	float? SpraySizeFactor = null,
+	float? WaveScatterScale0 = null,
+	float? WaveScatterScale1 = null,
+	float? AmbientLightFactorOcean = null)
 {
 	/// <summary>
 	/// Resolves the island's ambient document and parses its water block. <c>null</c> only when the
@@ -90,6 +105,7 @@ public sealed record AmbientWater(
 	/// <summary>Parses the water block of an ambient document already in memory.</summary>
 	public static AmbientWater Parse(string? name, string? path, string text)
 	{
+		ReportUnreadWaterFields(path, text);
 		return new AmbientWater(
 			name,
 			path,
@@ -118,7 +134,81 @@ public sealed record AmbientWater(
 			Number(text, "OffshoreWaveOceanDepth"),
 			Number(text, "OffshoreDistance"),
 			Number(text, "OffshoreTransitionDist"),
-			Number(text, "AbsorptionShallow"));
+			Number(text, "AbsorptionShallow"),
+			Rgb(text, "ScatterColor"),
+			Number(text, "ScatterStrength"),
+			Number(text, "ShallowWaterDepth"),
+			Number(text, "AbsorptionSmoothness"),
+			Number(text, "SpraySizeFactor"),
+			Number(text, "WaveScatterScale0"),
+			Number(text, "WaveScatterScale1"),
+			Number(text, "AmbientLightFactorOcean"));
+	}
+
+	/// <summary>Every <c>&lt;Water&gt;</c> field <see cref="Parse"/> reads (both games), plus vector components.</summary>
+	private static readonly HashSet<string> ReadWaterFields = new(StringComparer.Ordinal)
+	{
+		"WaterColorDeep", "WaterColorShallow", "ViewDepth", "Absorption", "WaveSize", "WaveAmplitude",
+		"WaveChoppiness", "WindDamping", "WindStrength", "WaveSeed", "LightDepth", "CausticsIntensity",
+		"WindDirection", "CoastalWaveFetch", "CoastalWaveWindSpeed", "CoastalWaveChoppiness",
+		"CoastalWaveDirectionality", "CoastalWaveOceanDepth", "OffshoreWaveFetch", "OffshoreWaveWindSpeed",
+		"OffshoreWaveChoppiness", "OffshoreWaveDirectionality", "OffshoreWaveOceanDepth", "OffshoreDistance",
+		"OffshoreTransitionDist", "AbsorptionShallow", "ScatterColor", "ScatterStrength", "ShallowWaterDepth",
+		"AbsorptionSmoothness", "SpraySizeFactor", "WaveScatterScale0", "WaveScatterScale1",
+		"AmbientLightFactorOcean",
+	};
+
+	/// <summary>
+	/// Prints the direct children of the document's <c>&lt;Water&gt;</c> block that nothing here reads, so a
+	/// field is never dropped silently. The Anno 1800 engine's ambient reader <c>0x141c70b20</c> reads 11
+	/// fields there (docs/anno1800/water/ANNO1800-WATER.md §R1); a field outside them is ignored by the engine
+	/// too, which the line says. The tree follows the engine's tag rule: '/' closes, anything else opens.
+	/// </summary>
+	private static void ReportUnreadWaterFields(string? path, string text)
+	{
+		int start = text.IndexOf("<Water>", StringComparison.Ordinal);
+		if (start < 0)
+		{
+			return;
+		}
+		List<string> unread = [];
+		int depth = 0;
+		int i = start + "<Water>".Length;
+		while (i < text.Length)
+		{
+			int open = text.IndexOf('<', i);
+			int close = open < 0 ? -1 : text.IndexOf('>', open + 1);
+			if (open < 0 || close < 0)
+			{
+				break;
+			}
+			if (text[open + 1] == '/')
+			{
+				if (depth == 0)
+				{
+					break;
+				}
+				depth--;
+			}
+			else
+			{
+				string tag = text[(open + 1)..close];
+				if (depth == 0 && !ReadWaterFields.Contains(tag))
+				{
+					unread.Add(tag);
+				}
+				if (!tag.EndsWith('/'))
+				{
+					depth++;
+				}
+			}
+			i = close + 1;
+		}
+		if (unread.Count > 0)
+		{
+			Console.WriteLine($"water    <Water> in {path} has {unread.Count} field(s) this viewer does not read: "
+				+ string.Join(", ", unread) + " (the Anno 1800 engine's ambient reader 0x141c70b20 reads 11 water fields and ignores the rest)");
+		}
 	}
 
 	/// <summary>Parses a <c>&lt;x&gt;/&lt;y&gt;</c> pair (the ambient document's 2-vectors).</summary>
@@ -132,7 +222,7 @@ public sealed record AmbientWater(
 		{
 			return null;
 		}
-		return new Vector2(Parse(match.Groups[1].Value), Parse(match.Groups[2].Value));
+		return Parse(match.Groups[1].Value) is { } x && Parse(match.Groups[2].Value) is { } y ? new Vector2(x, y) : null;
 	}
 
 	/// <summary>Parses a <c>&lt;x&gt;/&lt;y&gt;/&lt;z&gt;</c> colour block.</summary>
@@ -146,7 +236,9 @@ public sealed record AmbientWater(
 		{
 			return null;
 		}
-		return new Vector3(Parse(match.Groups[1].Value), Parse(match.Groups[2].Value), Parse(match.Groups[3].Value));
+		return Parse(match.Groups[1].Value) is { } x && Parse(match.Groups[2].Value) is { } y && Parse(match.Groups[3].Value) is { } z
+			? new Vector3(x, y, z)
+			: null;
 	}
 
 	private static float? Number(string text, string element)
@@ -157,9 +249,15 @@ public sealed record AmbientWater(
 			: null;
 	}
 
-	private static float Parse(string text)
+	/// <summary>
+	/// One vector component; null when it does not parse, so the whole vector is absent and its caller
+	/// reports it. Before 2026-11-25 a component that did not parse became 0, i.e. a black or zero
+	/// vector that looked like shipped data (no shipped <c>&lt;Water&gt;</c> component fails; the rule
+	/// is pinned by AmbientWaterTests).
+	/// </summary>
+	private static float? Parse(string text)
 	{
-		return float.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? value : 0f;
+		return float.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? value : null;
 	}
 
 	private static byte[] Content(FileDbDocument document, string path)

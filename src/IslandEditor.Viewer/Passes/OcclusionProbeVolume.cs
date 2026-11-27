@@ -17,17 +17,17 @@ public sealed record ProbeGrid(int Width, int Height, int Depth, Vector3 Origin,
 			reason = "no Prop/ProbeGrid";
 			return null;
 		}
-		if (node.Attribute("Dimensions") is not { } dimensions || dimensions.Content.Length != 12
-			|| node.Attribute("GridOriginRS") is not { } origin || origin.Content.Length != 12
-			|| node.Attribute("VoxelSizeRS") is not { } voxel || voxel.Content.Length != 4)
-		{
-			reason = "ProbeGrid lacks Dimensions, GridOriginRS or VoxelSizeRS";
-			return null;
-		}
-		int width = BinaryPrimitives.ReadInt32LittleEndian(dimensions.Content);
-		int height = BinaryPrimitives.ReadInt32LittleEndian(dimensions.Content[4..]);
-		int depth = BinaryPrimitives.ReadInt32LittleEndian(dimensions.Content[8..]);
-		float voxelSize = BinaryPrimitives.ReadSingleLittleEndian(voxel.Content);
+		// The engine never rejects a grid for a missing header field: each one reads as zero (FUN_141efc0e0).
+		// Dimensions: 0x141cf1a70 (called at 0x141efc128) copies 12 bytes, else writes 0,0,0.
+		// GridOriginRS: the float3 reader 0x14009a690 (0x141efc14a) gets R9 -> [RBP-0x49], zeroed from R15 at
+		// 0x141efc130/0x141efc134. VoxelSizeRS: the float reader 0x140099ae0 gets XMM3 = 0 (0x141efc15d).
+		ReadOnlySpan<byte> dimensions = node.Attribute("Dimensions") is { Content.Length: 12 } d ? d.Content : new byte[12];
+		ReadOnlySpan<byte> origin = node.Attribute("GridOriginRS") is { Content.Length: 12 } o ? o.Content : new byte[12];
+		ReadOnlySpan<byte> voxel = node.Attribute("VoxelSizeRS") is { Content.Length: 4 } v ? v.Content : new byte[4];
+		int width = BinaryPrimitives.ReadInt32LittleEndian(dimensions);
+		int height = BinaryPrimitives.ReadInt32LittleEndian(dimensions[4..]);
+		int depth = BinaryPrimitives.ReadInt32LittleEndian(dimensions[8..]);
+		float voxelSize = BinaryPrimitives.ReadSingleLittleEndian(voxel);
 		FileDbTreeNode? data = node.Children.FirstOrDefault(child => child.Name == "Data");
 		IReadOnlyList<FileDbTreeNode> records = data?.Children ?? [];
 		if (width <= 0 || height <= 0 || depth <= 0 || voxelSize <= 0f || records.Count != (long)width * height * depth)
@@ -52,9 +52,9 @@ public sealed record ProbeGrid(int Width, int Height, int Depth, Vector3 Origin,
 		reason = "";
 		return new ProbeGrid(width, height, depth,
 			new Vector3(
-				BinaryPrimitives.ReadSingleLittleEndian(origin.Content),
-				BinaryPrimitives.ReadSingleLittleEndian(origin.Content[4..]),
-				BinaryPrimitives.ReadSingleLittleEndian(origin.Content[8..])),
+				BinaryPrimitives.ReadSingleLittleEndian(origin),
+				BinaryPrimitives.ReadSingleLittleEndian(origin[4..]),
+				BinaryPrimitives.ReadSingleLittleEndian(origin[8..])),
 			voxelSize, occlusion);
 	}
 }

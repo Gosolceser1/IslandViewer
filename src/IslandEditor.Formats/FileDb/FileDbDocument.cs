@@ -206,7 +206,7 @@ public sealed class FileDbDocument
 
 	// The two dictionaries are based at 1 (tags) and 0x8000 (attributes) — FUN_1400988b0 calls
 	// FUN_1400b18b0(…, 1) and FUN_1400b18b0(…, 0x8000) — and "None" is the reserved entry in each
-	// (docs/anno1800/readers/READER-FILEDB.md §1.2). The ids live in FileDbNames so they are stated once.
+	// (docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md §1.2). The ids live in FileDbNames so they are stated once.
 	internal ushort TagId(string name)
 	{
 		return (ushort)((name == FileDbNames.None) ? FileDbNames.NoneTagId : Dom.TagSection.GetOrCreateTagId(name));

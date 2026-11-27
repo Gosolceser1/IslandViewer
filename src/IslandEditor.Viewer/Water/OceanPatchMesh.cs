@@ -25,23 +25,23 @@ namespace IslandEditor.Viewer.Water;
 ///
 /// <list type="table">
 /// <item><term>patch sizes 8, 16, 32, 64, 128 m and scales 0.125-2</term><description>
-///   <c>docs/anno1800/water/OCEAN.md</c> §0.0 #16 (measured from <c>cbOceanFFTPerCall</c> of
+///   <c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0 #16 (measured from <c>cbOceanFFTPerCall</c> of
 ///   161/163/315 draws), repeated in §5.5.2 and §10 B5.</description></item>
 /// <item><term>one shared 129x129 vertex grid; index sets for the full strips, the edge-dropped
 ///   strips and the 288/570-index seams; 161 draws, 1 instance each; dry patches culled</term>
-///   <description><c>OCEAN.md</c> §0.0 #3 and #16, §5.5.2.</description></item>
-/// <item><term>patch size P used at about [8P, 16P) eye distance</term><description><c>OCEAN.md</c>
+///   <description><c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0 #3 and #16, §5.5.2.</description></item>
+/// <item><term>patch size P used at about [8P, 16P) eye distance</term><description><c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c>
 ///   §0.0 #16 ("measured"). Implemented here as the quadtree rule "subdivide a node while the eye is
 ///   closer than 8·P"; that is the invariant whose consequence is the quoted band (see
 ///   <see cref="RingRatio"/>).</description></item>
 /// <item><term><c>cUVBase = patchOrigin / (cDisplacementScale · cOceanPatchLength) · cPerlinSize</c></term>
-///   <description><c>docs/anno1800/water/PORT-PLAN.md</c> §1b (<c>0x141d1af47</c>/<c>0x141d1af4f</c>;
+///   <description><c>docs/anno1800/water/ANNO1800-WATER.md (old PORT-PLAN)</c> §1b (<c>0x141d1af47</c>/<c>0x141d1af4f</c>;
 ///   the capture's <c>(353.6, 403.0)</c> is <c>(2176, 2480) × 0.1625</c>).</description></item>
 /// <item><term><c>cMtxOceanLocal</c> / <c>cMtxOceanWorld</c> / <c>cUVBase</c> / <c>cPerlinMovement</c> /
 ///   <c>cLocalEye</c> are the per-call block</term><description><c>constants_water.fxh:44-51</c>, as
-///   tabulated in <c>OCEAN.md</c> §5.2.</description></item>
+///   tabulated in <c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §5.2.</description></item>
 /// <item><term>triangles are drawn <c>TriangleList</c> with back-face culling off (seam lists are
-///   <c>CullMode = NONE</c>)</term><description><c>water_ocean.fx:1242-1265</c>, <c>OCEAN.md</c>
+///   <c>CullMode = NONE</c>)</term><description><c>water_ocean.fx:1242-1265</c>, <c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c>
 ///   §2.3. The viewer's water PSO is already <c>CullNone</c>, so the meshes here do not depend on a
 ///   winding convention.</description></item>
 /// </list>
@@ -52,7 +52,7 @@ namespace IslandEditor.Viewer.Water;
 ///
 /// <list type="bullet">
 /// <item><description><b>Base patch length 64 m.</b> The doc gives sizes 8-128 m and the captured
-///   <c>cMtxOceanLocal</c> scales 0.125-2 (<c>OCEAN.md</c> §0.0 #16), and the viewer's own constants
+///   <c>cMtxOceanLocal</c> scales 0.125-2 (<c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0 #16), and the viewer's own constants
 ///   trace records the engine's x/z scale as <c>patchSize / (settings+0xfc &gt;&gt; level)</c>
 ///   (<c>Environment/WaterSettings.cs</c> §"perlin base"), i.e. the shared grid spans 64 units and a
 ///   patch of size P is that grid scaled by P/64. So the 64 m base is the engine's, not a viewer
@@ -69,7 +69,7 @@ namespace IslandEditor.Viewer.Water;
 ///   edge-dropped strips") but not its packing, so this is one implementation of a 2:1 stitch: the finer
 ///   side of a level boundary drops the odd vertices of that edge, the coarser side keeps its full edge,
 ///   and the two then share exactly the same vertex positions. The engine additionally draws the levels'
-///   join as a separate no-cull triangle list (technique 1, 15 of the 161 draws, <c>OCEAN.md</c> §0.0
+///   join as a separate no-cull triangle list (technique 1, 15 of the 161 draws, <c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0
 ///   #4); those seam lists' "288/570 index" packing is not established and is not reproduced
 ///   here.</description></item>
 /// <item><description><b>Node selection uses the planar (XZ) distance from the eye to the node
@@ -84,7 +84,7 @@ namespace IslandEditor.Viewer.Water;
 ///
 /// <para>
 /// <b>Known discrepancy, printed at build.</b> The captured ocean draw carries
-/// <c>indexCount 8190</c> and the following ones <c>8320</c> (<c>docs/audit/CAPTURE-CROSSREF-1800.md</c>
+/// <c>indexCount 8190</c> and the following ones <c>8320</c> (<c>docs/anno1800/water/ANNO1800-WATER.md §K.X</c>
 /// §2). Neither is divisible by 3, so they are triangle-<i>strip</i> counts, and both are exactly 63 and
 /// 64 strips of 130 indices: 8,188 / 8,318 triangles, i.e. about 4,096 quads per patch (64x64 cells).
 /// A full 129x129 vertex grid is 128x128 = 16,384 quads = 98,304 list indices, four times as many. So
@@ -98,13 +98,13 @@ namespace IslandEditor.Viewer.Water;
 /// <para>
 /// Viewer rendering rule (allowable literal, <c>AGENTS.md</c> case 3): the quadtree's outer half-extent
 /// is a parameter the caller derives from the camera's far plane - the same rule the current water quad
-/// uses (<c>WaterVS</c> scales the quad by the far plane, <c>OCEAN.md</c> §4.8), so the sea keeps the
+/// uses (<c>WaterVS</c> scales the quad by the far plane, <c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §4.8), so the sea keeps the
 /// extent it has today.
 /// </para>
 /// </summary>
 internal sealed class OceanPatchMesh : IDisposable
 {
-	/// <summary>129 vertices per side: the shared grid (<c>OCEAN.md</c> §0.0 #16, §5.5.2).</summary>
+	/// <summary>129 vertices per side: the shared grid (<c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0 #16, §5.5.2).</summary>
 	public const int GridVertices = 129;
 
 	/// <summary>128 cells per side (<see cref="GridVertices"/> - 1).</summary>
@@ -115,22 +115,22 @@ internal sealed class OceanPatchMesh : IDisposable
 
 	/// <summary>
 	/// The length the shared vertex grid is authored at: 8 m / 0.125 = 128 m / 2 = 64 m
-	/// (<c>OCEAN.md</c> §0.0 #16). A patch of size P is drawn with the grid scaled by P/64.
+	/// (<c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0 #16). A patch of size P is drawn with the grid scaled by P/64.
 	/// </summary>
 	public const float BasePatchSize = 64f;
 
-	/// <summary>The finest patch, i.e. <c>PatchSizes[0]</c> (<c>OCEAN.md</c> §0.0 #16).</summary>
+	/// <summary>The finest patch, i.e. <c>PatchSizes[0]</c> (<c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0 #16).</summary>
 	public const float FinestPatchSize = 8f;
 
 	/// <summary>The coarsest patch, i.e. <c>PatchSizes[^1]</c>: also the quadtree root's cell size.</summary>
 	public const float RootSize = 128f;
 
-	/// <summary>Patch sizes in metres, finest first (<c>OCEAN.md</c> §0.0 #16).</summary>
+	/// <summary>Patch sizes in metres, finest first (<c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0 #16).</summary>
 	public static readonly float[] PatchSizes = [FinestPatchSize, 16f, 32f, 64f, RootSize];
 
 	/// <summary>
 	/// The quadtree's "size P is used at [8P, 16P)" rule, as the subdivision invariant: a node of size
-	/// P is split while the eye is closer than <c>RingRatio · P</c> (<c>OCEAN.md</c> §0.0 #16).
+	/// P is split while the eye is closer than <c>RingRatio · P</c> (<c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0 #16).
 	/// </summary>
 	public const float RingRatio = 8f;
 
@@ -174,7 +174,7 @@ internal sealed class OceanPatchMesh : IDisposable
 
 	/// <summary>
 	/// Dry-land cull: returns <c>true</c> when the patch rectangle (min xz, max xz) lies entirely over
-	/// land, which skips the patch (<c>OCEAN.md</c> §0.0 #16: "patches that are entirely dry are
+	/// land, which skips the patch (<c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0 #16: "patches that are entirely dry are
 	/// culled"). The caller supplies the predicate from the island's water mask; this file reads no
 	/// files and holds no island data.
 	/// </summary>
@@ -269,7 +269,7 @@ internal sealed class OceanPatchMesh : IDisposable
 		if (!_reported && _visible.Count > 0)
 		{
 			_reported = true;
-			Log.Info("water.mesh.patches", $"water    ocean patch mesh: {Describe()}, shared {GridVertices}x{GridVertices} grid, {RingRatio:0}x ring rule, full set {FullIndexCount} indices / edge-dropped {IndexSet(EdgeAll).Count} (OCEAN.md 0.0 #16); the captured per-draw index count is 8190/8320 = about 4,096 quads, a quarter of this 128x128 cell grid - NOT FOUND which grid the engine draws, see the file header");
+			Log.Info("water.mesh.patches", $"water    ocean patch mesh: {Describe()}, shared {GridVertices}x{GridVertices} grid, {RingRatio:0}x ring rule, full set {FullIndexCount} indices / edge-dropped {IndexSet(EdgeAll).Count} (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16); the captured per-draw index count is 8190/8320 = about 4,096 quads, a quarter of this 128x128 cell grid - NOT FOUND which grid the engine draws, see the file header");
 		}
 	}
 
@@ -277,7 +277,7 @@ internal sealed class OceanPatchMesh : IDisposable
 	/// Draws every visible patch: binds the shared vertex buffer and the index buffer for the patch's
 	/// edge mask, calls <paramref name="writePerCall"/> (the caller writes its per-patch constants
 	/// there) and issues one <c>DrawIndexedInstanced</c> with one instance - the engine's own draw
-	/// structure (<c>OCEAN.md</c> §0.0 #3).
+	/// structure (<c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0 #3).
 	///
 	/// <para>
 	/// The caller owns the root signature, the PSO and the descriptor heap. Returns the number of draws
@@ -746,7 +746,7 @@ internal readonly record struct OceanPatch(float CentreX, float CentreZ, float S
 
 	/// <summary>
 	/// <c>cUVBase</c> for this patch: <c>patchOrigin / (cDisplacementScale · cOceanPatchLength) ·
-	/// cPerlinSize</c> (<c>PORT-PLAN.md</c> §1b, <c>0x141d1af47</c>/<c>0x141d1af4f</c>; the captured
+	/// cPerlinSize</c> (<c>docs/anno1800/water/ANNO1800-WATER.md (old PORT-PLAN)</c> §1b, <c>0x141d1af47</c>/<c>0x141d1af4f</c>; the captured
 	/// value is <c>origin × 0.1625</c> for <c>1/256</c> and <c>4096</c>). The three constants are the
 	/// caller's shipped ones, never literals here. The origin used is <see cref="OceanWorld"/>'s
 	/// translation, i.e. the patch centre under this file's centring (see the class header: the

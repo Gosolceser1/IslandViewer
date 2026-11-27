@@ -11,7 +11,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "water-assets-1800.csv")
-OUT = os.path.join(HERE, "..", "WATER-ASSETS-2026-11-11.md")
+OUT = os.path.join(HERE, "..", "docs/anno1800/water/ANNO1800-WATER.md (old WATER-ASSETS-2026-11-11)")
 
 rows = list(csv.DictReader(open(SRC, encoding="utf-8")))
 

@@ -236,7 +236,7 @@ would look "empty" still carries its `next`.
 ## 4. The 1800-paper hypotheses, tested against 117 data
 
 The 1800 container documentation was used **only as a list of candidate field meanings**
-(`docs\anno1800\engine\ENGINE-ARCHIVE.md` §1, `docs\anno1800\readers\READER-CONTAINER-AND-TINT.md`
+(`docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` §1, `docs\anno1800\ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md`
 §3.1; same struct as `RdaDirectory.cs:22-29`). Every candidate was tested against the 117 bytes.
 
 | # | hypothesis | test | result |

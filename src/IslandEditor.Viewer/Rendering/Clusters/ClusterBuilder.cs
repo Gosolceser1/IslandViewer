@@ -145,11 +145,21 @@ internal readonly record struct ClusterBuildReport(
 /// (append one piece) from ENGINE-1800.md "Worker and mesh builder".
 ///
 /// <para>
-/// <b>Which props cluster.</b> The engine tests mesh kind bits at <c>d+0x98</c>: bit 3 (<c>0x18</c>)
-/// means never merge, bit 5 (<c>0x20</c>) means merge with a 16 m footprint cap for kind 4 and a
-/// 6.0 median-extent split. Those bits are NOT FOUND in this port (the viewer has no
-/// <c>.rdm</c> mesh-kind field), so the rule is evaluated on the shipped thresholds with the prop
-/// type standing in for the kind, and every run prints the substitution.
+/// <b>Which geometry.</b> <see cref="ClusterGeometry.FromLowPoly"/> — the prop's own shipped
+/// <c>LowPolyData</c> block — when it carries vertices, otherwise the coarsest shipped <c>_lodN</c>
+/// level. The block is the engine's baked cluster mesh (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md);
+/// the LOD is only a stand-in for the models that ship none, and the run prints both counts.
+/// </para>
+///
+/// <para>
+/// <b>Which props cluster.</b> The engine tests mesh kind bits at <c>d+0x98</c>: bit 3 (<c>0x8</c>) is
+/// set when the piece would overflow the object's 65,535 vertices or 3,003 indices
+/// (<c>0x141cd9137 CMP RDX,0xffff</c> / <c>0x141cd915c CMP RAX,0xbbb</c>), bit 5 (<c>0x20</c>) when the
+/// piece's material record has <c>+0x38 == 0</c> and <c>+0x20 == 1</c> (<c>0x141cd9f47</c>), and bits
+/// 0..2 are the kind code the caller supplies (<c>&amp;UNK_1451ebf80</c> = 1, 2, 4, 0 at
+/// <c>0x141cda691</c>). Those live on the runtime object <c>CLowPolyData::Add</c> builds from an
+/// <c>.rdm</c> and ship in no file, so the rule is evaluated on the shipped thresholds with the
+/// <c>.prp</c> type standing in for the kind, and every run prints the substitution.
 /// </para>
 ///
 /// <para>

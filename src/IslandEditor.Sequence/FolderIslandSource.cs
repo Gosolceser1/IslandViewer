@@ -41,7 +41,8 @@ public sealed class FolderIslandSource : IGameDataSource
 			byte[] bytes = File.ReadAllBytes(file);
 			_files[path] = bytes;
 			paths.Add(path);
-			if (path.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
+			// Island containers by content (IslandContainers), not by extension.
+			if (IslandContainers.IsIslandContainer(path, bytes))
 			{
 				AddMembers(path, bytes, paths);
 			}

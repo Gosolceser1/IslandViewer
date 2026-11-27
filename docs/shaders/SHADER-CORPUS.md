@@ -18,7 +18,7 @@ data, textures, probe volumes) are covered elsewhere.
 | | | | **429** | 6,787,132 | **6,787,132** | 913 |
 
 Every file's on-disk size equals its listing entry, so none is truncated. The 1800 total also matches
-`docs/anno1800/engine/SHADER-SOURCE-MAP.md` §0 exactly (156 files, 2,284,401 B), which is an
+`docs/anno1800/ANNO1800-06-SHADERS-FXO.md` §0 exactly (156 files, 2,284,401 B), which is an
 independent confirmation of both the extraction and that document.
 
 ## 1. Layout

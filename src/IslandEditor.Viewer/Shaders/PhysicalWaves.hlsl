@@ -65,20 +65,60 @@ float4 PreviousState(int2 coord)
 	return cState.x > 0.5f ? cPhysicalWavesMap1.Load(int3(coord, 0)) : cPhysicalWavesMap0.Load(int3(coord, 0));
 }
 
-// functions_water.fxh:45-52 GetWaterInfos.
+// functions_water.fxh:45-52 GetWaterInfos. The engine samples the SESSION-wide grid at
+// `positionWS.xz * cWaterInfoCoord`; the uncovered cells of that grid carry its fill 0x0000ffff =
+// (1,1,0,0) (0x141d18dd4). This viewer's map is the island's own grid, so the same cell is the
+// footprint-relative UV that Shaders/Water.hlsl WaterInfo uses, and a point outside it must get the
+// same fill the surface gets - clamping to the island's border texel instead made the whole open sea
+// read the border's coast-distance/coast-wave values, which the surf step's coast and beach spawn
+// terms turn into a standing band far from any coast (the visible "wrong waves" pattern).
 float4 GetWaterInfos(float3 positionWS)
 {
 	if (cForward.w < 0.5f)
 	{
 		return float4(0.0f, 0.0f, 0.0f, 0.0f);
 	}
-	return cWaterInfoMap.SampleLevel(cLinearClampSampler, positionWS.xz / max(cFootprint.zw, 1e-3f), 0);
+	if (any(positionWS.xz < cFootprint.xy) || any(positionWS.xz >= cFootprint.zw))
+	{
+		return float4(1.0f, 1.0f, 0.0f, 0.0f);
+	}
+	float2 uv = (positionWS.xz - cFootprint.xy) / max(cFootprint.zw - cFootprint.xy, 1e-3f);
+	float4 cell = cWaterInfoMap.SampleLevel(cLinearClampSampler, uv, 0);
+	// Inside the footprint too, a cell the island's own grid did not populate arrives as (0,0,0,0):
+	// the engine's copy step skips those cells through the per-cell layer mask (0x141d9610 called at
+	// 0x141d19126), so the session grid keeps its fill there. Shaders/Water.hlsl WaterInfo applies the
+	// same rule; without it the surf step read g = 0 / b = 0 over the unpopulated part of the island
+	// grid, i.e. coastDist = 0 with the (1 - coastDist) gate fully open, and the coast-wave band spawned
+	// over the whole footprint every step - the measured saturation.
+	if (all(cell == 0.0f))
+	{
+		return float4(1.0f, 1.0f, 0.0f, 0.0f);
+	}
+	return cell;
 }
 
-// functions_water.fxh:56-63 GetWaterFlow.
+// functions_water.fxh:56-63 GetWaterFlow, same session-grid rule: the engine's flow map holds its
+// filler 0x00ff7f7f = (127,127,255,0) outside the copied island cells (0x141d18ed3), so a point
+// outside this island's grid gets that fill instead of the clamped border texel.
 float4 GetWaterFlow(float3 positionWS)
 {
-	return cWaterFlowMap.SampleLevel(cLinearClampSampler, positionWS.xz / max(cFootprint.zw, 1.0f), 0);
+	if (cForward.w < 0.5f)
+	{
+		return float4(0.0f, 0.0f, 0.0f, 0.0f);
+	}
+	if (any(positionWS.xz < cFootprint.xy) || any(positionWS.xz >= cFootprint.zw))
+	{
+		return float4(127.0f / 255.0f, 127.0f / 255.0f, 1.0f, 0.0f);
+	}
+	float2 uv = (positionWS.xz - cFootprint.xy) / max(cFootprint.zw - cFootprint.xy, 1.0f);
+	float4 flow = cWaterFlowMap.SampleLevel(cLinearClampSampler, uv, 0);
+	// Same mask rule as GetWaterInfos: an unpopulated cell is the engine's filler (127,127,255,0)/255
+	// (0x141d18ed3), not a zero coast distance. Shaders/Water.hlsl FlowData applies the same rule.
+	if (all(flow == 0.0f))
+	{
+		return float4(127.0f / 255.0f, 127.0f / 255.0f, 1.0f, 0.0f);
+	}
+	return flow;
 }
 
 // functions_water.fxh:67-82 GetFFTWaveDisplacement, sampled at mip 0: the viewer's gradient and
@@ -206,7 +246,16 @@ void PhysicalWavesCS(uint3 dtID : SV_DispatchThreadID)
 	// :180-205: waves created where an object meets the water. delta is the view-space gap between
 	// the water surface and the opaque pixel behind it.
 	float delta = abs(sceneDepthVS.x - waterDepthVS);
-	if (delta < 1.0f)
+	// ISLAND_WATER_SURF_NO_SPAWN=1 (cTerrain.w, a shipped-unused slot): the diagnostic that runs the
+	// integrator without its source terms, so a saturated readback can be attributed to the drive.
+	// cTerrain.w: 0 all source terms, 1 without the object-contact spawn, 2 without the coast/beach
+	// spawn, 3 none (ISLAND_WATER_SURF_NO_SPAWN). The split exists because the offline simulation of
+	// the shipped equations shows the coast/beach bands alone cannot reach the clamp in tens of steps,
+	// while the contact term adds a constant 0.025*borderPS*foam*coastalMask on EVERY step wherever
+	// delta < 1 - so the delta region is the prime suspect for the measured saturation.
+	bool coastEnabled = cTerrain.w < 1.5f;                    // w = 0, 1
+	bool contactEnabled = cTerrain.w < 0.5f || (cTerrain.w > 1.5f && cTerrain.w < 2.5f);  // w = 0, 2
+	if (contactEnabled && delta < 1.0f)
 	{
 		float coastalMask = AbsPow(flowData.b, 2.0f);   // 1 = deep sea, 0 = coastal area
 		wave.x += 0.025f * borderPS * AbsPow(foamCrestsPys, 1.5f) * coastalMask;
@@ -216,7 +265,7 @@ void PhysicalWavesCS(uint3 dtID : SV_DispatchThreadID)
 	}
 
 	// :208-216 the slim foam border on everything that has water contact
-	if (delta < 0.25f)
+	if (contactEnabled && delta < 0.25f)
 	{
 		float nonCoastContactFoam = borderPS * (1.0f - waterInfos.b) * (0.33f + flowData.b * 0.67f) * 0.5f * (0.25f - delta);
 		wave.w += nonCoastContactFoam;
@@ -259,8 +308,12 @@ void PhysicalWavesCS(uint3 dtID : SV_DispatchThreadID)
 	float beachWave2 = saturate(AbsPow(1.0f - abs(beachWaveProgress2 - beachDist), 150.0f) * beachDist * 1.5f);
 
 	// :245-246
-	float shoreCoastWaveFac = 1.0f;
-	wave.x += spawnWaves * (coastWave1 + coastWave2 + coastWave3 + beachWave1 + beachWave2) * 0.01f * shoreCoastWaveFac * (1.0f + (displacement.y * 3.0f));
+	// :245-246. The coast/beach source terms are the second half of the spawn diagnostic.
+	if (coastEnabled)
+	{
+		float shoreCoastWaveFac = 1.0f;
+		wave.x += spawnWaves * (coastWave1 + coastWave2 + coastWave3 + beachWave1 + beachWave2) * 0.01f * shoreCoastWaveFac * (1.0f + (displacement.y * 3.0f));
+	}
 
 	// :248-252 clamp for stability, then no waves at the border of the simulation map
 	wave.x = clamp(wave.x, -1.0f, 1.0f);
@@ -270,3 +323,7 @@ void PhysicalWavesCS(uint3 dtID : SV_DispatchThreadID)
 	cPhysWavesRT0[dtID.xy] = wave;
 	cPhysWavesRT1[dtID.xy] = normalChoppy;
 }
+
+
+
+

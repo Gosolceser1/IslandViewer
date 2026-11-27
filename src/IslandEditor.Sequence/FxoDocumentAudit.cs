@@ -22,7 +22,7 @@ public static class FxoDocumentAudit
 		string[] files = source.Paths.Where(path => path.EndsWith(".fxo", StringComparison.OrdinalIgnoreCase)).ToArray();
 
 		// hash2 of data/shaders/cache/<hash1>_<hash2>_<hash3>.fxo is the MD5 of the effect's shipped .fx bytes
-		// (docs/anno1800/engine/ENGINE-SHADER-CACHE-KEY.md).
+		// (docs/anno1800/ANNO1800-06-SHADERS-FXO.md).
 		Dictionary<string, string> effectOfHash = new(StringComparer.OrdinalIgnoreCase);
 		foreach (string fx in source.Paths.Where(path => path.EndsWith(".fx", StringComparison.OrdinalIgnoreCase) && path.StartsWith("data/shaders/fx/", StringComparison.OrdinalIgnoreCase)))
 		{

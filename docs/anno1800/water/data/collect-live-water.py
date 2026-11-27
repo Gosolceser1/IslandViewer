@@ -36,7 +36,7 @@ def profiles():
     The per-island CSV is used rather than the per-region one because a region can carry several
     documents, and the row should name the one document that owns the colour. The live block holds
     the *authored* colour, so the match is on the raw value (the capture's cbWater holds the
-    sRGB→linear form — that difference is itself measured, WATER-POPULATION-2026-11-11.md §3.1).
+    sRGB→linear form — that difference is itself measured, docs/anno1800/water/ANNO1800-WATER.md §K.W.3.1).
     """
     seen = {}
     for row in csv.DictReader(open(REGIONS, encoding="utf-8")):

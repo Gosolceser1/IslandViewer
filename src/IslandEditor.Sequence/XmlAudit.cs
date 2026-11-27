@@ -111,7 +111,7 @@ public static class XmlAudit
 				// The shipped "xml" is the engine's pseudo-XML, not XML: every element closes with a bare
 				// </> and a file may carry several top-level siblings, so a strict parser rejects it by
 				// design. The engine's own tree builder FUN_14008c860 tests only the first byte of the
-				// tag — '/' pops, anything else opens (docs/anno1800/island/PROP-MODELS.md §3.1, PropDescriptor.Parse).
+				// tag — '/' pops, anything else opens (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §3.1, PropDescriptor.Parse).
 				// Count with that rule and report the dialect, rather than calling the file broken.
 				(int nodes, int maxDepth, int openDepth, bool unterminated, bool malformed) = CountPseudoXml(text);
 				parsed++;

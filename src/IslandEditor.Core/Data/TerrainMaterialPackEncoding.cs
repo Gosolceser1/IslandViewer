@@ -8,7 +8,7 @@ namespace IslandEditor.Core.Terrain;
 
 public static class TerrainMaterialPackEncoding
 {
-	/// <summary>Packed material IDs: 6 slots x 5 bits (<c>functions_terrain_internal.fxh:54-68</c>, docs/anno1800/island/MATERIAL-ID-SPACE.md). The earlier citation <c>terrain_baking.fx:885-891</c> is the BC1 colour pack, not the ID pack; the format audit of 2026-11-07 re-proved the layout against the shipped include (LSB-first, 6 x 5 bits).</summary>
+	/// <summary>Packed material IDs: 6 slots x 5 bits (<c>functions_terrain_internal.fxh:54-68</c>, docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md). The earlier citation <c>terrain_baking.fx:885-891</c> is the BC1 colour pack, not the ID pack; the format audit of 2026-11-07 re-proved the layout against the shipped include (LSB-first, 6 x 5 bits).</summary>
 	public const int SlotCount = 6;
 
 	public const int BitsPerSlot = 5;

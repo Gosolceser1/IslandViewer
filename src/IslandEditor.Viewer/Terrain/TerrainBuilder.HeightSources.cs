@@ -87,7 +87,7 @@ public static partial class TerrainBuilder
 	}
 
 	/// <summary>Hands the per-pixel material path to the mesh and prints which parts of it resolved.</summary>
-	private static void WireMaterials(TerrainMesh mesh, TerrainMaterialColors? materials, GameProfile profile)
+	private static void WireMaterials(TerrainMesh mesh, TerrainMaterialColors? materials, GameProfile profile, IGameDataSource source)
 	{
 		// A profile may carry a constant its own game does not state; the value is then a neutral
 		// identity (0/1) that every consumer cannot tell from data, so it is named here once per island
@@ -125,32 +125,47 @@ public static partial class TerrainBuilder
 			mesh.NormalMapIntensity = profile.Engine.TerrainNormalMapIntensity ?? 0f;
 		// cTrnRenderParams.y/.z/.w (constants_terrain.fxh:24, terrain.fxh:894-897): parallax
 		// intensity, self-shadow intensity, self-shadow length. Measured live 7 / 3 / 1.5
-		// (docs/anno1800/audit/LIVE-READ-2026-11-06.md); 0 = NOT FOUND and the effect stays off.
+		// (docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md); 0 = NOT FOUND and the effect stays off.
 		mesh.ParallaxIntensity = profile.Engine.TerrainParallaxIntensity ?? 0f;
 		mesh.SelfShadowIntensity = profile.Engine.TerrainSelfShadowIntensity ?? 0f;
 		mesh.SelfShadowLength = profile.Engine.TerrainSelfShadowLength ?? 0f;
-			// The shipped bake edge is the profile's TERRAIN_BAKED_TEX_SIZE (512). --bake-edge is a
-			// viewer diagnostic that lets every power-of-two level 512..8192 be baked and compared;
-			// it is not a game value and is printed whenever it is active.
-			mesh.BakedTexSize = profile.Engine.TerrainBakedTexSize;
+			// TERRAIN_BAKED_TEX_SIZE is read from the shipped variants of the island's own terrain effect
+			// (ShippedTerrainDefines). A profile states it only where the viewer has no such data path
+			// (Anno 117 ships no .fx, so its family cannot be identified; GameProfiles.Anno117 cites its .fxo).
+			// --bake-edge is a viewer diagnostic that lets every power-of-two level 512..8192 be baked and
+			// compared; it is not a game value and is printed whenever it is active.
+			string bakeSource;
+			if (profile.Engine.TerrainBakedTexSize > 0)
+			{
+				mesh.BakedTexSize = profile.Engine.TerrainBakedTexSize;
+				bakeSource = $"profile {profile.DisplayNameSource}";
+			}
+			else
+			{
+				mesh.BakedTexSize = ShippedTerrainDefines.BakedTexSize(source, materials?.ShaderType, out bakeSource) ?? 0;
+			}
+			if (mesh.BakedTexSize > 0)
+			{
+				Console.WriteLine($"bake     {ShippedTerrainDefines.BakedTexSizeDefine} {mesh.BakedTexSize} from {bakeSource}");
+			}
 			if (BakeEdgeOverride is { } overrideEdge)
 			{
 				bool powerOfTwo = overrideEdge > 0 && (overrideEdge & (overrideEdge - 1)) == 0;
 				if (powerOfTwo && overrideEdge >= 512 && overrideEdge <= 8192)
 				{
 					mesh.BakedTexSize = overrideEdge;
-					Console.WriteLine($"bake     edge {overrideEdge}^2 from --bake-edge (viewer diagnostic; the shipped TERRAIN_BAKED_TEX_SIZE is {profile.Engine.TerrainBakedTexSize})");
+					Console.WriteLine($"bake     edge {overrideEdge}^2 from --bake-edge (viewer diagnostic; the shipped TERRAIN_BAKED_TEX_SIZE is {(bakeSource.Length > 0 ? bakeSource : "NOT FOUND")})");
 				}
 				else
 				{
-					Console.WriteLine($"NOT FOUND  --bake-edge {overrideEdge}: the bake edge must be a power of two from 512 to 8192; the shipped {profile.Engine.TerrainBakedTexSize} is used");
+					Console.WriteLine($"NOT FOUND  --bake-edge {overrideEdge}: the bake edge must be a power of two from 512 to 8192; the shipped size is kept");
 				}
 			}
 			mesh.GlowBrightness = profile.Engine.GlowBrightness ?? 0f;
 
 			if (mesh.NormalMapIntensity <= 0f || mesh.BakedTexSize <= 0)
 			{
-				Console.WriteLine("RenderOmission  terrain height bump: NOT FOUND cTrnRenderParams.x or TERRAIN_BAKED_TEX_SIZE in the profile, so the BUMP_ENABLED path (terrain.fxh:1172-1187) is off");
+				Console.WriteLine("RenderOmission  terrain height bump: NOT FOUND cTrnRenderParams.x or TERRAIN_BAKED_TEX_SIZE, so the BUMP_ENABLED path (terrain.fxh:1172-1187) is off");
 			}
 			else
 			{

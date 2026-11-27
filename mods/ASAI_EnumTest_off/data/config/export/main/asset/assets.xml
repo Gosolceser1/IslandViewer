@@ -1,0 +1,21 @@
+<ModOps>
+  <!-- ParticipantID: highest extended value (table 65,535; value u16) -->
+  <ModOp Type="replace" GUID="2001000001" Path="/Values/Profile/ParticipantID">
+    <ParticipantID>Mod65534</ParticipantID>
+  </ModOp>
+
+  <!-- UniqueType: highest extended value (table 32,768; value u16, 0x7fff max) -->
+  <ModOp Type="replace" GUID="1010489" Path="/Values/BuildingUnique/Uniques/Item[UniqueType='Monument01']/UniqueType">
+    <UniqueType>Mod32749</UniqueType>
+  </ModOp>
+
+  <!-- SocketScopeRadiusOverlapCategory: highest extended value -->
+  <ModOp Type="replace" GUID="100415" Path="/Values/ItemContainer/SocketScopeRadiusOverlapCategory">
+    <SocketScopeRadiusOverlapCategory>Mod32762</SocketScopeRadiusOverlapCategory>
+  </ModOp>
+
+  <!-- FreeAreaType: last value of the reverted 20-entry table (Mod10) -->
+  <ModOp Type="replace" GUID="1010558" Path="/Values/FreeAreaProductivity/FreeAreaType">
+    <FreeAreaType>Mod10</FreeAreaType>
+  </ModOp>
+</ModOps>

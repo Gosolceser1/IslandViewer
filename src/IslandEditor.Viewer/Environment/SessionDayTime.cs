@@ -15,7 +15,7 @@ namespace IslandEditor.Viewer;
 /// <para>
 /// The linear form of the map is INFERRED: Moderate gives 0.484375 against an engine clock of about
 /// 0.4817 fitted from live colours and a live sun height that matches
-/// (docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md section 8d). The code that applies it and the effective
+/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 8d). The code that applies it and the effective
 /// <c>UseFixDayTime</c> of ordinary sessions are not recovered.
 /// </para>
 /// </summary>
@@ -39,24 +39,38 @@ internal sealed class SessionDayTime
 	private readonly Dictionary<string, float> _map = new(StringComparer.Ordinal);
 
 	/// <summary>The time of day in [0, 1], or null with the reason in <paramref name="detail"/>.</summary>
-	public float? RendererTime(string islandBundlePath, out string detail)
+	/// <summary>
+	/// The island's region key (<c>RandomIsland/IslandRegion</c>, else the region of the session maps that place it), the
+	/// value <c>Region/RegionID</c> carries; null with the reason when it does not resolve.
+	/// </summary>
+	public string? RegionOf(string islandBundlePath, out string detail)
 	{
 		string island = islandBundlePath.Replace('\\', '/');
-		if (!_regionOfIsland.TryGetValue(island, out string? region))
+		detail = "";
+		if (_regionOfIsland.TryGetValue(island, out string? region))
 		{
-			// An island outside the random pool is placed by a session map, and assets.xml gives that
-			// map's region (MapTemplate/TemplateFilename + TemplateRegion).
-			string[] regions = _mapsOfIsland.TryGetValue(island, out HashSet<string>? maps)
-				? maps.Where(_regionOfMap.ContainsKey).Select(map => _regionOfMap[map]).Distinct(StringComparer.Ordinal).ToArray()
-				: [];
-			if (regions.Length != 1)
-			{
-				detail = regions.Length == 0
-					? $"no RandomIsland record or session map with a region names {islandBundlePath}"
-					: $"session maps placing {islandBundlePath} disagree on the region ({string.Join(", ", regions)})";
-				return null;
-			}
-			region = regions[0];
+			return region;
+		}
+		// An island outside the random pool is placed by a session map, and assets.xml gives that
+		// map's region (MapTemplate/TemplateFilename + TemplateRegion).
+		string[] regions = _mapsOfIsland.TryGetValue(island, out HashSet<string>? maps)
+			? maps.Where(_regionOfMap.ContainsKey).Select(map => _regionOfMap[map]).Distinct(StringComparer.Ordinal).ToArray()
+			: [];
+		if (regions.Length != 1)
+		{
+			detail = regions.Length == 0
+				? $"no RandomIsland record or session map with a region names {islandBundlePath}"
+				: $"session maps placing {islandBundlePath} disagree on the region ({string.Join(", ", regions)})";
+			return null;
+		}
+		return regions[0];
+	}
+
+	public float? RendererTime(string islandBundlePath, out string detail)
+	{
+		if (RegionOf(islandBundlePath, out detail) is not { } region)
+		{
+			return null;
 		}
 		if (!_sessionOfRegion.TryGetValue(region, out string? session))
 		{

@@ -133,12 +133,16 @@ internal static partial class Program
 		// resolved in turn (a process per island re-read the index each time and opened a window each).
 		string filter = args.Length > 1 ? args[1] : "";
 		string exclude = args.Length > 2 ? args[2] : "";
+		// The install is normally the detected one (GameInstallLocator.Find() defaults to Anno 1800);
+		// an explicit folder as the fourth argument lets the same one-process gate run the Anno 117
+		// population, which the per-island render smoke covers separately.
+		string folder = args.Length > 3 ? args[3] : GameFolderFromEnvironment();
 		// A WinExe has no console of its own: print into the terminal that started it.
 		if (!Console.IsOutputRedirected && AttachConsole(AttachParentProcess))
 		{
 			Console.SetOut(new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true });
 		}
-		return PlacementCsv.ScanAll(GameFolderFromEnvironment(), filter, exclude);
+		return PlacementCsv.ScanAll(folder, filter, exclude);
 	}
 
 	/// <summary>Lists the games this build can open and the install each was found at (or NOT FOUND).</summary>
@@ -211,3 +215,4 @@ internal static partial class Program
 		return true;
 	}
 }
+

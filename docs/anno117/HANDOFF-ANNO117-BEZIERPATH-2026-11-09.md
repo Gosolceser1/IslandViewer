@@ -43,7 +43,7 @@ write-up is `docs/anno117/BEZIERPATH.md`.
 
 - **Ghidra project:** `%TEMP%\opencode\annore\ghproj_117` exists now. It is a plain import with **no
   analysis**: functions are 1-byte `.pdata` stubs and there are 0 instructions. An empty `xref`/`callers`
-  result there means nothing. Use `ghidra.ps1 --game 117 --install tools/ghidra_12.3 refs <addr>`, which
+  result there means nothing. Use `ghidra.ps1 --game 117 --install tools/Ghidra_12.3-DEV_2026-11-24 refs <addr>`, which
   scans bytes. To get a real body, run `CreateFunctionCmd.fixupFunctionBody` in a discarded transaction:
   `docs/anno117/scripts/verify-decompiled-2026-11-09/v117_flow.py`.
 - There is no `inventory-117` and no `corpus-117` yet.

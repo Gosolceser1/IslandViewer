@@ -14,8 +14,8 @@ public sealed class Rd3dDefinition
 	public int MaterialMapHeight { get; set; }
 
 	// Shipped field (rd3d Terrain/MaterialIDBlockSize). 0 means NOT FOUND: the engine's own default
-	// is 4 (docs/anno1800/readers/READER-RD3D-HEADER.md:154) and the measured islands carry 2
-	// (docs/anno1800/archive/DECODED-ISLANDS-STUDY.md:31), so neither may be typed in as a fallback. The reader sets
+	// is 4 (docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md:154) and the measured islands carry 2
+	// (docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md:31), so neither may be typed in as a fallback. The reader sets
 	// this from the document; a missing value stays 0 and the material map reports no block size.
 	public int MaterialIDBlockSize { get; set; }
 

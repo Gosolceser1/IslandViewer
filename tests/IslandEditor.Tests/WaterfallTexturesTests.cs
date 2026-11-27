@@ -11,7 +11,7 @@ namespace IslandEditor.Tests;
 
 /// <summary>
 /// <see cref="WaterfallTextures"/> against a shipped waterfall document. The layout and every encoding
-/// are pinned to <c>docs\anno1800\water\ENGINE-WATERFALLS.md</c> §3.1-3.7 (read out of the exe), so a
+/// are pinned to <c>docs\anno1800\water\docs/anno1800/water/ANNO1800-WATER.md (old ENGINE-WATERFALLS)</c> §3.1-3.7 (read out of the exe), so a
 /// regression shows up as a wrong texel rather than as a plausible-looking effect.
 /// </summary>
 public class WaterfallTexturesTests

@@ -10,7 +10,7 @@ namespace IslandEditor.Tests;
 
 /// <summary>
 /// <see cref="WaterfallEffect"/> against the documents that ship. The numbers asserted here were
-/// read out of the bytes first (<c>docs/anno1800/water/WATERFALL-EFFECT-DATA.md</c> carries the
+/// read out of the bytes first (<c>docs/anno1800/water/ANNO1800-WATER.md (old WATERFALL-EFFECT-DATA)</c> carries the
 /// offset table), so a regression in the decoder shows up as a wrong value rather than as a
 /// plausible-looking effect. Skips are not silent: a machine without the install fails, because a
 /// passing test that read nothing would say the format is decoded when it is not.

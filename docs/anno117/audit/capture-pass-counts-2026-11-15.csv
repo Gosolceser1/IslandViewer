@@ -1,0 +1,98 @@
+region,capture,source,pass,draws,dispatches,first_eid,last_eid
+celtic,12088,sheet,Render Inland Wetness Mask,12,0,11555,11595
+celtic,12088,sheet,Inland Water Reflection mask,12,0,11658,11697
+celtic,12088,sheet,Ocean reflection mask,106,0,16738,16950
+celtic,12088,sheet,Ocean Render Nodes,106,0,17230,17442
+celtic,12088,sheet,InlandWater Cutout (River),5,0,17487,17500
+celtic,12088,sheet,Render Inland Waters,17,0,17539,17597
+celtic,12088,sheet,Update Water Effects,0,2,17619,17625
+celtic,12088,sheet,Render Water Effects,2040,0,17656,25812
+celtic,12088,sheet,Particles After Transparent,57,0,25946,26058
+celtic,12088,sheet,Particles Composite,1,0,26083,26083
+celtic,12805,sheet,Render Inland Wetness Mask,3,0,5135,5144
+celtic,12805,sheet,Inland Water Reflection mask,3,0,5207,5215
+celtic,12805,sheet,Ocean reflection mask,4,0,7857,7863
+celtic,12805,sheet,Ocean Render Nodes,4,0,8145,8151
+celtic,12805,sheet,InlandWater Cutout (River),2,0,8198,8202
+celtic,12805,sheet,Render Inland Waters,5,0,8217,8235
+celtic,12805,sheet,Update Water Effects,0,2,8257,8263
+celtic,12805,sheet,Render Water Effects,2040,0,8294,16450
+celtic,12805,sheet,Particles After Transparent,55,0,16573,16690
+celtic,12805,sheet,Particles Composite,1,0,16715,16715
+celtic,16228,sheet,Render Inland Wetness Mask,16,0,11085,11141
+celtic,16228,sheet,Inland Water Reflection mask,16,0,11204,11259
+celtic,16228,sheet,Ocean reflection mask,200,0,16278,16678
+celtic,16228,sheet,Ocean Render Nodes,200,0,16958,17358
+celtic,16228,sheet,InlandWater Cutout (River),3,0,17403,17410
+celtic,16228,sheet,Render Inland Waters,19,0,17471,17539
+celtic,16228,sheet,Update Water Effects,0,2,17584,17590
+celtic,16228,sheet,Render Water Effects,2040,0,17620,25776
+celtic,21767,sheet,Render Inland Wetness Mask,2,0,5154,5156
+celtic,21767,sheet,Inland Water Reflection mask,2,0,5217,5219
+celtic,21767,sheet,Ocean reflection mask,35,0,7940,8010
+celtic,21767,sheet,Ocean Render Nodes,35,0,8290,8360
+celtic,21767,sheet,InlandWater Cutout (River),2,0,8405,8408
+celtic,21767,sheet,Render Inland Waters,4,0,8416,8424
+celtic,21767,sheet,Update Water Effects,0,2,8464,8470
+celtic,21767,sheet,Render Water Effects,2040,0,8501,16657
+celtic,21767,sheet,Particles After Transparent,26,0,16780,16839
+celtic,21767,sheet,Particles Composite,1,0,16864,16864
+celtic,25932,sheet,Render Inland Wetness Mask,4,0,6821,6829
+celtic,25932,sheet,Inland Water Reflection mask,4,0,6890,6898
+celtic,25932,sheet,Ocean reflection mask,14,0,10591,10619
+celtic,25932,sheet,Ocean Render Nodes,14,0,10899,10927
+celtic,25932,sheet,InlandWater Cutout (River),4,0,10972,10981
+celtic,25932,sheet,Render Inland Waters,8,0,10989,11010
+celtic,25932,sheet,Update Water Effects,0,2,11046,11052
+celtic,25932,sheet,Render Water Effects,2040,0,11081,19237
+celtic,25932,sheet,Particles After Transparent,43,0,19371,19455
+celtic,25932,sheet,Particles Composite,1,0,19480,19480
+celtic,13313,tree,Render Inland Wetness Mask,1,0,8376,8376
+celtic,13313,tree,Inland Water Reflection mask,1,0,8439,8439
+celtic,13313,tree,Ocean reflection mask,208,0,12216,12632
+celtic,13313,tree,Ocean Render Nodes,208,0,12912,13328
+celtic,13313,tree,Render Inland Waters,1,0,13381,13381
+celtic,13313,tree,Update Water Effects,0,2,13424,13430
+celtic,13313,tree,Render Water Effects,2040,0,13460,21616
+celtic,14138,tree,Render Inland Wetness Mask,6,0,5424,5439
+celtic,14138,tree,Inland Water Reflection mask,6,0,5500,5515
+celtic,14138,tree,Ocean reflection mask,245,0,7373,7863
+celtic,14138,tree,Ocean Render Nodes,245,0,8143,8633
+celtic,14138,tree,InlandWater Cutout (River),6,0,8678,8694
+celtic,14138,tree,Render Inland Waters,12,0,8702,8737
+celtic,14138,tree,Update Water Effects,0,2,8759,8765
+celtic,14138,tree,Render Water Effects,2040,0,8796,16952
+celtic,14436,tree,Render Inland Wetness Mask,2,0,3834,3837
+celtic,14436,tree,Inland Water Reflection mask,2,0,3898,3901
+celtic,14436,tree,InlandWater Cutout (River),2,0,6211,6215
+celtic,14436,tree,Render Inland Waters,4,0,6223,6234
+celtic,14436,tree,Update Water Effects,0,2,6278,6284
+celtic,14436,tree,Render Water Effects,2040,0,6314,14470
+celtic,14905,tree,Render Inland Wetness Mask,17,0,10915,10973
+celtic,14905,tree,Inland Water Reflection mask,17,0,11036,11093
+celtic,14905,tree,Ocean reflection mask,234,0,15770,16238
+celtic,14905,tree,Ocean Render Nodes,234,0,16518,16986
+celtic,14905,tree,InlandWater Cutout (River),5,0,17031,17044
+celtic,14905,tree,Render Inland Waters,22,0,17101,17177
+celtic,14905,tree,Update Water Effects,0,2,17199,17205
+celtic,14905,tree,Render Water Effects,2040,0,17236,25392
+celtic,18050,tree,Render Inland Wetness Mask,12,0,9882,9924
+celtic,18050,tree,Inland Water Reflection mask,12,0,9987,10028
+celtic,18050,tree,Ocean reflection mask,245,0,14208,14698
+celtic,18050,tree,Ocean Render Nodes,245,0,14978,15468
+celtic,18050,tree,InlandWater Cutout (River),3,0,15513,15520
+celtic,18050,tree,Render Inland Waters,15,0,15567,15621
+celtic,18050,tree,Update Water Effects,0,2,15681,15687
+celtic,18050,tree,Render Water Effects,2040,0,15717,23873
+celtic,18050,tree,Particles After Transparent,7,0,23996,24017
+celtic,18050,tree,Particles Composite,1,0,24042,24042
+celtic,25558,tree,Render Inland Wetness Mask,43,0,21397,21543
+celtic,25558,tree,Inland Water Reflection mask,43,0,21606,21751
+celtic,25558,tree,Ocean reflection mask,126,0,35973,36225
+celtic,25558,tree,Ocean Render Nodes,126,0,36505,36757
+celtic,25558,tree,InlandWater Cutout (River),19,0,36802,36855
+celtic,25558,tree,Render Inland Waters,62,0,36959,37164
+celtic,25558,tree,Update Water Effects,0,2,37268,37274
+celtic,25558,tree,Render Water Effects,2040,0,37303,45459
+celtic,25558,tree,Particles After Transparent,136,0,45582,45861
+celtic,25558,tree,Particles Composite,1,0,45886,45886

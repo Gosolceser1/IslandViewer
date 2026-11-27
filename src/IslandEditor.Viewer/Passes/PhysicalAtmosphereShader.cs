@@ -11,7 +11,7 @@ namespace IslandEditor.Viewer.Passes;
 /// atmosphere port (<c>fx/sky.fx</c> csComputeSky and <c>fx/environment.fx</c> ComputeAtmosphereEnd).
 /// The ASCII guard is the same one the viewer's other shader paths use: <c>Vortice.Dxc</c> marshals
 /// the source as UTF-8 but sizes it in characters, so a non-ASCII character truncates the HLSL
-/// (docs/anno1800/process/D3D12-RULES.md section 4).
+/// (docs/anno1800/ANNO1800-16-RENDERER-CORE.md section 4).
 /// </summary>
 internal static class PhysicalAtmosphereShader
 {

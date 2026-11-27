@@ -178,8 +178,7 @@ public static class WaterfallEffectAudit
 			waterfallIndexes[document] = assetIndex;
 		}
 
-		List<string> islandPaths = source.Paths
-			.Where(path => path.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
+		List<string> islandPaths = IslandContainers.Find(source)
 			.Distinct(StringComparer.OrdinalIgnoreCase)
 			.Order(StringComparer.OrdinalIgnoreCase)
 			.ToList();

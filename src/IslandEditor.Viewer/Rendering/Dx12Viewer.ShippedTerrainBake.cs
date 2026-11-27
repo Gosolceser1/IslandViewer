@@ -17,7 +17,7 @@ namespace IslandEditor.Viewer;
 /// in its own UV space once per material, alpha-blended, into the four <c>RTT_TERRAIN_BAKE</c> targets
 /// (albedo, height, gloss, normal; <c>terrain_baking.fx:182-191</c>). Nothing here is a hand-written shader.
 ///
-/// Step 1 of docs/anno1800/engine/ANNO1800-SHIPPED-TERRAIN-EFFECT.md: run as a diagnostic
+/// Step 1 of docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md: run as a diagnostic
 /// (<c>ISLAND_SHIPPED_DIAG=bake</c>) that bakes a few nodes and writes the four targets as PNG with channel
 /// statistics, before the result replaces the slice arrays.
 /// </summary>
@@ -45,14 +45,14 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>
 	/// <c>InitTerrainBakingPass</c> <c>0x141de8900</c>: <c>BAKE_HEIGHT_MAP</c> when settings <c>+0x174 || +0x176 || +0x177</c>,
-	/// <c>BAKE_NORMAL_MAP</c> when <c>+0x175</c> (docs/anno1800/engine/ENGINE-SHADER-CACHE-HASH3.md). The viewer has no
+	/// <c>BAKE_NORMAL_MAP</c> when <c>+0x175</c> (docs/anno1800/ANNO1800-06-SHADERS-FXO.md). The viewer has no
 	/// terrain-quality writer for those bytes yet, so it uses the constructor's <c>0x141c34f42 MOV [RDI+0x174],0x01010101</c>
 	/// (all four set), which is also what the live game's terrain variant showed on 2026-11-09.
 	/// </summary>
 	private static readonly string[] ShippedBakeLocals = ["BAKE_HEIGHT_MAP", "BAKE_NORMAL_MAP"];
 
 	/// <summary>
-	/// The default map per slot when a material names none (<c>PTR_DAT_145f04e58</c>, docs/anno1800/archive/testings/RD3D-TERRAIN-BAKE.md §7.3):
+	/// The default map per slot when a material names none (<c>PTR_DAT_145f04e58</c>, docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md §7.3):
 	/// diffuse <c>0x1451f5b20</c>, height <c>0x1451f5c00</c>, spec <c>0x1451f5c60</c>, normal <c>0x1451f5ba0</c>.
 	/// </summary>
 	private static readonly string[] ShippedBakeDefaultMaps =
@@ -517,7 +517,9 @@ public sealed partial class Dx12Viewer
 		if (buffers.TryGetValue("cbTerrainBaking", out DxbcShader.ConstantBuffer? layout) && layout.Variables?.FirstOrDefault(item => item.Name == name) is { } variable)
 		{
 			BinaryPrimitives.WriteUInt32LittleEndian(block[variable.Offset..], value);
+			return;
 		}
+		ReportUnwrittenConstant(buffers, "cbTerrainBaking", name);
 	}
 
 	private ID3D12Resource? LoadBakeDefault(ArchiveGameDataSource source, string path, bool normal)

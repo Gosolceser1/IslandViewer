@@ -46,7 +46,7 @@ dotnet run --project tools\annore\shipped\ScriptGrep -- "<game>" <engine-python-
 
 Reads every `data/script/**/*.py` and records dotted references to the Python-bridge modules with
 their match status against the API table. This is the shipped-script cross-check in
-`docs/anno1800/engine/ENGINE-PYTHON-BRIDGE.md` section 9.
+`docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` section 9.
 
 ## `FxoDoc`
 
@@ -56,7 +56,7 @@ dotnet run --project tools\annore\shipped\FxoDoc -- "<game>" --extract <pathList
 ```
 
 Dumps the FileDB node tree of `.fxo` containers and extracts the paths in a list. Used for the
-constant-header comparison in `docs/anno1800/engine/ENGINE-SHADER-FAMILIES.md`.
+constant-header comparison in `docs/anno1800/ANNO1800-06-SHADERS-FXO.md`.
 
 ## `FxoDefs`
 

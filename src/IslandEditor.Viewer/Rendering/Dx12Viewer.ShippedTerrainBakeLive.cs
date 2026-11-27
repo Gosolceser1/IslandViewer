@@ -7,7 +7,7 @@ using Vortice.DXGI;
 namespace IslandEditor.Viewer;
 
 /// <summary>
-/// The shipped terrain bake as a live pass (Anno 1800; step 1 of docs/anno1800/engine/ANNO1800-SHIPPED-TERRAIN-EFFECT.md):
+/// The shipped terrain bake as a live pass (Anno 1800; step 1 of docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md):
 /// every frame the camera-selected nodes without a slice are baked by <c>TerrainBakeSplat</c> into one slice of four
 /// <c>Texture2DArray</c>s - the engine's <c>cBakedDiff/Height/Spec/NormalTexArray</c> (<c>constants_terrain.fxh:58-61</c>,
 /// created by <c>0x141eba720</c>) - with the slice pool the hand bake already uses

@@ -90,6 +90,15 @@ public sealed class SkyPass : IDisposable
 	/// before that.</summary>
 	public bool IsReady => _pipeline != null;
 
+	/// <summary>The uploaded <c>cCloudBoxSparse</c> cube (<c>&lt;SkyBoxPath&gt;</c>), for shipped passes that bind it from their own heap.</summary>
+	internal ID3D12Resource? CloudBoxSparseTexture => _cloudBoxSparse;
+
+	/// <summary>The uploaded <c>cCloudBoxDense</c> cube (<c>&lt;CloudBoxDensePath&gt;</c>).</summary>
+	internal ID3D12Resource? CloudBoxDenseTexture => _cloudBoxDense;
+
+	/// <summary>The uploaded <c>cSkyBoxNight</c> cube (<c>&lt;SkyBoxPathNight&gt;</c>).</summary>
+	internal ID3D12Resource? NightSkyBoxTexture => _skyBoxNight;
+
 	/// <summary>The shipped <c>&lt;SkyBoxPath&gt;</c> that feeds <c>cCloudBoxSparse</c>, or "".</summary>
 	public string CloudBoxPath { get; private set; } = "";
 
@@ -110,7 +119,7 @@ public sealed class SkyPass : IDisposable
 	/// sky needs and nothing else: <c>&lt;SkyBoxPath&gt;</c> (<c>CAmbientSettings+0xb0</c>),
 	/// <c>&lt;CloudBoxDensePath&gt;</c> (<c>+0x1b0</c>), <c>&lt;SkyBoxPathNight&gt;</c>
 	/// (<c>+0x2b0</c>) and <c>&lt;SkyCloudDensity&gt;</c> (<c>+0x3b0</c>), all read by
-	/// <c>0x141c6e030</c> (<c>renderer.c:62790-62812</c>, docs/anno1800/engine/ENGINE-ATMOSPHERE.md section 3.1).
+	/// <c>0x141c6e030</c> (<c>renderer.c:62790-62812</c>, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 3.1).
 	/// </para>
 	///
 	/// <para>
@@ -550,7 +559,7 @@ public sealed class SkyPass : IDisposable
 	/// file is a DDS with <c>fourCC 'DXT5'</c> and <c>caps2 0xFE00</c> (verified on
 	/// <c>skybox_earth2048_01.dds</c> and <c>skybox_earth2048_01_night.dds</c>: 2048x2048, 6 faces,
 	/// 12 mips, 33,554,720 B = 128 + 6 * 5,592,432), and the engine's loader maps DXT5 to
-	/// <c>BC3_UNORM</c> (docs/anno1800/readers/DDS-READER.md:240). Nothing is decoded: the mip chain goes to the GPU
+	/// <c>BC3_UNORM</c> (docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md:240). Nothing is decoded: the mip chain goes to the GPU
 	/// as it is stored, which is also why no hand-written block decoder exists here.
 	///
 	/// <para>

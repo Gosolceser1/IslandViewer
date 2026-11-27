@@ -13,6 +13,26 @@ namespace IslandEditor.Viewer;
 
 public sealed partial class PropScene
 {
+	private static readonly string? PlacementHide = Environment.GetEnvironmentVariable("ISLAND_PLACEMENT_HIDE");
+
+	/// <summary><c>ShaderID</c> of <c>model_decal.fx</c>: binary-format constant read from the data (see <see cref="PropModel.ModelDecal"/>).</summary>
+	private const int ModelDecalShaderId = 6;
+
+	/// <summary><c>ShaderID</c> of <c>model_pbr.fx</c> (the default model family, 20,611 materials; dispatch doc §5).</summary>
+	private const int ModelPbrShaderId = 8;
+
+	/// <summary><c>ShaderID</c> of <c>model_icon.fx</c> (engine record id 14, 162 MODEL materials; <c>model_icon.fx:7</c> defines DISABLE_GLOSS_FACTOR).</summary>
+	private const int ModelIconShaderId = 14;
+
+	/// <summary>Diagnostic ISLAND_PLACEMENT_NEAR="x,z,radius" (world units), or null.</summary>
+	private static readonly Vector3? PlacementNear = Environment.GetEnvironmentVariable("ISLAND_PLACEMENT_NEAR") is { } text
+		&& text.Split(',') is { Length: 3 } parts
+		&& float.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x)
+		&& float.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float z)
+		&& float.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float r)
+		? new Vector3(x, z, r)
+		: null;
+
 	/// <summary>
 	/// Static placements (<c>gamedata AreaManagerData</c>) resolved through the shipped asset/config
 	/// documents into draw models and instances. It reuses the prop draw path and owns its entire
@@ -31,8 +51,18 @@ public sealed partial class PropScene
 		List<string> materialIndexOutOfRange)
 	{
 		List<string> placementWaterfalls = new();
+		List<IslandPlacementInstance> feedbackPlacements = new();
 		(List<IslandPlacementInstance> placementInstances, List<string> placementNotDrawable, List<string> placementMissing, List<string> placementUnresolved) =
-			IslandPlacementAssets.ResolveInstances(scene, profile, source, placementWaterfalls);
+			IslandPlacementAssets.ResolveInstances(scene, profile, source, placementWaterfalls, feedbackPlacements);
+		// Feedback objects (walkers, animals, patrols): their .fc actors become placements of the actors' own configs.
+		using (Log.Time("load.feedback"))
+		{
+			FeedbackActors.Report feedbackReport = new();
+			// Both the mesh-less feedback objects and drawn objects with a .fc (a kontor, a fisher hut) carry actors.
+			List<IslandPlacementInstance> feedbackActors = FeedbackActors.Expand([.. placementInstances, .. feedbackPlacements], source, feedbackReport);
+			placementInstances = [.. placementInstances, .. feedbackActors];
+			ReportFeedback(feedbackReport);
+		}
 		List<IslandPropInstance> allInstances = new(instances);
 		Dictionary<int, IslandPlacementInstance> placementOrigins = new();
 		Dictionary<string, int[]> placementMeshIndex = new(StringComparer.OrdinalIgnoreCase);
@@ -49,6 +79,12 @@ public sealed partial class PropScene
 		int cutoutModels = 0;
 		int cutoutPlacements = 0;
 		int invisibleModels = 0;
+		// MODEL/FILE/PROP entries held back by ParticleGate's mesh rule (a state, bone or object link a placed
+		// object does not have), per placement instance, by kind and reason.
+		Dictionary<string, int> heldKinds = new(StringComparer.Ordinal);
+		HashSet<string> heldConfigs = new(StringComparer.OrdinalIgnoreCase);
+		HashSet<string> boneLinkedShown = new(StringComparer.OrdinalIgnoreCase);
+		int terrainAdaptedInstances = 0;
 		int invisiblePlacements = 0;
 		int propParts = 0;
 		int propPlacements = 0;
@@ -92,11 +128,38 @@ public sealed partial class PropScene
 			// are below 1, so omitting it drew those objects oversized.
 			Quaternion rotation = placement.Rotation;
 			Vector3 placementScale = new(placement.Scale.X, placement.Scale.Y, placement.Scale.Z);
-			if (!placementGraphics.TryGetValue(placement.ConfigPath, out PlacementGraphic? graphic))
+			// One chain per config and placement state: which entries draw depends on the placement's own
+			// Mesh/Conditions and running sequence (ParticleGate, 0x141cca420/0x141c952b0).
+			ParticleGate.ObjectState objectState = new(placement.Conditions, placement.CurrentSequenceId);
+			string graphicKey = placement.ConfigPath + "|" + objectState;
+			if (!placementGraphics.TryGetValue(graphicKey, out PlacementGraphic? graphic))
 			{
-				graphic = PlacementGraphic.Resolve(source, placement.ConfigPath);
+				graphic = PlacementGraphic.Resolve(source, placement.ConfigPath, objectState);
 				ReportGraphicMissing(placement.ConfigPath, graphic, reportedConfigs, placementMissingFiles, placementUnresolved);
-				placementGraphics[placement.ConfigPath] = graphic;
+				placementGraphics[graphicKey] = graphic;
+			}
+			// Diagnostic (ISLAND_PLACEMENT_NEAR="x,z,radius"): name every placement within the radius, to tie a frame
+			// artefact to the configs that draw there.
+			if (PlacementNear is { } near && MathF.Abs(placement.Position.X - near.X) <= near.Z && MathF.Abs(placement.Position.Z - near.Y) <= near.Z)
+			{
+				Console.WriteLine($"diag     placement near ({near.X}, {near.Y}): {placement.ConfigPath} at ({placement.Position.X:0.##}, {placement.Position.Y:0.##}, {placement.Position.Z:0.##})");
+			}
+			// Diagnostic (ISLAND_PLACEMENT_HIDE="substring"): skip placements whose config path contains it (A/B a frame artefact).
+			if (PlacementHide is { Length: > 0 } hide && placement.ConfigPath.Contains(hide, StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
+			if (ObjectConfig.BoneLinkedDocuments.ContainsKey(placement.ConfigPath) && boneLinkedShown.Add(placement.ConfigPath))
+			{
+				Console.WriteLine($"placement BONELINK first instance: {placement.ConfigPath} at world ({placement.Position.X:0.##}, {placement.Position.Y:0.##}, {placement.Position.Z:0.##})");
+			}
+			foreach (string heldEntry in graphic.Held)
+			{
+				// "KIND path: REASON ..." -> "KIND REASON" for the per-island count.
+				int colon = heldEntry.IndexOf(": ", StringComparison.Ordinal);
+				string kind = heldEntry.Split(' ', 2)[0] + " " + heldEntry[(colon + 2)..].Split(' ', 2)[0];
+				heldKinds[kind] = heldKinds.GetValueOrDefault(kind) + 1;
+				heldConfigs.Add(placement.ConfigPath);
 			}
 
 			// A PROPCONTAINER's PROP mesh is spawned at the container's own local transform; a MODEL
@@ -141,7 +204,7 @@ public sealed partial class PropScene
 							if (meshError == "not present in this data source")
 							{
 								// The shipped .cfg names this .rdm and the install does not hold it,
-								// e.g. a LOD the archive does not ship. docs/anno1800/island/PROP-MODELS.md records
+								// e.g. a LOD the archive does not ship. docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md records
 								// that the engine's LOD-sibling rule is not recovered, so no other
 								// LOD is substituted; the model is omitted and the path is printed.
 								placementMissingFiles.Add($"{part.MeshPath}: named by {placement.ConfigPath}, which this data source does not hold");
@@ -342,6 +405,9 @@ public sealed partial class PropScene
 							UseTerrainTint = part.UseTerrainTint,
 							BoostTerrainTint = part.BoostTerrainTint,
 							TerrainDecal = part.DecalGrid != null,
+							ModelDecal = part.DecalGrid == null && material.ShaderId == ModelDecalShaderId,
+							GlossFactorDisabled = material.ShaderId is ModelPbrShaderId or ModelDecalShaderId or ModelIconShaderId,
+							AdjustToTerrainHeight = part.DecalGrid == null && material.AdjustToTerrainHeight && !material.AbsoluteTerrainAdaption && !material.VertexColoredTerrainAdaption,
 						});
 						if (part.Type.Length == 0
 							&& material.AuthoredAlphaRef is { } authored
@@ -380,7 +446,13 @@ public sealed partial class PropScene
 						// is random in the engine and its seed is not recovered, so the viewer hashes the
 						// instance's world position (viewer rule, printed once by ReportPaletteChoice).
 						Vector4 instanceColor = PaletteColor(part.Colors, position, placement.Color);
-						allInstances.Add(new IslandPropInstance(index, position, partRotation, new Float3(instanceScale.X, instanceScale.Y, instanceScale.Z), instanceColor, false));
+						// ADJUST_TO_TERRAIN_HEIGHT parts follow the ground per vertex (PropModel.AdjustToTerrainHeight).
+						bool adaptTerrain = models[index].AdjustToTerrainHeight;
+						if (adaptTerrain)
+						{
+							terrainAdaptedInstances++;
+						}
+						allInstances.Add(new IslandPropInstance(index, position, partRotation, new Float3(instanceScale.X, instanceScale.Y, instanceScale.Z), instanceColor, adaptTerrain));
 						if (MathF.Abs(instanceScale.X - 1f) > 1e-6f || MathF.Abs(instanceScale.Y - 1f) > 1e-6f || MathF.Abs(instanceScale.Z - 1f) > 1e-6f)
 						{
 							scaledDrawInstances++;
@@ -400,6 +472,19 @@ public sealed partial class PropScene
 			{
 				propPlacements++;
 			}
+		}
+		Console.WriteLine($"placement terrain adaption: {terrainAdaptedInstances:N0} .cfg MODEL instance(s) with ADJUST_TO_TERRAIN_HEIGHT follow the ground per vertex (y + h(xz) - objectY, functions_terrain.fxh:295-305)");
+		Log.Omission("RO-TERRAIN-ADAPT-VARIANT", "placement.terrain-adapt", "placement terrain adaption: ABSOLUTE_TERRAIN_ADAPTION (y = h + 0.01) and VERTEX_COLORED_TERRAIN_ADAPTION (lerp by 1 - color.r) materials are not adapted yet (model_base.fxh AdaptModelToTerrainHeight); objectY is the raw instance y, not the engine's 6.9 fixed-point value clamped to [-4, 60) (model_base.fxh GetApproxObjectPosY)");
+		(int bonePlaced, int boneHeld) = ObjectConfig.BoneLinks;
+		if (bonePlaced + boneHeld > 0)
+		{
+			Console.WriteLine($"placement BONELINK: {bonePlaced:N0} entr(ies) placed at their bone's rest pose from the model .rdm skeleton (inverse bind pose inverted, RdmSkeleton), {boneHeld:N0} still held (reasons printed once each)");
+		}
+		if (heldKinds.Count > 0)
+		{
+			Log.Omission("RO-PLACEMENT", "placement.state-gated", $"placement state-gated parts: {heldKinds.Values.Sum():N0} MODEL/FILE/PROP entr(ies) of {heldConfigs.Count} config(s) are not drawn because a transformer ties them to a state, bone or object a placed object does not have ("
+				+ string.Join(", ", heldKinds.OrderByDescending(pair => pair.Value).Select(pair => $"{pair.Key} {pair.Value:N0}"))
+				+ "); readers 0x141ccb370 (VISIBILITY), 0x14f918080 (DAMAGE); the run-time test of the state bits and the bone/object link are NOT FOUND");
 		}
 		PlacementReport report = new()
 		{
@@ -454,6 +539,31 @@ public sealed partial class PropScene
 	/// names and the install does not hold; an entry with a reason suffix is a file that exists and
 	/// failed to read, which stays unresolved.
 	/// </summary>
+	/// <summary>The feedback actors added by <see cref="FeedbackActors.Expand"/>, and everything it held back or guessed.</summary>
+	private static void ReportFeedback(FeedbackActors.Report report)
+	{
+		if (report.FeedbackPlacements == 0)
+		{
+			return;
+		}
+		Log.Info("props.feedback", $"props    feedback: {report.FeedbackPlacements:N0} placed object(s) with a .fc (0x140ca8960), {report.Files:N0} file(s), {report.ReadErrors} read error(s); {report.Actors:N0} actor(s) placed at their shown loop's DefaultState dummy (FeedbackLoops -> SequenceDefinitions -> Loop1, 0x14402d800); sequences {string.Join(", ", report.Sequences.Select(pair => $"{pair.Key} x{pair.Value}"))}");
+		Log.Omission("RO-FEEDBACK", "props.feedback.held",
+			$"feedback actors: {report.HeldInvisible} hidden in the start and shown loop (no DefaultState.Visible, no ShowObject 1), {report.NoLoop} with no loop for the running sequence, "
+			+ $"{report.DummyMissing} DefaultState dummy not in DummyRoot, {report.ActorUnresolved} actor GUID without a config, {report.NotChosen} further GuidVariationList choice(s) not shown (the engine's pick is NOT FOUND; the first is drawn), "
+			+ $"{report.VariationGuessed} actor(s) with variation -1 over several models drawn with the first (pick NOT FOUND), "
+			+ $"{report.RootAnchored} actor(s) whose shown loop names DummyId 0 placed at the object's origin (INFERRED: the DefaultState applier, [runner+0x18]->vtable[0x30] from 0x144032940, is not decoded). Still frame: no walk, no timeline (elements are compiled to timed events, 0x144032270), "
+			+ $"the DefaultState SequenceID is not played ({string.Join(", ", report.SequenceIds.OrderByDescending(pair => pair.Value).Take(8).Select(pair => $"{pair.Key} x{pair.Value}"))}); the starting sequence is INFERRED from DefaultFeedbackSequence; "
+			+ "FeedbackParametersGlobal UnitScaleFactor/ClipDistances/NightBehavior and the scale element (type 9) are not applied");
+		foreach (string sample in report.Samples)
+		{
+			Log.Info("props.feedback.sample", "props    feedback actor " + sample);
+		}
+		foreach (string problem in report.Problems.Take(10))
+		{
+			Log.Omission("RO-FEEDBACK", "props.feedback.problem", "feedback actor: " + problem);
+		}
+	}
+
 	private static void ReportGraphicMissing(
 		string configPath,
 		PlacementGraphic graphic,

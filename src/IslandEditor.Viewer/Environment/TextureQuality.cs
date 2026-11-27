@@ -1,7 +1,7 @@
 namespace IslandEditor.Viewer;
 
 /// <summary>
-/// The game's Texture Quality rule (docs/anno1800/engine/ENGINE-GRAPHICS-SETTINGS.md section 8).
+/// The game's Texture Quality rule (docs/anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md section 8).
 /// <c>0x141c359bc</c> stores <c>settings+0x180 = 2 - tier</c>; <c>0x141ebc2b0</c> copies it to the
 /// texture manager, and <c>0x141ec1750</c> / <c>0x141ec1830</c> open <c>&lt;stem&gt;_&lt;level&gt;.dds</c>,
 /// stepping one level finer while a level is missing. The engine tests a per-level "exists" byte

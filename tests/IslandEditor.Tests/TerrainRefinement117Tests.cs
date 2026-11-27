@@ -103,9 +103,12 @@ public sealed class TerrainRefinement117Tests
 
 	/// <summary>
 	/// <c>K = 2^bias · 512 / min(hEff, 1200)</c>: <c>1423ef1d8 VMINSS XMM1,XMM7,[0x14638cde8]</c> caps
-	/// the height, so a 720-high viewport keeps 720 and a 2000-high one is capped at 1200. The 1800 port
-	/// (<see cref="TerrainNodeSelection.PixelScale"/>, <c>MathF.Max</c>) is deliberately left alone
-	/// because 1800's frame is byte-identical, so the two must not be equal.
+	/// the height, so a 720-high viewport keeps 720 and a 2000-high one is capped at 1200. Anno 1800's
+	/// own <c>GetTerrainLodPixelScale 0x141de3b60</c> caps identically (<c>141de3bd4 COMISS XMM0,XMM6</c>
+	/// / <c>141de3bd7 JA</c> away from <c>141de3bd9 MOVAPS XMM6,XMM0</c>, i.e. the move runs when
+	/// hEff &gt;= 1200), so both games now produce the same K. The games differ in the refinement
+	/// predicate (1.0 split vs the 1.0/2.0 deadband), not in this constant. 1800 floored here until
+	/// 2026-11-15, which made its terrain refine 1.67× more eagerly than the game at 720 high.
 	/// </summary>
 	[Fact]
 	public void ThePixelScaleCapsTheHeightInsteadOfFlooringIt()
@@ -114,12 +117,14 @@ public sealed class TerrainRefinement117Tests
 		float tall = TerrainNodeSelection117.PixelScale(3816, 2000, 1.55f, -0.3f);
 		Assert.Equal(MathF.Pow(2f, -0.3f) * 512f / 720f, small, 5);
 		Assert.Equal(MathF.Pow(2f, -0.3f) * 512f / 1200f, tall, 5);
-		// A taller viewport makes K smaller, so P larger: the rule refines further. 1800's port does the
-		// opposite on both sizes.
+		// A taller viewport makes K smaller, so P larger: the rule refines further, up to the cap.
 		Assert.True(tall < small);
-		// The 1800 port floors where 117 caps, so at 720 high the 1800 K is the 1200-high value.
-		Assert.Equal(MathF.Pow(2f, -0.3f) * 512f / 1200f, TerrainNodeSelection.PixelScale(1280, 720, 1.55f, -0.3f), 5);
-		Assert.True(TerrainNodeSelection.PixelScale(1280, 720, 1.55f, -0.3f) < TerrainNodeSelection117.PixelScale(1280, 720, 1.55f, -0.3f));
+		// 1800 caps too, so the same camera gives the same K in both games: a 720-high viewport keeps
+		// 720 (no floor to 1200) and a 2000-high one is capped at 1200.
+		Assert.Equal(small, TerrainNodeSelection.PixelScale(1280, 720, 1.55f, -0.3f), 5);
+		Assert.Equal(tall, TerrainNodeSelection.PixelScale(3816, 2000, 1.55f, -0.3f), 5);
+		// What separates the games is the predicate: one threshold for 1800, a deadband for 117.
+		Assert.NotEqual(TerrainNodeSelection117.SplitThreshold, TerrainNodeSelection117.AcceptThreshold);
 	}
 
 	/// <summary>

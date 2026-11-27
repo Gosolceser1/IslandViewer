@@ -21,7 +21,7 @@ namespace IslandEditor.Viewer;
 /// <para>
 /// Nothing here is inferred. The <c>MODEL</c> and <c>PROP</c> node names, the
 /// <c>&lt;FileName&gt;</c>/<c>&lt;MeshFileName&gt;</c> keys and the container transform fields are the
-/// engine's own (the same reader the prop path uses, docs/anno1800/island/PROP-MODELS.md §3). A
+/// engine's own (the same reader the prop path uses, docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §3). A
 /// <c>PROPCONTAINER</c> holds props the engine spawns at that local transform, so the viewer composes
 /// it with the placement's own position and yaw instead of drawing the prop mesh at the parent's
 /// origin.
@@ -48,13 +48,23 @@ public sealed class PlacementGraphic
 	/// <summary>Configs or meshes the chain names that this data source does not carry.</summary>
 	public required IReadOnlyList<string> Missing { get; init; }
 
-	public static PlacementGraphic Resolve(IGameDataSource source, string configPath)
+	/// <summary>
+	/// MODEL/CLOTH/FILE/PROP entries the chain names that a placed object does not draw, each as
+	/// <c>"KIND path: reason"</c> (<see cref="ParticleGate"/>'s mesh rule: VISIBILITY/DAMAGE/BONELINK/OBJECTLINK).
+	/// </summary>
+	public IReadOnlyList<string> Held { get; init; } = [];
+
+	public static PlacementGraphic Resolve(IGameDataSource source, string configPath) => Resolve(source, configPath, ParticleGate.ObjectState.Placed);
+
+	/// <summary>The chain for one placement's state: entries its transformers rule out for that state are held back.</summary>
+	public static PlacementGraphic Resolve(IGameDataSource source, string configPath, ParticleGate.ObjectState state)
 	{
 		List<PlacementPart> parts = new();
 		List<string> missing = new();
+		List<string> held = new();
 		HashSet<string> visited = new(StringComparer.OrdinalIgnoreCase) { configPath };
-		Walk(source, configPath, 0, Vector3.Zero, Quaternion.Identity, Vector3.One, false, parts, missing, visited);
-		return new PlacementGraphic { Parts = parts, Missing = missing };
+		Walk(source, configPath, 0, Vector3.Zero, Quaternion.Identity, Vector3.One, false, parts, missing, visited, held, state);
+		return new PlacementGraphic { Parts = parts, Missing = missing, Held = held };
 	}
 
 	private static readonly HashSet<string> ReportedNonDrawable = new(StringComparer.OrdinalIgnoreCase);
@@ -124,15 +134,10 @@ public sealed class PlacementGraphic
 		bool fromProp,
 		List<PlacementPart> parts,
 		List<string> missing,
-		HashSet<string> visited)
+		HashSet<string> visited,
+		List<string> held,
+		ParticleGate.ObjectState state)
 	{
-		if (IslandPlacementAssets.IsDevPlaceholderPath(path))
-		{
-			// A dev/test-only asset the shipped install does not carry. It is not a drawable
-			// object; report it as an omission, not as an unresolved reference.
-			Console.WriteLine($"RenderOmission  placement dev placeholder: {path} is a dev/test-only asset and is not drawn");
-			return;
-		}
 		if (!source.TryFind(path, out _))
 		{
 			missing.Add(path);
@@ -192,7 +197,8 @@ public sealed class PlacementGraphic
 			return;
 		}
 
-		ObjectConfig? config = ObjectConfig.Read(bytes, path, out string error);
+		// The models' .rdm bytes let a BONELINK_TRANSFORM entry sit on its bone's rest pose (RdmSkeleton).
+		ObjectConfig? config = ObjectConfig.Read(bytes, path, out string error, mesh => source.TryFind(mesh, out _) ? source.Read(mesh) : null);
 		if (config == null)
 		{
 			missing.Add($"{path}: {error}");
@@ -224,6 +230,11 @@ public sealed class PlacementGraphic
 		}
 		foreach (ObjectModel model in config.Models)
 		{
+			if (model.Gate?.Evaluate(state) is { } modelGate)
+			{
+				held.Add($"MODEL {model.FileName}: {modelGate}");
+				continue;
+			}
 			// A MODEL may carry its own <Transformer><ConfigType>ORIENTATION_TRANSFORM</ConfigType>
 			// node; when it does not, ObjectConfig returns the identity and this is the parent's
 			// transform unchanged.
@@ -270,18 +281,28 @@ public sealed class PlacementGraphic
 		}
 		foreach (ObjectFile file in config.Files)
 		{
+			if (file.Gate?.Evaluate(state) is { } fileGate)
+			{
+				held.Add($"FILE {file.FileName}: {fileGate}");
+				continue;
+			}
 			if (!visited.Add(file.FileName))
 			{
 				missing.Add($"{path}: FILE {file.FileName} is already on this chain (cycle); not followed again");
 				continue;
 			}
 			Vector3 local = Vector3.Transform(file.Position * scale, rotation);
-			Walk(source, file.FileName, depth + 1, offset + local, Quaternion.Normalize(file.Rotation * rotation), scale * file.Scale, fromProp, parts, missing, visited);
+			Walk(source, file.FileName, depth + 1, offset + local, Quaternion.Normalize(file.Rotation * rotation), scale * file.Scale, fromProp, parts, missing, visited, held, state);
 			visited.Remove(file.FileName);
 		}
 		var siblings = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (ObjectProp prop in config.Props)
 		{
+			if (prop.Gate?.Evaluate(state) is { } propGate)
+			{
+				held.Add($"PROP {prop.FileName}: {propGate}");
+				continue;
+			}
 			if (!siblings.Add(prop.FileName))
 			{
 				// Evidence for the 2026-11-07 fix: the old whole-placement `visited` set dropped every
@@ -297,7 +318,7 @@ public sealed class PlacementGraphic
 			// The container transform is local to the object it sits in: rotate its position by the
 			// parent's rotation and compose the two rotations.
 			Vector3 local = Vector3.Transform(prop.Position * scale, rotation);
-			Walk(source, prop.FileName, depth + 1, offset + local, Quaternion.Normalize(prop.Rotation * rotation), scale * prop.Scale, true, parts, missing, visited);
+			Walk(source, prop.FileName, depth + 1, offset + local, Quaternion.Normalize(prop.Rotation * rotation), scale * prop.Scale, true, parts, missing, visited, held, state);
 			visited.Remove(prop.FileName);
 		}
 	}

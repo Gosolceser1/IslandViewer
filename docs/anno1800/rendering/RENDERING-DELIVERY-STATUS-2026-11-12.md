@@ -38,10 +38,10 @@ answered (where it has been answered) by these audits:
 
 | subsystem | audit | measured status there |
 |---|---|---|
-| lighting, shadows, reflections, post | `docs/audit/DELIVERY-LIGHTING-2026-11-10.md` | 89 ambient documents; **62 of 125 ambient tags unread**; **1,917 LIGHT blocks (726 `.cfg`) unread**; 1 of 1–4 shadow partitions and 1 PCF tap; 1 of 5 reflection passes; `cbPerFrame` 30 of 91 fields written |
-| vegetation, props, animation | `docs/audit/DELIVERY-PROPS-2026-11-10.md` | 10 material keys never read; 5 `.rdm` decode gaps; `prop_sets.xml` never consumed; `_fusedprop` proven absent; `.brp` LSAO partial; ~~**`.rdp` (particles) unread**~~ **superseded 2026-11-13: the waterfall `.rdp` subset is read and drawn (see below); the other particle families still have no consumer** |
-| terrain | `docs/audit/DELIVERY-TERRAIN-2026-11-10.md` | 1800 pages/LOD, 9 `rd3d` blocks, tint atlas, material set, the bake; 12 ranked fixes |
-| water | `docs/audit/DELIVERY-WATER-2026-11-10.md`, `docs/anno1800/water/WATER-POPULATION-2026-11-11.md` | water chain + five region profiles; the shader's water colour is sRGB→linear(document) within 0.0042 |
+| lighting, shadows, reflections, post | `docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` | 89 ambient documents; **62 of 125 ambient tags unread**; **1,917 LIGHT blocks (726 `.cfg`) unread**; 1 of 1–4 shadow partitions and 1 PCF tap; 1 of 5 reflection passes; `cbPerFrame` 30 of 91 fields written |
+| vegetation, props, animation | `docs/anno1800/ANNO1800-12-PROPS-RENDER.md` | 10 material keys never read; 5 `.rdm` decode gaps; `prop_sets.xml` never consumed; `_fusedprop` proven absent; `.brp` LSAO partial; ~~**`.rdp` (particles) unread**~~ **superseded 2026-11-13: the waterfall `.rdp` subset is read and drawn (see below); the other particle families still have no consumer** |
+| terrain | `docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` | 1800 pages/LOD, 9 `rd3d` blocks, tint atlas, material set, the bake; 12 ranked fixes |
+| water | `docs/anno1800/water/ANNO1800-WATER.md`, `docs/anno1800/water/ANNO1800-WATER.md` (old WATER-POPULATION-2026-11-11) | water chain + five region profiles; the shader's water colour is sRGB→linear(document) within 0.0042 |
 | every subsystem's live omissions | `docs/audit/RENDER-GAPS-2026-11-10.md` | run `55d2d26b` (`moderate_l_01`, 960×540): **68 omissions, 3 not-found, 1 clamp over 11 subsystems**, each with a code and the shipped source that defines the missing behaviour |
 
 ## Where the audit itself has holes
@@ -60,10 +60,10 @@ answered (where it has been answered) by these audits:
   `cropUVWH` row t6 (`:92-123`) and records **one `DrawInstanced(6, ParticleCount)` per emitter** with no
   vertex buffer (`:166-173`), after the ocean, the river ribbons and the transparent props
   (`Rendering/Dx12Viewer.Frame.cs:611,625,641,646`). Measured A/B with `ISLAND_NO_WATERFALLS=1`: the pass
-  changes **3,919 pixels** on `colony01_c_01` (`docs/anno1800/water/ENGINE-WATERFALLS.md:662-667`).
+  changes **3,919 pixels** on `colony01_c_01` (`docs/anno1800/water/ANNO1800-WATER.md (old ENGINE-WATERFALLS):662-667`).
   What is still not drawn: soft-particle depth fade, shadow-map multiply, night darkening, `ColorBoost`,
   the scattering term, and the `waterfall_01.rdm` **mesh** (no mesh pass) — the `.rdp` streams the islands
-  actually place are particles only (`docs/anno1800/water/WATER-ANIMATION-SPEC-2026-11-12.md` §1.7).
+  actually place are particles only (`docs/anno1800/water/ANNO1800-WATER.md` (old WATER-ANIMATION-SPEC-2026-11-12 §1.7)).
   The remaining 830-odd particle paths that are not waterfall streams still have no consumer.
   <br>**Superseded text (2026-11-12), kept for the record:** "Particles (`.rdp`) are unread by the
   viewer (`DELIVERY-PROPS`), so the 831 particle paths have no consumer at all — including the effects

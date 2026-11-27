@@ -84,7 +84,7 @@ public sealed partial class EngineQualitySettings
 	/// Shipped per-tier <c>&lt;TerrainCacheSizeFactor&gt;</c> from the same document
 	/// (<c>enginesettings/default.xml</c>). The engine applies it to its own working set; whether it
 	/// scales the hard residency immediate <c>0x5000000</c> was not traced
-	/// (docs/anno1800/engine/ENGINE-STREAMING.md §8). The viewer applies the engine's hard budget
+	/// (docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md §8). The viewer applies the engine's hard budget
 	/// (<c>Dx12Viewer.EngineResidencyBudget</c>, <c>0x14f9937f0</c>) and reports this factor without
 	/// deriving a budget from it.
 	/// </summary>
@@ -93,7 +93,7 @@ public sealed partial class EngineQualitySettings
 	/// <summary>
 	/// Shipped per-tier <c>&lt;ObjectViewDistance&gt;</c> from <c>enginesettings/default.xml</c>: the
 	/// object cull radius in world units. Read into <c>CEngineSettings+0x98</c> and squared into
-	/// <c>+0x9c</c> (<c>docs/anno1800/engine/ENGINE-VEGETATION.md</c> §3.1, <c>renderer.c:65362</c>). The two are parsed
+	/// <c>+0x9c</c> (<c>docs/anno1800/ANNO1800-11-VEGETATION.md</c> §3.1, <c>renderer.c:65362</c>). The two are parsed
 	/// separately because the document declares them separately, and they do differ: the base
 	/// <c>default.xml</c> repeats <c>&lt;ViewDistance&gt;</c>, while the packaged copies ship a smaller
 	/// object radius (e.g. 450 / 375 in <c>packages/colony03_a01_01</c>).
@@ -103,7 +103,7 @@ public sealed partial class EngineQualitySettings
 	/// <summary>
 	/// Shipped per-tier <c>&lt;ClusterStartDistance&gt;</c> from <c>enginesettings/default.xml</c>: the
 	/// distance at which cluster substitution starts. Read into <c>CEngineSettings+0xa0</c>, squared
-	/// into <c>+0xa4</c> (<c>docs/anno1800/engine/ENGINE-VEGETATION.md</c> §3.1, <c>renderer.c:65363</c>).
+	/// into <c>+0xa4</c> (<c>docs/anno1800/ANNO1800-11-VEGETATION.md</c> §3.1, <c>renderer.c:65363</c>).
 	///
 	/// <para>
 	/// <b>Absent from <c>data/config/engine/enginesettings/default.xml</c></b> — that file declares no
@@ -117,7 +117,7 @@ public sealed partial class EngineQualitySettings
 	/// <summary>
 	/// Shipped per-tier <c>&lt;ClusterViewDistance&gt;</c> from <c>enginesettings/default.xml</c>: the
 	/// outer edge of the cluster band. Read into <c>CEngineSettings+0xa8</c>, squared into
-	/// <c>+0xac</c> (<c>docs/anno1800/engine/ENGINE-VEGETATION.md</c> §3.1, <c>renderer.c:65364</c>). Absent from the
+	/// <c>+0xac</c> (<c>docs/anno1800/ANNO1800-11-VEGETATION.md</c> §3.1, <c>renderer.c:65364</c>). Absent from the
 	/// base <c>enginesettings/default.xml</c>; see <see cref="ClusterStartDistances"/>.
 	/// </summary>
 	public IReadOnlyList<float?> ClusterViewDistances { get; init; } = Array.Empty<float?>();
@@ -126,7 +126,7 @@ public sealed partial class EngineQualitySettings
 	/// Shipped per-tier <c>&lt;DClusterCacheSizeFactor&gt;</c> from <c>enginesettings/default.xml</c>.
 	/// Reported as data only: no offset for the engine field that receives it was traced (the
 	/// <c>0xb0</c>/<c>0xb4</c> slots next to the cache factors are not documented in
-	/// <c>docs/anno1800/engine/ENGINE-VEGETATION.md</c> §3.1), so nothing is derived from it. Absent from the base
+	/// <c>docs/anno1800/ANNO1800-11-VEGETATION.md</c> §3.1), so nothing is derived from it. Absent from the base
 	/// <c>enginesettings/default.xml</c>; see <see cref="ClusterStartDistances"/>.
 	/// </summary>
 	public IReadOnlyList<float?> DClusterCacheSizeFactors { get; init; } = Array.Empty<float?>();
@@ -142,7 +142,7 @@ public sealed partial class EngineQualitySettings
 	/// Shipped per-tier <c>&lt;PropFadeDistanceMultiplier&gt;</c> from
 	/// <c>enginesettings/default.xml</c>: scales the squared distance in the prop/ground-cover fade
 	/// (<c>fVar19 * *(float *)(DAT_1462bc5e8 + 0xbc)</c>, <c>renderer.c:65368</c>;
-	/// <c>docs/anno1800/engine/ENGINE-VEGETATION.md</c> §3.2). Applied to prop types only — trees (<c>Plant</c>) are
+	/// <c>docs/anno1800/ANNO1800-11-VEGETATION.md</c> §3.2). Applied to prop types only — trees (<c>Plant</c>) are
 	/// not scaled by it.
 	/// </summary>
 	public IReadOnlyList<float?> PropFadeDistanceMultipliers { get; init; } = Array.Empty<float?>();

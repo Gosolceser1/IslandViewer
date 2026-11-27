@@ -7,7 +7,7 @@ namespace IslandEditor.Viewer;
 
 /// <summary>
 /// The engine's failure-highlighting object, read verbatim from the shipped data
-/// (<c>data/graphics/effects/failure/</c>, docs/anno1800/engine/ENGINE-DEBUGGING.md section 2):
+/// (<c>data/graphics/effects/failure/</c>, docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md section 2):
 ///
 /// <code>
 /// failure_config.cfg  ->  Models/FileName                     = failure_mesh.rdm
@@ -32,7 +32,7 @@ public sealed class FailureMarkerAssets
 {
 	/// <summary>
 	/// <c>Debugging/FailureConfigFileName</c> from the engine-written
-	/// <c>Documents\Anno 1800\config\engine.ini</c>, verbatim (docs/anno1800/engine/ENGINE-DEBUGGING.md section 1).
+	/// <c>Documents\Anno 1800\config\engine.ini</c>, verbatim (docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md section 1).
 	/// </summary>
 	public const string ConfigPath = "data/graphics/effects/failure/failure_config.cfg";
 
@@ -224,7 +224,7 @@ public readonly record struct FailureMarker(Vector3 Position, Quaternion Rotatio
 ///
 /// <para>
 /// <b>The gate is a viewer switch, not engine behaviour.</b> <c>engine.ini</c> carries
-/// <c>"EnableFailureHighlighting": false</c> (docs/anno1800/engine/ENGINE-DEBUGGING.md section 1) and no reader for
+/// <c>"EnableFailureHighlighting": false</c> (docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md section 1) and no reader for
 /// that key was located in <c>Anno1800.exe</c>, so what the engine does with it - when it draws the
 /// failure object, at which transform, and which pass renders it - is UNKNOWN. Default is off,
 /// matching the shipped ini value; <c>--failure-markers</c> turns it on at start-up and F4 toggles

@@ -293,7 +293,7 @@ record for record. The 117 file is `egypt_island_quadrant_01_x0_y0.a7minfo` (5,2
 The walk is byte-exact on both: **158 records** against footer `nodeCount-1 = 158` for 117, **39** against
 `39` for 1800, no error (probe `dump`).
 
-Framing (from `docs\anno1800\readers\READER-FILEDB.md` §1.5, re-verified by landing on the tag table):
+Framing (from `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` §1.5, re-verified by landing on the tag table):
 
 ```
 record := u32 size ; u16 id ; u16 0            (8 bytes)
@@ -388,7 +388,7 @@ Reading of that table:
   `NumMaterialCoverageLevels` and `MaterialSetFileName`, and moves `NodeSizeWS` down into each level.
   These are **attribute records in document order**, so their file offsets are only stable within one
   game. Any offset-based reader (the exe's `FUN_141c72510`, which reads `settings+0x00…+0x4c` in a fixed
-  order, `docs\anno1800\readers\READER-RD3D-HEADER.md` §1) must be re-derived for 117.
+  order, `docs\anno1800\ANNO1800-07-ISLAND-DOCUMENTS.md` §1) must be re-derived for 117.
 * **The viewer's reader is name-based**, so the shift is harmless: `IslandSceneLoader.ReadHeader`
   (`src\IslandEditor.Sequence\IslandSceneLoader.cs:157-176`) resolves `Terrain/<name>` and leaves
   `TintMapWidth`/`TintMapHeight` `null` on 117. That is a `NOT FOUND`, not a crash, and no render path
@@ -445,7 +445,7 @@ Measured (`Terrain/MaterialIDs2`, `Terrain/MaterialAlphas2`, both depth-1 attrib
 | 1800 `moderate_3rdparty02_01` | 256 | 2 | **65,536** | **262,144** | 65,536 ✔ | 262,144 ✔ |
 
 On 1800 the shipped lengths are exactly the documented counts (`(w/b)²` and `w²`, both u32 —
-`docs\anno1800\readers\READER-RD3D-HEADER.md` §4). On 117 they are **16× and 64× smaller** and equal to
+`docs\anno1800\ANNO1800-07-ISLAND-DOCUMENTS.md` §4). On 117 they are **16× and 64× smaller** and equal to
 `MapSize²` bytes and `MapSize² × 4` bytes on both sampled islands (102,400 = 320², 921,600 = 960²;
 409,600 = 4·320², 3,686,400 = 4·960²). So `TerrainMaterialMap`'s `ExpectedPackedMaterialIdCount`
 (`src\IslandEditor.Core\Data\TerrainMaterialMap.cs:30`) would be 16× the shipped array on 117, and
@@ -816,8 +816,8 @@ Scratch (`%TEMP%\opencode\a117\`, nothing in the repository was modified):
 | `shaderids117.csv` | the `.cfg` `ShaderID`/`Common[…]` sample of §6.8 |
 
 In-repo documents this one leans on (cited, not re-measured): `docs\anno117\04-ISLANDS.md` (island family,
-page census), `docs\anno1800\readers\READER-FILEDB.md` §1.3-1.6 (record framing, footer),
-`docs\anno1800\readers\READER-RD3D-HEADER.md` §1/§4 (the 1800 field table and the material count rule),
+page census), `docs\anno1800\ANNO1800-01-CONTAINERS-FILEDB.md` §1.3-1.6 (record framing, footer),
+`docs\anno1800\ANNO1800-07-ISLAND-DOCUMENTS.md` §1/§4 (the 1800 field table and the material count rule),
 `docs\anno117\06-SHADERS.md` §1/§3 (shader archive facts, `USING_DEFERRED_SHADING` histogram).
 
 Note on the brief: the file `docs\anno1800\readers\READER-ISLAND-HEADER.md` it names **does not exist** in

@@ -98,7 +98,7 @@ public sealed class LowPolyData
 	/// </summary>
 	public sealed record TextureSet(string? DiffTexFileName, Vector2 MinUv, Vector2 MaxUv, int DiffAlphaBytes, int GlossMetalBytes)
 	{
-		/// <summary>The <c>MaxUV</c> the mesh's UVs are expressed against; <see cref="Vector2.One"/> when not shipped.</summary>
+		/// <summary>The <c>MaxUV</c> the mesh's UVs are expressed against; the engine's (0,0) when not shipped.</summary>
 		public Vector2 UvScale => MaxUv - MinUv;
 	}
 
@@ -199,7 +199,10 @@ public sealed class LowPolyData
 	{
 		string? name = node.Attribute("DiffTexFileName") is { } fileName ? DecodeUtf16(fileName.Content) : null;
 		Vector2 minUv = node.Attribute("MinUV") is { } min ? ReadVector2(min.Content) : Vector2.Zero;
-		Vector2 maxUv = node.Attribute("MaxUV") is { } max ? ReadVector2(max.Content) : Vector2.One;
+		// Engine default when the field is absent: (0,0) for both, the float2 passed in R9 to the reader
+		// 0x140099f60 (MinUV 0x141cd52a5..0x141cd52b2, MaxUV 0x141cd52ca..0x141cd52d0: XORPS/UNPCKLPS/MOVQ R9).
+		// Every shipped block carries MaxUV (606/606 .brp), so this only matters for data that omits it.
+		Vector2 maxUv = node.Attribute("MaxUV") is { } max ? ReadVector2(max.Content) : Vector2.Zero;
 		return new TextureSet(name, minUv, maxUv,
 			node.Attribute("DiffAlphaData")?.Content.Length ?? 0,
 			node.Attribute("GlossMetalData")?.Content.Length ?? 0);

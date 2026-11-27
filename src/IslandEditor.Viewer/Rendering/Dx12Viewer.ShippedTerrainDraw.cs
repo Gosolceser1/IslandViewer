@@ -11,7 +11,7 @@ using Vortice.DXGI;
 namespace IslandEditor.Viewer;
 
 /// <summary>
-/// The game's own terrain effect (Anno 1800; step 4 of docs/anno1800/engine/ANNO1800-SHIPPED-TERRAIN-EFFECT.md): every
+/// The game's own terrain effect (Anno 1800; step 4 of docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md): every
 /// baked node is drawn from its shipped <c>.tmc</c> chunk with the effect the material set's <c>ShaderType</c> selects
 /// (<c>terrain.fx</c> / <c>terrain_arctic.fx</c> / <c>terrain_africa.fx</c>, table <c>0x1451f56f0</c>, read in
 /// <c>FUN_141de4da0</c>), first <c>TerrainNormalsDepth</c> into depth, then <c>TerrainDefault</c> with depth EQUAL
@@ -21,8 +21,8 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
-	/// <summary><c>PTR_u_data_shaders_fx_terrain_fx_1451f56f0</c>: index = material set <c>ShaderType</c> (bytes read 2026-11-09).</summary>
-	private static readonly string[] ShippedTerrainEffects = ["terrain", "terrain_arctic", "terrain_africa"];
+	/// <summary>The engine's terrain effect table <c>0x1451f56f0</c>, shared with the bake-size read.</summary>
+	private static readonly string[] ShippedTerrainEffects = ShippedTerrainDefines.Effects;
 
 	/// <summary>
 	/// The terrain flags the engine turns into local defines (<c>FUN_141da5990</c>, ENGINE-SHADER-CACHE-HASH3.md): the
@@ -45,6 +45,9 @@ public sealed partial class Dx12Viewer
 		public required int WaterConstants { get; init; }
 		/// <summary>Descriptors in the t2.. table: the sum of its ranges (9 for terrain_arctic, 9 for terrain, 11 for terrain_africa).</summary>
 		public required int BakedTextureCount { get; init; }
+
+		/// <summary>The state block's StencilRef (key 0x15), set per draw; null when the block states none.</summary>
+		public uint? StencilRef { get; init; }
 	}
 
 	private ShippedTerrainPass? _terrainDepthPass;
@@ -93,10 +96,11 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 		string hash2 = Convert.ToHexString(MD5.HashData(source.Read($"data/shaders/fx/{_terrainEffect}.fx")));
-		string indexPath = Path.Combine(Path.GetTempPath(), "IslandEditor", $"fxo-index-{hash2}.tsv");
+		string indexPath = ShippedTerrainDefines.IndexPath(hash2);
 		FxoFamily family = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), indexPath, globals => ShippedGlobalsMatch(globals, _msaaSamples));
-		// TERRAIN_BAKED_TEX_SIZE carries a value (FUN_141da5990 formats it); the island's profile size is the one baked.
-		string[] locals = [.. ShippedTerrainLocals, $"TERRAIN_BAKED_TEX_SIZE={terrain.BakedTexSize}"];
+		// TERRAIN_BAKED_TEX_SIZE carries a value (FUN_141da5990 formats it): the size read from this family's own
+		// variants (ShippedTerrainDefines), the one the bake used.
+		string[] locals = [.. ShippedTerrainLocals, $"{ShippedTerrainDefines.BakedTexSizeDefine}={terrain.BakedTexSize}"];
 		string? path = family.Find(locals);
 		if (path == null)
 		{
@@ -145,6 +149,13 @@ public sealed partial class Dx12Viewer
 		_terrainVegetate = Regex.Match(setText, @"<VegetateDiffuseTexture>([^<]+)</") is { Success: true } vegetate
 			? LoadBakeDefault(source, vegetate.Groups[1].Value.Trim().Replace('\\', '/'), false)
 			: null;
+		// cTerrainVegetateMask (constants.fxh:281): one texel per tile, 0xFF irrigated / 0 not (0x141dcdb60), R8 so .r reads 1/0.
+		_terrainVegetateMask?.Dispose();
+		_terrainVegetateMask = VegetateMask is { } mask ? UploadR8(mask.Texels, mask.Width, mask.Height) : null;
+		if (VegetateMask is { } built && (Math.Abs(built.Width - terrain.GridWorldX) > 0.5f || Math.Abs(built.Height - terrain.GridWorldZ) > 0.5f))
+		{
+			Log.Omission("RO-TERRAIN", "terrain.vegetate.extent", $"vegetate mask: {built.Width}x{built.Height} tiles against a terrain of {terrain.GridWorldX}x{terrain.GridWorldZ} world units; SampleVegetateMask maps positionWS.xz * cTerrainSize.zw over the whole texture");
+		}
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		int tables = ShippedGlobalSlots * FrameCount;
 		_terrainBakedTableSlots = _terrainShadePass.BakedTextureCount;
@@ -204,6 +215,9 @@ public sealed partial class Dx12Viewer
 				"cCliffNormalTex" => _cliffNormalMapTexture,
 				"cTerrainSubSurfaceTex" => _terrainSubSurface,
 				"cTerrainVegetateDiffTex" => _terrainVegetate,
+				// terrain_africa's compiled TerrainDefault PS declares the 'shared' cTerrainVegetateMask (constants.fxh:281) in
+				// this space-0 table (t11 in 1322b0adf14ac311..._d625239a....fxo), not among the space-1 globals.
+				"cTerrainVegetateMask" => _terrainVegetateMask,
 				_ => null,
 			};
 			ShippedSrv(Handle(cpu, increment, slot), resource);
@@ -223,6 +237,35 @@ public sealed partial class Dx12Viewer
 	/// <summary>The shading pass's pixel textures in space 0 by register (reflected), so each effect's table is bound by name.</summary>
 	private readonly SortedDictionary<int, string> _terrainPixelTextures = [];
 
+	/// <summary>The island's vegetate mask, built at load (Environment/IrrigationVegetateMask); null when the island has none.</summary>
+	internal static IrrigationVegetateMask.Result? VegetateMask { get; set; }
+
+	private ID3D12Resource? _terrainVegetateMask;
+
+	private ID3D12Resource UploadR8(byte[] pixels, int width, int height)
+	{
+		ResourceDescription description = ResourceDescription.Texture2D(Format.R8_UNorm, (uint)width, (uint)height, 1, 1);
+		ID3D12Resource texture = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, description, ResourceStates.CopyDest, null);
+		PlacedSubresourceFootPrint[] footprints = new PlacedSubresourceFootPrint[1];
+		uint[] rows = new uint[1];
+		ulong[] rowSizes = new ulong[1];
+		_device.GetCopyableFootprints(description, 0, 1, 0, footprints, rows, rowSizes, out ulong totalBytes);
+		ID3D12Resource upload = CreateTransferBuffer(totalBytes);
+		Span<byte> mapped = upload.Map<byte>(0, (int)totalBytes);
+		uint rowPitch = footprints[0].Footprint.RowPitch;
+		for (int y = 0; y < height; y++)
+		{
+			pixels.AsSpan(y * width, width).CopyTo(mapped.Slice((int)(y * rowPitch), width));
+		}
+		upload.Unmap(0, null);
+		SubmitCopy(list =>
+		{
+			list.CopyTextureRegion(new TextureCopyLocation(texture, 0), 0, 0, 0, new TextureCopyLocation(upload, footprints[0]), null);
+			list.ResourceBarrierTransition(texture, ResourceStates.CopyDest, ResourceStates.AllShaderResource);
+		});
+		return texture;
+	}
+
 	private ShippedTerrainPass CreateTerrainPass(FxoDocument document, FxoEffectFile effect, string techniqueName, Format[] targets, Dictionary<string, DxbcShader.ConstantBuffer> buffers)
 	{
 		FxoTechnique technique = document.Techniques.First(item => item.Name == techniqueName);
@@ -238,6 +281,8 @@ public sealed partial class Dx12Viewer
 			depth.DepthWriteMask = DepthWriteMask.All;
 			description.DepthStencilState = depth;
 		}
+		ShippedPipelines.PipelineState applied = ShippedPipelines.ApplyStates(document.RenderStates[pass.StateBlocks[ShippedDiag("terraincw") ? 1 : 0]]);
+		Console.WriteLine($"shipped  terrain {techniqueName} state block {pass.StateBlocks[0]}: {applied}; targets [{string.Join(",", targets)}] depth {FrameDepthFormat} samples {_msaaSamples}");
 		ID3D12PipelineState pipeline = _device.CreateGraphicsPipelineState(description);
 		foreach (string stage in new[] { pass.VertexShader, pass.PixelShader })
 		{
@@ -287,12 +332,17 @@ public sealed partial class Dx12Viewer
 					break;
 			}
 		}
+		if (targets.Length > 0)
+		{
+			Console.WriteLine($"shipped  terrain {techniqueName} pixel shader {pass.PixelShader} binds (RDEF, space 0): {string.Join(", ", _terrainPixelTextures.Select(pair => $"t{pair.Key} {pair.Value}"))}");
+		}
 		Console.WriteLine($"shipped  terrain {techniqueName}: root params {technique.Parameters.Count} = global {global}, cbTerrainRenderParams {renderParams}, cbTerrainNode {node}, cbPerContext {perContext}, clusters {clusters}, node textures {nodeTextures}, baked textures {bakedTextures}, water constants {water}; {string.Join(" | ", technique.Parameters.Select(p => $"type {p.Type} vis {p.Visibility} {string.Join(",", p.Raw.Where(kv => kv.Key is "Register" or "Space").Select(kv => kv.Key + "=" + kv.Value[0]))} {string.Join(",", p.Ranges.Select(r => $"r{r.Type}:{r.BaseRegister}+{r.Count}@{r.Space}"))}"))}");
 		return new ShippedTerrainPass
 		{
 			Root = root, Pipeline = pipeline, Global = global, RenderParams = renderParams, Node = node,
 			PerContext = perContext, Clusters = clusters, NodeTextures = nodeTextures, BakedTextures = bakedTextures, WaterConstants = water,
 			BakedTextureCount = bakedTextures >= 0 ? technique.Parameters[bakedTextures].Ranges.Sum(range => (int)range.Count) : 0,
+			StencilRef = applied.StencilRef,
 		};
 
 		static uint Field(FxoRootParameter parameter, string name)
@@ -427,6 +477,11 @@ public sealed partial class Dx12Viewer
 			}
 			_commandList.SetGraphicsRootSignature(pass.Root);
 			_commandList.SetPipelineState(pass.Pipeline);
+			if (pass.StencilRef is uint stencilRef)
+			{
+				// sbTerrain: NOT_EQUAL ref 0x10 mask 0x10 (shipped block key 0x15/0x16) - skips pixels marked NO_TERRAIN_SHADING.
+				_commandList.OMSetStencilRef(stencilRef);
+			}
 			if (pass.Global >= 0)
 			{
 				_commandList.SetGraphicsRootDescriptorTable((uint)pass.Global, Offset(heap, increment, (int)_frameIndex * ShippedGlobalSlots));
@@ -515,6 +570,7 @@ public sealed partial class Dx12Viewer
 		_terrainNodeNormal?.Dispose();
 		_terrainSubSurface?.Dispose();
 		_terrainVegetate?.Dispose();
+		_terrainVegetateMask?.Dispose();
 		_terrainWaterConstants?.Dispose();
 	}
 }

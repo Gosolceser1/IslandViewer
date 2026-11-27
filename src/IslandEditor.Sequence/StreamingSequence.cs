@@ -110,11 +110,11 @@ public static class StreamingSequence
 		string? islandProblem = null;
 		if (islandFilter == null)
 		{
-			island = index.Files.Select(f => f.Path).FirstOrDefault(p => p.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase));
+			island = IslandContainers.Find(index, reader).FirstOrDefault();
 		}
 		else
 		{
-			island = IslandSelection.Resolve(index.Files.Select(f => f.Path), islandFilter, out islandProblem);
+			island = IslandSelection.Resolve(IslandContainers.Find(index, reader), islandFilter, out islandProblem);
 		}
 		if (island == null)
 		{

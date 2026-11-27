@@ -39,7 +39,7 @@ internal sealed partial class SkyAtmosphere
 
 	/// <summary>
 	/// The interpolated key alpha <c>c.a</c> of a graph, i.e. the engine's <c>EvalScalar</c>
-	/// (<c>0x141fc97e0</c>, docs/anno1800/engine/ENGINE-ATMOSPHERE.md §3.2): a linear lerp of the key
+	/// (<c>0x141fc97e0</c>, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §3.2): a linear lerp of the key
 	/// alpha. Needed for the slots whose graph is a colour graph (<c>DiffuseGraph</c>), where dividing
 	/// the pre-multiplied red by the scalar grey — what <see cref="Scalar"/> does for the four
 	/// scalar-format graphs — is not valid.
@@ -90,7 +90,7 @@ internal sealed partial class SkyAtmosphere
 	/// <summary>
 	/// Reads one keyframe graph from the global ambient document. The document is flat, so the section
 	/// is bounded by the next top-level element rather than by a matching close tag
-	/// (docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md section 2.3).
+	/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 2.3).
 	/// </summary>
 	internal static LightingGraph? Graph(string text, string element, string? next)
 	{

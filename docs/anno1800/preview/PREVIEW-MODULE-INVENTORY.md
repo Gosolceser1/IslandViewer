@@ -675,6 +675,6 @@ ones a reader should study rather than trust as "used".
    `f = page_up2(f) + (code−half)·256/(scale·half)` rule are quoted with their instructions, and
    `PAGE_TAPS` (`islandterrain.py:138`) gives the two 4-tap parities. What is still open is on our
    side: `TerrainHeightPages` sums the bands and upsamples bilinearly instead of using that kernel
-   (`docs/anno1800/island/HEIGHT-PAGE.md`, "Retraction").
+   (`docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md`, "Retraction").
 9. **Nothing here was run.** No frame was compared, no island was opened, no smoke report was
    produced. Every statement above is static bytecode evidence.

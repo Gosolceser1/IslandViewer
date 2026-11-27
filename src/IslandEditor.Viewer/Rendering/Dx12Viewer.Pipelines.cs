@@ -116,7 +116,7 @@ public sealed partial class Dx12Viewer
 				// engine keeps at +0x20/+0x30/+0x160 of its own block.
 				new RootParameter1(new RootConstants(0, 0, 60), ShaderVisibility.All),
 				// t0 tint, t1 albedo, t2 cliff, t3 colour-grading LUT, t4 blue noise, t5 baked terrain normal,
-				// t6 RT_SHADOW_DEPTH (docs/anno1800/engine/ENGINE-SHADOWS.md), t7 is the water pass's scene-depth SRV
+				// t6 RT_SHADOW_DEPTH (docs/anno1800/ANNO1800-15-SHADOWS.md), t7 is the water pass's scene-depth SRV
 				// (its own root signature), t8 baked gloss (GlossHeight.r), t9/t10 the diffuse cubes,
 				// t11/t12 the specular cubes, t13 cPrefilteredBRDF. The gloss must NOT use t7: the
 				// water depth SRV lives there and sharing it overwrote the depth.
@@ -447,7 +447,7 @@ public sealed partial class Dx12Viewer
 			new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0),
 			new InputElementDescription("NORMAL", 0, Format.R32G32B32_Float, 12, 0),
 			new InputElementDescription("TEXCOORD", 0, Format.R32G32_Float, 24, 0),
-			// The .rdm G4b/B4b semantics (docs/anno1800/island/PROP-MODELS.md §4.4). Needed for the normal-map
+			// The .rdm G4b/B4b semantics (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.4). Needed for the normal-map
 			// tangent frame; zero when the mesh does not carry them.
 			new InputElementDescription("TANGENT", 0, Format.R32G32B32_Float, 32, 0),
 			new InputElementDescription("BINORMAL", 0, Format.R32G32B32_Float, 44, 0),
@@ -469,7 +469,10 @@ public sealed partial class Dx12Viewer
 			VertexShader = propVs,
 			PixelShader = propPs,
 			BlendState = BlendDescription.Opaque,
-			RasterizerState = RasterizerDescription.CullNone,
+			// model_common.fxh:21-22/:678 CullMode = MODEL_CULL_MODE (CCW): back faces culled, the same D3D9->D3D12
+			// mapping ShippedPipelines applies to the shipped effects (cull 3 -> CullMode.Back). DOUBLE_SIDED materials
+			// use PipelineTwoSided below (no cull).
+			RasterizerState = new RasterizerDescription(CullMode.Back, FillMode.Solid),
 			DepthStencilState = DepthStencilDescription.Default,
 			InputLayout = new InputLayoutDescription(propElements),
 			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
@@ -492,7 +495,8 @@ public sealed partial class Dx12Viewer
 		propDescription.DepthStencilState = decalDepth;
 		_props.PipelineTerrainDecal = _device.CreateGraphicsPipelineState(propDescription);
 		// sbProp's "Test water stencil bit" (:321-328): StencilFunc EQUAL, StencilRef/Mask
-		// WATER_STENCIL_REF (4), fail/zfail/pass KEEP. The reference is per draw (OMSetStencilRef).
+		// WATER_STENCIL_REF. The bit is per game (1800 4, 117 8) and the reference is per draw.
+		WaterStencil decalStencil = WaterStencil.For(_renderPath.Game);
 		DepthStencilOperationDescription decalFace = new()
 		{
 			StencilFailOp = StencilOperation.Keep,
@@ -501,13 +505,13 @@ public sealed partial class Dx12Viewer
 			StencilFunc = ComparisonFunction.Equal,
 		};
 		decalDepth.StencilEnable = true;
-		decalDepth.StencilReadMask = (byte)WaterPass.WaterStencilRef;
-		decalDepth.StencilWriteMask = (byte)WaterPass.WaterStencilRef;
+		decalDepth.StencilReadMask = (byte)decalStencil.WaterRef;
+		decalDepth.StencilWriteMask = (byte)decalStencil.WaterRef;
 		decalDepth.FrontFace = decalFace;
 		decalDepth.BackFace = decalFace;
 		propDescription.DepthStencilState = decalDepth;
 		_props.PipelineDecal = _device.CreateGraphicsPipelineState(propDescription);
-		Log.Info("prop.decal", "prop decal: drawn after the water with the shipped blend, depth bias and depth read-only state, and the shipped water-stencil test (StencilEnable, StencilFunc EQUAL, StencilRef/Mask WATER_STENCIL_REF 4, fail/zfail/pass KEEP, ZWriteEnable FALSE, prop_decal.fx:317-334) against the bit the ocean (ref 5, write mask 4) and the inland water (ref 4, write mask 4) write; the FFT and physical wave height are still absent, so cAlignOnWater places the decal at sea level 0, and the shading is the shared prop path rather than the shipped psProp");
+		Log.Info("prop.decal", $"prop decal: drawn after the water with the shipped blend, depth bias and depth read-only state, and the shipped water-stencil test (StencilEnable, StencilFunc EQUAL, StencilRef/Mask WATER_STENCIL_REF {decalStencil.WaterRef}, fail/zfail/pass KEEP, ZWriteEnable FALSE, prop_decal.fx:317-334) against the bit the ocean (ref {decalStencil.OceanRef}, write mask {decalStencil.WaterRef}) and the inland water (ref {decalStencil.SurfaceRef}, write mask {decalStencil.WaterRef}) write; the FFT and physical wave height are still absent, so cAlignOnWater places the decal at sea level 0, and the shading is the shared prop path rather than the shipped psProp");
 		Log.Omission("prop.cfgDecal", "cfg decal: Terrain decals use the shipped grid, per-vertex terrain height, terrain normal frame and blend, but the shading is the shared prop path rather than psPbrDefault, parallax, wetness, terrain tint and DETAIL scatter are not applied, and Terrain-Baked, Vehicle and Projected decals are not drawn");
 	}
 
@@ -531,7 +535,7 @@ public sealed partial class Dx12Viewer
 	internal static byte[] CompileShader(DxcShaderStage stage, string entryPoint, string source, string name)
 	{
 		// Guard: handing a non-ASCII character to DXC through this path truncates the source it parses,
-		// which surfaces as a bogus error on an unrelated line (docs/anno1800/process/D3D12-RULES.md section 4). Fail on
+		// which surfaces as a bogus error on an unrelated line (docs/anno1800/ANNO1800-16-RENDERER-CORE.md section 4). Fail on
 		// the character that actually caused it instead.
 		for (int i = 0; i < source.Length; i++)
 		{

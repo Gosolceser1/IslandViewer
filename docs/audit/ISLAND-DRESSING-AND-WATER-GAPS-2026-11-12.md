@@ -101,7 +101,7 @@ Status: animals = runtime spawn from `Herd` + `AnimalBase` (rule not recovered);
 | 17 | sun/moon spot, pow 350/4000 | `:663-673` | run (re-enabled) |
 | 18 | water shadow `psShadow2Obj(8,10)` | `:432-437` | run (10 taps) |
 | 19 | underwater height adjustment | `:115-126` | identity in every capture (null SRV) |
-| 20 | blurred prop visibility | `:107-113` | **found 2026-11-13**: a real pass — `RTT_PROP_VISIBILITY_MAP_BLURRED` (RTT 20, `R8G8B8A8`, island WorldSize × WorldSize, one texel per terrain cell), `prop_visibility.fx` `psPropVisibilityBlur` (3×3 Gaussian, weights 0.05/0.11/0.22), channels R hide / G remove / B delete / A blocking, water samples `.a` (`ENGINE-WATER-MISSING-PRODUCERS.md` §1) — **not yet ported** |
+| 20 | blurred prop visibility | `:107-113` | **found 2026-11-13**: a real pass — `RTT_PROP_VISIBILITY_MAP_BLURRED` (RTT 20, `R8G8B8A8`, island WorldSize × WorldSize, one texel per terrain cell), `prop_visibility.fx` `psPropVisibilityBlur` (3×3 Gaussian, weights 0.05/0.11/0.22), channels R hide / G remove / B delete / A blocking, water samples `.a` (`docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-WATER-MISSING-PRODUCERS §1)) — **not yet ported** |
 | 21 | shore transparency / blend | `:680-689` | run |
 
 `water_inland_water.fx` (rivers/lakes): colour `:904/919`, small-wave normal `:659`, shore blend `:1033`

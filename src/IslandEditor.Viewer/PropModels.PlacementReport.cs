@@ -111,6 +111,14 @@ public sealed partial class PropScene
 		{
 			Console.WriteLine($"props    metallic/AO: {metallicDeclared} draw model(s) with METALLIC_TEX_ENABLED and a path: {placementMetallicResolved} resolved, {placementMetallicMissing} NOT FOUND; {placementMetallicNoKey} enabled with no cModelMetallicTex. A resolved map samples cModelMetallicTex (R metallic, A AO) as the compiled psProp does (03_psProp.asm:361-386,495-545)");
 		}
+		if (PropDescriptor.MaterialsWithoutAlphaRef > 0)
+		{
+			Console.WriteLine($"RenderOmission  prop alpha reference: {PropDescriptor.MaterialsWithoutAlphaRef} .prp MATERIAL read(s) declare no <cAlphaRef>; the neutral 0 (no clip) is stored, the effects' annotation default 0.3 (prop_plant.fx:125-131) is not applied");
+		}
+		if (ObjectConfig.AbsentTransformNodes > 0)
+		{
+			Console.WriteLine($"RenderOmission  placement transform: {ObjectConfig.AbsentTransformNodes} .cfg transform group(s) (PROP node, ORIENTATION_TRANSFORM position/rotation or scale, decal extents) omit a component; the identity (position 0, rotation (0,0,0,1), scale 1, extents 0) is used, the engine's own default is not recovered");
+		}
 		if (authoredAlphaRefs > 0)
 		{
 			Console.WriteLine($"RenderOmission  placement alpha reference: {authoredAlphaRefs} .cfg MATERIAL(s) author a <cAlphaRef> other than the shader's 0.3; the model material shader clips against the hardcoded #define ALPHA_REF 0.3 (include/model_materials.fxh:39) and no shipped model effect reads cAlphaRef, so 0.3 is used and the authored value is not honoured");

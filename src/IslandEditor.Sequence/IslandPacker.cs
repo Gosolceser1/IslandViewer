@@ -29,7 +29,7 @@ public static class IslandPacker
 		using RdaFileSystemReader reader = index.OpenReader();
 		GameInstall install = GameInstall.Detect(gameFolder);
 
-		string? islandPath = IslandSelection.Resolve(index.Files.Select(file => file.Path), islandFilter, out string? selectionProblem);
+		string? islandPath = IslandSelection.Resolve(IslandContainers.Find(index, reader), islandFilter, out string? selectionProblem);
 		if (islandPath == null)
 		{
 			Console.WriteLine(selectionProblem);

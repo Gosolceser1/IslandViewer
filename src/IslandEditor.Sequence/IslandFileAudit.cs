@@ -145,7 +145,7 @@ public static class IslandFileAudit
 		[".a7te"] = "session editor level, <AnnoEditorLevel> chunk-residency list (same doc §1.2)",
 		[".a7tinfo"] = "session map template document, FileDB V2 root MapTemplate (same doc §1.3)",
 		// Identified 2026-11-07 by dumping one shipped file of each family.
-		[".rdp"] = "particle effect document: pseudo-XML header (<FrameCount>/<FrameTime>/<ParticleCount>/…) plus four CDATA tracks (P_Starts/P_Ends/P_Materials and T_Positions/T_Rotations/T_Scales/T_Colors); decoded by WaterfallParticleSystem, docs/anno1800/water/WATERFALL-EFFECT-DATA.md (the viewer still has no particle pass)",
+		[".rdp"] = "particle effect document: pseudo-XML header (<FrameCount>/<FrameTime>/<ParticleCount>/…) plus four CDATA tracks (P_Starts/P_Ends/P_Materials and T_Positions/T_Rotations/T_Scales/T_Colors); decoded by WaterfallParticleSystem, docs/anno1800/water/ANNO1800-WATER.md (old WATERFALL-EFFECT-DATA) (the viewer still has no particle pass)",
 		[".a6cam"] = "camera sequence document; the one shipped file is the meta background camera (docs/anno1800/engine/CAMERA-SEQUENCES.md), not an island camera",
 		[".g"] = "ANTLR grammar source for the UI script parser (data/config/gui/tcd.g begins \"grammar TCD;\"), a dev artifact",
 		[".bin"] = "auxiliary data: street/decal blobs (512 B), the UI infotips FileDB export, and the speech-to-text language model (header \"Trie Language Model\")",

@@ -20,7 +20,12 @@ internal static class IslandOriginCommand
 		}
 		using GameFileDatabase originDb = GameFileDatabase.Open(originMaindata);
 		RdaFileSystem originIndex = RdaFileSystem.FromFileDatabase(originDb);
-		string? originBundle = IslandSelection.Resolve(originIndex.Files.Select(file => file.Path), args[2], out string? originProblem);
+		IReadOnlyList<string> originIslands;
+		using (RdaFileSystemReader originReader = originIndex.OpenReader())
+		{
+			originIslands = IslandContainers.Find(originIndex, originReader);
+		}
+		string? originBundle = IslandSelection.Resolve(originIslands, args[2], out string? originProblem);
 		if (originBundle == null)
 		{
 			Console.WriteLine(originProblem);
@@ -35,7 +40,7 @@ internal static class IslandOriginCommand
 			Console.WriteLine($"pages   archive {group.Key,2} {name,-12} {group.Count(),5:N0} page(s)  levels {string.Join(",", group.Select(page => page.Level).Distinct().Order())}");
 		}
 		// No shipped field marks an archive as base or patch: file.db lists them in ArchiveFiles
-		// order and the engine trusts that order (docs/anno1800/engine/ARCHIVE-ORDER.md:26-28). The data-derived
+		// order and the engine trusts that order (docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md:26-28). The data-derived
 		// statement is therefore only whether a page lives in an archive later than the one that
 		// owns the bundle; the archive ordinals themselves are printed per group above.
 		int laterPages = originIsland.Pages.Count(page => page.Archive > bundleEntry.Archive);

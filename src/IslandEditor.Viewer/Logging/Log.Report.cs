@@ -29,7 +29,7 @@ public static partial class Log
 		if (c.StartsWith("TERRAIN", StringComparison.Ordinal) || c is "MESH-PAGE" or "HEIGHT-PAGE" or "NORMAL-PAGE" or "CLIFF" or "TINT") return "Terrain";
 		if (c is "MATERIAL" or "DIFFUSE-ENABLED" or "ALPHAREF" or "METALLIC-AO" or "GLOSS-GLOW") return "Materials";
 		if (c.StartsWith("PROP", StringComparison.Ordinal) || c.StartsWith("PLACEMENT", StringComparison.Ordinal)
-			|| c is "NONDRAWABLE" or "CLOTH" or "SKINNED" or "CUTOUT-VOLUME" or "START-INVISIBLE" or "FLOWERS") return "Props and placement";
+			|| c is "NONDRAWABLE" or "CLOTH" or "SKINNED" or "CUTOUT-VOLUME" or "START-INVISIBLE" or "FLOWERS" or "FEEDBACK" or "CFG-ELEMENT" or "CFG-SCALE" or "CFG-RENDERFLAGS") return "Props and placement";
 		if (c.StartsWith("WATER", StringComparison.Ordinal)) return "Water";
 		if (c is "SHADOW") return "Shadows";
 		if (c is "SKY" or "ATMOSPHERE" or "AMBIENT-FIELD") return "Sky, atmosphere, light";

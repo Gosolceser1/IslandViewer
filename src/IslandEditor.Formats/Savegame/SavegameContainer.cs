@@ -33,7 +33,7 @@ public sealed class SavegameContainer
 {
 	// The savegame is the same "Resource File V2.2" envelope as an .rda: 792-byte header
 	// (Rda_ReadHeader 0x140076d80 reads 0x318 bytes), 32-byte block descriptors whose +24 field is
-	// the next descriptor's offset (Rda_NextBlock 0x140076ea0). docs/anno1800/engine/ENGINE-ARCHIVE.md §1.
+	// the next descriptor's offset (Rda_NextBlock 0x140076ea0). docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md §1.
 	private const int HeaderSize = 792;
 	private const int BlockHeaderSize = 32;
 	private const int NextBlockOffsetField = 24;

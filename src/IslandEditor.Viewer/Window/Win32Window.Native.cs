@@ -166,7 +166,11 @@ public static partial class Win32Window
 	private static bool IsOnScreen(int x, int y, int width, int height)
 	{
 		int left = GetSystemMetrics(SmXVirtualScreen), top = GetSystemMetrics(SmYVirtualScreen);
-		return x < left + GetSystemMetrics(SmCxVirtualScreen) && x + width > left && y < top + GetSystemMetrics(SmCyVirtualScreen) && y + height > top;
+		// The whole rect must fit: an overlap test kept a remembered rect that hung off the right and
+		// bottom edges, so the window opened off centre and partly off screen (2026-11-24).
+		return x >= left && y >= top
+			&& x + width <= left + GetSystemMetrics(SmCxVirtualScreen)
+			&& y + height <= top + GetSystemMetrics(SmCyVirtualScreen);
 	}
 
 	[DllImport("user32.dll", EntryPoint = "RegisterClassExW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]

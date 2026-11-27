@@ -1,0 +1,409 @@
+doc	path	islands	occurrences	leaf	inExeIndex	exeFunctions	exeFunctionCount	viewerNamesIt	values
+gamedata	GameSessionManager	301	301	GameSessionManager	1	0x1402a4d80,0x14097ae20	2	0	
+gamedata	GameSessionManager/AIConstructionManager	301	301	AIConstructionManager	1	0x14085cc30	1	0	
+gamedata	GameSessionManager/AIConstructionManager/PlannedSettlements	301	301	PlannedSettlements	1		0	0	
+gamedata	GameSessionManager/AIUnitManager	301	301	AIUnitManager	1	0x14085d870	1	0	
+gamedata	GameSessionManager/ActiveTradeManager	301	301	ActiveTradeManager	1	0x14085c920	1	0	
+gamedata	GameSessionManager/AnimalManager	301	301	AnimalManager	1	0x140867fb0	1	0	
+gamedata	GameSessionManager/AnimalManager/HerdAreas	301	301	HerdAreas	1	0x1409260d0,0x140926230	2	0	
+gamedata	GameSessionManager/AnimalManager/HerdAreas/None	166	2254	None	0		0	1	
+gamedata	GameSessionManager/AnimalManager/HerdAreas/None/BBox	166	2254	BBox	1	0x14096a230	1	0	0, 0, 0, 0
+gamedata	GameSessionManager/AnimalManager/HerdAreas/None/CellsCount	166	2254	CellsCount	1	0x14096a230	1	0	1943 | 195 | 2095 | 2111 | 2166 | 2413 | 456 | 555 | 611 | 71 | 73 | 95
+gamedata	GameSessionManager/AnimalManager/HerdAreas/None/ConstructionArea	119	672	ConstructionArea	1	0x14096a230	1	0	0
+gamedata	GameSessionManager/AnimalManager/HerdAreas/None/DangerPoints	166	2254	DangerPoints	1	0x1409063a0	1	0	
+gamedata	GameSessionManager/AnimalManager/HerdAreas/None/DangerPoints/None	157	14159	None	0		0	1	1288490189220 | 1288490189236 | 1288490189244 | 1322849927492 | 1322849927500 | 1322849927572 | 1322849927588 | 13228499
+gamedata	GameSessionManager/AnimalManager/HerdAreas/None/DangerPoints/size	157	1582	size	1	0x140237610,0x1407ccc90,0x1407d4ca0,0x1409063a0,0x140909ec0,0x14090a7d0	6	1	10 | 11 | 12 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+gamedata	GameSessionManager/AnimalManager/HerdAreas/None/RandomPoint	166	2254	RandomPoint	1	0x14096a230	1	0	1352914698587 | 1357209665948 | 1382979469737 | 1408749273492 | 1413044240693 | 1550483193936 | 1778116460628 | 22119081
+gamedata	GameSessionManager/AnimalManager/HerdGrid	301	301	HerdGrid	1	0x140868cf0	1	0	
+gamedata	GameSessionManager/AnimalManager/HerdGrid/bits	301	301	bits	1	0x14111eb90,0x141f7aa60	2	1	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 2048 B | 512 B
+gamedata	GameSessionManager/AnimalManager/HerdGrid/x	301	301	x	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/AnimalManager/HerdGrid/y	301	301	y	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/AreaIDs	301	301	AreaIDs	1	0x140afd520,0x140b53720	2	1	
+gamedata	GameSessionManager/AreaIDs/SparseEnabled	84	84	SparseEnabled	1	0x14095b0a0,0x14095b3c0,0x140b6c290,0x140c96ac0,0x140c97500,0x1411390a0	6	0	1
+gamedata	GameSessionManager/AreaIDs/block	84	22552	block	1	0x14095c590,0x14095d700,0x140965d20,0x140b6dd30,0x140b71150	5	0	
+gamedata	GameSessionManager/AreaIDs/block/default	84	11108	default	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	0	0 | 1 | 16385 | 8193
+gamedata	GameSessionManager/AreaIDs/block/mode	84	11192	mode	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	0	0 | 1 | 2
+gamedata	GameSessionManager/AreaIDs/block/values	65	11360	values	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	1	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 2.015625, 2.019531, 0, | 0, 0, 0, 0, 0, 0, 2.019531, 2.0195
+gamedata	GameSessionManager/AreaIDs/block/x	84	21224	x	0		0	1	112 | 128 | 144 | 16 | 160 | 176 | 192 | 32 | 48 | 64 | 80 | 96
+gamedata	GameSessionManager/AreaIDs/block/y	84	21224	y	0		0	1	112 | 128 | 144 | 16 | 160 | 176 | 192 | 32 | 48 | 64 | 80 | 96
+gamedata	GameSessionManager/AreaIDs/val	217	217	val	1	0x14095dc70,0x140b6bf40,0x140c9a320,0x140c9a660,0x140ca1fb0	5	0	
+gamedata	GameSessionManager/AreaIDs/x	301	301	x	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/AreaIDs/y	301	301	y	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/AreaLinks	301	301	AreaLinks	1	0x140b61dd0,0x140b62260	2	0	
+gamedata	GameSessionManager/AreaManager	301	301	AreaManager	1	0x1407b2dc0,0x140984710,0x14120dfb0,0x141259270,0x14126ea80,0x1416b9400	7	1	
+gamedata	GameSessionManager/AreaManagerData	301	301	AreaManagerData	1	0x140b65050,0x140b65990	2	1	
+gamedata	GameSessionManager/AreaManagerData/None	602	960	None	0		0	1	1 | 16385 | 3 | 8193 | 8195
+gamedata	GameSessionManager/AreaManagerData/None/ByteCount	301	480	ByteCount	1	0x14009b8c0	1	1	112851 (f 0) | 11956 | 1206281 (f 0) | 12198 | 12567 | 19263 | 33438 | 36448 | 4124 | 416240 (f 0) | 4758 | 9130
+gamedata	GameSessionManager/AreaManagerData/None/Data	301	480	Data	1	0x14009b8c0,0x14024a340,0x14024ac80,0x1402a9440,0x140823f80	5	1	2950 B | 3115 B | 3210 B | 3266 B | 3324 B | 3436 B | 3562 B | 3831 B | 3850 B | 3857 B | 3965 B | 4004 B
+gamedata	GameSessionManager/BlueprintManager	301	301	BlueprintManager	1	0x1402a4d80	1	0	
+gamedata	GameSessionManager/CSelectionCursorManager	84	84	CSelectionCursorManager	1	0x1408da9b0	1	0	
+gamedata	GameSessionManager/CSlotManager	301	301	CSlotManager	1	0x1402a4d80	1	0	
+gamedata	GameSessionManager/CSlotManager/SnapPartner	301	301	SnapPartner	1	0x1402c7ef0,0x1402c8860	2	0	
+gamedata	GameSessionManager/CSlotManager/SnapPartner/None	2	56	None	0		0	1	-9210951949212450371 | -9210951949212450374 | -9210951949212450413 | -9210951949212450414 | -9214329648932978336 | -9214
+gamedata	GameSessionManager/CameraSequenceManager	301	301	CameraSequenceManager	1	0x1402a4d80,0x14120dfb0,0x14125acf0,0x14126ea80,0x141272f50	5	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence	50	54	Sequence	1	0x140877c00,0x140ca9660,0x141dff700	3	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/ActionCount	2	3	ActionCount	1	0x141408a50	1	0	1 | 3 | 6
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset	1	18	Asset	1	0x140192800,0x140ad9550,0x141408a50,0x142035460,0x142053530	5	1	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/AllKeyframes	1	18	AllKeyframes	1	0x141411560	1	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/AllKeyframes/None	1	126	None	0		0	1	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/AllKeyframes/None/None	1	232	None	0		0	1	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/AllKeyframes/None/None/Interpolation	1	232	Interpolation	1	0x14140a330	1	0	2
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/AllKeyframes/None/None/ManualTangentMode	1	223	ManualTangentMode	1	0x14140a330	1	0	0
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/AllKeyframes/None/None/TangentIn	1	232	TangentIn	1	0x14140a330	1	0	-4610300974181815264 | 3190094416 | 3191958560 | 3195314000 | 3199974336 | 3212836864 | 4453601538312596512 | 4512140001
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/AllKeyframes/None/None/TangentOut	1	232	TangentOut	1	0x14140a330	1	0	-4499333864807633888 | -4500519722449912904 | -4513242858697692128 | -4515079670173287496 | -4668705908707312712 | -4735
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/AllKeyframes/None/None/Time	1	106	Time	1	0x1402e20c0,0x1410395f0,0x14140a330,0x1414d38c0,0x1414d9a80,0x1418faad0	7	1	100 | 110 | 29 | 34 | 40 | 50 | 58 | 68 | 70 | 72 | 75 | 90
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/AllKeyframes/None/None/Value	1	191	Value	1	0x14022bf30,0x1408bdee0,0x140bd45c0,0x140c5c0b0,0x140ca2e50,0x1411acb60	7	1	-1069785728 (f -2.943207) | -1074307560 (f -1.932559) | 1071036016 (f 1.677443) | 1075082244 (f 2.319581) | 1076280281 (
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/Begin	1	18	Begin	1	0x14140ae60	1	0	139 | 163 | 173
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/BreakableFirstLastTangents	1	18	BreakableFirstLastTangents	1	0x14140ae60	1	0	7 B
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/ID	1	18	ID	0		0	1	10 | 11 | 12 | 13 | 17 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/KeyframeTypeVisibility	1	18	KeyframeTypeVisibility	1		0	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/KeyframeTypeVisibility/None	1	126	None	0		0	1	0 | 1
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/Length	1	18	Length	1	0x141408a50,0x14140ae60,0x141c949a0,0x1421e22f0,0x1421f0c20	5	1	300 | 807
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/Owner	1	18	Owner	1	0x1408bdee0,0x1409713b0,0x140ab1fa0,0x140b040b0,0x140e5e850,0x140e62a10	7	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/SameWeightFirstLastTangents	1	18	SameWeightFirstLastTangents	1	0x14140ae60	1	0	7 B
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/animationStarts	1	18	animationStarts	1	0x14140b230	1	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/animationStarts/None	1	60	None	0		0	1	0 | 1090 | 16 | 24 | 44 | 46 | 64 | 71 | 78 | 81 | 85 | 92
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/id	1	18	id	0		0	1	10 | 11 | 12 | 13 | 17 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Asset/objectlink	1	18	objectlink	1	0x14140b230	1	0	-9215455823717728238 | -9215490728916942658 | -9215490733211910032 | -9216616628823785106 | -9216616628823785107 | -9216
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/AssetCount	1	1	AssetCount	1	0x141408a50	1	0	18
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam	46	120	Cam	1	0x141408a50	1	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/AllKeyframes	46	120	AllKeyframes	1	0x141411560	1	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/AllKeyframes/None	46	840	None	0		0	1	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/AllKeyframes/None/None	45	1127	None	0		0	1	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/AllKeyframes/None/None/Interpolation	45	1078	Interpolation	1	0x14140a330	1	0	2
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/AllKeyframes/None/None/ManualTangentMode	45	1024	ManualTangentMode	1	0x14140a330	1	0	0
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/AllKeyframes/None/None/TangentIn	45	1127	TangentIn	1	0x14140a330	1	0	-4521191878916378880 | -4542880089373368512 | -4562106836894875648 | -4583300473274114592 | -4602006464596675424 | -4741
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/AllKeyframes/None/None/TangentOut	45	1127	TangentOut	1	0x14140a330	1	0	-4529689868997900512 | -4544804236870578632 | -4544855913915266576 | -4566047213826657484 | -4582728179614680496 | -4616
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/AllKeyframes/None/None/Time	5	301	Time	1	0x1402e20c0,0x1410395f0,0x14140a330,0x1414d38c0,0x1414d9a80,0x1418faad0	7	1	1131 | 1381 | 1650 | 1872 | 2163 | 2417 | 2656 | 322 | 534 | 771 | 82 | 953
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/AllKeyframes/None/None/Value	45	978	Value	1	0x14022bf30,0x1408bdee0,0x140bd45c0,0x140c5c0b0,0x140ca2e50,0x1411acb60	7	1	1061752795 (f 0.785398) | 1101807959 (f 21.5319) | 1107871705 (f 34.19516) | 1112085359 (f 50.26898) | 1114329809 (f 58.
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/Begin	1	2	Begin	1	0x14140ae60	1	0	2567 | 3510
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/BreakableFirstLastTangents	46	120	BreakableFirstLastTangents	1	0x14140ae60	1	0	7 B
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/ID	36	84	ID	0		0	1	1 | 2 | 24 | 25 | 28 | 3 | 4 | 5 | 6 | 7
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/KeyframeTypeVisibility	46	120	KeyframeTypeVisibility	1		0	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/KeyframeTypeVisibility/None	46	840	None	0		0	1	0 | 1
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/Length	46	120	Length	1	0x141408a50,0x14140ae60,0x141c949a0,0x1421e22f0,0x1421f0c20	5	1	1725 | 2699 | 2712 | 300 | 365 | 4011 | 807
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Cam/SameWeightFirstLastTangents	46	120	SameWeightFirstLastTangents	1	0x14140ae60	1	0	7 B
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/CamCount	46	50	CamCount	1	0x141408a50	1	0	1 | 2 | 3 | 4
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/CamerasAtTime	50	54	CamerasAtTime	1	0x141413f70,0x141414990	2	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/CamerasAtTime/None	3	12	None	0		0	1	-1 | 0 | 1 | 25 | 2651 | 3566
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Length	46	50	Length	1	0x141408a50,0x14140ae60,0x141c949a0,0x1421e22f0,0x1421f0c20	5	1	300 | 365 | 5235 | 5266 | 807
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/Name	50	54	Name	1	0x14010e0c0,0x1401188e0,0x140192c30,0x1401b5210,0x14030dc70,0x1403c5f40	8	1	Blasting_01 | Screenshot positions | Sequence 0 | Sequence 1 | Sequence 2
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/PreviewAudio	1	16	PreviewAudio	1		0	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/PreviewAudio/AllKeyframes	1	16	AllKeyframes	1	0x141411560	1	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/PreviewAudio/Begin	1	16	Begin	1	0x14140ae60	1	0	1553 | 1669 | 2138 | 2139 | 2966 | 3386 | 351 | 362 | 3818 | 4426 | 518 | 956
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/PreviewAudio/BreakableFirstLastTangents	1	16	BreakableFirstLastTangents	1	0x14140ae60	1	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/PreviewAudio/FilePath	1	16	FilePath	1	0x1423583b0	1	1	E:\Anno7\production\postlaunch\ggj\seque
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/PreviewAudio/ID	1	16	ID	0		0	1	50 | 51 | 52 | 53 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/PreviewAudio/KeyframeTypeVisibility	1	16	KeyframeTypeVisibility	1		0	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/PreviewAudio/KeyframeTypeVisibility/None	1	112	None	0		0	1	0
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/PreviewAudio/Length	1	16	Length	1	0x141408a50,0x14140ae60,0x141c949a0,0x1421e22f0,0x1421f0c20	5	1	146 | 227 | 302 | 324 | 355 | 399 | 431 | 474 | 511 | 536 | 555 | 69
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/PreviewAudio/SameWeightFirstLastTangents	1	16	SameWeightFirstLastTangents	1	0x14140ae60	1	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/PreviewAudioCount	1	2	PreviewAudioCount	1		0	0	7 | 9
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction	2	10	SequenceAction	1	0x14140f1d0,0x14140f890	2	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action	2	10	Action	1	0x140235020,0x14087bd50,0x140b01f50	3	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/AllKeyframes	2	4	AllKeyframes	1	0x141411560	1	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/AllKeyframes/None	2	13	None	0		0	1	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/AllKeyframes/None/None	2	129	None	0		0	1	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/AllKeyframes/None/None/Interpolation	2	126	Interpolation	1	0x14140a330	1	0	2
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/AllKeyframes/None/None/ManualTangentMode	2	40	ManualTangentMode	1	0x14140a330	1	0	0
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/AllKeyframes/None/None/TangentIn	1	123	TangentIn	1	0x14140a330	1	0	-4662126330182107136 | 3207710494 | 3209947456 | 3213186388 | 3213204464 | 3214864112 | 3215073824 | 3221714808 | 322298
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/AllKeyframes/None/None/TangentOut	1	125	TangentOut	1	0x14140a330	1	0	-4599675940179145887 | -4672859923758856416 | 1060226845 | 1060898400 | 1062463808 | 1062893280 | 1072814992 | 107422458
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/AllKeyframes/None/None/Time	2	119	Time	1	0x1402e20c0,0x1410395f0,0x14140a330,0x1414d38c0,0x1414d9a80,0x1418faad0	7	1	1241 | 125 | 1531 | 1664 | 2093 | 2218 | 2380 | 256 | 274 | 381 | 780 | 987
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/AllKeyframes/None/None/Value	2	116	Value	1	0x14022bf30,0x1408bdee0,0x140bd45c0,0x140c5c0b0,0x140ca2e50,0x1411acb60	7	1	-1065353216 (f -4) | 1065353216 (f 1) | 1082130432 (f 4) | 1099483151 (f 17.09768) | 1106247680 (f 30) | 1108172511 (f 3
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/BreakableFirstLastTangents	2	4	BreakableFirstLastTangents	1	0x14140ae60	1	0	16843009 (f 0) | 3 B
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/ExecuteOnScriptCancel	1	2	ExecuteOnScriptCancel	1	0x1413aee30	1	0	1
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/ID	2	10	ID	0		0	1	1 | 10 | 26 | 28 | 32 | 34 | 39 | 4 | 67 | 70
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/KeyframeTypeVisibility	2	4	KeyframeTypeVisibility	1		0	0	
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/KeyframeTypeVisibility/None	2	28	None	0		0	1	0 | 1
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/Length	2	4	Length	1	0x141408a50,0x14140ae60,0x141c949a0,0x1421e22f0,0x1421f0c20	5	1	300 | 440 | 5335 | 5340
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/SameWeightFirstLastTangents	2	4	SameWeightFirstLastTangents	1	0x14140ae60	1	0	0 | 3 B
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/ScriptPath	1	6	ScriptPath	1	0x140aa01e0,0x1413aee30	2	0	data\eoy21\sessions\maps\green_game_jam\
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/SequenceActionName	1	1	SequenceActionName	1		0	0	Scene Overlay
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/Action/TimeTick	2	10	TimeTick	1	0x1413aee30,0x14140e3d0,0x14140e950	3	0	0 | 2785 | 4030 | 5235 | 5266
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceAction/ActionType	2	4	ActionType	1	0x140988a30,0x14140f1d0,0x1421e4a60,0x144210800	4	0	1 | 2
+gamedata	GameSessionManager/CameraSequenceManager/Sequence/SequenceID	5	6	SequenceID	1	0x141408a50,0x141cc8330,0x142340200,0x1433e4810,0x143422a00,0x14402d050	6	1	1 | 2
+gamedata	GameSessionManager/CameraSequenceManager/SequenceCount	50	50	SequenceCount	1		0	0	1 | 2 | 3
+gamedata	GameSessionManager/CoopPingManager	191	191	CoopPingManager	1	0x140878d00	1	0	
+gamedata	GameSessionManager/DiscoveryManager	301	301	DiscoveryManager	1	0x14087a770	1	0	
+gamedata	GameSessionManager/GameObjectManager	301	301	GameObjectManager	1	0x140884ba0	1	0	
+gamedata	GameSessionManager/GameObjectManager/DynamicObjectGroupCollection	54	54	DynamicObjectGroupCollection	1	0x14088a0b0	1	0	
+gamedata	GameSessionManager/GameObjectManager/DynamicObjectGroupCollection/ObjectGroups	54	54	ObjectGroups	1	0x140c2ae20,0x140c35060	2	0	
+gamedata	GameSessionManager/GameObjectManager/GameObjectLabelMap	301	301	GameObjectLabelMap	1	0x1409295c0	1	0	
+gamedata	GameSessionManager/GameObjectManager/GameObjectLabelMap/None	34	296	None	0		0	1	-9212113033491382180 | -9212113033491382248 | -9216616633118752179 | -9216616633118752743 | -9217742533025595238 | -9217
+gamedata	GameSessionManager/IncidentManager	301	301	IncidentManager	1	0x1408993d0	1	0	
+gamedata	GameSessionManager/IrrigationManager	156	156	IrrigationManager	1	0x1408a5390	1	0	
+gamedata	GameSessionManager/IrrigationManager/IsInitialized	52	52	IsInitialized	1	0x1408a5870,0x1410dbd10	2	0	1
+gamedata	GameSessionManager/IrrigationManager/m_StaticTileGrid	155	155	m_StaticTileGrid	1	0x140909330,0x1409093b0	2	0	
+gamedata	GameSessionManager/IrrigationManager/m_StaticTileGrid/SparseEnabled	155	155	SparseEnabled	1	0x14095b0a0,0x14095b3c0,0x140b6c290,0x140c96ac0,0x140c97500,0x1411390a0	6	0	1
+gamedata	GameSessionManager/IrrigationManager/m_StaticTileGrid/block	155	442	block	1	0x14095c590,0x14095d700,0x140965d20,0x140b6dd30,0x140b71150	5	0	
+gamedata	GameSessionManager/IrrigationManager/m_StaticTileGrid/block/default	155	155	default	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	0	0
+gamedata	GameSessionManager/IrrigationManager/m_StaticTileGrid/block/mode	155	310	mode	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	0	0 | 1
+gamedata	GameSessionManager/IrrigationManager/m_StaticTileGrid/block/values	15	132	values	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	1	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+gamedata	GameSessionManager/IrrigationManager/m_StaticTileGrid/block/x	155	287	x	0		0	1	128 | 160 | 192 | 224 | 256 | 32 | 64 | 96
+gamedata	GameSessionManager/IrrigationManager/m_StaticTileGrid/block/y	155	287	y	0		0	1	128 | 160 | 192 | 224 | 256 | 32 | 64 | 96
+gamedata	GameSessionManager/IrrigationManager/m_StaticTileGrid/x	52	52	x	0		0	1	128 | 192 | 256 | 320 | 384
+gamedata	GameSessionManager/IrrigationManager/m_StaticTileGrid/y	52	52	y	0		0	1	128 | 192 | 256 | 320 | 384
+gamedata	GameSessionManager/IslandManager	301	301	IslandManager	1	0x1408a61a0	1	0	
+gamedata	GameSessionManager/ItemSessionManager	301	301	ItemSessionManager	1	0x1408a8b40	1	0	
+gamedata	GameSessionManager/ItemSessionManager/AdditionalAreaEffects	155	155	AdditionalAreaEffects	1	0x14045f920,0x140460270	2	0	
+gamedata	GameSessionManager/ItemSessionManager/AdditionalSessionEffects	155	155	AdditionalSessionEffects	1	0x1402f2630	1	0	
+gamedata	GameSessionManager/ItemSessionManager/AreaBuffs	301	301	AreaBuffs	1	0x140464030,0x140464a60	2	0	
+gamedata	GameSessionManager/ItemSessionManager/AreaBuffs/None	2	2	None	0		0	1	8193
+gamedata	GameSessionManager/ItemSessionManager/DynamicRangeSources	150	150	DynamicRangeSources	1	0x140461f30,0x1404628a0	2	0	
+gamedata	GameSessionManager/ItemSessionManager/ItemMap	301	301	ItemMap	1	0x14094b7c0,0x14094c110	2	0	
+gamedata	GameSessionManager/ItemSessionManager/ProductItem	301	301	ProductItem	1	0x14094ca40,0x14094d3d0	2	0	
+gamedata	GameSessionManager/ItemSessionManager/SessionBuffs	301	301	SessionBuffs	1	0x140463190,0x140463710	2	0	
+gamedata	GameSessionManager/ItemSessionManager/SessionBuffs/None	2	6	None	0		0	1	
+gamedata	GameSessionManager/ItemSessionManager/SessionBuffs/None/value	2	3	value	1	0x14021abe0,0x140235ad0,0x140239330	3	1	
+gamedata	GameSessionManager/ItemSessionManager/SessionBuffs/None/value/id	2	3	id	0		0	1	13 | 18 | 8
+gamedata	GameSessionManager/ItemSessionManager/SetBuffs	301	301	SetBuffs	1	0x14092a030	1	0	
+gamedata	GameSessionManager/ItemSessionManager/SpecialItemRewardsEarned	1	1	SpecialItemRewardsEarned	1	0x14024b620,0x14024bf70,0x1408aa170	3	0	
+gamedata	GameSessionManager/ItemSessionManager/TrackedPaths	155	155	TrackedPaths	1	0x140460c70,0x1404615f0	2	0	
+gamedata	GameSessionManager/LoadingPierManager	301	301	LoadingPierManager	1	0x1408aff50	1	0	
+gamedata	GameSessionManager/MemorizeManager	140	140	MemorizeManager	1	0x1402a4d80	1	0	
+gamedata	GameSessionManager/MessageManager	301	301	MessageManager	1	0x140260cf0	1	0	
+gamedata	GameSessionManager/MilitaryManager	301	301	MilitaryManager	1	0x1408b6560	1	0	
+gamedata	GameSessionManager/MinimapManager	209	209	MinimapManager	1	0x1408bf520	1	0	
+gamedata	GameSessionManager/PathManager	301	301	PathManager	1	0x1408cb390	1	0	
+gamedata	GameSessionManager/RegrowManager	301	301	RegrowManager	1	0x1408d28b0	1	1	
+gamedata	GameSessionManager/RegrowManager/TreeMap	301	301	TreeMap	1	0x1408d2f30	1	0	
+gamedata	GameSessionManager/RegrowManager/TreeMap/bits	301	301	bits	1	0x14111eb90,0x141f7aa60	2	1	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 2048 B | 512 B
+gamedata	GameSessionManager/RegrowManager/TreeMap/x	301	301	x	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/RegrowManager/TreeMap/y	301	301	y	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/SeasonManager	94	94	SeasonManager	1	0x14028cc90,0x1408d66e0	2	0	
+gamedata	GameSessionManager/SeasonManager/CurrentSeason	32	32	CurrentSeason	1	0x1408d6a40	1	0	
+gamedata	GameSessionManager/SeasonManager/CurrentSeason/AddedTime	24	24	AddedTime	1	0x140958320,0x140958390,0x140958bb0	3	0	9223372036854775807
+gamedata	GameSessionManager/SeasonManager/NextSeason	32	32	NextSeason	1	0x1408d6a40,0x14120dfb0,0x14158d520,0x14158fd90	4	0	
+gamedata	GameSessionManager/SeasonManager/NextSeason/AddedTime	24	24	AddedTime	1	0x140958320,0x140958390,0x140958bb0	3	0	9223372036854775807
+gamedata	GameSessionManager/SeasonManager/OverwriteSeasons	32	32	OverwriteSeasons	1	0x140958390,0x140958bb0	2	0	
+gamedata	GameSessionManager/SeasonManager/SeasonEndTime	94	94	SeasonEndTime	1	0x1408d6a40	1	0	0
+gamedata	GameSessionManager/SeasonManager/SeasonStartTime	94	94	SeasonStartTime	1	0x1408d6a40	1	0	0
+gamedata	GameSessionManager/SeasonManager/UsedSeasons	32	32	UsedSeasons	1	0x14090d490	1	0	
+gamedata	GameSessionManager/SelectionManager	301	301	SelectionManager	1	0x1408dcef0	1	0	
+gamedata	GameSessionManager/SelectionManager/SelectionGroupController	300	300	SelectionGroupController	1	0x1408e5e10	1	0	
+gamedata	GameSessionManager/SelectionManager/SelectionGroupController/StoredSelections	300	300	StoredSelections	1	0x1411960c0,0x141196540	2	0	
+gamedata	GameSessionManager/SelectionManager/SelectionGroupController/StoredSelections/None	81	162	None	0		0	1	
+gamedata	GameSessionManager/SelectionManager/SelectionGroupController/StoredSelections/None/value	81	81	value	1	0x14021abe0,0x140235ad0,0x140239330	3	1	
+gamedata	GameSessionManager/SelectionManager/SelectionGroupController/StoredSelections/None/value/id	81	81	id	0		0	1	0
+gamedata	GameSessionManager/SelectionManager/StoredSelections	1	1	StoredSelections	1	0x1411960c0,0x141196540	2	0	
+gamedata	GameSessionManager/SessionCameraManager	301	301	SessionCameraManager	1	0x1408ef680,0x1408f0280	2	0	
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates	301	301	EditorSavedCameraStates	1	0x1408f0e30	1	0	
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None	301	3010	None	0		0	1	
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/Projection	301	3010	Projection	1	0x140b50fe0	1	0	
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/Projection/AspectRatio	13	39	AspectRatio	1	0x141c6cbc0	1	0	0
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/Projection/FOV	12	34	FOV	1	0x141c6cbc0,0x14212f040	2	0	1061876806 (f 0.79279) | 1061949833 (f 0.797143) | 1062723973 (f 0.843285) | 1062824929 (f 0.849302) | 1062855718 (f 0.8
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/Projection/FarClip	13	39	FarClip	1	0x141c6cbc0	1	0	1140850688 (f 512) | 1149239296 (f 1024) | 1157627904 (f 2048)
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/Projection/Flags	301	3010	Flags	1	0x14009eb20,0x140caefe0,0x141067810,0x141c6cbc0,0x141c72510,0x141cba7b0	6	1	1
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/Projection/NearClip	301	3010	NearClip	1	0x141c6cbc0	1	0	1056964608 (f 0.5)
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/View	301	3010	View	1	0x140b50fe0,0x14425e1a0	2	0	
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/View/At	13	39	At	0		0	0	128.1808, 2.632515, 77.39018 | 170.0647, 0.894559, 289.3138 | 170.9062, 2.632523, 228.4238 | 177.5369, 16.53245, 172.302
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/View/Direction	301	3010	Direction	1	0x140099ae0,0x140b43580,0x140c102a0	3	1	-0.005303, -0.786727, 0.617279 | -0.130325, -0.893769, -0.429176 | -0.266093, -0.928069, -0.260544 | -0.567103, -0.81670
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/View/From	301	3010	From	1	0x140e788e0,0x141913c00,0x141c6c5c0	3	1	100, 100, 0 | 138.0974, 30.50188, 155.774 | 155.0579, 46.75595, 202.2391 | 168.3224, 43.52639, 114.0977 | 170.0948, 5.36
+gamedata	GameSessionManager/SessionCameraManager/EditorSavedCameraStates/None/View/Up	301	3010	Up	0		0	0	0, 1, 0
+gamedata	GameSessionManager/SessionCoastManager	301	301	SessionCoastManager	1	0x1408f2510	1	0	
+gamedata	GameSessionManager/SessionCooldownManager	32	32	SessionCooldownManager	1	0x1408f3f70	1	0	
+gamedata	GameSessionManager/SessionCooldownManager/MonumentEventArea	32	32	MonumentEventArea	1	0x1408f4070	1	0	
+gamedata	GameSessionManager/SessionCooldownManager/MonumentEventCooldown	32	32	MonumentEventCooldown	1	0x140959850,0x140959dc0	2	0	
+gamedata	GameSessionManager/SessionEconomyManager	180	180	SessionEconomyManager	1		0	0	
+gamedata	GameSessionManager/SessionFreeAreaProductivityManager	301	301	SessionFreeAreaProductivityManager	1	0x1402600b0	1	0	
+gamedata	GameSessionManager/SessionParticipantManager	301	301	SessionParticipantManager	1	0x1402a4d80	1	0	
+gamedata	GameSessionManager/SessionRandomManager	301	301	SessionRandomManager	1	0x1402666a0	1	0	
+gamedata	GameSessionManager/SessionSettings	301	301	SessionSettings	1	0x14f44cf80	1	0	
+gamedata	GameSessionManager/SessionSettings/GlobalAmbientName	301	301	GlobalAmbientName	1	0x141171990	1	1	Colony_02 | Colony_02_new_sb_horizon_bright | Colony_02_scenario02 | DLC03_01 | DLC03_02 | Moderate_01 | Moderate_01_war
+gamedata	GameSessionManager/SessionSettings/HasAirGrid	27	27	HasAirGrid	1	0x141171990	1	0	1
+gamedata	GameSessionManager/SessionSettings/PlayableArea	301	301	PlayableArea	1	0x141171990,0x1411748d0	2	0	0, 0, 0, 0
+gamedata	GameSessionManager/SessionSettings/TimeOfDay	28	28	TimeOfDay	1	0x1423ebf30,0x142d86e80,0x1433e00f0,0x143412800,0x143cd5350,0x143d11880	6	0	1052770305 (f 0.375) | 1053273621 (f 0.39) | 1054783568 (f 0.435) | 1056125747 (f 0.475) | 1056293519 (f 0.48) | 1056964
+gamedata	GameSessionManager/SessionSettings/VegetationPropSetName	240	240	VegetationPropSetName	1		0	1	1701736270 | 3616524016001249091 | 6 B | 7310575239084404557 | DLC10_Scenario02
+gamedata	GameSessionManager/SessionSoundManager	301	301	SessionSoundManager	1	0x140267170	1	0	
+gamedata	GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler	301	301	AmbientMoodSoundHandler	1	0x140267cf0	1	0	
+gamedata	GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid	301	301	AmbientMoodGrid	1	0x140c3a810	1	0	
+gamedata	GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid	301	301	DatasetCountGrid	1	0x140c9e3f0,0x140c9e560	2	0	
+gamedata	GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/val	301	301	val	1	0x14095dc70,0x140b6bf40,0x140c9a320,0x140c9a660,0x140ca1fb0	5	0	
+gamedata	GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/val/None	301	291264	None	0		0	1	
+gamedata	GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/val/None/counts	301	291264	counts	1	0x140ca4500	1	1	
+gamedata	GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/val/None/counts/None	301	333323	None	0		0	1	
+gamedata	GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/val/None/counts/None/None	301	666646	None	0		0	1	0 | 1 | 10 | 12 | 13 | 14 | 2 | 20 | 27 | 3 | 4 | 8
+gamedata	GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/val/None/counts/size	301	291264	size	1	0x140237610,0x1407ccc90,0x1407d4ca0,0x1409063a0,0x140909ec0,0x14090a7d0	6	1	1 | 2 | 3 | 4
+gamedata	GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/x	301	301	x	0		0	1	16 | 24 | 32 | 40 | 48 | 8 | 96
+gamedata	GameSessionManager/SessionSoundManager/AmbientMoodSoundHandler/AmbientMoodGrid/DatasetCountGrid/y	301	301	y	0		0	1	16 | 24 | 32 | 40 | 48 | 8 | 96
+gamedata	GameSessionManager/SessionSoundManager/EnvironmentHandler	301	301	EnvironmentHandler	1	0x140267cf0	1	0	
+gamedata	GameSessionManager/SpawnAreaPoints	301	301	SpawnAreaPoints	1	0x140b63df0,0x140b64730	2	1	
+gamedata	GameSessionManager/SpawnAreaPoints/None	602	9912	None	0		0	1	0 | 1 | 10 | 11 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+gamedata	GameSessionManager/SpawnAreaPoints/None/m_AreaPointGrid	301	4956	m_AreaPointGrid	1	0x141fc36d0	1	0	
+gamedata	GameSessionManager/SpawnAreaPoints/None/m_AreaPointGrid/None	260	21086	None	0		0	1	1 | 2 | 2529 | 3 | 3095 | 4 | 5 | 6 | 6028 | 6766 | 698 | 9229
+gamedata	GameSessionManager/SpawnAreaPoints/None/m_AreaRect	301	4956	m_AreaRect	1	0x141fc4560,0x141fc4ea0	2	0	
+gamedata	GameSessionManager/SpawnAreaPoints/None/m_AreaRect/None	262	21566	None	0		0	1	0, 0, 0, 0 | 1 | 10 | 11 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+gamedata	GameSessionManager/SpawnAreaPoints/None/m_XSize	301	4956	m_XSize	1		0	0	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/SpawnAreaPoints/None/m_YSize	301	4956	m_YSize	1	0x141fc36d0	1	0	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/StreetOverlayManager	301	301	StreetOverlayManager	1	0x1402a4d80	1	0	
+gamedata	GameSessionManager/TerrainManager	301	301	TerrainManager	1	0x140287510	1	1	
+gamedata	GameSessionManager/TerrainManager/HeightMap	301	301	HeightMap	1	0x1402b64f0,0x14118c410	2	1	
+gamedata	GameSessionManager/TerrainManager/HeightMap/Height	301	301	Height	1	0x140b502e0,0x14111eb90,0x14116df00,0x14116ed10,0x141e23200,0x141ebfbf0	6	1	129 | 1537 | 257 | 385 | 513 | 641 | 769
+gamedata	GameSessionManager/TerrainManager/HeightMap/HeightMap	301	301	HeightMap	1	0x1402b64f0,0x14118c410	2	1	
+gamedata	GameSessionManager/TerrainManager/HeightMap/Width	301	301	Width	1	0x14111eb90,0x141e23200,0x141ebfbf0,0x1421f0c20,0x142246700,0x142b06af0	6	1	129 | 1537 | 257 | 385 | 513 | 641 | 769
+gamedata	GameSessionManager/TerrainManager/WorldSize	301	301	WorldSize	1	0x140288360	1	1	1099511628032 | 1374389535040 | 1649267442048 | 274877907008 | 3298534884096 | 549755814016 | 824633721024
+gamedata	GameSessionManager/VisitorManager	301	301	VisitorManager	1	0x14028b100	1	0	
+gamedata	GameSessionManager/WaterManager	39	39	WaterManager	1		0	0	
+gamedata	GameSessionManager/WorkforceTransferManager	301	301	WorkforceTransferManager	1	0x14028fe20,0x14120dfb0,0x14126e1e0,0x14126ea80,0x141272f50	5	0	
+gamedata	GameSessionManager/WorkforceTransferManager/ParticipantData	301	301	ParticipantData	1	0x1402ce3c0,0x1402cebc0,0x140937e90,0x1409382e0,0x140a068f0,0x140a06d40	6	0	
+gamedata	GameSessionManager/WorldManager	301	301	WorldManager	1	0x140291690	1	0	
+gamedata	GameSessionManager/WorldManager/AirBlockerGrid	27	27	AirBlockerGrid	1	0x1402922e0	1	0	
+gamedata	GameSessionManager/WorldManager/AirBlockerGrid/bits	27	27	bits	1	0x14111eb90,0x141f7aa60	2	1	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 2048 B | 512 B
+gamedata	GameSessionManager/WorldManager/AirBlockerGrid/x	27	27	x	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/WorldManager/AirBlockerGrid/y	27	27	y	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/WorldManager/EnvironmentGrid	301	301	EnvironmentGrid	1	0x1468d80f0	1	0	
+gamedata	GameSessionManager/WorldManager/EnvironmentGrid/EnvironmentGRid	301	301	EnvironmentGRid	1	0x1468d80f0,0x1468d8990	2	0	
+gamedata	GameSessionManager/WorldManager/EnvironmentGrid/EnvironmentGRid/val	301	301	val	1	0x14095dc70,0x140b6bf40,0x140c9a320,0x140c9a660,0x140ca1fb0	5	0	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+gamedata	GameSessionManager/WorldManager/EnvironmentGrid/EnvironmentGRid/x	301	301	x	0		0	1	16 | 192 | 32 | 48 | 64 | 80 | 96
+gamedata	GameSessionManager/WorldManager/EnvironmentGrid/EnvironmentGRid/y	301	301	y	0		0	1	16 | 192 | 32 | 48 | 64 | 80 | 96
+gamedata	GameSessionManager/WorldManager/RiverGrid	301	301	RiverGrid	1	0x1402922e0	1	0	
+gamedata	GameSessionManager/WorldManager/RiverGrid/bits	301	301	bits	1	0x14111eb90,0x141f7aa60	2	1	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+gamedata	GameSessionManager/WorldManager/RiverGrid/x	301	301	x	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/WorldManager/RiverGrid/y	301	301	y	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/WorldManager/StreetMap	301	301	StreetMap	1	0x1402b6720	1	0	
+gamedata	GameSessionManager/WorldManager/StreetMap/StreetID	301	301	StreetID	1	0x140c5d720	1	0	
+gamedata	GameSessionManager/WorldManager/StreetMap/StreetID/val	301	301	val	1	0x14095dc70,0x140b6bf40,0x140c9a320,0x140c9a660,0x140ca1fb0	5	0	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+gamedata	GameSessionManager/WorldManager/StreetMap/StreetID/x	301	301	x	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/WorldManager/StreetMap/StreetID/y	301	301	y	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData	121	121	V2_VarMapData	1	0x140c5e430,0x140c83fa0,0x140c842c0	3	0	
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/SparseEnabled	121	121	SparseEnabled	1	0x14095b0a0,0x14095b3c0,0x140b6c290,0x140c96ac0,0x140c97500,0x1411390a0	6	0	1
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block	121	393	block	1	0x14095c590,0x14095d700,0x140965d20,0x140b6dd30,0x140b71150	5	0	
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/default	121	121	default	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	0	
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/default/None	121	121	None	0		0	1	
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/mode	121	242	mode	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	0	0 | 1
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/values	23	151	values	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	1	
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/values/None	23	38656	None	0		0	1	
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/values/None/data	23	4743	data	1	0x14008ce60,0x14008d290,0x14008d820,0x14008db50,0x1400b70d0	5	1	259 | 260 | 274 | 3 | 66088 | 70192 | 768 | 771 | 772 | 773 | 774 | 824
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/x	121	272	x	0		0	1	112 | 128 | 144 | 16 | 160 | 176 | 192 | 32 | 48 | 64 | 80 | 96
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/block/y	121	271	y	0		0	1	112 | 128 | 144 | 16 | 192 | 208 | 224 | 32 | 48 | 64 | 80 | 96
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/x	121	121	x	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/WorldManager/StreetMap/V2_VarMapData/y	121	121	y	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData	179	179	VarMapData	1	0x140c5e430,0x14f598970	2	0	
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/SparseEnabled	179	179	SparseEnabled	1	0x14095b0a0,0x14095b3c0,0x140b6c290,0x140c96ac0,0x140c97500,0x1411390a0	6	0	1
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/block	179	526	block	1	0x14095c590,0x14095d700,0x140965d20,0x140b6dd30,0x140b71150	5	0	
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/block/default	179	179	default	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	0	
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/block/default/None	179	179	None	0		0	1	
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/block/mode	179	358	mode	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	0	0 | 1
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/block/values	13	168	values	1	0x140977d20,0x140b78ff0,0x140c978b0,0x140c985a0	4	1	
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/block/values/None	13	43008	None	0		0	1	
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/block/values/None/data	13	7556	data	1	0x14008ce60,0x14008d290,0x14008d820,0x14008db50,0x1400b70d0	5	1	131 | 133 | 146 | 192 | 196 | 268436464 (f 0) | 268436465 (f 0) | 285213673 (f 0) | 3 | 4 | 6 | 67
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/block/x	179	347	x	0		0	1	112 | 128 | 144 | 16 | 160 | 176 | 192 | 208 | 48 | 64 | 80 | 96
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/block/y	179	347	y	0		0	1	112 | 128 | 144 | 16 | 160 | 176 | 192 | 32 | 48 | 64 | 80 | 96
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/x	179	179	x	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/WorldManager/StreetMap/VarMapData/y	179	179	y	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/WorldManager/StreetMap/m_QuayReplacementExecuted	121	121	m_QuayReplacementExecuted	1	0x140c5d720	1	0	1
+gamedata	GameSessionManager/WorldManager/Water	301	301	Water	1	0x1402922e0,0x14120dfb0,0x1415ccdb0,0x1417f5cd0,0x1417f6180	5	1	
+gamedata	GameSessionManager/WorldManager/Water/bits	301	301	bits	1	0x14111eb90,0x141f7aa60	2	1	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 2048 B | 512 B
+gamedata	GameSessionManager/WorldManager/Water/x	301	301	x	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+gamedata	GameSessionManager/WorldManager/Water/y	301	301	y	0		0	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+rd3d	PropGrid	301	301	PropGrid	1	0x141efe3b0	1	0	
+rd3d	PropGrid/FileNames	301	301	FileNames	1	0x141efe3b0	1	0	
+rd3d	PropGrid/FileNames/None	287	15927	None	0		0	1	data/dlc01/graphics/props/terrain_props/ | data/graphics/props/fences/chain_fence_0 | data/graphics/props/furniture/chai
+rd3d	PropGrid/Instances	301	301	Instances	1	0x141f1f460,0x141f2b9a0	2	1	
+rd3d	PropGrid/Instances/None	287	2181668	None	0		0	1	
+rd3d	PropGrid/Instances/None/AdaptTerrainHeight	258	384173	AdaptTerrainHeight	1	0x141c931b0,0x141c949a0,0x141ca1540,0x141ca2c40,0x141cb6070,0x141cbea50	6	1	1
+rd3d	PropGrid/Instances/None/Color	287	2181668	Color	1	0x140d3c200,0x140df5bf0,0x141c6f170,0x141cb6070,0x14208f9c0	5	1	0.508929, 0.508929, 0.508929, 1 | 0.513313, 0.513313, 0.513313, 1 | 0.578075, 0.578075, 0.578075, 1 | 0.603478, 0.603478
+rd3d	PropGrid/Instances/None/Index	287	2181668	Index	1	0x140ac9820,0x1410384e0,0x1410385a0,0x141102e80,0x141e31310,0x141eef960	6	1	0 | 1 | 2 | 45 | 47 | 56 | 58 | 84 | 87 | 92 | 94 | 95
+rd3d	PropGrid/Instances/None/Position	287	2181668	Position	1	0x14009eb20,0x14082dfc0,0x14094f020,0x14096e2a0,0x140ab1fa0	5	1	38.85308, 3.019913, 15.23811 | 39.26959, 2.768903, 14.63349 | 39.89249, 3.169451, 15.26145 | 51.06236, -4.226291, 5.0618
+rd3d	PropGrid/Instances/None/Rotation	287	2181668	Rotation	1	0x140ab1fa0,0x140cab8f0,0x140d93140,0x141177cb0,0x1414d9680	5	1	0, -0.023584, -0, -0.999722 | 0, -0.160851, -0, 0.986979 | 0, -0.164256, -0, -0.986418 | 0, -0.45202, -0, 0.892008 | 0, 
+rd3d	PropGrid/Instances/None/Scale	287	2181668	Scale	1	0x140d93140,0x141067810,0x141068150,0x141c8ba80	4	1	0.826602, 0.826602, 0.826602 | 0.838541, 0.838541, 0.838541 | 0.841848, 0.841848, 0.841848 | 0.934311, 0.934311, 0.93431
+rd3d	Terrain	301	301	Terrain	1	0x14120dfb0,0x14126b7e0,0x14126ea80,0x141272f50,0x1417dc170,0x1417f7aa0	8	1	
+rd3d	Terrain/ActiveMap	301	301	ActiveMap	1	0x141dd6890	1	0	
+rd3d	Terrain/ActiveMap/bits	301	301	bits	1	0x14111eb90,0x141f7aa60	2	1	0, 0, 0, 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 1152 B | 128 B | 320 B | 384 B
+rd3d	Terrain/ActiveMap/x	301	301	x	0		0	1	16 | 24 | 32 | 40 | 48 | 8 | 96
+rd3d	Terrain/ActiveMap/y	301	301	y	0		0	1	16 | 24 | 32 | 40 | 48 | 8 | 96
+rd3d	Terrain/AllNormalMapLevels	301	301	AllNormalMapLevels	1	0x141dd6890	1	0	
+rd3d	Terrain/AllNormalMapLevels/BaseTextureData	301	301	BaseTextureData	1	0x141dd0700	1	0	
+rd3d	Terrain/AllNormalMapLevels/BaseTextureData/height	301	301	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+rd3d	Terrain/AllNormalMapLevels/BaseTextureData/map	301	301	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	
+rd3d	Terrain/AllNormalMapLevels/BaseTextureData/width	301	301	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+rd3d	Terrain/AllNormalMapLevels/Levels	301	301	Levels	1	0x141e159c0,0x141e16c00,0x1422b52b0,0x1422be3d0	4	1	
+rd3d	Terrain/AllNormalMapLevels/Levels/None	301	1461	None	0		0	1	
+rd3d	Terrain/AllNormalMapLevels/Levels/None/Flags	301	1461	Flags	1	0x14009eb20,0x140caefe0,0x141067810,0x141c6cbc0,0x141c72510,0x141cba7b0	6	1	
+rd3d	Terrain/AllNormalMapLevels/Levels/None/Flags/height	301	1461	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	1 | 10 | 12 | 16 | 2 | 20 | 24 | 3 | 4 | 48 | 6 | 8
+rd3d	Terrain/AllNormalMapLevels/Levels/None/Flags/map	301	1461	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	0 | 0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 1 | 16842753 (f 0) | 16843009 (f
+rd3d	Terrain/AllNormalMapLevels/Levels/None/Flags/width	301	1461	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	1 | 10 | 12 | 16 | 2 | 20 | 24 | 3 | 4 | 48 | 6 | 8
+rd3d	Terrain/CoarseHeightMap	301	301	CoarseHeightMap	1	0x141dd6890	1	0	
+rd3d	Terrain/CoarseHeightMap/height	301	301	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	129 | 1537 | 257 | 385 | 513 | 641 | 769
+rd3d	Terrain/CoarseHeightMap/map	301	301	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	
+rd3d	Terrain/CoarseHeightMap/width	301	301	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	129 | 1537 | 257 | 385 | 513 | 641 | 769
+rd3d	Terrain/Flags	3	3	Flags	1	0x14009eb20,0x140caefe0,0x141067810,0x141c6cbc0,0x141c72510,0x141cba7b0	6	1	10 | 5 | 9
+rd3d	Terrain/GridHeight	301	301	GridHeight	1	0x141c72510	1	1	10240 | 12288 | 2048 | 24576 | 4096 | 6144 | 8192
+rd3d	Terrain/GridWidth	301	301	GridWidth	1	0x1410d9800,0x141c72510	2	1	10240 | 12288 | 2048 | 24576 | 4096 | 6144 | 8192
+rd3d	Terrain/GritMap2	301	301	GritMap2	1	0x141dd6890	1	1	
+rd3d	Terrain/GritMap2/height	301	301	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	128 | 160 | 192 | 32 | 384 | 64 | 96
+rd3d	Terrain/GritMap2/map	301	301	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	
+rd3d	Terrain/GritMap2/width	301	301	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	128 | 160 | 192 | 32 | 384 | 64 | 96
+rd3d	Terrain/GritMapHeight	301	301	GritMapHeight	1	0x141c72510	1	0	128 | 1536 | 256 | 384 | 512 | 640 | 768
+rd3d	Terrain/GritMapWidth	301	301	GritMapWidth	1	0x141c72510	1	0	128 | 1536 | 256 | 384 | 512 | 640 | 768
+rd3d	Terrain/HeightPageBorderTexels	301	301	HeightPageBorderTexels	1	0x141c72510	1	1	8
+rd3d	Terrain/Levels	301	301	Levels	1	0x141e159c0,0x141e16c00,0x1422b52b0,0x1422be3d0	4	1	
+rd3d	Terrain/Levels/None	301	2665	None	0		0	1	
+rd3d	Terrain/Levels/None/HasMeshArray	300	2655	HasMeshArray	1	0x141de0c00	1	0	
+rd3d	Terrain/Levels/None/HasMeshArray/bits	300	2655	bits	1	0x14111eb90,0x141f7aa60	2	1	-0, 0, 0, 0 | 0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 128 B | 12884901939 | 2048 B | 32 B | 32212320259 
+rd3d	Terrain/Levels/None/HasMeshArray/x	300	2655	x	0		0	1	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+rd3d	Terrain/Levels/None/HasMeshArray/y	300	2655	y	0		0	1	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+rd3d	Terrain/Levels/None/LevelSizeX	301	2665	LevelSizeX	1	0x141de0c00	1	1	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+rd3d	Terrain/Levels/None/LevelSizeZ	301	2665	LevelSizeZ	1	0x141de0c00	1	1	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+rd3d	Terrain/Levels/None/MaxYArray	300	2655	MaxYArray	1	0x141de0c00	1	0	
+rd3d	Terrain/Levels/None/MaxYArray/height	300	2655	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+rd3d	Terrain/Levels/None/MaxYArray/map	300	2655	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	10 | 1125917087367171 | 1152 B | 128 B | 13 | 20 | 2048 B | 32 B | 3659209057042443 | 3659217647370244 | 365926059691214
+rd3d	Terrain/Levels/None/MaxYArray/width	300	2655	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+rd3d	Terrain/Levels/None/MinYArray	300	2655	MinYArray	1	0x141de0c00	1	0	
+rd3d	Terrain/Levels/None/MinYArray/height	300	2655	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+rd3d	Terrain/Levels/None/MinYArray/map	300	2655	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	-1970354902204424 | -1970354902269960 | -8 | -9 | 1152 B | 128 B | 18 B | 2048 B | 288 B | 32 B | 512 B | 72 B
+rd3d	Terrain/Levels/None/MinYArray/width	300	2655	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	1 | 128 | 16 | 192 | 2 | 256 | 32 | 384 | 4 | 64 | 768 | 8
+rd3d	Terrain/Levels/None/NodeSizeWS	301	2665	NodeSizeWS	1	0x141de0c00,0x141de37e0	2	1	1 | 1024 | 128 | 16 | 2 | 256 | 32 | 4 | 512 | 64 | 8
+rd3d	Terrain/Levels/None/Nodes	1	10	Nodes	1	0x1408282f0,0x140828c60,0x141de0c00	3	1	
+rd3d	Terrain/Levels/None/Nodes/None	1	136539	None	0		0	1	
+rd3d	Terrain/Levels/None/Nodes/None/HasMesh	1	107712	HasMesh	1	0x141dde390	1	0	1
+rd3d	Terrain/Levels/None/Nodes/None/MaxY	1	136539	MaxY	1	0x141dde390	1	0	-1 | -2 | -3 | -4 | -5 | -6 | -7 | -8 | 0 | 1 | 2 | 3
+rd3d	Terrain/Levels/None/Nodes/None/MinY	1	136539	MinY	1	0x141dde390	1	0	-1 | -2 | -3 | -4 | -5 | -6 | -7 | -8 | 0 | 1 | 2 | 3
+rd3d	Terrain/Levels/None/Nodes/None/l	1	34139	l	0		0	1	1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+rd3d	Terrain/Levels/None/Nodes/None/x	1	135898	x	0		0	1	1 | 10 | 11 | 12 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+rd3d	Terrain/Levels/None/Nodes/None/z	1	135898	z	0		0	1	1 | 10 | 11 | 12 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+rd3d	Terrain/Levels/None/Version	300	2655	Version	1	0x1400b7960,0x141170980,0x141dd6890,0x1429686d0,0x1429a12c0,0x142d66e30	6	0	1
+rd3d	Terrain/MaterialAlphas2	301	301	MaterialAlphas2	1	0x141dd6890	1	0	
+rd3d	Terrain/MaterialIDBlockSize	301	301	MaterialIDBlockSize	1	0x141c72510	1	1	2
+rd3d	Terrain/MaterialIDs2	301	301	MaterialIDs2	1	0x141dd6890	1	0	
+rd3d	Terrain/MaterialMapHeight	301	301	MaterialMapHeight	1	0x141c72510	1	1	128 | 1536 | 256 | 384 | 512 | 640 | 768
+rd3d	Terrain/MaterialMapWidth	301	301	MaterialMapWidth	1	0x141c72510	1	1	128 | 1536 | 256 | 384 | 512 | 640 | 768
+rd3d	Terrain/MaterialSetFileName	203	203	MaterialSetFileName	1	0x141dd6890	1	1	data/config/engine/material_sets/colony0 | data/config/engine/material_sets/colony_ | data/config/engine/material_sets/s
+rd3d	Terrain/MinMeshLevel	300	300	MinMeshLevel	1	0x141c72510	1	1	2
+rd3d	Terrain/NodeSize	301	301	NodeSize	1	0x141c72510,0x144073520	2	1	32
+rd3d	Terrain/NodeSizeWS	301	301	NodeSizeWS	1	0x141de0c00,0x141de37e0	2	1	1
+rd3d	Terrain/NodesPerMeshCluster	301	301	NodesPerMeshCluster	1	0x141c72510	1	1	32
+rd3d	Terrain/PageSize	301	301	PageSize	1	0x141c72510	1	1	512
+rd3d	Terrain/SlushMap	301	301	SlushMap	1	0x141dd6890	1	1	
+rd3d	Terrain/SlushMap/height	301	301	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	128 | 160 | 192 | 32 | 384 | 64 | 96
+rd3d	Terrain/SlushMap/map	301	301	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	
+rd3d	Terrain/SlushMap/width	301	301	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	128 | 160 | 192 | 32 | 384 | 64 | 96
+rd3d	Terrain/TintMapHeight	301	301	TintMapHeight	1	0x141c72510	1	1	1024 | 1280 | 1536 | 256 | 3072 | 512 | 768
+rd3d	Terrain/TintMapLevels	301	301	TintMapLevels	1	0x141dd6890	1	0	
+rd3d	Terrain/TintMapLevels/BaseTextureData	301	301	BaseTextureData	1	0x141dd0700	1	0	
+rd3d	Terrain/TintMapLevels/BaseTextureData/height	301	301	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+rd3d	Terrain/TintMapLevels/BaseTextureData/map	301	301	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	
+rd3d	Terrain/TintMapLevels/BaseTextureData/width	301	301	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+rd3d	Terrain/TintMapLevels/Levels	301	301	Levels	1	0x141e159c0,0x141e16c00,0x1422b52b0,0x1422be3d0	4	1	
+rd3d	Terrain/TintMapLevels/Levels/None	301	1461	None	0		0	1	
+rd3d	Terrain/TintMapLevels/Levels/None/Flags	301	1461	Flags	1	0x14009eb20,0x140caefe0,0x141067810,0x141c6cbc0,0x141c72510,0x141cba7b0	6	1	
+rd3d	Terrain/TintMapLevels/Levels/None/Flags/height	301	1461	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	1 | 10 | 12 | 16 | 2 | 20 | 24 | 3 | 4 | 48 | 6 | 8
+rd3d	Terrain/TintMapLevels/Levels/None/Flags/map	301	1461	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 1 | 16843009 (f 0) | 25 B | 257 | 65
+rd3d	Terrain/TintMapLevels/Levels/None/Flags/width	301	1461	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	1 | 10 | 12 | 16 | 2 | 20 | 24 | 3 | 4 | 48 | 6 | 8
+rd3d	Terrain/TintMapWidth	301	301	TintMapWidth	1	0x141c72510	1	1	1024 | 1280 | 1536 | 256 | 3072 | 512 | 768
+rd3d	Terrain/TintPageSize	301	301	TintPageSize	1	0x141c72510	1	0	512
+rd3d	Terrain/TintsMap	301	301	TintsMap	1	0x141dd6890	1	1	
+rd3d	Terrain/TintsMap/height	301	301	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+rd3d	Terrain/TintsMap/map	301	301	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	
+rd3d	Terrain/TintsMap/width	301	301	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	128 | 192 | 256 | 320 | 384 | 64 | 768
+rd3d	Terrain/UnitScale	301	301	UnitScale	1	0x141c72510,0x141d069b0	2	1	1023410176 (f 0.03125)
+rd3d	Terrain/UsingSplitImageHeightMaps	301	301	UsingSplitImageHeightMaps	1	0x141c72510	1	1	1
+rd3d	Terrain/Version	301	301	Version	1	0x1400b7960,0x141170980,0x141dd6890,0x1429686d0,0x1429a12c0,0x142d66e30	6	0	2
+rd3d	WaterFlow	301	301	WaterFlow	1	0x141dbeeb0,0x14f99dc20	2	1	
+rd3d	WaterFlow/height	301	301	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	128 | 160 | 192 | 32 | 384 | 64 | 96
+rd3d	WaterFlow/map	301	301	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+rd3d	WaterFlow/width	301	301	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	128 | 160 | 192 | 32 | 384 | 64 | 96
+rd3d	WaterInfos	301	301	WaterInfos	1	0x14f99d380	1	1	
+rd3d	WaterInfos/height	301	301	height	1	0x140dd2f20,0x1418affc0,0x141e13680,0x141e14700,0x141e259f0	5	1	128 | 160 | 192 | 32 | 384 | 64 | 96
+rd3d	WaterInfos/map	301	301	map	1	0x141e13680,0x141e238b0,0x141e26950,0x141e26e40,0x141e27330,0x14495d8a0	6	1	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 | 4096 B
+rd3d	WaterInfos/width	301	301	width	1	0x140364290,0x1407766d0,0x140c79fe0,0x140c7ad40,0x140e26bd0	5	1	128 | 160 | 192 | 32 | 384 | 64 | 96

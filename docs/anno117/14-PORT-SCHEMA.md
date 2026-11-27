@@ -89,7 +89,7 @@ generated from 93 vanilla islands.
 does not re-serialise byte-identically**, so a successful walk is proof the parse is exact. A scratch
 dumper (`DocDump`, §10) emitted every tag and every attribute with its raw payload length; the 117
 side additionally went through an independent v3 walker written from
-`docs/anno1800/readers/READER-FILEDB.md` §1.5. Both agree on all 145 `rd3d.data` and all 145
+`docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` §1.5. Both agree on all 145 `rd3d.data` and all 145
 `.a7minfo`.
 
 `Describe()`-style dumps and the CSV's `type` column report the **payload length**, because a FileDB
@@ -385,7 +385,7 @@ Both arrays are **u32 words of six 5-bit slots, bits 30–31 clear**, in both ga
 4,096/4,096 and 16,384/16,384 words (117), 16,384/16,384 and 65,536/65,536 (1800), and the same on the
 320 WS pair. Decoding `moderate_3rdparty06_01` with that rule reproduces the published histogram
 exactly (id 1 = 16,344 slots, id 30 = 15,695, id 29 = 10,756, id 28 = 10,108, id 27 = 9,249 — compare
-`docs/anno1800/island/MATERIAL-ID-SPACE.md` §3), which is an independent check that the 117 decode uses
+`docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §3), which is an independent check that the 117 decode uses
 the same algorithm.
 
 Consequences, all arithmetic on the table above:

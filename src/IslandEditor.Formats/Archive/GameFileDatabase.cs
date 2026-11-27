@@ -89,7 +89,7 @@ public sealed class GameFileDatabase : IDisposable
 
 	// FileDB footer sentinels: FileDb_ParseFooter 0x140099120 tests the high half of the u64 at
 	// len-8 for -3 (0xFFFFFFFD) and accepts the alternate -2 (0xFFFFFFFE).
-	// docs/anno1800/readers/READER-FILEDB.md §1.3, docs/anno1800/engine/ENGINE-BOOT-ORDER.md §8.
+	// docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md §1.3, docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md §8.
 	private const uint MagicV2 = 0xFFFFFFFEu;
 	private const uint MagicV3 = 0xFFFFFFFDu;
 

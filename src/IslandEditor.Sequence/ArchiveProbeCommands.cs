@@ -74,6 +74,65 @@ internal static class ArchiveProbeCommands
 		return 0;
 	}
 
+	/// <summary>Runs <c>--archive-grep &lt;gameFolder&gt; &lt;pathTerm&gt; &lt;asciiName&gt;</c>: every archive file whose path contains the term and whose bytes contain the name.</summary>
+	internal static int ArchiveGrep(string[] args)
+	{
+		string maindata = Path.Combine(Path.GetFullPath(args[1]), "maindata");
+		using GameFileDatabase db = GameFileDatabase.Open(maindata);
+		RdaFileSystem index = RdaFileSystem.FromFileDatabase(db);
+		using RdaFileSystemReader reader = index.OpenReader();
+		byte[] needle = System.Text.Encoding.ASCII.GetBytes(args[3]);
+		int scanned = 0, hits = 0;
+		foreach (RdaFileSystemEntry entry in index.Files.Where(e => e.Path.Contains(args[2], StringComparison.OrdinalIgnoreCase)))
+		{
+			scanned++;
+			byte[] bytes = reader.Read(entry);
+			if (bytes.AsSpan().IndexOf(needle) >= 0)
+			{
+				hits++;
+				Console.WriteLine($"HIT  {entry.Path}  {bytes.Length:N0} B");
+			}
+		}
+		Console.WriteLine($"scanned {scanned:N0} file(s) matching '{args[2]}', {hits:N0} contain '{args[3]}'");
+		return 0;
+	}
+
+	/// <summary>
+	/// Runs <c>--fxo-family &lt;gameFolder&gt; &lt;data/shaders/fx/name.fx&gt;</c>: every shipped variant whose hash2 is the
+	/// MD5 of that <c>.fx</c> (FxoFamily rule), with its defines, techniques, passes and root parameters.
+	/// </summary>
+	internal static int FxoFamily(string[] args)
+	{
+		string maindata = Path.Combine(Path.GetFullPath(args[1]), "maindata");
+		using GameFileDatabase db = GameFileDatabase.Open(maindata);
+		RdaFileSystem index = RdaFileSystem.FromFileDatabase(db);
+		using RdaFileSystemReader reader = index.OpenReader();
+		if (!index.TryFind(args[2], out RdaFileSystemEntry fxEntry))
+		{
+			Console.WriteLine($"NOT FOUND  {args[2]}");
+			return 1;
+		}
+		string hash2 = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(reader.Read(fxEntry)));
+		int variants = 0;
+		foreach (RdaFileSystemEntry entry in index.Files.Where(e => e.Path.EndsWith(".fxo", StringComparison.OrdinalIgnoreCase)
+			&& Path.GetFileNameWithoutExtension(e.Path).Split('_') is { Length: 3 } parts && string.Equals(parts[1], hash2, StringComparison.OrdinalIgnoreCase)))
+		{
+			variants++;
+			IslandEditor.Formats.Effects.FxoDocument document = IslandEditor.Formats.Effects.FxoDocument.Read(reader.Read(entry), IslandEditor.Core.Games.GameProfiles.Anno1800.FileDb, entry.Path);
+			Console.WriteLine($"== {entry.Path}");
+			Console.WriteLine($"   globals: {string.Join(" ", document.GlobalDefines)}");
+			Console.WriteLine($"   locals : {string.Join(" ", document.LocalDefines)}");
+			foreach (IslandEditor.Formats.Effects.FxoTechnique technique in document.Techniques)
+			{
+				string passes = string.Join("; ", technique.Passes.Select(pass => $"VS {pass.VertexShader} PS {pass.PixelShader} blocks [{string.Join(",", pass.StateBlocks)}]"));
+				string parameters = string.Join(" | ", technique.Parameters.Select(p => $"type {p.Type} vis {p.Visibility} {string.Join(",", p.Raw.Where(kv => kv.Key is "Register" or "Space").Select(kv => kv.Key + "=" + kv.Value[0]))} {string.Join(",", p.Ranges.Select(r => $"r{r.Type}:{r.BaseRegister}+{r.Count}@{r.Space}"))}"));
+				Console.WriteLine($"   technique {technique.Name}: {technique.Passes.Count} pass(es) {passes}; root {parameters}");
+			}
+		}
+		Console.WriteLine($"{variants} variant(s) with hash2 {hash2}");
+		return variants > 0 ? 0 : 1;
+	}
+
 	/// <summary>Runs <c>--find &lt;gameFolder&gt; &lt;term&gt;</c>.</summary>
 	internal static int Find(string[] args)
 	{

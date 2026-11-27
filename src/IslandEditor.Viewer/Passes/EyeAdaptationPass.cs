@@ -5,7 +5,7 @@ using Vortice.Dxc;
 namespace IslandEditor.Viewer.Passes;
 
 /// <summary>
-/// Eye adaptation (docs/anno1800/engine/ENGINE-EYE-ADAPTATION.md): the three shipped compute techniques of
+/// Eye adaptation (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md): the three shipped compute techniques of
 /// <c>eye_adaptation.fx</c> dispatched over the frame's own HDR scene colour target. This class owns
 /// the exposure / histogram buffers, cbHistogram, the descriptor heap, the root signature, the four
 /// PSOs and the 4-byte readback; the viewer seeds the exposure buffer, binds it into the post chain
@@ -48,7 +48,7 @@ internal sealed class EyeAdaptationPass : IDisposable
 	/// <c>data/shaders/fx/eye_adaptation.fx:9-30</c>, byte for byte,
 	/// plus the shipped constants of <c>include/constants_eye_adaptation.fxh:10-17</c> and the two
 	/// binning helpers (:52-64). The engine uploads exactly 64 bytes
-	/// (<c>0x141ee8a31 MOV R8D,0x40</c>, docs/anno1800/engine/ENGINE-EYE-ADAPTATION.md 3.3), which is what three
+	/// (<c>0x141ee8a31 MOV R8D,0x40</c>, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md 3.3), which is what three
 	/// <c>uint2</c> pairs plus ten scalars pack to.
 	///
 	/// <para>
@@ -102,7 +102,7 @@ internal sealed class EyeAdaptationPass : IDisposable
 	/// <para>
 	/// One deviation from :61-64: the shipped <c>return min(bin, HISTOGRAM_NUM_BINS)</c> can return
 	/// 64 for a sample at or above <c>cHistogramMin + cHistogramRange</c>, which indexes one past the
-	/// 64-bin groupshared array; the clamp above returns 63 instead (docs/anno1800/engine/ENGINE-EYE-ADAPTATION.md 4.4).
+	/// 64-bin groupshared array; the clamp above returns 63 instead (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md 4.4).
 	/// </para>
 	/// </summary>
 	private const string EyePerTileShaderSource = EyeHistogramBlock + "\n" + """
@@ -319,7 +319,7 @@ internal sealed class EyeAdaptationPass : IDisposable
 		int tilesY = (height + 31) / 32;
 		// cbHistogram, byte for byte the upload of 0x141ee8780 (MOV R8D,0x40): the crop rect and
 		// tile grid from 0x141d9f0b0, then the nine constructor constants; cDeltaTime carries the
-		// steady-state statement of docs/anno1800/engine/ENGINE-EYE-ADAPTATION.md §4.7 (a still frame is the
+		// steady-state statement of docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §4.7 (a still frame is the
 		// fixed point of the temporal blend, so 1-exp(-dt*speed) = 1). The CBV itself is padded
 		// to D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT (256 B); the shader reads the first 64.
 		_constantsBuffer = GpuUpload.CreateBuffer(device, 256);

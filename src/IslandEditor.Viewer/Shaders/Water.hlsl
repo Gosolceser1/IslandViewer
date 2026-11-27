@@ -293,7 +293,10 @@ float GetFFTWaveHeight(float2 uvCoords, float waterDepth)
 // depth channel (:269). The maps carry the striping that csOceanGradients computed at this cWaveTime.
 float2 WaveGradient(float2 uvCoords, float waterDepth, float depthChannel, float blendFactor)
 {
-	float4 gradientSmall = smallWaveGradient.Sample(waterAniso, uvCoords);  // :248 cAnisoWrapSampler
+	// :248 samples the SMALL gradient map with cLinearWrapSampler and :249 the large one with
+	// cAnisoWrapSampler; using the anisotropic sampler for both was a port defect (found by comparing
+	// the pixel consumer line by line). The shipped anisotropic filter stays on the large map only.
+	float4 gradientSmall = smallWaveGradient.Sample(waterWrap, uvCoords);   // :248 cLinearWrapSampler
 	float4 gradientLarge = largeWaveGradient.Sample(waterAniso, uvCoords);  // :249 cAnisoWrapSampler
 	float4 gradient = lerp(gradientSmall, gradientLarge, waterDepth);       // :251
 	float2 grad = gradient.xy;
@@ -454,7 +457,19 @@ float4 WaterInfo(float2 worldXZ)
 	uint infoWidth, infoHeight;
 	waterInfoTex.GetDimensions(infoWidth, infoHeight);
 	float2 uv = (worldXZ - waterFootprint.xy) / max(waterFootprint.zw - waterFootprint.xy, 1e-3f);
-	return waterInfoTex.SampleLevel(waterClamp, uv, 0);
+	float4 cell = waterInfoTex.SampleLevel(waterClamp, uv, 0);
+	// The session-wide grid the engine builds is filled with 0x0000ffff = (1,1,0,0) and each island's
+	// populated coastal strip is then copied into it through a per-cell layer mask (0x141d9610 called
+	// at 0x141d19126; docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) "the mask gate"); a copied cell is never all-zero, and an unwritten one
+	// keeps the fill. This viewer samples the island's own grid, so a cell the mask rejects arrives as
+	// (0,0,0,0) - which is not an engine value. Treating it as unwritten restores the shipped fill;
+	// without this the rejected ring around the island read r=0, i.e. "no depth, no coast waves, no
+	// beach", and the wave-set blend, normal scale and transparency ramp all stepped at that edge.
+	if (all(cell == 0.0f))
+	{
+		return float4(1.0f, 1.0f, 0.0f, 0.0f);
+	}
+	return cell;
 }
 
 // functions_water.fxh:56-63 GetWaterFlow (flow direction in .rg, coast distance in .b). Outside the
@@ -498,7 +513,7 @@ float3 GetWaterSunDirectionWS()
 
 // The shipped procedural caustics (functions_water.fxh:104-167 + water_ocean.fx:509/:513) is spliced
 // here by WaterPass.Source: DXC gets one source string with a null include handler, so an #include
-// cannot resolve (docs/anno1800/water/CAUSTICS-PORT.md).
+// cannot resolve (docs/anno1800/water/ANNO1800-WATER.md (old CAUSTICS-PORT)).
 // @@CAUSTICS_MODULE@@
 // vsWaterFFT (Shaders/WaterPatch.hlsl) is spliced here by WaterPass.Compile, so the displaced vertex
 // stage and this pixel stage compile as one translation unit and share every declaration and helper
@@ -512,7 +527,7 @@ WaterTargets WaterPS(WaterSurface input){
 		1.0f - position.y / max(waterParams.w, 1.0f) * 2.0f);
 	float4 bed = mul(float4(ndc, depth, 1.0f), waterInvViewProj);
 	bed.xyz /= max(bed.w, 1e-6f);
-	// The surface samples cDepthBufferCopy (the depth copy taken before the water draws, OCEAN.md 5.5.1
+	// The surface samples cDepthBufferCopy (the depth copy taken before the water draws, docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 5.5.1
 	// pass 1), not the live target: the pass also writes the water stencil bit into that target, so it
 	// binds its DSV and cannot read it. A nearest opaque surface at or above the water plane is land in
 	// front of the water; a cleared depth is open ocean, which is the deep colour (the engine's ocean is
@@ -580,7 +595,18 @@ WaterTargets WaterPS(WaterSurface input){
 	float3 physicalNormalWS = float3(0.0f, 1.0f, 0.0f);
 	if (waterPhysFlags.x > 0.5f)
 	{
-		physicalNormalWS = float3(physNormals.x, sqrt(saturate(1.0f - dot(physNormals.xy, physNormals.xy))), physNormals.y);
+		// :326. The shipped factor assumes the Sobel pair is a normal-map vector; the sim's clamp
+		// (|h| <= 1) lets the Sobel reach ~+-4 in theory and +-1.3 in the measured readback, where
+		// sqrt(1 - |xy|^2) is NaN and the unguarded vector is a huge sideways normal. The guard is the
+		// viewer rule: normalise the horizontal part when it exceeds unit length, so the surface stays a
+		// unit normal and the lighting cannot blow up on a saturated crest.
+		float2 surfNormal = physNormals.xy;
+		float surfLength = length(surfNormal);
+		if (surfLength > 1.0f)
+		{
+			surfNormal /= surfLength;
+		}
+		physicalNormalWS = float3(surfNormal.x, sqrt(saturate(1.0f - dot(surfNormal, surfNormal))), surfNormal.y);
 		normal = normalize(normal * 2.0f + physicalNormalWS);
 	}
 	else
@@ -767,7 +793,7 @@ WaterTargets WaterPS(WaterSurface input){
 			// :202 + :404. cMtxViewProjTex is the MAIN camera's world -> [0,1]^2 texture projection
 			// (y flipped, constants.fxh:232): the lookup mirrors the surface point about y = 0 with
 			// -max(0, y) - the shader bakes in plane 0 where the render camera mirrors about 0.02, a
-			// 2 cm discrepancy the port reproduces rather than fixes (OCEAN.md section 5.6) - and the
+			// 2 cm discrepancy the port reproduces rather than fixes (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) section 5.6) - and the
 			// bias below is that texture projection's half-scale / y flip, which is why .xy/.z lands in
 			// [0,1] exactly as the engine's matrix product does.
 			float4 reflectClip = mul(float4(surfaceWS.x, -max(0.0f, surfaceWS.y), surfaceWS.z, 1.0f), viewProjection);
@@ -1199,7 +1225,9 @@ WaterTargets RiverPS(RiverOutput input)
 	}
 	// :855-880: the border boost and the channel pick.
 	float waterDepthWS = length(input.world - cameraPosition);
-	float borderMask = saturate(1.0f - abs(input.world.y - bed.y) / 1.0f);
+	// :872 const maxBorderDepthWS = 1.0; :874 the 3D distance from the surface to the scene point behind it.
+	// The viewer's `bed` is the un-offset depth sample, not the refracted one (:848-865).
+	float borderMask = saturate(1.0f - length(input.world - bed.xyz) / 1.0f);
 	borderMask = pow(borderMask, 3.0f);
 	foamIntensity += saturate(foamIntensity * 8.0f) * borderMask;
 	foamIntensity = saturate(foamIntensity);
@@ -1219,7 +1247,11 @@ WaterTargets RiverPS(RiverOutput input)
 	float waterColorShadow = lerp(0.1f, 1.0f, ShadowFactor(input.world));
 	float waterColorNightFactor = max(dayNight.x, 0.025f);
 	float3 waterColor = baseWaterColor * waterColorNightFactor * waterColorShadow;
-	waterColor.g *= 1.5f - 0.5f * 1.2f;   // :914, roughness = 1.2 - detailNormalFac * 0.2
+	// :721-726 detailNormalFac = 0.2 + AbsPow(1 - saturate(distToPixelWS / 128), 2) * 0.8;
+	// :766 roughness = 1.2 - detailNormalFac * 0.2; :920 waterColor.g *= 1.5 - 0.5 * roughness.
+	float detailNormalFac = 0.2f + pow(1.0f - saturate(waterDepthWS / 128.0f), 2.0f) * 0.8f;
+	float riverRoughness = 1.2f - detailNormalFac * 0.2f;
+	waterColor.g *= 1.5f - 0.5f * riverRoughness;
 	float absorptionDarkening = saturate(1.5f - 0.5f * pixelToCam.y - 0.5f * viewDepth);
 	absorptionDarkening = lerp(absorptionDarkening, 1.0f, slowWater);
 
@@ -1288,3 +1320,4 @@ WaterTargets RiverPS(RiverOutput input)
 	output.sceneWeight = float4(1.0f - alpha, 1.0f - alpha, 1.0f - alpha, 1.0f);
 	return output;
 }
+

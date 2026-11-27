@@ -181,7 +181,7 @@ public static partial class TerrainBuilder
 		if (ambient?.WaveSize is float waveSize)
 		{
 			// Named for the shipped field only: the ocean patch length is the exe's 4096 and what this
-			// value drives is inferred (docs/anno1800/engine/ANNO1800-WATER-CONSTANTS-TRACE.md section 4b).
+			// value drives is inferred (docs/anno1800/water/ANNO1800-WATER.md section 4b).
 			RenderProvenance.DeclareGame("water.wave.size", waveSize, ambient.Path, "<WaveSize>");
 		}
 		if (ambient?.WaveAmplitude is float waveAmplitude)

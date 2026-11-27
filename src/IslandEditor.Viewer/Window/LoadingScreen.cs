@@ -189,9 +189,10 @@ internal static class LoadingScreen
 				int sourceX = Math.Clamp((int)((x - offsetX) / scale), 0, image.Width - 1);
 				int pixel = (sourceY * image.Width + sourceX) * 4;
 				int destination = (y * screenWidth + x) * 4;
-				frame[destination] = image.Rgba[pixel];
+				// The decoders return RGBA; the GDI DIB frame is BGRA.
+				frame[destination] = image.Rgba[pixel + 2];
 				frame[destination + 1] = image.Rgba[pixel + 1];
-				frame[destination + 2] = image.Rgba[pixel + 2];
+				frame[destination + 2] = image.Rgba[pixel];
 				frame[destination + 3] = 255;
 			}
 		}
@@ -261,9 +262,9 @@ internal static class LoadingScreen
 					continue;
 				}
 				int destination = (screenY * width + x) * 4;
-				frame[destination] = Blend(frame[destination], band.Rgba[pixel], alpha);
+				frame[destination] = Blend(frame[destination], band.Rgba[pixel + 2], alpha);
 				frame[destination + 1] = Blend(frame[destination + 1], band.Rgba[pixel + 1], alpha);
-				frame[destination + 2] = Blend(frame[destination + 2], band.Rgba[pixel + 2], alpha);
+				frame[destination + 2] = Blend(frame[destination + 2], band.Rgba[pixel], alpha);
 			}
 		}
 		Console.WriteLine($"loading  band {path} {band.Width}x{band.Height} {band.Format} stretched to {width}x{bandHeight} at y={bandTop}");

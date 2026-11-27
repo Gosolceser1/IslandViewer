@@ -50,6 +50,10 @@ internal sealed record Options
 	public required int? TerrainTier { get; init; }
 	public required int? MsaaSamples { get; init; }
 	public required double? SceneSeconds { get; init; }
+	/// <summary><c>--game-speed 2|3|4</c>: the 117 game clock level (shipped asset GUID 140416: 2 Normal = 1, 3 Fast = 2, 4 Fastest = 5).</summary>
+	public required int? GameSpeedLevel { get; init; }
+	/// <summary><c>--paused</c>: start the 117 game clock paused (game time stalls, real time keeps running).</summary>
+	public required bool StartPaused { get; init; }
 	public required int WarmupFrames { get; init; }
 	public required bool HeightAgreement { get; init; }
 
@@ -93,6 +97,8 @@ internal sealed record Options
 		int? terrainTier = null;
 		int? msaaSamples = null;
 		double? sceneSeconds = null;
+		int? gameSpeedLevel = null;
+		bool startPaused = false;
 		int warmupFrames = 0;
 		string? dumpTint = null;
 		string? dumpHeightPages = null;
@@ -231,6 +237,16 @@ internal sealed record Options
 				case "--eye-adaptation":
 					eyeAdaptation = true;
 					break;
+				case "--game-speed" when i + 1 < args.Length:
+					gameSpeedLevel = int.Parse(args[++i], CultureInfo.InvariantCulture);
+					if (gameSpeedLevel is not (2 or 3 or 4))
+					{
+						throw new InvalidDataException("--game-speed takes the 117 game clock level 2 (Normal = 1), 3 (Fast = 2) or 4 (Fastest = 5), from shipped asset GUID 140416");
+					}
+					break;
+				case "--paused":
+					startPaused = true;
+					break;
 				case "--scene-time" when i + 1 < args.Length:
 					// The scene instant a screenshot represents, in seconds. A still frame freezes it so
 					// the same command renders the same pixels twice; viewer input, not a game value.
@@ -349,6 +365,8 @@ internal sealed record Options
 			TerrainTier = terrainTier,
 			MsaaSamples = msaaSamples,
 			SceneSeconds = sceneSeconds,
+			GameSpeedLevel = gameSpeedLevel,
+			StartPaused = startPaused,
 			WarmupFrames = warmupFrames,
 			HeightAgreement = heightAgreement,
 		};

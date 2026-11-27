@@ -8,7 +8,7 @@ public static partial class Win32Window
 	/// <summary>
 	/// Where the last window rect is remembered. Viewer convenience only: the engine re-reads
 	/// <c>Window.ScreenXSize</c>/<c>ScreenYSize</c> from engine.ini each start and does not persist
-	/// a position (docs/anno1800/engine/ENGINE-WINDOW.md, docs/anno1800/engine/ENGINE-DEBUGGING.md).
+	/// a position (docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md, docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md).
 	/// </summary>
 	private static string PlacementPath => Path.Combine(
 		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

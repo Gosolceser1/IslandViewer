@@ -29,7 +29,7 @@ question, then what to copy, what **not** to copy, and a comparison table agains
 
 Citations are **module + code object + the `.py` line numbers the disassembler prints**, e.g.
 `desktoprender.py:light` (`:542-589`). Where the exact instruction matters, the opcode and constant are
-quoted. Line numbers are the disassembler's, the same convention `docs\anno1800\audit\VIEWER-VS-PREVIEW-AUDIT.md` uses.
+quoted. Line numbers are the disassembler's, the same convention `docs\anno1800\ANNO1800-25-VIEWER-LITERALS-AUDIT.md` uses.
 
 Two labels are used throughout:
 
@@ -1092,7 +1092,7 @@ copying it into our viewer would be a defect even where it looks right.
    and use the neutral 1.0, as `AGENTS.md` requires.
 
 6. **`GRASS_FAR = 220`** (`desktoprender.py:41`) and the "grass is just a model" model. The shipped
-   `PropFadeDistanceMultiplier` and the per-type fade (`docs/anno1800/engine/ENGINE-VEGETATION.md` §3.1, used by
+   `PropFadeDistanceMultiplier` and the per-type fade (`docs/anno1800/ANNO1800-11-VEGETATION.md` §3.1, used by
    `EngineQualitySettings.cs`) are the engine's rule; 220 is a preview cut.
 
 7. **No LOD, no pages, no frustum culling, `CULL_FACE` off, everything submitted every frame.** A
@@ -1100,7 +1100,7 @@ copying it into our viewer would be a defect even where it looks right.
    and wrong for us. Our chunked/streamed terrain (`Terrain.cs:29`) is the engine's structure.
 
 8. **The single ortho shadow map fitted to `clamp(0.9·distance, 40, 400)`, with terrain not casting.**
-   The engine's map is partitioned (1–4 screen-space partitions, `docs/anno1800/engine/ENGINE-SHADOWS.md`); our
+   The engine's map is partitioned (1–4 screen-space partitions, `docs/anno1800/ANNO1800-15-SHADOWS.md`); our
    `ShadowPass.cs` already implements the engine's 1-partition case with traced constants. The
    reference's `reach` heuristic and its "terrain casts nothing" are preview compromises.
 
@@ -1168,7 +1168,7 @@ invisible in practice but is a real inconsistency in the reference, not a value 
 | fog | radial `smoothstep(1.6·size, 4·size)`, colour = sky horizon | `_set_light:607`; `fogged()` | engine fog from the shipped ambient, `RenderOmission` when absent (`Dx12Viewer.cs:65`) |
 | tonemap / exposure | 3 hardcoded finishes (three.js ACES / LUT+ACES / U2), exposure 1.05 or LUT-driven | `FINAL_FS`; `light():588` | engine `ToneMappingLite` + LUT + exposure + eye adaptation (`Dx12Viewer.cs:1075-1312`) |
 | gamma | exact sRGB piecewise curve in `FINAL_FS` | `FINAL_FS: srgb()` | engine `GammaAdjust`/`LinearToGamma` |
-| bloom / SSAO / AA | none / none / 4× MSAA only | `_targets:626-630`; `FINAL_FS` has one input | bloom chain + eye adaptation (`Dx12Viewer.cs:1082+`); AA per `docs/anno1800/engine/ENGINE-AA-SSAO-BLOOM.md` |
+| bloom / SSAO / AA | none / none / 4× MSAA only | `_targets:626-630`; `FINAL_FS` has one input | bloom chain + eye adaptation (`Dx12Viewer.cs:1082+`); AA per `docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
 | camera projection | 45° vertical FOV, near `max(0.1,d/500)`, far `max(4000,8d)` | `desktopcamera.py:70-72` | shipped `camera.xml` presets (`EngineCameraPreset.cs`) |
 | camera fit | `target=(size/2, median height, size/2)`, `distance=1.1·size`, pitch 45°, yaw −135° — no aspect term | `desktopview.py:228-230`; `desktopcamera.py:58-59` | aspect-aware bounding-sphere fit of the measured island (`Camera.cs Frame`/`FitDistance`, vertical **and** horizontal half-FOV); preset supplies FOV/pitch |
 | water | sea quad `−6·size … 7·size`, bed quad at `min(base)−0.5`, river ribbons, ear-clipped lakes | `_water:500-530` | one sea quad, seabed from the depth buffer, `water_ocean.fx:443` lerp (`Dx12Viewer.cs:732-737`) |

@@ -10,7 +10,7 @@ namespace IslandEditor.Viewer.Passes;
 /// technique set's pass vector (<c>set+0x30</c>/<c>+0x38</c>), calls <c>pass->vtable[0x28]</c> and
 /// treats a non-zero return as "started"; <c>EndTerrainTechniquePass 0x141cdd310</c> calls
 /// <c>pass->vtable[0x30]</c>. The engine stores the running pass at <c>ctx+0x130</c> and clears it on
-/// end. Full evidence: <c>docs/anno1800/engine/ENGINE-TECHNIQUE-SETS.md</c>.
+/// end. Full evidence: <c>docs/anno1800/ANNO1800-06-SHADERS-FXO.md</c>.
 /// </para>
 ///
 /// <para>

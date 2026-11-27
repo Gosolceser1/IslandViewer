@@ -13,8 +13,8 @@ namespace IslandEditor.Viewer.Passes;
 /// the colour map's mip chain, and the two region copies that land those results in mips 1 and 2.
 ///
 /// <para>
-/// Measured facts this class builds (docs/anno1800/engine/ENGINE-WATER.md #7/#8,
-/// docs/anno1800/water/OCEAN.md §5.6.5-§5.6.6, docs/anno1800/water/REFLECTION-DESIGN.md §1):
+/// Measured facts this class builds (docs/anno1800/water/ANNO1800-WATER.md #7/#8,
+/// docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.5)-§5.6.6, docs/anno1800/water/ANNO1800-WATER.md (old REFLECTION-DESIGN §1)):
 /// </para>
 /// <list type="bullet">
 /// <item>colour: <c>R16G16B16A16_FLOAT</c> at the <b>back-buffer</b> size with <b>3 mips</b>
@@ -25,10 +25,10 @@ namespace IslandEditor.Viewer.Passes;
 /// reflection technique tests no stencil (<c>terrain.fxh:2026/2034</c>: <c>ZEnable</c>/<c>ZFunc</c>/
 /// <c>ZWriteEnable</c> only), so <c>D32_Float</c> is behaviourally identical - printed below;</item>
 /// <item>temp: the same description as the colour map; it is the blur's output and the copies'
-/// source, never a sampled input of the water (<c>OCEAN.md</c> §5.6.6);</item>
+/// source, never a sampled input of the water (<c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §5.6.6);</item>
 /// <item>two blur draws with <c>cMipMapLevel</c> 0.0 then 1.0, each rendered into a <b>mip-sized</b>
 /// viewport and <c>CopyTextureRegion</c>'d into colour mips 1 and 2 - the copy does not resample, so
-/// the mip-sized viewport is the only reading that fits (<c>REFLECTION-DESIGN.md</c> §1.3, INFERRED;
+/// the mip-sized viewport is the only reading that fits (<c>docs/anno1800/water/ANNO1800-WATER.md (old REFLECTION-DESIGN)</c> §1.3, INFERRED;
 /// the recorded blocks carry <c>cMipMapLevel</c>, not the viewport).</item>
 /// </list>
 /// </summary>
@@ -131,7 +131,7 @@ internal sealed class ReflectionPass : IDisposable
 		_color = _device.CreateCommittedResource(
 			new HeapProperties(HeapType.Default),
 			HeapFlags.None,
-			// Creation 0x141ec3d44: mip count 3; format id 0x1b = RGBA16F (OCEAN.md §5.6.6).
+			// Creation 0x141ec3d44: mip count 3; format id 0x1b = RGBA16F (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.6)).
 			ResourceDescription.Texture2D(Format.R16G16B16A16_Float, w, h, 1, MipCount, 1, 0, ResourceFlags.AllowRenderTarget),
 			ResourceStates.PixelShaderResource,
 			new ClearValue(Format.R16G16B16A16_Float, Empty));
@@ -260,7 +260,7 @@ internal sealed class ReflectionPass : IDisposable
 	}
 
 	/// <summary>
-	/// The two <c>psWaterReflection</c> draws and the two copies (OCEAN.md §5.6.6): draw with
+	/// The two <c>psWaterReflection</c> draws and the two copies (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.6)): draw with
 	/// <c>cMipMapLevel</c> 0.0 into temp mip 1, copy it into colour mip 1; draw with 1.0 into temp
 	/// mip 2, copy it into colour mip 2. The second draw therefore reads the colour map's mip 1 -
 	/// the first result - which is what the captured order (draw, copy, draw, copy) does.

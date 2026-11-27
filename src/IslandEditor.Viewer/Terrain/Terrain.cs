@@ -150,7 +150,7 @@ public static partial class TerrainBuilder
 				out heightField, out heightPages);
 		}
 		Step();
-		WireMaterials(mesh, materials, profile);
+		WireMaterials(mesh, materials, profile, source);
 		ReportColorSources(materials, heightPages, heightField);
 		s.heightPages = heightPages;
 		s.heightField = heightField;
@@ -176,8 +176,8 @@ public static partial class TerrainBuilder
 		Step();
 		using (Log.Time("terrain.colorize"))
 		{
-			// Only the vertices no page covered (coarse fallback / stored .tmc value) and the skirt
-			// vertices are left; the per-page pass resolved everything a shipped height page covers.
+			// Only the vertices no page covered are left (coarse fallback / stored .tmc value); the
+			// per-page pass resolved everything a shipped height page covers, skirts included.
 			Colorize(s);
 		}
 		Step();
@@ -200,9 +200,9 @@ public static partial class TerrainBuilder
 				$"(load-path batch width {HeightFieldBatch}; each field is released as soon as its page's vertices are resolved, not held for the load). " +
 				"--height-agreement raises this peak: it holds every page for the cross-check");
 			// The fields are 0.5-1.1 MiB float[]s (large-object heap). Released but uncollected they
-			// stay resident, which is exactly the whole-island footprint this pass removes; the
-			// measured peak working set fell by the field total with this collect and rose by the same
-			// amount without it. Viewer memory rule, not a game value.
+			// stay resident, which is the whole-island footprint this pass just removed. Measured on
+			// moderate_l_01: peak working set 5.02 GiB with this collect against 6.22 GiB without it
+			// (the fields are 411 MiB; the rest is LOH compaction). Viewer memory rule, not a game value.
 			GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
 			GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
 		}

@@ -26,7 +26,7 @@ import gameroot
 | `annore/` | reverse-engineering workbench: `ghidra.ps1` (PyGhidra), `ghidra_session.py`, `ghidra_cli.py`, `ghidra_power.py`, `pe_inspect.py`, `parse_fileio.py`, `apply_types.py`, `live_read.py`, `live_state.py`, `inventory_view.py` |
 | `shaderprep/` | FX9 → DXC preprocessing, include closure, `.fxo` define parser |
 | `HardcodeAudit/`, `DdsAudit/`, `ShaderAudit/`, `SoundAudit/`, `PredefinedTrace/` | project audits |
-| `DdsChainAudit/` | every shipped `.dds`: format, kind (2D/cube/array/volume), mips, and whether the declared mip chain equals the stored bytes; writes a CSV of all 160,374 files (`docs/audit/READER-DDS-2026-11-10.md`) |
+| `DdsChainAudit/` | every shipped `.dds`: format, kind (2D/cube/array/volume), mips, and whether the declared mip chain equals the stored bytes; writes a CSV of all 160,374 files (`docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md`) |
 | `DdsDecodeCompare/` | the viewer's CPU block decoder vs the D3D12 hardware decode of the same blocks; `--synth` (BC1/2/3 4-colour proof), `--bc3audit`, `--bc1ref`, `--srgb` |
 | `RDA-Reader-Tools/` | the shipped third-party RDA reader (do not modify) |
 

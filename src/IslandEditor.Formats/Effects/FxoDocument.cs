@@ -86,6 +86,35 @@ public sealed class FxoDocument
 	private static FxoPass ReadPass(FileDbTreeNode node)
 	{
 		Dictionary<string, string> hashes = new(StringComparer.Ordinal);
+		string vertexName = "", pixelName = "", geometryName = "", computeName = "";
+		// The compiled form groups the stage entries under <Shaders>: one <None Name="vsRiver"
+		// SourceHash="..."/> record per stage (the DX12 effects this game ships). The reader first
+		// handled the flat form (<VertexShader>/<PixelShader> children of the pass), so both are read;
+		// without this the pass resolved no bytecode at all (StageHashes was empty on every pass).
+		if (Child(node, "Shaders") is { } shaderGroup)
+		{
+			foreach (FileDbTreeNode shader in shaderGroup.Children)
+			{
+				string stage = StageOf(shader);
+				if (stage.Length == 0)
+				{
+					continue;
+				}
+				string name = Text(shader, "Name");
+				if (shader.Attribute("SourceHash") is { } hash)
+				{
+					hashes[stage] = Convert.ToHexString(hash.Content);
+				}
+				switch (stage)
+				{
+					case "VertexShader": vertexName = name; break;
+					case "PixelShader": pixelName = name; break;
+					case "GeometryShader": geometryName = name; break;
+					case "ComputeShader": computeName = name; break;
+					default: break;
+				}
+			}
+		}
 		foreach (string stage in new[] { "VertexShader", "PixelShader", "GeometryShader", "ComputeShader", "HullShader", "DomainShader" })
 		{
 			if (Child(node, stage)?.Attribute("SourceHash") is { } hash)
@@ -93,12 +122,28 @@ public sealed class FxoDocument
 				hashes[stage] = Convert.ToHexString(hash.Content);
 			}
 		}
+		if (vertexName.Length == 0 && Child(node, "VertexShader") is { } vertex)
+		{
+			vertexName = Text(vertex, "Name");
+		}
+		if (pixelName.Length == 0 && Child(node, "PixelShader") is { } pixel)
+		{
+			pixelName = Text(pixel, "Name");
+		}
+		if (geometryName.Length == 0 && Child(node, "GeometryShader") is { } geometry)
+		{
+			geometryName = Text(geometry, "Name");
+		}
+		if (computeName.Length == 0 && Child(node, "ComputeShader") is { } compute)
+		{
+			computeName = Text(compute, "Name");
+		}
 		return new FxoPass(
 			Text(node, "Name"),
-			Child(node, "VertexShader") is { } vertex ? Text(vertex, "Name") : "",
-			Child(node, "PixelShader") is { } pixel ? Text(pixel, "Name") : "",
-			Child(node, "GeometryShader") is { } geometry ? Text(geometry, "Name") : "",
-			Child(node, "ComputeShader") is { } compute ? Text(compute, "Name") : "",
+			vertexName,
+			pixelName,
+			geometryName,
+			computeName,
 			Child(node, "StateBlocks") is { } blocks ? blocks.Attributes.Select(attribute => Encoding.ASCII.GetString(attribute.Content)).ToArray() : [],
 			Raw(node),
 			node.Children.Where(child => child.Name is "ConstantBuffers" or "ConstantsSRV" or "ConstantsUAV" or "GlobalsSRV" or "GlobalsUAV")
@@ -107,6 +152,28 @@ public sealed class FxoDocument
 			StageHashes = hashes,
 		};
 	}
+
+	/// <summary>The stage a compiled shader entry names, from its entry-point prefix (<c>vsRiver</c> → VertexShader).</summary>
+	private static string StageOf(FileDbTreeNode shader)
+	{
+		string name = Text(shader, "Name").TrimStart('_');
+		foreach ((string prefix, string stage) in StagePrefixes)
+		{
+			if (name.Length > prefix.Length
+				&& name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+				&& char.IsUpper(name[prefix.Length]))
+			{
+				return stage;
+			}
+		}
+		return "";
+	}
+
+	private static readonly (string Prefix, string Stage)[] StagePrefixes =
+	[
+		("vs", "VertexShader"), ("ps", "PixelShader"), ("gs", "GeometryShader"),
+		("hs", "HullShader"), ("ds", "DomainShader"), ("cs", "ComputeShader"),
+	];
 
 	private static FxoRootParameter ReadParameter(FileDbTreeNode node)
 	{

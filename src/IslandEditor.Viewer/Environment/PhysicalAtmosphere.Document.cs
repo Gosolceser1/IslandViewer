@@ -112,7 +112,8 @@ internal sealed partial class PhysicalAtmosphere
 			// cDayNight's night half is the neutral 0 the viewer uploads everywhere else (no shipped
 			// file states the day/night split); the moon path is not implemented, so only w matters and
 			// it is 0, which is why no moon term is added.
-			DayNight = new Vector4(0f, 0f, 1f, 0f),
+			// The captured daylight state (1, 0, 1, 0) (see SkyAtmosphere.Loading); x = 0 read as night in psRiver.
+			DayNight = new Vector4(1f, 0f, 1f, 0f),
 			Exposure = ambient.Exposure,
 			ToneMappingMaxLinear = ambient.ToneMappingMaxLinear,
 			LightColorDiffuse = ambient.SunDiffuseShare,

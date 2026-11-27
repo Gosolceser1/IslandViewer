@@ -19,6 +19,23 @@ public class OptionsParseTests
 	}
 
 	[Fact]
+	public void GameClockOptionsParse()
+	{
+		Options normal = Options.Parse([]);
+		Assert.Null(normal.GameSpeedLevel);
+		Assert.False(normal.StartPaused);
+
+		Options fast = Options.Parse(["--game-speed", "3"]);
+		Assert.Equal(3, fast.GameSpeedLevel);
+		Options paused = Options.Parse(["--paused"]);
+		Assert.True(paused.StartPaused);
+
+		// The level is the shipped asset GUID 140416 vocabulary (2 Normal 1, 3 Fast 2, 4 Fastest 5).
+		Assert.Throws<InvalidDataException>(() => Options.Parse(["--game-speed", "5"]));
+		Assert.Throws<InvalidDataException>(() => Options.Parse(["--game-speed", "0"]));
+	}
+
+	[Fact]
 	public void PositionalsAreGameThenIsland()
 	{
 		Options options = Options.Parse(["game", "moderate_l_01"]);

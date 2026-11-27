@@ -3,7 +3,7 @@ namespace IslandEditor.Viewer;
 /// <summary>
 /// The Terrain row of the game's Graphics options. <c>0x14f8dd560</c> (reached from the applier
 /// <c>0x141c358fb</c>, slot <c>settings+0x58</c>) writes these per tier; the literals are XOR-stored in
-/// the image and decoded in docs/anno1800/engine/ENGINE-GRAPHICS-SETTINGS.md section 8b. Tier 2 equals
+/// the image and decoded in docs/anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md section 8b. Tier 2 equals
 /// the values read live at Terrain 2 (+0x164 = 209,715,200, +0x16c = -0.3, +0x170 = 5).
 /// </summary>
 internal static class TerrainQuality

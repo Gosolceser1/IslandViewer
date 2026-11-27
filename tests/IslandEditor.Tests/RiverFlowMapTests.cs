@@ -26,7 +26,7 @@ public sealed class RiverFlowMapCollection;
 ///
 /// The citations are the source of truth: <c>water_cluster_flow.fx:131-180</c> for the strip builder,
 /// <c>:290-327</c> for the dilate, <c>defines.fxh:299-304</c> for the blend, and the capture in
-/// <c>docs/audit/CAPTURE-CROSSREF-1800.md</c> §3 for the 1-texel-per-unit layout.
+/// <c>docs/anno1800/water/ANNO1800-WATER.md §K.X</c> §3 for the 1-texel-per-unit layout.
 /// </summary>
 [Collection(nameof(RiverFlowMapTests))]
 public sealed class RiverFlowMapTests
@@ -44,6 +44,26 @@ public sealed class RiverFlowMapTests
 	private static WaterKnot Knot(float x, float y, float z, float width, float speed)
 	{
 		return new WaterKnot(new Vector3(x, y, z), null, null, width, new Vector3(speed));
+	}
+
+	/// <summary>
+	/// The stored <c>FlowDir</c> tangent is per game: Anno 1800 uses the normalised bisector of the unit
+	/// 3D segment directions, Anno 117 the normalised 3D <b>central chord</b> <c>p[k+1] − p[k−1]</c>
+	/// (trunk <c>docs/anno117/WATER.md</c> "The 117 river strip rule"). On a straight run the two agree,
+	/// so both games must store the same cluster-flow texels; on a 1 WS-in / 10 WS-out turn the bisector
+	/// is (1, 1)/√2 against the chord's (1, 10)/√101, so the stored direction byte must differ. This is
+	/// the <em>tangent</em> slot only — the vertex offset both games use is the XZ bisector.
+	/// </summary>
+	[Fact]
+	public void TheStoredFlowDirectionUsesTheGamesOwnTangent()
+	{
+		WaterSpline straight = River(Knot(0f, 5f, 0f, 8f, 4f), Knot(10f, 5f, 0f, 8f, 4f), Knot(20f, 5f, 0f, 8f, 4f));
+		Assert.Equal(RiverFlowMap.Build([straight], FlatGround).Texels, RiverFlowMap.Build([straight], FlatGround, GameId.Anno117).Texels);
+
+		WaterSpline turn = River(Knot(0f, 5f, 0f, 8f, 4f), Knot(1f, 5f, 0f, 8f, 4f), Knot(1f, 5f, 10f, 8f, 4f));
+		byte[] bisector = RiverFlowMap.Build([turn], FlatGround).Texels;
+		byte[] chord = RiverFlowMap.Build([turn], FlatGround, GameId.Anno117).Texels;
+		Assert.False(bisector.SequenceEqual(chord), "the 1800 bisector and the 117 chord must store different FlowDir bytes on an unequal turn");
 	}
 
 	/// <summary>Sea level everywhere: the flow map's water-over-ground term is then the knot's own y.</summary>
@@ -289,13 +309,19 @@ public sealed class RiverFlowMapTests
 			Vector3 b = mesh.Vertices[i + 1].Position;
 			Vector3 c = map.RibbonVertices[i];
 			Vector3 d = map.RibbonVertices[i + 1];
-			bool same = (Vector3.Distance(a, c) < 1e-5f && Vector3.Distance(b, d) < 1e-5f)
-				|| (Vector3.Distance(a, d) < 1e-5f && Vector3.Distance(b, c) < 1e-5f);
-			Assert.True(same, $"knot {i / 2}: mesh ({a}) / ({b}) against the flow map's ({c}) / ({d})");
+			// Same order, not just the same pair: the first vertex is the engine's LEFT shore
+			// (p − (w/2)·perp) and the second its RIGHT shore (p + (w/2)·perp) in both builders.
+			Assert.True(Vector3.Distance(a, c) < 1e-5f && Vector3.Distance(b, d) < 1e-5f,
+				$"knot {i / 2}: mesh ({a}) / ({b}) against the flow map's ({c}) / ({d})");
 		}
 	}
 
-	/// <summary>A spline with no colour or no width is reported, and contributes no texels.</summary>
+	/// <summary>
+	/// A spline with no width is reported, and contributes no texels. A 1800 river with no
+	/// <c>WaterColor</c> is drawn with the property serializers' default
+	/// (<c>RiverMesh.DefaultWaterColorArgb</c>) and therefore reaches the map too; a 117 river has no
+	/// WaterColor field at all and stays out.
+	/// </summary>
 	[Fact]
 	public void OnlyRiversWithAColourAndTwoWidthsReachTheMap()
 	{
@@ -305,11 +331,15 @@ public sealed class RiverFlowMapTests
 
 		RiverFlowMap map = RiverFlowMap.Build([noColour, noWidth, lake], FlatGround);
 
-		Assert.Equal(0, map.Rivers);
-		Assert.Equal(1, map.SkippedNoColour);
+		Assert.Equal(1, map.Rivers);
+		Assert.Equal(0, map.SkippedNoColour);
 		Assert.Equal(1, map.SkippedNoWidth);
 		Assert.Equal(1, map.SkippedKind);
-		Assert.True(map.IsEmpty);
+
+		RiverFlowMap anno117 = RiverFlowMap.Build([noColour, noWidth, lake], FlatGround, IslandEditor.Core.Games.GameId.Anno117);
+		Assert.Equal(0, anno117.Rivers);
+		Assert.Equal(1, anno117.SkippedNoColour);
+		Assert.True(anno117.IsEmpty);
 	}
 
 	/// <summary>
@@ -330,7 +360,7 @@ public sealed class RiverFlowMapTests
 
 	/// <summary>
 	/// <c>colony01_c_01</c>'s flow map against the map Anno 1800 bound in frame 100367 (event 9547,
-	/// <c>docs/audit/CAPTURE-CROSSREF-1800.md</c> §3: 251x477 at session (1715, 1865), the island placed
+	/// <c>docs/anno1800/water/ANNO1800-WATER.md §K.X</c> §3: 251x477 at session (1715, 1865), the island placed
 	/// at (1600, 1600), so island-space origin (115, 265)). The cluster's origin and height are exact; the
 	/// five texels an independent port of this pipeline pinned against the dump match **to the byte**,
 	/// including <c>(219, 264)</c>, where two rivers meet, so the direction bytes, the height, the speed
@@ -458,13 +488,24 @@ public sealed class RiverFlowMapTests
 					withRivers++;
 					texels += map.Texels.Length / RiverFlowMap.BytesPerTexel;
 					Assert.Equal(mesh.Rivers, map.Rivers);
-					foreach (RiverVertex vertex in mesh.Vertices)
+					// Only river strips: a lake is a polygon the flow map deliberately does not cover
+					// (printed as water.river.flowmap.lake), so its vertices are not expected inside
+					// the river map's bounds.
+					foreach (RiverStrip strip in mesh.Strips)
 					{
-						vertices++;
-						if (vertex.Position.X < map.Origin.X || vertex.Position.Z < map.Origin.Y
-							|| vertex.Position.X > map.Origin.X + map.Width || vertex.Position.Z > map.Origin.Y + map.Height)
+						if (strip.Lake)
 						{
-							failures.Add($"{island}: vertex ({vertex.Position.X:0.###}, {vertex.Position.Z:0.###}) outside ({map.Origin.X}, {map.Origin.Y}) + {map.Width}x{map.Height}");
+							continue;
+						}
+						for (int v = strip.FirstVertex; v < strip.FirstVertex + strip.VertexCount; v++)
+						{
+							RiverVertex vertex = mesh.Vertices[v];
+							vertices++;
+							if (vertex.Position.X < map.Origin.X || vertex.Position.Z < map.Origin.Y
+								|| vertex.Position.X > map.Origin.X + map.Width || vertex.Position.Z > map.Origin.Y + map.Height)
+							{
+								failures.Add($"{island}: vertex ({vertex.Position.X:0.###}, {vertex.Position.Z:0.###}) outside ({map.Origin.X}, {map.Origin.Y}) + {map.Width}x{map.Height}");
+							}
 						}
 					}
 				}

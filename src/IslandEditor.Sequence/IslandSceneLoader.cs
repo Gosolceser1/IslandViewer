@@ -406,6 +406,11 @@ public static class IslandSceneLoader
 		List<string> unresolved = new();
 		HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
 		HashSet<string> scanned = new(StringComparer.OrdinalIgnoreCase);
+		// Paths found only by scanning an .rdm's bytes (EmbeddedPaths): exporter metadata no prop or
+		// material document names. They are kept apart from the documents' own references, because that
+		// the engine loads mesh-embedded paths is not established (all-island loader run 2026-11-24:
+		// 13,142 such paths, the unshipped ones mostly developer workspace paths).
+		List<string> meshUnresolved = new();
 		PropDocumentCensus census = new();
 		// A prop document names every resource it uses as a leaf, and the same engine default texture
 		// appears in hundreds of materials. ResolvePath's suffix fallback scans every path in the
@@ -415,7 +420,7 @@ public static class IslandSceneLoader
 		Dictionary<string, string?> resolvedPaths = new(StringComparer.OrdinalIgnoreCase);
 		Dictionary<string, string?> mipStems = new(StringComparer.OrdinalIgnoreCase);
 
-		void Add(string value, string? region)
+		void Add(string value, string? region, bool fromMesh = false)
 		{
 			value = value.Replace('\\', '/').Trim();
 			if (!value.StartsWith("data/", StringComparison.OrdinalIgnoreCase))
@@ -426,7 +431,7 @@ public static class IslandSceneLoader
 			{
 				if (AddMipChainResolved(source, value[..^4], region, files, seen, mipStems) == 0 && seen.Add(value))
 				{
-					unresolved.Add(value);
+					(fromMesh ? meshUnresolved : unresolved).Add(value);
 				}
 				return;
 			}
@@ -458,7 +463,7 @@ public static class IslandSceneLoader
 					{
 						foreach (string embedded in EmbeddedPaths(source.Read(resolved)))
 						{
-							Add(embedded, region);
+							Add(embedded, region, fromMesh: true);
 						}
 					}
 				}
@@ -468,13 +473,13 @@ public static class IslandSceneLoader
 			{
 				if (AddMipChainResolved(source, value[..^4], region, files, seen, mipStems) == 0 && seen.Add(value))
 				{
-					unresolved.Add(value);
+					(fromMesh ? meshUnresolved : unresolved).Add(value);
 				}
 				return;
 			}
 			if (seen.Add(value))
 			{
-				unresolved.Add(value);
+				(fromMesh ? meshUnresolved : unresolved).Add(value);
 			}
 		}
 
@@ -573,6 +578,12 @@ public static class IslandSceneLoader
 			}
 		}
 		census.Report(files, unresolved);
+		if (meshUnresolved.Count > 0)
+		{
+			Console.WriteLine($"RenderOmission  props    {meshUnresolved.Count:N0} path(s) embedded in .rdm meshes do not ship "
+				+ "(exporter metadata in the mesh bytes; no prop or material document names them, and that the engine "
+				+ "loads mesh-embedded paths is not established): " + string.Join(", ", meshUnresolved.Take(3)));
+		}
 		return (files, unresolved);
 	}
 
@@ -761,7 +772,7 @@ public static class IslandSceneLoader
 		}
 
 		// The four slots the shipped terrain-material document declares, verbatim
-		// (docs/anno1800/engine/TERRAIN-BAKE.md:233-236: DiffuseFileName, HeightFileName, SpecFileName,
+		// (docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md:233-236: DiffuseFileName, HeightFileName, SpecFileName,
 		// NormalFileName). A material that sets fewer of them is not a miss.
 		string text = Encoding.UTF8.GetString(source.Read(materialFile));
 		foreach (string slot in new[] { "DiffuseFileName", "HeightFileName", "SpecFileName", "NormalFileName" })

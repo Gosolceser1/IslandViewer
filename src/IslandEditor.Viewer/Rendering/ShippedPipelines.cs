@@ -37,12 +37,36 @@ internal static class ShippedPipelines
 	private const uint ZEnable = 0x01, ZFunc = 0x02, ZWriteEnable = 0x03, FillModeKey = 0x04, CullModeKey = 0x05, AlphaBlendEnable = 0x06;
 	private const uint SrcBlend = 0x09, DstBlend = 0x0a, BlendOpKey = 0x0b, SrcBlendAlpha = 0x0c, DstBlendAlpha = 0x0d, BlendOpAlpha = 0x0e;
 	private const uint SlopeScaledDepthBias = 0x1f, DepthBias = 0x20, ColorWriteEnable = 0x21;
+	// The stencil keys as SetupRenderState 0x141d4c330 applies them (RD3D-PASSBIND.md section 6.2): 0x0f enable,
+	// 0x11-0x14 the front face (fail, depth fail, pass, func; remapped enums), 0x16/0x17 the read/write masks (raw
+	// bytes), 0x18-0x1b the back face. 0x15 StencilRef is not PSO state: it is carried out for the draw's
+	// OMSetStencilRef. 0x10 TwoSidedStencilMode is not consumed by the engine (both faces are always written).
+	private const uint StencilEnableKey = 0x0f, StencilFailKey = 0x11, StencilZFailKey = 0x12, StencilPassKey = 0x13, StencilFuncKey = 0x14;
+	private const uint StencilRefKey = 0x15, StencilMaskKey = 0x16, StencilWriteMaskKey = 0x17;
+	private const uint CcwStencilFailKey = 0x18, CcwStencilZFailKey = 0x19, CcwStencilPassKey = 0x1a, CcwStencilFuncKey = 0x1b;
 	private const uint SamplerFilter = 0x22, SamplerAddress = 0x23, SamplerAddressU = 0x24, SamplerAddressV = 0x25, SamplerAddressW = 0x26, SamplerAnisotropy = 0x27, SamplerCompare = 0x28;
 
 	/// <summary>Render state after the engine defaults (<c>0x145f248a0</c>, RD3D-PASSBIND.md 6.3) and the block's records.</summary>
 	internal readonly record struct PipelineState(
 		bool DepthEnable, int DepthFunc, bool DepthWrite, int Fill, int Cull, bool Blend,
-		int Src, int Dst, int Op, int SrcAlpha, int DstAlpha, int OpAlpha, int Bias, float SlopeBias, byte WriteMask);
+		int Src, int Dst, int Op, int SrcAlpha, int DstAlpha, int OpAlpha, int Bias, float SlopeBias, byte WriteMask)
+	{
+		// Engine defaults (0x145f248a0, RD3D-PASSBIND.md 6.3): stencil off, KEEP (1), ALWAYS (8), masks 0xff.
+		public bool StencilEnable { get; init; }
+		public int FrontFail { get; init; } = 1;
+		public int FrontDepthFail { get; init; } = 1;
+		public int FrontPass { get; init; } = 1;
+		public int FrontFunc { get; init; } = 8;
+		public int BackFail { get; init; } = 1;
+		public int BackDepthFail { get; init; } = 1;
+		public int BackPass { get; init; } = 1;
+		public int BackFunc { get; init; } = 8;
+		public byte StencilReadMask { get; init; } = 0xff;
+		public byte StencilWriteMask { get; init; } = 0xff;
+
+		/// <summary>The block's StencilRef (key 0x15, raw), or null when it states none; set per draw, not in the PSO.</summary>
+		public uint? StencilRef { get; init; }
+	}
 
 	internal static int Remap(uint value) =>
 		value < StateValueRemap.Length ? StateValueRemap[value] : throw new InvalidDataException($"render state value {value} is outside the engine's 47-entry remap");
@@ -69,6 +93,18 @@ internal static class ShippedPipelines
 				DepthBias => state with { Bias = (int)value },
 				SlopeScaledDepthBias => state with { SlopeBias = BitConverter.UInt32BitsToSingle(value) },
 				ColorWriteEnable => state with { WriteMask = (byte)value },
+				StencilEnableKey => state with { StencilEnable = Remap(value) != 0 },
+				StencilFailKey => state with { FrontFail = Remap(value) },
+				StencilZFailKey => state with { FrontDepthFail = Remap(value) },
+				StencilPassKey => state with { FrontPass = Remap(value) },
+				StencilFuncKey => state with { FrontFunc = Remap(value) },
+				StencilRefKey => state with { StencilRef = value },
+				StencilMaskKey => state with { StencilReadMask = (byte)value },
+				StencilWriteMaskKey => state with { StencilWriteMask = (byte)value },
+				CcwStencilFailKey => state with { BackFail = Remap(value) },
+				CcwStencilZFailKey => state with { BackDepthFail = Remap(value) },
+				CcwStencilPassKey => state with { BackPass = Remap(value) },
+				CcwStencilFuncKey => state with { BackFunc = Remap(value) },
 				_ => state,
 			};
 		}
@@ -104,9 +140,16 @@ internal static class ShippedPipelines
 				('f', 3) => (Format.R32G32B32_Float, 12u),
 				('f', 4) => (Format.R32G32B32A32_Float, 16u),
 				('f', 2) => (Format.R32G32_Float, 8u),
+				// SkyVertex P3f_T1f (registry 0x145f245e0): the padding float after the position (sky.fx:22-26).
+				('f', 1) => (Format.R32_Float, 4u),
 				// The terrain nugget vertex (NuggetVertexCodec, terrain.fxh:482-487): uint4 u16 position/u, then
 				// two byte quads the codec decodes with the bgra swizzle.
 				('u', 4) => (Format.R16G16B16A16_UInt, 8u),
+				// InlandWaterVertex's T1u (the uint Flags, VSInputInlandWater TEXCOORD5): the engine binds it as
+				// R16G16_UINT at offset 44 of a 48-byte vertex (capture frame 100367 event 19268, vsRiver,
+				// anno-editor-trunk assets/anno1800/frame100367/inland_river_state.json: compByteWidth 2,
+				// compCount 2, UInt) - the flag word in x, 0 in y. Four bytes, not the two a u16 unit would give.
+				('u', 1) => (Format.R16G16_UInt, 4u),
 				('c', 4) => (Format.B8G8R8A8_UNorm, 4u),
 				_ => throw new InvalidDataException($"vertex format {vertexFormat}: field {field} has no known format"),
 			};
@@ -212,6 +255,11 @@ internal static class ShippedPipelines
 		depthStencil.DepthEnable = depth != Format.Unknown && state.DepthEnable;
 		depthStencil.DepthFunc = (ComparisonFunction)state.DepthFunc;
 		depthStencil.DepthWriteMask = depth != Format.Unknown && state.DepthWrite ? DepthWriteMask.All : DepthWriteMask.Zero;
+		depthStencil.StencilEnable = depth != Format.Unknown && state.StencilEnable;
+		depthStencil.StencilReadMask = state.StencilReadMask;
+		depthStencil.StencilWriteMask = state.StencilWriteMask;
+		depthStencil.FrontFace = new DepthStencilOperationDescription((StencilOperation)state.FrontFail, (StencilOperation)state.FrontDepthFail, (StencilOperation)state.FrontPass, (ComparisonFunction)state.FrontFunc);
+		depthStencil.BackFace = new DepthStencilOperationDescription((StencilOperation)state.BackFail, (StencilOperation)state.BackDepthFail, (StencilOperation)state.BackPass, (ComparisonFunction)state.BackFunc);
 		RasterizerDescription rasterizer = new((CullMode)state.Cull, (FillMode)state.Fill);
 		rasterizer.DepthBias = state.Bias;
 		rasterizer.SlopeScaledDepthBias = state.SlopeBias;
@@ -234,7 +282,7 @@ internal static class ShippedPipelines
 	}
 
 	/// <summary>Diagnostic: what one shipped variant reads - its defines, root tables and each stage's reflected bindings.</summary>
-	private static void DumpBindings(string path, FxoDocument document, FxoEffectFile bytecode, FxoTechnique technique)
+	private static void DumpBindings(string path, FxoDocument document, FxoEffectFile bytecode, FxoTechnique technique, int passIndex)
 	{
 		Console.WriteLine($"shippedpso  dump {Path.GetFileName(path)}");
 		Console.WriteLine($"shippedpso    global {string.Join(' ', document.GlobalDefines)}");
@@ -248,7 +296,8 @@ internal static class ShippedPipelines
 		{
 			Console.WriteLine($"shippedpso    root type {parameter.Type} vis {parameter.Visibility} {string.Join(", ", parameter.Ranges.Select(range => $"range type {range.Type} count {range.Count} base {range.BaseRegister} space {range.Space} offset {range.OffsetInTable}"))} {string.Join(" ", parameter.Raw.Where(pair => pair.Key is "Register" or "Space").Select(pair => $"{pair.Key}={Little(pair.Value)}"))}");
 		}
-		FxoPass pass = technique.Passes[0];
+		FxoPass pass = technique.Passes[passIndex];
+		Console.WriteLine($"shippedpso    pass {passIndex} {pass.VertexShader}/{pass.PixelShader} state blocks {string.Join(",", pass.StateBlocks)}");
 		foreach ((string stageName, string entry) in new[] { ("vs", pass.VertexShader), ("ps", pass.PixelShader) })
 		{
 			if (string.IsNullOrEmpty(entry) || bytecode.Find(entry)?.Dxbc is not { } dxbc)
@@ -285,8 +334,9 @@ internal static class ShippedPipelines
 		bytecode.Find(name)?.Dxbc ?? throw new InvalidDataException($"entry point {name} has no bytecode in this .fxo");
 
 	/// <summary>
-	/// Diagnostic, <c>ISLAND_SHIPPED_PSO=&lt;effect&gt;;&lt;technique&gt;;&lt;state slot&gt;;&lt;vertex format&gt;</c>: creates the root
-	/// signature and pipeline of every DX12 variant of one shipped effect on a real device.
+	/// Diagnostic, <c>ISLAND_SHIPPED_PSO=&lt;effect&gt;;&lt;technique&gt;;&lt;state slot&gt;;&lt;vertex format&gt;[;&lt;pass&gt;]</c>: creates the
+	/// root signature and pipeline of every DX12 variant of one shipped effect on a real device. The pass index
+	/// (default 0) selects which pass of the technique is created and dumped.
 	/// </summary>
 	public static bool ProbeIfRequested(string? gameFolder)
 	{
@@ -295,7 +345,8 @@ internal static class ShippedPipelines
 			return false;
 		}
 		string[] parts = spec.Split(';');
-		Probe(gameFolder, parts[0], parts[1], int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture), parts[3]);
+		int passIndex = parts.Length > 4 && parts[4].Length > 0 ? int.Parse(parts[4], System.Globalization.CultureInfo.InvariantCulture) : 0;
+		Probe(gameFolder, parts[0], parts[1], int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture), parts[3], passIndex);
 		return true;
 	}
 
@@ -354,7 +405,7 @@ internal static class ShippedPipelines
 		_ => (Format.Unknown, 0),
 	};
 
-	private static void Probe(string gameFolder, string effect, string techniqueName, int stateSlot, string vertexFormat)
+	private static void Probe(string gameFolder, string effect, string techniqueName, int stateSlot, string vertexFormat, int passIndex)
 	{
 		string maindata = Path.Combine(gameFolder, "maindata");
 		using GameFileDatabase database = GameFileDatabase.Open(Directory.Exists(maindata) ? maindata : gameFolder);
@@ -405,7 +456,7 @@ internal static class ShippedPipelines
 				skipped++;
 				continue;
 			}
-			if (technique == null || technique.Passes.Count == 0)
+			if (technique == null || technique.Passes.Count <= passIndex)
 			{
 				skipped++;
 				continue;
@@ -417,17 +468,17 @@ internal static class ShippedPipelines
 				using ID3D12RootSignature root = device.CreateRootSignature(RootSignature(document, technique));
 				stage = "pipeline";
 				// An empty --format means "read the layout from the vertex shader's own signature".
-				InputElementDescription[] effective = layout.Length > 0 ? layout : InputLayoutFromShader(document, technique.Passes[0]);
+				InputElementDescription[] effective = layout.Length > 0 ? layout : InputLayoutFromShader(document, technique.Passes[passIndex]);
 				if (layout.Length == 0 && ok == 0 && failed == 0)
 				{
-					Console.WriteLine($"shippedpso  {Path.GetFileName(path)} {technique.Passes[0].VertexShader} input: {string.Join(", ", effective.Select(item => $"{item.SemanticName}{item.SemanticIndex} {item.Format} @{item.AlignedByteOffset}"))}");
+					Console.WriteLine($"shippedpso  {Path.GetFileName(path)} {technique.Passes[passIndex].VertexShader} input: {string.Join(", ", effective.Select(item => $"{item.SemanticName}{item.SemanticIndex} {item.Format} @{item.AlignedByteOffset}"))}");
 				}
-				using ID3D12PipelineState pipeline = device.CreateGraphicsPipelineState(Pipeline(document, FxoEffect.Read(bytes), technique.Passes[0], stateSlot, root, effective, Format.R16G16B16A16_Float, Format.D32_Float, samples));
+				using ID3D12PipelineState pipeline = device.CreateGraphicsPipelineState(Pipeline(document, FxoEffect.Read(bytes), technique.Passes[passIndex], stateSlot, root, effective, Format.R16G16B16A16_Float, Format.D32_Float, samples));
 				ok++;
 				if (Environment.GetEnvironmentVariable("ISLAND_SHIPPED_PSO_DUMP") is { Length: > 0 } wanted
 					&& wanted.Split(',').All(define => document.GlobalDefines.Concat(document.LocalDefines).Any(item => item.StartsWith(define, StringComparison.Ordinal))))
 				{
-					DumpBindings(path, document, FxoEffect.Read(bytes), technique);
+					DumpBindings(path, document, FxoEffect.Read(bytes), technique, passIndex);
 				}
 			}
 			catch (Exception exception) when (exception is SharpGenException or InvalidDataException or InvalidOperationException or KeyNotFoundException or ArgumentException)

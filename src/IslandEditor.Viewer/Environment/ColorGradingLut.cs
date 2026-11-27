@@ -13,7 +13,7 @@ namespace IslandEditor.Viewer;
 /// <para>
 /// The PNG is a graded screenshot whose actual 32³ table is the chart in the top-left
 /// <c>(0,0)-(1024,32)</c> rect: 32 slices of 32×32 laid out left-to-right
-/// (docs/anno1800/engine/ENGINE-ATMOSPHERE.md §4.3).
+/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §4.3).
 /// </para>
 /// </summary>
 public sealed class ColorGradingLut

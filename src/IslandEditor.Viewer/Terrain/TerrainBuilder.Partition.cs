@@ -78,12 +78,12 @@ public static partial class TerrainBuilder
 		long totalBytes = mesh.Chunks.Sum(c => c.ByteSize);
 		// The applied residency budget is the engine's own hard 80 MiB: 0x14f9937f0 (.text1) compares
 		// the cache's byte counter against 0x5000000 and evicts LRU pages
-		// (0x14f993842  CMP dword ptr [RDI+0x24],0x5000000; docs/anno1800/engine/ENGINE-STREAMING.md:47,259-287).
+		// (0x14f993842  CMP dword ptr [RDI+0x24],0x5000000; docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md:47,259-287).
 		// The renderer applies it (Dx12Viewer.EngineResidencyBudget); --stream-budget overrides it for
 		// tests. The shipped <TerrainCacheSizeFactor> is reported but not turned into a budget: the
 		// engine applies it to its own working set and its interaction with the 0x5000000 immediate
-		// was not traced (docs/anno1800/engine/ENGINE-STREAMING.md §8).
-		Console.WriteLine($"stream   working set {totalBytes:N0} B; shipped TerrainCacheSizeFactor {mesh.StreamCacheFactor:0.###} (enginesettings/default.xml <TerrainCacheSizeFactor>, engine use against the hard budget not traced); applied residency budget = engine 80 MiB (0x14f9937f0, 0x14f993842 CMP [RDI+0x24],0x5000000)");
+		// was not traced (docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md §8).
+		Console.WriteLine($"stream   working set {totalBytes:N0} B (viewer vertex format), {mesh.Chunks.Sum(c => c.EngineByteSize):N0} B as the engine counts it (u16 indices x2 + 16-B vertices, 0x141ddc1a0; 0x70-B records not counted); shipped TerrainCacheSizeFactor {mesh.StreamCacheFactor:0.###} (enginesettings/default.xml <TerrainCacheSizeFactor>, engine use against the hard budget not traced); applied residency budget = engine 80 MiB (0x14f9937f0, 0x14f993842 CMP [RDI+0x24],0x5000000)");
 	}
 
 	private sealed class ChunkBuilder

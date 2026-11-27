@@ -5,7 +5,7 @@ namespace IslandEditor.Viewer;
 
 /// <summary>
 /// The <c>.rdm</c> file layout: header/root/meta field offsets and the pointer-linked block
-/// primitives (docs/anno1800/island/PROP-MODELS.md §4). Every offset below is the one <see cref="Read"/> used before
+/// primitives (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4). Every offset below is the one <see cref="Read"/> used before
 /// the split; the evidence is the comment at its use site.
 /// </summary>
 public sealed partial class RdmMesh
@@ -33,7 +33,7 @@ public sealed partial class RdmMesh
 	private const uint HeaderField4Value = 4;
 	private const int HeaderFirstPayloadMin = 9;
 
-	// Root record (docs/anno1800/island/PROP-MODELS.md §4.2): exportInfo@+0x00, meta@+0x04, blobToMat@+0x08,
+	// Root record (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.2): exportInfo@+0x00, meta@+0x04, blobToMat@+0x08,
 	// skin@+0x0C, metaAnim@+0x10.
 	private const int RootMinStride = 0x14;
 	private const int RootMeta = 0x04;
@@ -72,7 +72,7 @@ public sealed partial class RdmMesh
 	{
 		(int count, int stride) = Block(data, payload);
 		// The model-name field points at a one-record block whose first word is the string payload
-		// (docs/anno1800/island/PROP-MODELS.md §4.3). Follow that hop before reading the character block.
+		// (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.3). Follow that hop before reading the character block.
 		if (count == 1 && stride != 1 && Fits(data, payload, 4))
 		{
 			int inner = (int)U32(data, payload);

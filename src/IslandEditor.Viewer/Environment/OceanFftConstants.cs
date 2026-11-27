@@ -9,7 +9,7 @@ namespace IslandEditor.Viewer;
 /// <c>&lt;Water&gt;</c> block plus the simulation values the exe bakes once per ocean
 /// (<c>Ocean_CompileShaders</c> <c>0x141daa620</c>, <c>Ocean_UpdateConstantBuffers</c>
 /// <c>0x141daaf70</c>; every number and its instruction is listed in
-/// <c>docs/anno1800/engine/WATER-FFT-PORT.md</c> §2 and <c>ENGINE-WATER-IMPL.md</c> §3.8).
+/// <c>docs/anno1800/water/ANNO1800-WATER.md</c> §2 and <c>ENGINE-WATER-IMPL.md</c> §3.8).
 ///
 /// <para>
 /// Nothing here is a viewer value: a field is either a shipped document field, a literal the
@@ -69,6 +69,17 @@ public sealed record OceanFftConstants(
 	/// <summary>The scene seconds the block was built for (the wave clock is derived from it).</summary>
 	double SceneSeconds)
 {
+	/// <summary>
+	/// Lower k bound (rad/m) for the 117 spectrum's H(0), a <b>viewer rule for a band pass</b>: 117
+	/// splits its spectrum into four band-limited FFTs whose patch dims are 2521 / 1201 / 211 / 31 m
+	/// (shipped table 0x1426087e0: (2521, 0, 0.13), (1201, 0.13, 0.2), (211, 0.2, 1.19), (31, 1.19,
+	/// FLT_MAX)). 0 runs the full spectrum (the large-wave set), the band-2 chain carries k >= 0.2.
+	/// </summary>
+	public float BandMinK { get; init; }
+
+	/// <summary>Upper k bound (rad/m) for the same band pass; +infinity runs the full spectrum.</summary>
+	public float BandMaxK { get; init; } = float.PositiveInfinity;
+
 	/// <summary>
 	/// Anno 117's own spectrum, when the document carries 117's wave vocabulary instead of 1800's
 	/// (see <see cref="OceanSpectrum117"/>). Null on an 1800 document, where the shipped Phillips
@@ -207,6 +218,10 @@ public sealed record OceanFftConstants(
 		// largest of the chain's powers of two that keeps at least 16 texels per peak wavelength
 		// (Lp = 2 pi g / omegaP^2, from the same Fetch/WindSpeed the spectrum uses), so the slope field
 		// the normal is built from is resolved rather than aliased. Printed with its derivation.
+		if (ambient.OffshoreWaveWindSpeed is null || ambient.OffshoreWaveFetch is null)
+		{
+			Log.Omission("RO-WATER-FFT", "water.fft.117.patch", $"water fft 117 patch: <OffshoreWaveWindSpeed> or <OffshoreWaveFetch> is not in {source}; the patch-length derivation uses the identity 1 for the absent field");
+		}
 		float omegaPeak = 22f * MathF.Pow(9.81f * 9.81f / ((ambient.OffshoreWaveWindSpeed ?? 1f) * (ambient.OffshoreWaveFetch ?? 1f)), 0.33f);
 		float peakWavelength = omegaPeak > 0f ? 2f * MathF.PI * 9.81f / (omegaPeak * omegaPeak) : 0f;
 		float patchLength = 4096f;                 // sim +0x00, the chain's cOceanPatchLength
@@ -231,7 +246,13 @@ public sealed record OceanFftConstants(
 			choppiness,                                // <OffshoreWaveChoppiness> (ocean_simulation.fx:594)
 			512f / patchLength,
 			displacementScale,
-			1f / (patchLength * displacementScale),
+			// cUVScale: the SURFACE samples the chain's maps with WaveCoords(world) = world * this. The
+			// 1800 shipped chain writes its wrap-up map in displacement-scaled space, hence the shipped
+			// 1/(patch x displacementScale) = 0.125 here. The viewer's own 117 chain (Shaders/Ocean117.hlsl)
+			// writes its field in PATCH space (the FFT grid covers the patch directly), so the matching
+			// scale is 1/patch; with 0.125 the surface sampled the 512^2 map 256x too densely, every
+			// vertex read an unrelated wave and the sea shattered into shards (reproduced 2026-11-16).
+			1f / patchLength,
 			1f / 1024f,
 			patchLength * 0.001953125f * 2f,
 			new Vector3(35f, 39f, 46f),

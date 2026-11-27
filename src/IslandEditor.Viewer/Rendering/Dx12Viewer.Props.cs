@@ -22,8 +22,27 @@ namespace IslandEditor.Viewer;
 public sealed partial class Dx12Viewer
 {
 	/// <summary>
+	/// <c>cShadowAlphaRef</c>'s shipped default, from the effect's own annotation
+	/// (data/shaders/fx/prop_plant.fx:134-140: min 0.01, max 0.99, default 0.3), used when a Plant
+	/// material does not set it - the same rule as the engine's effect parameter default.
+	/// </summary>
+	private const float ShippedShadowAlphaRefDefault = 0.3f;
+
+	/// <summary>data/shaders/fx/prop_decal.fx: <c>int cAlignOnWater { min 0, max 2, default 2 }</c> (0=OFF, 1=Y, 2=XYZ) - the decal effect's own default.</summary>
+	private const float ShippedDecalAlignOnWaterDefault = 2f;
+
+	/// <summary>data/shaders/fx/prop_decal.fx:108 <c>float cDepthBias { min 0.0, max 1.0, default 0.1 }</c> - the decal effect's own default.</summary>
+	private const float ShippedDecalDepthBiasDefault = 0.1f;
+
+	/// <summary><c>cOpacity</c>'s shipped default (data/shaders/fx/prop_decal.fx:66-72: min 0, max 1, default 1.0).</summary>
+	private const float ShippedDecalOpacityDefault = 1f;
+
+	/// <summary><c>cGlossinessFactor</c>'s shipped default (data/shaders/include/model_materials.fxh:89-95: min 0, max 2, default 1.0).</summary>
+	private const float ShippedGlossinessFactorDefault = 1f;
+
+	/// <summary>
 	/// Uploads every drawable prop mesh and its <c>.prp</c> diffuse. One vertex/index buffer per
-	/// unique mesh (docs/anno1800/island/PROP-MODELS.md §8): position f32x3, normal f32x3, uv f32x2 = 32 B.
+	/// unique mesh (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §8): position f32x3, normal f32x3, uv f32x2 = 32 B.
 	/// Textures are decoded through the shipped DDS path and cached by path.
 	/// </summary>
 	private void CreatePropGeometry(PropScene props, Func<string, byte[]?>? textureReader)
@@ -189,6 +208,7 @@ public sealed partial class Dx12Viewer
 		int nextTriple = tripleBase;
 		int terrainMaterialMeshes = 0;
 		int shippedLevels = 0;
+		int decalNoAlign = 0, decalNoDepthBias = 0;
 		for (int i = 0; i < props.Models.Count; i++)
 		{
 			PropModel model = props.Models[i];
@@ -231,13 +251,20 @@ public sealed partial class Dx12Viewer
 			{
 				terrainMaterialMeshes++;
 			}
+			if (model.TerrainDecal)
+			{
+				decalNoAlign += model.Material.AlignOnWater is null ? 1 : 0;
+				decalNoDepthBias += model.Material.DepthBias is null ? 1 : 0;
+			}
 			Log.Trace("prop", "upload", "ok", model.DeclaredPath, detail: $"descriptor {model.DescriptorPath}; type {model.Type}; diffuse {model.DiffusePath ?? "none"}");
 			_propMeshByModel[i] = new PropGpuMesh
 			{
 				TerrainDecal = model.TerrainDecal,
-				Opacity = model.Material.Opacity ?? 1f,
-				AlignOnWater = model.Material.AlignOnWater ?? 0f,
-				DepthBias = model.Material.DepthBias ?? 0f,
+				ModelDecal = model.ModelDecal,
+				Opacity = model.Material.Opacity ?? ShippedDecalOpacityDefault,
+				// model_decal.fx has no water alignment and a fixed ApplyDepthBias(..., 0.01) (:57).
+				AlignOnWater = model.ModelDecal ? 0f : model.Material.AlignOnWater ?? ShippedDecalAlignOnWaterDefault,
+				DepthBias = model.ModelDecal ? ModelDecalDepthBias : model.Material.DepthBias ?? ShippedDecalDepthBiasDefault,
 				VertexBuffer = vertexBuffer,
 				IndexBuffer = indexBuffer,
 				VertexCount = (uint)vertexCount,
@@ -255,7 +282,9 @@ public sealed partial class Dx12Viewer
 				MetallicTextureIndex = model.MetallicPath != null && metallicIndex.TryGetValue(model.MetallicPath, out int metallicSlot) ? metallicSlot : -1,
 				GlossEncoding = PropGlossEncoding(model),
 				ShadowAlphaRef = model.TypeFromPropDocument && string.Equals(model.Type, "Plant", StringComparison.Ordinal)
-					? model.Material.ShadowAlphaRef ?? 0.3f
+					// The shipped effect's declared default when the material omits it:
+				// data/shaders/fx/prop_plant.fx:134-140 cShadowAlphaRef { min 0.01, max 0.99, default 0.3 }.
+				? model.Material.ShadowAlphaRef ?? ShippedShadowAlphaRefDefault
 					: string.Equals(model.Type, "SimplePBR", StringComparison.Ordinal) ? 0.3f : model.Material.AlphaRef,
 				EmissiveLinear = PropEmissiveLinear(model),
 				GlowEnabled = PropGlowEnabled(model),
@@ -266,7 +295,8 @@ public sealed partial class Dx12Viewer
 				DoubleSided = model.Material.DoubleSided,
 				LocalCenter = (model.Mesh.BoundsMin + model.Mesh.BoundsMax) * 0.5f,
 				LocalRadius = Vector3.Distance(model.Mesh.BoundsMin, model.Mesh.BoundsMax) * 0.5f,
-				PropType = model.TypeFromPropDocument ? PropTypeIndex(model.Type) : 0,
+				// A ShaderID 6 MODEL (model_decal.fx) draws in the decal pass: blended, no depth write (PropModel.ModelDecal).
+				PropType = model.ModelDecal ? DecalPropType : model.TypeFromPropDocument ? PropTypeIndex(model.Type) : 0,
 				AlwaysVisible = model.AlwaysVisible,
 				// Only a .prp Type is a table lookup; a .cfg MODEL part takes the fall-through arm
 				// (renderer.c 270431) and has no name to report.
@@ -295,6 +325,12 @@ public sealed partial class Dx12Viewer
 					model.Mesh.BoundsMax.X - model.Mesh.BoundsMin.X,
 					MathF.Max(model.Mesh.BoundsMax.Y - model.Mesh.BoundsMin.Y, model.Mesh.BoundsMax.Z - model.Mesh.BoundsMin.Z)),
 			};
+		}
+		if (decalNoAlign > 0 || decalNoDepthBias > 0)
+		{
+			// prop_decal.fx:97-114 declares cAlignOnWater default 2 and cDepthBias default 0.1. The viewer keeps
+			// the neutral 0 for an absent field and reports it; adopting the annotation is a separate decision.
+			Log.Omission("RO-PROP", "prop.decal.defaults", $"prop decal: {decalNoAlign} decal mesh(es) without <cAlignOnWater> and {decalNoDepthBias} without <cDepthBias> use the neutral 0 (prop_decal.fx:97-114 declares defaults 2 and 0.1, not applied)");
 		}
 		Console.WriteLine($"props    {_propMeshByModel.Count} GPU mesh(es), {resolvedTextures}/{texturePaths.Count} diffuse texture(s), {resolvedNormals}/{normalPaths.Count} normal map(s), {terrainMaterialMeshes} terrain-material mesh(es), {_propMeshByModel.Values.Sum(m => (long)m.VertexCount):N0} vertices");
 		using (Log.Time("init.shippedplants"))
@@ -341,9 +377,15 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private static float PropGlossEncoding(PropModel model)
 	{
-		if (model.Type.Length == 0 || model.TerrainDecal || string.Equals(model.Type, "SimplePBR", StringComparison.Ordinal))
+		// prop_simple_pbr.fx:23, model_pbr.fx:8 and model_decal.fx:10 #define DISABLE_GLOSS_FACTOR, which skips the
+		// cGlossinessFactor multiply (model_common.fxh:532-535): those families keep their gloss unscaled (factor 1).
+		if (string.Equals(model.Type, "SimplePBR", StringComparison.Ordinal) || (model.Type.Length == 0 && model.GlossFactorDisabled))
 		{
-			return 1f + (model.Material.GlossinessFactor ?? 1f);
+			return 2f;
+		}
+		if (model.Type.Length == 0 || model.TerrainDecal)
+		{
+			return 1f + (model.Material.GlossinessFactor ?? ShippedGlossinessFactorDefault);
 		}
 		return string.Equals(model.Type, "Plant", StringComparison.Ordinal) ? -1f : 1f;
 	}
@@ -558,7 +600,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>
 	/// The <c>.prp</c> <c>Type</c> as an index into the engine's own table <c>PTR_DAT_1451f17f0</c>
 	/// (<c>[0] SimplePBR [1] Plant [2] Grass [3] Pebble [4] Arctic [5] Decal [6] Terrain
-	/// [7] Decal Detail [8] Impostor</c>; docs/anno1800/engine/ENGINE-VEGETATION.md §3.2). The names are the shipped
+	/// [7] Decal Detail [8] Impostor</c>; docs/anno1800/ANNO1800-11-VEGETATION.md §3.2). The names are the shipped
 	/// strings; the index is what the fade-distance branches compare against
 	/// (<c>renderer.c</c> 270425/270430/270432). Returns -1 for a name outside the table so the
 	/// caller can report it instead of silently classifying it.
@@ -582,6 +624,9 @@ public sealed partial class Dx12Viewer
 
 	/// <summary><c>0.8 * cDepthBiasFactor</c> (decal_pbr.fx:226); the factor is 1, or 0.2 when bit 33 of the frame flags is set (<c>141e6860e</c>), and read 1 live (LIVE-READ-2026-11-06.md:177-178).</summary>
 	private const float TerrainDecalDepthBias = 0.8f;
+
+	/// <summary>model_decal.fx:57 <c>ApplyDepthBias(output.Position, output.PositionWS, 0.01)</c>.</summary>
+	private const float ModelDecalDepthBias = 0.01f;
 
 	private void DrawProps(Matrix4x4 viewProjection, ReadOnlySpan<Vector4> frustum, bool screenshot, bool decalPass = false)
 	{
@@ -608,7 +653,7 @@ public sealed partial class Dx12Viewer
 		// Per-tier cull inputs, read once per frame from the shipped enginesettings document.
 		// ObjectViewDistance / PropFadeDistanceMultiplier / MinimumObjectSizeInPixels are the three
 		// fields FUN_141c72190 parses into CEngineSettings +0x98 / +0xbc / +0xb8
-		// (docs/anno1800/engine/ENGINE-VEGETATION.md §3.1). Absent fields fall back to a value that cannot cull, and
+		// (docs/anno1800/ANNO1800-11-VEGETATION.md §3.1). Absent fields fall back to a value that cannot cull, and
 		// the fallback is reported rather than assumed.
 		EngineQualitySettings? quality = TerrainBuilder.Quality;
 		int tier = 0;
@@ -755,7 +800,8 @@ public sealed partial class Dx12Viewer
 			}
 
 			ID3D12PipelineState pipeline = decalPass
-				? (mesh.TerrainDecal ? _props.PipelineTerrainDecal! : _props.PipelineDecal!)
+				// sbModelDecals (model_decal.fx:76-80) has no water stencil test, like the .cfg terrain decal state.
+				? (mesh.TerrainDecal || mesh.ModelDecal ? _props.PipelineTerrainDecal! : _props.PipelineDecal!)
 				: mesh.DoubleSided ? _props.PipelineTwoSided : _props.Pipeline;
 			if (!ReferenceEquals(pipeline, currentPipeline))
 			{

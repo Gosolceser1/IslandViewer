@@ -47,6 +47,15 @@ public sealed class TerrainChunk
 
 	/// <summary>Bytes this chunk occupies as an interleaved TerrainVertex.Stride-byte vertex buffer plus 4-byte indices.</summary>
 	public long ByteSize => Vertices.Length * (long)TerrainVertex.Stride + Indices.Length * 4L;
+
+	/// <summary>
+	/// What the engine's residency counter would charge for this geometry: 0x141ddc1a0 sums u16 indices
+	/// (count * 2) and 16-byte vertices (count * 16) per page (docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md
+	/// 255-258); the 0x70-byte per-chunk records are not counted because their count per viewer chunk is
+	/// not recovered (printed). The 80 MiB budget (0x5000000, 0x14f993842) is compared against this, not
+	/// against the viewer's own wider vertex format - charging ByteSize evicted ground the game keeps.
+	/// </summary>
+	public long EngineByteSize => Vertices.Length * 16L + Indices.Length * 2L;
 }
 
 /// <summary>

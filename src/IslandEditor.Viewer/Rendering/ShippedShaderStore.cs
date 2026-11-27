@@ -32,7 +32,7 @@ internal sealed class ShippedShaderStore
 		// csUpdateWaveSpectrum build H0(k)/H(t), the two radix-8 passes run the 512^2 complex FFT,
 		// csOceanFFTWrapUp writes the choppy displacement map, and the two gradient passes fold the
 		// large and small wave gradient maps. Every constant they read is named in
-		// docs/anno1800/engine/WATER-FFT-PORT.md.
+		// docs/anno1800/water/ANNO1800-WATER.md.
 		"csInitWaveHeightMap",
 		"csUpdateWaveSpectrum",
 		"csRadix008A_1",

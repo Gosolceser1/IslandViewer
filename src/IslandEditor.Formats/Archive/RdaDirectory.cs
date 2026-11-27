@@ -12,7 +12,7 @@ public sealed class RdaDirectory
 	// Shipped-format constants of the RDA V2.2 container. The engine's own reader is
 	// Rda_ReadHeader 0x140076d80 (reads 0x318 bytes, compares the version string at +0x000 and
 	// reads the u64 at +0x310 as the first block descriptor) and Rda_NextBlock 0x140076ea0
-	// (32-byte descriptors). docs/anno1800/engine/ENGINE-ARCHIVE.md §1, docs/anno1800/engine/ENGINE-BOOT-ORDER.md §8.
+	// (32-byte descriptors). docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md §1, docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md §8.
 	private static readonly byte[] Magic = Encoding.UTF8.GetBytes("Resource File V2.2"); // header +0x000, Rda_ReadHeader 0x140076d80
 
 	private const int FirstBlockOffsetPosition = 784; // 0x310: u64 offset of the first block descriptor
@@ -20,7 +20,7 @@ public sealed class RdaDirectory
 	private const int HeaderSize = 792; // 0x318: sizeof(the V2.2 header), the size Rda_ReadHeader reads
 
 	// {u32 flags, u32 entryCount, u64 compressedSize, u64 uncompressedSize, u64 next};
-	// the payload sits immediately *before* its descriptor (docs/anno1800/engine/ENGINE-ARCHIVE.md §1).
+	// the payload sits immediately *before* its descriptor (docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md §1).
 	private const int BlockHeaderSize = 32;
 
 	private const int BlockEntryCountOffset = 4;
@@ -34,7 +34,7 @@ public sealed class RdaDirectory
 	// Directory entry, 0x230 bytes: UTF-16 path in the first 520 bytes, then four u64 fields.
 	// Measured on maindata/data0.rda and maindata/data1.rda (57,294 entries): +520 = Position,
 	// +528 and +536 = the two sizes (equal on every shipped entry examined), +544 = modification
-	// time (Unix seconds, e.g. 1526811513). docs/anno1800/engine/ENGINE-BOOT-ORDER.md §8 labels +0x218/+0x220 in
+	// time (Unix seconds, e.g. 1526811513). docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md §8 labels +0x218/+0x220 in
 	// the opposite order; the shipped bytes put the timestamp at +0x220, which is the mapping
 	// this reader uses. Field width is a format constant, not content.
 	private const int EntrySize = 560;

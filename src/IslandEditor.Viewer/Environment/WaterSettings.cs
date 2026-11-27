@@ -46,7 +46,7 @@ public static class WaterSettings
 			return null;
 		}
 
-		// A1/A2 of docs/anno1800/engine/WATER-CROSS-REFERENCE.md: the engine gamma-decodes both
+		// A1/A2 of docs/anno1800/water/ANNO1800-WATER.md: the engine gamma-decodes both
 		// colours with pow(x, 2.2) at 0x141dab15d / 0x141dab1b9.
 		Vector3 linearDeep = GammaToLinear(deep);
 		Vector3 linearShallow = GammaToLinear(ambient.Shallow ?? deep);
@@ -56,7 +56,7 @@ public static class WaterSettings
 		float minX = MathF.Min(0f, mesh.Min.X);
 		float minZ = MathF.Min(0f, mesh.Min.Z);
 		// The wave simulation's constant block: the same document's <Wave*> fields, scaled by the
-		// engine's own factors (docs/anno1800/engine/WATER-FFT-PORT.md §2). Null when a field is
+		// engine's own factors (docs/anno1800/water/ANNO1800-WATER.md §2). Null when a field is
 		// missing, and then the chain does not run (the omission is printed by the factory).
 		OceanFftConstants? fft = OceanFftConstants.From(ambient, 0.0);
 		WaterPlane plane = new(
@@ -91,9 +91,28 @@ public static class WaterSettings
 			Log.Omission("RO-WATER", "water.viewdepth", "<Water><ViewDepth> is not in the ambient document, so the surface keeps the deep colour and the shallow shelf is not blended");
 		}
 		Console.WriteLine($"water    deep ({linearDeep.X:0.###}, {linearDeep.Y:0.###}, {linearDeep.Z:0.###})  shallow ({linearShallow.X:0.###}, {linearShallow.Y:0.###}, {linearShallow.Z:0.###})  ViewDepth {viewDepth:0.###}  from {plane.Source}  (sRGB -> linear pow(x, 2.2), 0x141dab15d)");
+		if (profile.Id == IslandEditor.Core.Games.GameId.Anno117)
+		{
+			// 117 takes the <Water> block from the SESSION's ambient, not from the island's own
+			// <GlobalAmbientName>: capture 21767 is that region's session and binds cbWater
+			// ScatterStrength 0.15 (= amb_celtic_01), while an island of the same session names
+			// amb_celtic_03 (ScatterStrength 0.1). The captured values recur on 12088/25932 over five
+			// islands, so the session selection is what ties them; the field that names the session
+			// ambient is NOT FOUND. The viewer therefore resolves the island's own document and says so
+			// rather than substituting a preset: the deep/shallow/ViewDepth happen to equal
+			// amb_celtic_01's, but the wave fields do not (<OffshoreWaveFetch> 120000 vs 80000,
+			// <OffshoreWaveWindSpeed> 21.5 vs 13, <ScatterStrength> 0.1 vs 0.15).
+			Log.NotFound("NF-WATER", "water.ambient.session",
+				$"117 water preset: the engine takes the <Water> block from the session's ambient (capture 21767 binds cbWater ScatterStrength 0.15 = amb_celtic_01, while this island's GlobalAmbientName resolves {ambient.Name} with <ScatterStrength> {Show(ambient.ScatterStrength)} and <ScatterColor> {ShowColour(ambient.ScatterColor)}); the session field naming that ambient is NOT FOUND, so the viewer resolves the island's own document {ambient.Path} and its wave/scatter terms may not be the captured session's");
+			if (ambient.ScatterStrength is not null || ambient.ScatterColor is not null)
+			{
+				Log.Omission("RO-WATER", "water.ambient.117",
+					$"117 preset fields read but not consumed by this build: <ScatterColor> {ShowColour(ambient.ScatterColor)}, <ScatterStrength> {Show(ambient.ScatterStrength)}, <AbsorptionShallow> {Show(ambient.AbsorptionShallow)}, <ShallowWaterDepth> {Show(ambient.ShallowWaterDepth)}, <AbsorptionSmoothness> {Show(ambient.AbsorptionSmoothness)}, <SpraySizeFactor> {Show(ambient.SpraySizeFactor)}, <WaveScatterScale0/1> {Show(ambient.WaveScatterScale0)}/{Show(ambient.WaveScatterScale1)}, <AmbientLightFactorOcean> {Show(ambient.AmbientLightFactorOcean)} from {ambient.Path}; the shipped psRiver/psLake/psOcean that consume them are not bound (the viewer's water path is the 1800 expression), and <WaveScatterScale0/1> are inert in the shipped shader too (water_ocean.fx:447-506 commented out)");
+			}
+		}
 		Console.WriteLine($"water    footprint {plane.MinX:0.##}..{plane.MaxX:0.##} x {plane.MinZ:0.##}..{plane.MaxZ:0.##} (the quad is centred on the camera and reaches its far plane; viewer rule, the engine ocean is unbounded)");
 		Log.Info("water.open-ocean",
-			"water    open sea: the viewer binds the island's own WaterInfos grid, so outside that footprint there is no cell and Shaders/Water.hlsl WaterInfo returns the deep end of the r channel (1) with 0 for the coastal terms; r is the small/large wave-set switch of the shipped FFT blend (functions_water.fxh:47-50, :79), so the open sea runs on the ocean FFT's large-wave displacement and gradient maps. The engine's map is session-wide at 2 m (cWaterInfoCoord = 1/session size), so it has real cells over the open sea; binding only the island block is a viewer rule (docs/anno1800/water/DATA-DESIGN.md), and the layer mask that rejects cells (0x141dd9610) is unread, so mask-rejected cells read (0,0,0,0) rather than the shipped fill");
+			"water    open sea: the viewer binds the island's own WaterInfos grid, so outside that footprint there is no cell and Shaders/Water.hlsl WaterInfo returns the deep end of the r channel (1) with 0 for the coastal terms; r is the small/large wave-set switch of the shipped FFT blend (functions_water.fxh:47-50, :79), so the open sea runs on the ocean FFT's large-wave displacement and gradient maps. The engine's map is session-wide at 2 m (cWaterInfoCoord = 1/session size), so it has real cells over the open sea; binding only the island block is a viewer rule (docs/anno1800/water/ANNO1800-WATER.md (old DATA-DESIGN)), and the layer mask that rejects cells (0x141dd9610) is unread, so mask-rejected cells read (0,0,0,0) rather than the shipped fill");
 		Console.WriteLine($"water    waves <WaveSize> {Show(ambient.WaveSize)}  <WaveAmplitude> {Show(ambient.WaveAmplitude)}  <WaveChoppiness> {Show(ambient.WaveChoppiness)}  <WindDamping> {Show(ambient.WindDamping)}  <WindStrength> {Show(ambient.WindStrength)}  <WaveSeed> {Show(ambient.WaveSeed)}  from {ambient.Path}");
 		Log.Omission("RO-WATER-FFT", "water.fft.heights",
 			"water fft: the OceanWaveHeights downsample/blur chain (water_ocean.fx:963-1027, cWaveHeightsFFT) is not built - the shipped surface never samples its own output, so the target has no consumer (WATER-CROSS-REFERENCE.md E6)");
@@ -123,7 +142,12 @@ public static class WaterSettings
 		return plane;
 	}
 
-	private static Vector3 GammaToLinear(Vector3 srgb)
+	/// <summary>
+	/// The engine's own gamma decode for a shipped water colour: <c>pow(x, 2.2)</c>
+	/// (<c>functions.fxh:107 GammaToLinear</c>, applied by <c>0x141daaf70</c> at <c>141dab15d</c> /
+	/// <c>141dab1b9</c>). The preset stores the sRGB triple; the pass uploads this linear value.
+	/// </summary>
+	public static Vector3 GammaToLinear(Vector3 srgb)
 	{
 		return new Vector3(
 			MathF.Pow(MathF.Max(srgb.X, 0f), 2.2f),
@@ -134,5 +158,12 @@ public static class WaterSettings
 	private static string Show(float? value)
 	{
 		return value.HasValue ? value.Value.ToString("0.######", CultureInfo.InvariantCulture) : "NOT FOUND";
+	}
+
+	private static string ShowColour(Vector3? value)
+	{
+		return value is { } colour
+			? $"({colour.X.ToString("0.######", CultureInfo.InvariantCulture)}, {colour.Y.ToString("0.######", CultureInfo.InvariantCulture)}, {colour.Z.ToString("0.######", CultureInfo.InvariantCulture)})"
+			: "NOT FOUND";
 	}
 }

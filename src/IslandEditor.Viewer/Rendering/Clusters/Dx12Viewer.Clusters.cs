@@ -164,7 +164,7 @@ public sealed partial class Dx12Viewer
 					noMesh++;
 					continue;
 				}
-				// The LowPolyData sibling: a .prp's is its .brp (docs/anno1800/island/PROP-MODELS.md §5),
+				// The LowPolyData sibling: a .prp's is its .brp (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §5),
 				// a .cfg MODEL's is its .bfg (FUN_141e5ed70 builds {".bfg", ".cfg"}).
 				ClusterGeometry? geometry = null;
 				if (clusterSource != null && (model.DescriptorPath.EndsWith(".prp", StringComparison.OrdinalIgnoreCase)
@@ -551,9 +551,13 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 
 		// Draw-side heap: [0] material buffer, [1] DiffAlpha, [2] GlossMetal, [3] tint atlas,
-		// [4] the shadow map.
+		// [4] the shadow map, [5] and [6] the two prefiltered diffuse cubes (the prop path's ambient).
+		// The count must match the root signature's SRV range (t1..t6 = 6) plus slot 0: writing a slot
+		// past the heap end is an out-of-bounds descriptor write, which the debug layer reports as
+		// "atlas build failed" and release mode turns into silent corruption of whatever follows.
+		const int ClusterDrawSlots = 7;
 		_clusterDrawHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(
-			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 5, DescriptorHeapFlags.ShaderVisible, 0));
+			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, ClusterDrawSlots, DescriptorHeapFlags.ShaderVisible, 0));
 		CpuDescriptorHandle drawBase = _clusterDrawHeap.GetCPUDescriptorHandleForHeapStart();
 		_device.CreateShaderResourceView(_clusterMaterialBuffer, new ShaderResourceViewDescription
 		{

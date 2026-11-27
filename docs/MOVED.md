@@ -785,3 +785,336 @@ Destination keeps the same relative path so the move is reversible by inverting 
 | `docs\anno1800\reference\testings\fresh-run.png` | — (held) | planned | 2.01 MB 2560×1440 capture of ours, cited by no doc. It may be a render baseline, so `unknown` rather than `scratch` |
 | `MG\documentation\properties-toolone.xml` | `work\vendored\modding-guide-main\documentation\properties-toolone.xml` | planned | 2.92 MB third-party ToolOne property schema; no `.md` referrer in either tree. Text rather than binary, so outside the §6 count — flagged here because it is the largest unclassified text file |
 
+
+| `audit/CAPTURE-WATER-EVIDENCE.md` | `anno1800/water/ANNO1800-WATER-CAPTURES.md` (§E) | merged 2026-11-24 |
+| `audit/CAPTURE-CROSSREF-1800.md` | `anno1800/water/ANNO1800-WATER-CAPTURES.md` (§X) | merged 2026-11-24 |
+| `audit/ANNO1800-WATER-CAPTURE-TRACE-PLAN-2026-11-24.md` | `anno1800/water/ANNO1800-WATER-CAPTURES.md` (§P) | merged 2026-11-24 |
+
+| `anno1800/water/OCEAN.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/FFT-CHAIN-AUDIT.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/WATER-FFT-NORMAL-SCALE.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/WATER-PATCH-GEOMETRY-2026-11-14.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/WATER-COAST-BLOCKINESS.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/WATER-ANIMATION-SPEC-2026-11-12.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/ENGINE-REFLECTION.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/REFLECTION-DESIGN.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/WATER-REFLECTION-MATH.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/WATER-REFLECTION-PLAN.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/EFFECTS.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/CAUSTICS-PORT.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/INLAND.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/RIVER-FLOW-MAP.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/ENGINE-WATERFALLS.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/WATERFALL-EFFECT-DATA.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/DATA.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/DATA-DESIGN.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/WATER-ASSETS-2026-11-11.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/WATER-POPULATION-2026-11-11.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/ENGINE-WATER-MISSING-PRODUCERS.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/CROSSREF-1800.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/PORT-PLAN.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+| `anno1800/water/ANNO1800-WATER-CAPTURES.md` | `anno1800/water/ANNO1800-WATER.md` | merged 2026-11-24 |
+
+## Anno 1800 consolidation — 2026-11-27
+
+Plan: `process/ANNO1800-DOCS-CONSOLIDATION-PLAN-2026-11-27.md`. Each old path keeps a pointer stub; the original text is the archive copy.
+
+| old (stub) | archived original | merged into |
+|---|---|---|
+| `anno1800/archive/testings/AGENT-ARCHIVE.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/AGENT-ARCHIVE.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/archive/testings/FILEDBREADER-SCHEMAS.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/FILEDBREADER-SCHEMAS.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/ARCHIVE-PATH-CANDIDATES.md` | `anno1800/archive/superseded-2026-11-27/ARCHIVE-PATH-CANDIDATES.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/audit/ARCHIVE-SCAN-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/ARCHIVE-SCAN-2026-11-07.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/audit/MODLOADER-SIGNATURES-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/MODLOADER-SIGNATURES-2026-11-07.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/audit/SESSION-MAP-ARCHIVES-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/SESSION-MAP-ARCHIVES-2026-11-07.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/audit/VERIFY-ARCHIVE-SCAN-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/VERIFY-ARCHIVE-SCAN-2026-11-07.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/engine/ARCHIVE-ORDER.md` | `anno1800/archive/superseded-2026-11-27/engine/ARCHIVE-ORDER.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/engine/ENGINE-ARCHIVE-OVERRIDE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-ARCHIVE-OVERRIDE.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/engine/ENGINE-ARCHIVE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-ARCHIVE.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/engine/ENGINE-FILE-RULES.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-FILE-RULES.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/engine/ENGINE-SEQUENCE-ARCHIVES.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SEQUENCE-ARCHIVES.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/readers/ANNO1800-ENGINE-FILE-LOADERS-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/readers/ANNO1800-ENGINE-FILE-LOADERS-2026-11-24.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/readers/ANNO1800-MAINDATA-MAP-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/readers/ANNO1800-MAINDATA-MAP-2026-11-24.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/readers/FORMAT-INVENTORY.md` | `anno1800/archive/superseded-2026-11-27/readers/FORMAT-INVENTORY.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/readers/READER-EXE-TOOLS.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-EXE-TOOLS.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/readers/READER-FILEDB.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-FILEDB.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/readers/READER-INVENTORY.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-INVENTORY.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/reference/testings/APPDATA-FINDINGS.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/APPDATA-FINDINGS.md` | `anno1800/ANNO1800-01-CONTAINERS-FILEDB.md` |
+| `anno1800/engine/ANNO1800-CFG-DECALS.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-CFG-DECALS.md` | `anno1800/ANNO1800-03-CFG-OBJECT-CONFIG.md` |
+| `anno1800/island/CFG-AUDIT.md` | `anno1800/archive/superseded-2026-11-27/island/CFG-AUDIT.md` | `anno1800/ANNO1800-03-CFG-OBJECT-CONFIG.md` |
+| `anno1800/island/OBJECT-CONFIG.md` | `anno1800/archive/superseded-2026-11-27/island/OBJECT-CONFIG.md` | `anno1800/ANNO1800-03-CFG-OBJECT-CONFIG.md` |
+| `audit/READER-PRP-2026-11-10.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/READER-PRP-2026-11-10.md` | `anno1800/ANNO1800-03-CFG-OBJECT-CONFIG.md` |
+| `anno1800/archive/testings/RD3D-ANIMATION.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/RD3D-ANIMATION.md` | `anno1800/ANNO1800-04-RDM-MESH-SKELETON.md` |
+| `anno1800/island/PROP-MODELS.md` | `anno1800/archive/superseded-2026-11-27/island/PROP-MODELS.md` | `anno1800/ANNO1800-04-RDM-MESH-SKELETON.md` |
+| `anno1800/readers/READER-LOWPOLYDATA.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-LOWPOLYDATA.md` | `anno1800/ANNO1800-04-RDM-MESH-SKELETON.md` |
+| `anno1800/readers/READER-RDM.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-RDM.md` | `anno1800/ANNO1800-04-RDM-MESH-SKELETON.md` |
+| `audit/READER-RDM-2026-11-10.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/READER-RDM-2026-11-10.md` | `anno1800/ANNO1800-04-RDM-MESH-SKELETON.md` |
+| `anno1800/audit/DDS-INVENTORY.md` | `anno1800/archive/superseded-2026-11-27/audit/DDS-INVENTORY.md` | `anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md` |
+| `anno1800/readers/DDS-READER.md` | `anno1800/archive/superseded-2026-11-27/readers/DDS-READER.md` | `anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md` |
+| `anno1800/readers/READER-DDS.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-DDS.md` | `anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md` |
+| `anno1800/reference/testings/AGENT-CODEC.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/AGENT-CODEC.md` | `anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md` |
+| `anno1800/reference/testings/RD3D-TEXTURES.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-TEXTURES.md` | `anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md` |
+| `audit/READER-DDS-2026-11-10.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/READER-DDS-2026-11-10.md` | `anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md` |
+| `anno1800/archive/testings/FXO-RENDER-TARGETS.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/FXO-RENDER-TARGETS.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/engine/ENGINE-SHADER-CACHE-HASH3.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SHADER-CACHE-HASH3.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/engine/ENGINE-SHADER-CACHE-KEY.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SHADER-CACHE-KEY.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/engine/ENGINE-SHADER-FAMILIES.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SHADER-FAMILIES.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/engine/ENGINE-SHADER-RUNTIME-CACHE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SHADER-RUNTIME-CACHE.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/engine/ENGINE-TECHNIQUE-SETS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-TECHNIQUE-SETS.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/engine/SHADER-DEFINE-TABLE.md` | `anno1800/archive/superseded-2026-11-27/engine/SHADER-DEFINE-TABLE.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/engine/SHADER-SOURCE-MAP.md` | `anno1800/archive/superseded-2026-11-27/engine/SHADER-SOURCE-MAP.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/engine/TERRAIN-DEFINES-RE.md` | `anno1800/archive/superseded-2026-11-27/engine/TERRAIN-DEFINES-RE.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/readers/READER-FXO.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-FXO.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/reference/testings/AGENT-MATSHADER.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/AGENT-MATSHADER.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/reference/testings/AUDIT-SHADERS.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/AUDIT-SHADERS.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/reference/testings/RD3D-FXO-SCHEMA.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-FXO-SCHEMA.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/reference/testings/RD3D-PSO-CACHE.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-PSO-CACHE.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/reference/testings/RD3D-SHADERMANAGER.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-SHADERMANAGER.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/reference/testings/RD3D-SHADERS.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-SHADERS.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/tools/SHADER-DECODE.md` | `anno1800/archive/superseded-2026-11-27/tools/SHADER-DECODE.md` | `anno1800/ANNO1800-06-SHADERS-FXO.md` |
+| `anno1800/archive/DECODED-ISLANDS-STUDY.md` | `anno1800/archive/superseded-2026-11-27/archive/DECODED-ISLANDS-STUDY.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/archive/testings/AUDIT-ISLANDS.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/AUDIT-ISLANDS.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/archive/testings/ISLANDS-CORPUS.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/ISLANDS-CORPUS.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/archive/testings/LINKAGE.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/LINKAGE.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/archive/testings/MANAGERS-ALL.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/MANAGERS-ALL.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/archive/testings/NAMES.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/NAMES.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/archive/testings/SESSIONS.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/SESSIONS.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/audit/ANNO1800-PLACEMENT-GATES-2026-11-26.md` | `anno1800/archive/superseded-2026-11-27/audit/ANNO1800-PLACEMENT-GATES-2026-11-26.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/audit/ISLAND-REFS-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/ISLAND-REFS-2026-11-07.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/engine/ENGINE-PYTHON-NAMES.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-PYTHON-NAMES.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/engine/ENGINE-VTABLE-NAMES.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-VTABLE-NAMES.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/island/CONTENT-LAYERS.md` | `anno1800/archive/superseded-2026-11-27/island/CONTENT-LAYERS.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/island/ISLAND-DATA-AUDIT.md` | `anno1800/archive/superseded-2026-11-27/island/ISLAND-DATA-AUDIT.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/island/ISLAND-OVERWRITES.md` | `anno1800/archive/superseded-2026-11-27/island/ISLAND-OVERWRITES.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/island/SESSION-AUDIT-maps.md` | `anno1800/archive/superseded-2026-11-27/island/SESSION-AUDIT-maps.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/island/SESSION-STUDY-colony01_l_01.md` | `anno1800/archive/superseded-2026-11-27/island/SESSION-STUDY-colony01_l_01.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/RE-NAMES.md` | `anno1800/archive/superseded-2026-11-27/RE-NAMES.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/readers/ANNO1800-ISLAND-DATA-COVERAGE-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/readers/ANNO1800-ISLAND-DATA-COVERAGE-2026-11-24.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/readers/ENGINE-IMPLICIT-LOADS-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/readers/ENGINE-IMPLICIT-LOADS-2026-11-24.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/readers/ENGINE-REFERENCE-FIELDS-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/readers/ENGINE-REFERENCE-FIELDS-2026-11-24.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/readers/READER-CODE-DEFAULTS.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-CODE-DEFAULTS.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/readers/READER-GAMEDATA.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-GAMEDATA.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/readers/READER-ISLAND-RULES.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-ISLAND-RULES.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/readers/READER-ISLAND-XPATHS.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-ISLAND-XPATHS.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/readers/READER-RD3D-HEADER.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-RD3D-HEADER.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `audit/READER-BUNDLE-2026-11-10.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/READER-BUNDLE-2026-11-10.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `audit/READER-REACH-2026-11-11.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/READER-REACH-2026-11-11.md` | `anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` |
+| `anno1800/engine/ANNO1800-RENDER-MESSAGES.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-RENDER-MESSAGES.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/engine/ENGINE-BOOT-ORDER.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-BOOT-ORDER.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/engine/ENGINE-RUNTIME-CHAIN.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-RUNTIME-CHAIN.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/engine/ENGINE-SEQUENCE-CONFIG.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SEQUENCE-CONFIG.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/engine/ENGINE-SEQUENCE-ISLANDS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SEQUENCE-ISLANDS.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/engine/ENGINE-SESSION-LOADER-JOB.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SESSION-LOADER-JOB.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/engine/ENGINE-STREAMING.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-STREAMING.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/engine/ENGINE-TERRAIN-MESSAGE-MAP.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-TERRAIN-MESSAGE-MAP.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/island/ISLAND-PIPELINE-MASTER.md` | `anno1800/archive/superseded-2026-11-27/island/ISLAND-PIPELINE-MASTER.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/island/ISLAND-READER-CHAIN.md` | `anno1800/archive/superseded-2026-11-27/island/ISLAND-READER-CHAIN.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/island/STREAMING.md` | `anno1800/archive/superseded-2026-11-27/island/STREAMING.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/process/SEQUENCE-FIRST.md` | `anno1800/archive/superseded-2026-11-27/process/SEQUENCE-FIRST.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/readers/READER-COMMAND-STREAM.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-COMMAND-STREAM.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/reference/testings/FILEIO-TRACE.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/FILEIO-TRACE.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/scene/SCENE-CAPTURE-2026-11-12.md` | `anno1800/archive/superseded-2026-11-27/scene/SCENE-CAPTURE-2026-11-12.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `audit/TERRAIN-STREAM-2026-11-15.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/TERRAIN-STREAM-2026-11-15.md` | `anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` |
+| `anno1800/archive/testings/AGENT-LOD.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/AGENT-LOD.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/archive/testings/AGENT-LODFN.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/AGENT-LODFN.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/archive/testings/AGENT-SKIRT.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/AGENT-SKIRT.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/island/GROUND-OBJECTS.md` | `anno1800/archive/superseded-2026-11-27/island/GROUND-OBJECTS.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/island/HEIGHT-PAGE.md` | `anno1800/archive/superseded-2026-11-27/island/HEIGHT-PAGE.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/island/ISLAND-PAGES.md` | `anno1800/archive/superseded-2026-11-27/island/ISLAND-PAGES.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/island/TERRAIN-VERTEX-TRANSFORM.md` | `anno1800/archive/superseded-2026-11-27/island/TERRAIN-VERTEX-TRANSFORM.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/readers/READER-CBTERRAINNODE.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-CBTERRAINNODE.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/readers/READER-CTTPAGE.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-CTTPAGE.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/readers/READER-NODE-TREE.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-NODE-TREE.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/readers/READER-TMC-DIRECTION.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-TMC-DIRECTION.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/readers/READER-TMC-MESH.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-TMC-MESH.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/readers/READER-TMC.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-TMC.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/reference/testings/HEIGHT-PAGE-PROOF.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/HEIGHT-PAGE-PROOF.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `audit/READER-CTT-2026-11-10.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/READER-CTT-2026-11-10.md` | `anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` |
+| `anno1800/archive/MATERIAL-ID-SPACE-CURRENT.md` | `anno1800/archive/superseded-2026-11-27/archive/MATERIAL-ID-SPACE-CURRENT.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/archive/testings/RD3D-TERRAIN-BAKE.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/RD3D-TERRAIN-BAKE.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/audit/AUDIT-MATERIALS.md` | `anno1800/archive/superseded-2026-11-27/audit/AUDIT-MATERIALS.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/ANNO1800-GPU-MIPS-DESIGN.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-GPU-MIPS-DESIGN.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/ANNO1800-MATERIAL-BLOCK-RULES.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-MATERIAL-BLOCK-RULES.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/ANNO1800-SHIPPED-TERRAIN-EFFECT.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-SHIPPED-TERRAIN-EFFECT.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/ENGINE-TERRAIN-BAKE-ARRAYS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-TERRAIN-BAKE-ARRAYS.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/ENGINE-TERRAIN-PARITY-BAKE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-TERRAIN-PARITY-BAKE.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/ENGINE-TERRAIN-PARITY-RUNTIME.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-TERRAIN-PARITY-RUNTIME.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/ENGINE-TERRAIN-SCENE-GRAPH.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-TERRAIN-SCENE-GRAPH.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/ENGINE-TERRAIN-SPLAT.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-TERRAIN-SPLAT.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/ENGINE-TERRAIN-SURFACE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-TERRAIN-SURFACE.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/MATERIAL-SET-CROSS-REFERENCE.md` | `anno1800/archive/superseded-2026-11-27/engine/MATERIAL-SET-CROSS-REFERENCE.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/TERRAIN-BAKE-PORT.md` | `anno1800/archive/superseded-2026-11-27/engine/TERRAIN-BAKE-PORT.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/TERRAIN-BAKE.md` | `anno1800/archive/superseded-2026-11-27/engine/TERRAIN-BAKE.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/island/MATERIAL-ID-SPACE.md` | `anno1800/archive/superseded-2026-11-27/island/MATERIAL-ID-SPACE.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/island/TINT-COMPOSITION.md` | `anno1800/archive/superseded-2026-11-27/island/TINT-COMPOSITION.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/readers/READER-CONTAINER-AND-TINT.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-CONTAINER-AND-TINT.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/reference/testings/RD3D-TERRAIN.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-TERRAIN.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/reference/testings/TERRAIN-MATERIAL-SET.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/TERRAIN-MATERIAL-SET.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `audit/DELIVERY-TERRAIN-2026-11-10.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/DELIVERY-TERRAIN-2026-11-10.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `audit/ENGINE-NODE-TEXTURES-2026-11-11.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/ENGINE-NODE-TEXTURES-2026-11-11.md` | `anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` |
+| `anno1800/engine/ENGINE-VEGETATION-CROSSGAME.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-VEGETATION-CROSSGAME.md` | `anno1800/ANNO1800-11-VEGETATION.md` |
+| `anno1800/engine/ENGINE-VEGETATION.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-VEGETATION.md` | `anno1800/ANNO1800-11-VEGETATION.md` |
+| `anno1800/island/ENGINE-VEGETATION-IMPL.md` | `anno1800/archive/superseded-2026-11-27/island/ENGINE-VEGETATION-IMPL.md` | `anno1800/ANNO1800-11-VEGETATION.md` |
+| `anno1800/scene/CBPROPGENERATE-RECOVERY-2026-11-12.md` | `anno1800/archive/superseded-2026-11-27/scene/CBPROPGENERATE-RECOVERY-2026-11-12.md` | `anno1800/ANNO1800-11-VEGETATION.md` |
+| `anno1800/scene/VEGETATION-SCATTER-2026-11-12.md` | `anno1800/archive/superseded-2026-11-27/scene/VEGETATION-SCATTER-2026-11-12.md` | `anno1800/ANNO1800-11-VEGETATION.md` |
+| `audit/DELIVERY-GRASS-2026-11-14.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/DELIVERY-GRASS-2026-11-14.md` | `anno1800/ANNO1800-11-VEGETATION.md` |
+| `audit/DELIVERY-VEGETATION-2026-11-12.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/DELIVERY-VEGETATION-2026-11-12.md` | `anno1800/ANNO1800-11-VEGETATION.md` |
+| `anno1800/archive/testings/AUDIT-PROPS.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/AUDIT-PROPS.md` | `anno1800/ANNO1800-12-PROPS-RENDER.md` |
+| `anno1800/engine/ENGINE-PROP-SHADING.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-PROP-SHADING.md` | `anno1800/ANNO1800-12-PROPS-RENDER.md` |
+| `audit/DELIVERY-PROPS-2026-11-10.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/DELIVERY-PROPS-2026-11-10.md` | `anno1800/ANNO1800-12-PROPS-RENDER.md` |
+| `anno1800/engine/ANNO1800-CBPERFRAME-FILL.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-CBPERFRAME-FILL.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/DECODE-CBPERFRAME-POST.md` | `anno1800/archive/superseded-2026-11-27/engine/DECODE-CBPERFRAME-POST.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/ENGINE-AA-SSAO-BLOOM.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-AA-SSAO-BLOOM.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/ENGINE-ANTIALIASING.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-ANTIALIASING.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-ATMOSPHERE-IMPL.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/ENGINE-ATMOSPHERE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-ATMOSPHERE.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/ENGINE-EYE-ADAPTATION.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-EYE-ADAPTATION.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/ENGINE-LIGHTING.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-LIGHTING.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/ENGINE-POST-CONSTANTS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-POST-CONSTANTS.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/SCATTERING-PRODUCERS.md` | `anno1800/archive/superseded-2026-11-27/engine/SCATTERING-PRODUCERS.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/SCATTERING-VIEWER-STATUS.md` | `anno1800/archive/superseded-2026-11-27/engine/SCATTERING-VIEWER-STATUS.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/TERRAIN-SSAO-SPEC.md` | `anno1800/archive/superseded-2026-11-27/engine/TERRAIN-SSAO-SPEC.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/reference/testings/AGENT-LIGHT.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/AGENT-LIGHT.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `audit/DELIVERY-LIGHTING-2026-11-10.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/DELIVERY-LIGHTING-2026-11-10.md` | `anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` |
+| `anno1800/engine/ENGINE-SHADOW-CPU-PARTITIONS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SHADOW-CPU-PARTITIONS.md` | `anno1800/ANNO1800-15-SHADOWS.md` |
+| `anno1800/engine/ENGINE-SHADOW-PASS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SHADOW-PASS.md` | `anno1800/ANNO1800-15-SHADOWS.md` |
+| `anno1800/engine/ENGINE-SHADOWS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SHADOWS.md` | `anno1800/ANNO1800-15-SHADOWS.md` |
+| `anno1800/reference/testings/RD3D-SHADOW-WATER.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-SHADOW-WATER.md` | `anno1800/ANNO1800-15-SHADOWS.md` |
+| `anno1800/archive/testings/AGENT-ENDFRAME.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/AGENT-ENDFRAME.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/archive/testings/AGENT-JOB.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/AGENT-JOB.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/archive/testings/AGENT-PASS0.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/AGENT-PASS0.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/archive/testings/AGENT-SUBMIT.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/AGENT-SUBMIT.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/archive/testings/CRENDERENGINE.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/CRENDERENGINE.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/archive/testings/RD3D-CLASSES.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/RD3D-CLASSES.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/archive/testings/RD3D-CONFIG-KEYS.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/RD3D-CONFIG-KEYS.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/archive/testings/RENDER-FEATURE-INVENTORY.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/RENDER-FEATURE-INVENTORY.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/engine/ANNO1800-RENDER-FORMAT-IDS.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-RENDER-FORMAT-IDS.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/engine/ENGINE-ARCHITECTURE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-ARCHITECTURE.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/engine/ENGINE-PASS-INVENTORY.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-PASS-INVENTORY.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/engine/ENGINE-PIPELINE-INVENTORY.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-PIPELINE-INVENTORY.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/engine/ENGINE-RENDER-CONTRACT.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-RENDER-CONTRACT.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/engine/ENGINE-RENDERER.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-RENDERER.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/engine/ENGINE-WPF-D3DIMAGE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-WPF-D3DIMAGE.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/process/D3D12-RULES.md` | `anno1800/archive/superseded-2026-11-27/process/D3D12-RULES.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/reference/testings/RD3D-DEVICE12.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-DEVICE12.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/reference/testings/RD3D-PASSBIND.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-PASSBIND.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/reference/testings/RD3D-RENDER-MAP.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-RENDER-MAP.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/reference/testings/RD3D-RENDERERS.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-RENDERERS.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/reference/testings/RD3D-RTT-DEFINITIONS.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-RTT-DEFINITIONS.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/reference/testings/RD3D-SESSION.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-SESSION.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/reference/testings/RD3D-TARGETS.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-TARGETS.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/reference/testings/RD3D-VTABLES.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RD3D-VTABLES.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/reference/testings/RENDER-IMPROVEMENTS.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/RENDER-IMPROVEMENTS.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/rendering/RENDERING-ASSETS-2026-11-12.md` | `anno1800/archive/superseded-2026-11-27/rendering/RENDERING-ASSETS-2026-11-12.md` | `anno1800/ANNO1800-16-RENDERER-CORE.md` |
+| `anno1800/archive/testings/ENGINE-SETTINGS.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/ENGINE-SETTINGS.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `anno1800/engine/ENGINE-GRAPHICS-OPTION-TABLES.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-GRAPHICS-OPTION-TABLES.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `anno1800/engine/ENGINE-GRAPHICS-SETTINGS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-GRAPHICS-SETTINGS.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `anno1800/engine/ENGINE-SETTINGS-APPLY.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SETTINGS-APPLY.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `anno1800/engine/ENGINE-SETTINGS-BINDINGS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SETTINGS-BINDINGS.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `anno1800/engine/ENGINE-SETTINGS-DEFAULTS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SETTINGS-DEFAULTS.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `anno1800/engine/ENGINE-SETTINGS-GAPS-RE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SETTINGS-GAPS-RE.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `anno1800/engine/ENGINE-SETTINGS-MENU-DATA.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SETTINGS-MENU-DATA.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `anno1800/engine/ENGINE-SETTINGS-MENU.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SETTINGS-MENU.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `anno1800/engine/ENGINE-SETTINGS-RE-RESULTS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-SETTINGS-RE-RESULTS.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `audit/SETTINGS-AUDIT-2026-11-12.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/SETTINGS-AUDIT-2026-11-12.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `audit/TIER-COPY-INVESTIGATION.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/TIER-COPY-INVESTIGATION.md` | `anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` |
+| `anno1800/engine/CAMERA-SEQUENCES.md` | `anno1800/archive/superseded-2026-11-27/engine/CAMERA-SEQUENCES.md` | `anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md` |
+| `anno1800/engine/ENGINE-CAMERA.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-CAMERA.md` | `anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md` |
+| `anno1800/engine/ENGINE-INPUT-ACTIONS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-INPUT-ACTIONS.md` | `anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md` |
+| `anno1800/engine/ENGINE-LOADING-SCREEN.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-LOADING-SCREEN.md` | `anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md` |
+| `anno1800/engine/ENGINE-WINDOW.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-WINDOW.md` | `anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md` |
+| `anno1800/engine/VIEWER-GAME-PICKER.md` | `anno1800/archive/superseded-2026-11-27/engine/VIEWER-GAME-PICKER.md` | `anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md` |
+| `anno1800/archive/testings/GHIDRA-WORKFLOW.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/GHIDRA-WORKFLOW.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/audit/LIVE-READ-2026-11-06.md` | `anno1800/archive/superseded-2026-11-27/audit/LIVE-READ-2026-11-06.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/audit/LIVE-READ-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/LIVE-READ-2026-11-07.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-CALLGRAPH-FULL.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-CALLGRAPH-FULL.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-CLASS-HIERARCHY.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-CLASS-HIERARCHY.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-CONSTANTS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-CONSTANTS.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-CORPUS.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-CORPUS.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-DATA-VS-CODE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-DATA-VS-CODE.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-DEBUGGING.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-DEBUGGING.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-EXE-KNOWLEDGE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-EXE-KNOWLEDGE.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-LOGGING.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-LOGGING.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-PE-MAP.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-PE-MAP.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-PHOENIX-MODULES.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-PHOENIX-MODULES.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-PUBLIC-CROSSCHECK.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-PUBLIC-CROSSCHECK.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-PYTHON-BRIDGE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-PYTHON-BRIDGE.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-PYTHON-DEPTH2.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-PYTHON-DEPTH2.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-RTTI-VTABLES.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-RTTI-VTABLES.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/engine/ENGINE-TOOLONE-LIVE-STATE.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-TOOLONE-LIVE-STATE.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/process/BUILD.md` | `anno1800/archive/superseded-2026-11-27/process/BUILD.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/reference/testings/ANNOTOOL.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/ANNOTOOL.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/tools/BINJA-MCP-TOOLS.md` | `anno1800/archive/superseded-2026-11-27/tools/BINJA-MCP-TOOLS.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/tools/RENDERDOC-CAPTURE.md` | `anno1800/archive/superseded-2026-11-27/tools/RENDERDOC-CAPTURE.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/tools/RENDERDOC-PLAYBOOK.md` | `anno1800/archive/superseded-2026-11-27/tools/RENDERDOC-PLAYBOOK.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/tools/RUNTIME-CAPTURE.md` | `anno1800/archive/superseded-2026-11-27/tools/RUNTIME-CAPTURE.md` | `anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` |
+| `anno1800/readers/HANDOFF-PHX-READER-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/readers/HANDOFF-PHX-READER-2026-11-24.md` | `anno1800/ANNO1800-21-PHX-UI.md` |
+| `anno1800/readers/PHX-CLASS-TABLE-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/readers/PHX-CLASS-TABLE-2026-11-24.md` | `anno1800/ANNO1800-21-PHX-UI.md` |
+| `anno1800/readers/READER-UNREAD-FORMATS.md` | `anno1800/archive/superseded-2026-11-27/readers/READER-UNREAD-FORMATS.md` | `anno1800/ANNO1800-22-UNREAD-FORMATS-SOUND.md` |
+| `audit/READER-UNREAD-2026-11-10.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/READER-UNREAD-2026-11-10.md` | `anno1800/ANNO1800-22-UNREAD-FORMATS-SOUND.md` |
+| `anno1800/engine/ANNO1800-117-PORT-TRANSFORM-SPEC.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-117-PORT-TRANSFORM-SPEC.md` | `anno1800/ANNO1800-24-PORT-1800-117.md` |
+| `anno1800/engine/ANNO1800-PORT-VALIDATOR-DESIGN.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-PORT-VALIDATOR-DESIGN.md` | `anno1800/ANNO1800-24-PORT-1800-117.md` |
+| `anno1800/archive/HARDCODE-SWEEP.md` | `anno1800/archive/superseded-2026-11-27/archive/HARDCODE-SWEEP.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/archive/testings/VIEWER-SUPPORT.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/VIEWER-SUPPORT.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/ANNO1800-TYPED-FALLBACKS-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/audit/ANNO1800-TYPED-FALLBACKS-2026-11-24.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/ANNO1800-VIEWER-STANDIN-AUDIT-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/ANNO1800-VIEWER-STANDIN-AUDIT-2026-11-07.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/DATA-VS-CODE-VIEWER.md` | `anno1800/archive/superseded-2026-11-27/audit/DATA-VS-CODE-VIEWER.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/DEBUGGER-AUDIT.md` | `anno1800/archive/superseded-2026-11-27/audit/DEBUGGER-AUDIT.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/HARDCODE-AUDIT-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/HARDCODE-AUDIT-2026-11-07.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/HARDCODE-CORE.md` | `anno1800/archive/superseded-2026-11-27/audit/HARDCODE-CORE.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/HARDCODE-FORMATS.md` | `anno1800/archive/superseded-2026-11-27/audit/HARDCODE-FORMATS.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/HARDCODE-SEQUENCE.md` | `anno1800/archive/superseded-2026-11-27/audit/HARDCODE-SEQUENCE.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/HARDCODE-VIEWER-REST.md` | `anno1800/archive/superseded-2026-11-27/audit/HARDCODE-VIEWER-REST.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/INVENTED-AUDIT.md` | `anno1800/archive/superseded-2026-11-27/audit/INVENTED-AUDIT.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/PROJECT-AUDIT-CORE.md` | `anno1800/archive/superseded-2026-11-27/audit/PROJECT-AUDIT-CORE.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/PROJECT-AUDIT-SEQUENCE.md` | `anno1800/archive/superseded-2026-11-27/audit/PROJECT-AUDIT-SEQUENCE.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/PROJECT-AUDIT-TOOLS.md` | `anno1800/archive/superseded-2026-11-27/audit/PROJECT-AUDIT-TOOLS.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/READER-AUDIT.md` | `anno1800/archive/superseded-2026-11-27/audit/READER-AUDIT.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/audit/VIEWER-VS-PREVIEW-AUDIT.md` | `anno1800/archive/superseded-2026-11-27/audit/VIEWER-VS-PREVIEW-AUDIT.md` | `anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md` |
+| `anno1800/engine/ANNO1800-WATER-CONSTANTS-TRACE.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-WATER-CONSTANTS-TRACE.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/engine/ANNO1800-WATER-WEATHER-PLAN.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-WATER-WEATHER-PLAN.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/engine/ENGINE-WATER-IMPL.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-WATER-IMPL.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/engine/ENGINE-WATER.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-WATER.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/engine/WATER-AMBIENT-CENSUS-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/engine/WATER-AMBIENT-CENSUS-2026-11-24.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/engine/WATER-ASSET-MAP-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/engine/WATER-ASSET-MAP-2026-11-24.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/engine/WATER-COMPLETENESS.md` | `anno1800/archive/superseded-2026-11-27/engine/WATER-COMPLETENESS.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/engine/WATER-CROSS-REFERENCE.md` | `anno1800/archive/superseded-2026-11-27/engine/WATER-CROSS-REFERENCE.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/engine/WATER-FFT-PORT.md` | `anno1800/archive/superseded-2026-11-27/engine/WATER-FFT-PORT.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/engine/WATER-FFT-RESOURCES.md` | `anno1800/archive/superseded-2026-11-27/engine/WATER-FFT-RESOURCES.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/island/WATER-AUDIT.md` | `anno1800/archive/superseded-2026-11-27/island/WATER-AUDIT.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/water/ANNO1800-INLAND-GATE-2026-11-25.md` | `anno1800/archive/superseded-2026-11-27/water/ANNO1800-INLAND-GATE-2026-11-25.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `audit/DECOMP-WAVES-2026-11-23.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/DECOMP-WAVES-2026-11-23.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `audit/DELIVERY-WATER-2026-11-10.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/DELIVERY-WATER-2026-11-10.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `audit/WATER-STENCIL-2026-11-14.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/WATER-STENCIL-2026-11-14.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `audit/WAVES-RESULT-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/WAVES-RESULT-2026-11-24.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/water/ANNO1800-WATER-READER-AUDIT-2026-11-25.md` | `anno1800/archive/superseded-2026-11-27/water/ANNO1800-WATER-READER-AUDIT-2026-11-25.md` | `anno1800/water/ANNO1800-WATER.md` |
+| `anno1800/engine/ANNO1800-ENGINE-MEMORY-PERFORMANCE.md` | `anno1800/archive/superseded-2026-11-27/engine/ANNO1800-ENGINE-MEMORY-PERFORMANCE.md` | `anno1800/engine/PERFORMANCE.md` |
+| `anno1800/engine/ENGINE-PRIORITY.md` | `anno1800/archive/superseded-2026-11-27/engine/ENGINE-PRIORITY.md` | `anno1800/engine/PERFORMANCE.md` |
+| `audit/ENGINE-PERFORMANCE-2026-11-13.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/ENGINE-PERFORMANCE-2026-11-13.md` | `anno1800/engine/PERFORMANCE.md` |
+| `audit/ENGINE-PERFORMANCE-DECOMPILED.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/ENGINE-PERFORMANCE-DECOMPILED.md` | `anno1800/engine/PERFORMANCE.md` |
+| `audit/ENGINE-PERFORMANCE-WHERE.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/ENGINE-PERFORMANCE-WHERE.md` | `anno1800/engine/PERFORMANCE.md` |
+| `audit/PERF-GAMEPLAY-2026-11-14.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/PERF-GAMEPLAY-2026-11-14.md` | `anno1800/engine/PERFORMANCE.md` |
+| `anno1800/archive/CURSOR-TROUBLESHOOT.md` | `anno1800/archive/superseded-2026-11-27/archive/CURSOR-TROUBLESHOOT.md` | `—` |
+| `anno1800/archive/PROMPT-GHIDRA-TOOLING-REVIEW.md` | `anno1800/archive/superseded-2026-11-27/archive/PROMPT-GHIDRA-TOOLING-REVIEW.md` | `—` |
+| `anno1800/archive/PROMPT-SEQUENCER-READER.md` | `anno1800/archive/superseded-2026-11-27/archive/PROMPT-SEQUENCER-READER.md` | `—` |
+| `anno1800/archive/testings/index-verify.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/index-verify.md` | `—` |
+| `anno1800/archive/testings/README.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/README.md` | `—` |
+| `anno1800/archive/testings/ROUND10.md` | `anno1800/archive/superseded-2026-11-27/archive/testings/ROUND10.md` | `—` |
+| `anno1800/audit/HANDOFF-DEEPSEEK-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/HANDOFF-DEEPSEEK-2026-11-07.md` | `—` |
+| `anno1800/audit/HANDOFF-DEEPSEEK-PORT-STRATEGY-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/HANDOFF-DEEPSEEK-PORT-STRATEGY-2026-11-07.md` | `—` |
+| `anno1800/audit/HANDOFF-DEEPSEEK-PROP-RESOURCE-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/HANDOFF-DEEPSEEK-PROP-RESOURCE-2026-11-07.md` | `—` |
+| `anno1800/audit/HANDOFF-DEEPSEEK-READER-SPEED-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/HANDOFF-DEEPSEEK-READER-SPEED-2026-11-07.md` | `—` |
+| `anno1800/audit/HANDOFF-NEXT-CHAT-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/audit/HANDOFF-NEXT-CHAT-2026-11-07.md` | `—` |
+| `anno1800/readers/NEWCHAT-BRIEF-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/readers/NEWCHAT-BRIEF-2026-11-24.md` | `—` |
+| `anno1800/reference/testings/README.md` | `anno1800/archive/superseded-2026-11-27/reference/testings/README.md` | `—` |
+| `audit/AUDIT-FOR-CLAUDE-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/AUDIT-FOR-CLAUDE-2026-11-24.md` | `—` |
+| `audit/CLEANUP-DEEPSEEK-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/CLEANUP-DEEPSEEK-2026-11-07.md` | `—` |
+| `audit/DOC-AUDIT-FACTS.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/DOC-AUDIT-FACTS.md` | `—` |
+| `audit/DOC-AUDIT-REPORT.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/DOC-AUDIT-REPORT.md` | `—` |
+| `audit/DOCS-BY-GAME-REPORT-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/DOCS-BY-GAME-REPORT-2026-11-07.md` | `—` |
+| `audit/DOCS-REFACTOR-REPORT-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/DOCS-REFACTOR-REPORT-2026-11-07.md` | `—` |
+| `audit/HANDOFF-DEEPSEEK-ANNO117-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/HANDOFF-DEEPSEEK-ANNO117-2026-11-07.md` | `—` |
+| `audit/HANDOFF-DEEPSEEK-DOCS-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/HANDOFF-DEEPSEEK-DOCS-2026-11-07.md` | `—` |
+| `audit/HANDOFF-DEEPSEEK-DOCS-BY-GAME-2026-11-07.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/HANDOFF-DEEPSEEK-DOCS-BY-GAME-2026-11-07.md` | `—` |
+| `audit/STORAGE-CLEANUP-2026-11-15.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/STORAGE-CLEANUP-2026-11-15.md` | `—` |
+| `audit/WAVES-TEST-GUIDE-2026-11-24.md` | `anno1800/archive/superseded-2026-11-27/docs-audit/WAVES-TEST-GUIDE-2026-11-24.md` | `—` |

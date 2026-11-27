@@ -15,7 +15,7 @@ namespace IslandEditor.Sequence;
 /// <c>data/dlc06/graphics/effects/water/waterfall_01_darker.cfg</c> and
 /// <c>data/graphics/effects/animated/waterfall_01.cfg</c> — and between them they name nine
 /// <c>.rdp</c> files. The format of both is documented, with the byte evidence, in
-/// <c>docs/anno1800/water/WATERFALL-EFFECT-DATA.md</c>.</para>
+/// <c>docs/anno1800/water/ANNO1800-WATER.md (old WATERFALL-EFFECT-DATA)</c>.</para>
 ///
 /// <para><b>Both documents are the engine's pseudo-XML, not XML.</b> An element opens with
 /// <c>&lt;Name&gt;</c> and closes with either <c>&lt;/&gt;</c> (the innermost open element, which is
@@ -42,6 +42,12 @@ public sealed record WaterfallEffect(
 	IReadOnlyList<WaterfallEmitter> Emitters,
 	IReadOnlyList<WaterfallField> UnreadFields)
 {
+	/// <summary>The document's <c>FILE</c> entries, in document order.</summary>
+	public IReadOnlyList<WaterfallFileReference> Files { get; init; } = [];
+
+	/// <summary>Every <c>ParticleID</c> a <c>SEQUENCE</c> track element of the document names.</summary>
+	public IReadOnlyList<int> SequenceParticleIds { get; init; } = [];
+
 	/// <summary>Every distinct <c>.rdp</c> the effect's emitters name, in document order.</summary>
 	public IEnumerable<string> ParticlePaths =>
 		Emitters.Select(emitter => emitter.ParticlePath).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase);
@@ -78,14 +84,49 @@ public sealed record WaterfallEffect(
 			}
 			unread.Add(WaterfallField.Of(child));
 		}
-		CollectEmitters(main, source, configPath, emitters);
+		Dictionary<int, SortedSet<string>> played = ParticleGate.SequenceParticles(document.Root);
+		CollectEmitters(main, source, configPath, emitters, played);
+		List<WaterfallFileReference> files = [];
+		CollectFiles(main, files);
 		return new WaterfallEffect(
 			configPath,
 			Vector3Field(main, "Center"),
 			Vector3Field(main, "Extent"),
 			Number(main, "Radius"),
 			emitters,
-			unread);
+			unread)
+		{
+			Files = files,
+			SequenceParticleIds = played.Keys.Order().ToArray(),
+		};
+	}
+
+	/// <summary>
+	/// Every <c>&lt;Config&gt;&lt;ConfigType&gt;FILE</c> in the tree, in document order: a nested document the
+	/// object places with its own <c>ORIENTATION_TRANSFORM</c> (e.g. <c>mining_01_middle.cfg</c> places
+	/// <c>mining_01_coal_heap_big.cfg</c> at (2.478, 0, 1.566), rotation (0, 0.5563, 0, 0.8310), scale 0.856).
+	/// </summary>
+	private static void CollectFiles(WaterfallNode node, List<WaterfallFileReference> files)
+	{
+		foreach (WaterfallNode child in node.Children)
+		{
+			if (child.Name == "Config" && string.Equals(child.Child("ConfigType")?.Value, "FILE", StringComparison.Ordinal))
+			{
+				WaterfallNode? orientation = Transform(child, "ORIENTATION_TRANSFORM");
+				string? fileName = Text(child, "FileName");
+				files.Add(new WaterfallFileReference(
+					files.Count,
+					fileName == null ? null : NormalizePath(fileName),
+					orientation == null ? null : Vector3Field(orientation, "Position"),
+					orientation == null ? null : QuaternionField(orientation),
+					orientation == null ? null : Number(orientation, "Scale"),
+					Flag(child, "AdaptTerrainHeight"),
+					Transform(child, "UNEVENTERRAIN_TRANSFORM") != null,
+					ParticleGate.Of(child, null)) { Transformers = ParticleGate.TransformersOf(child) });
+				continue;
+			}
+			CollectFiles(child, files);
+		}
 	}
 
 	/// <summary>
@@ -93,15 +134,26 @@ public sealed record WaterfallEffect(
 	/// <c>&lt;Particles&gt;</c> in every shipped waterfall config, but nothing in the document shape
 	/// guarantees that, so the walk is by <c>ConfigType</c> rather than by that parent's name.
 	/// </summary>
-	private static void CollectEmitters(WaterfallNode node, IGameDataSource source, string configPath, List<WaterfallEmitter> emitters)
+	private static void CollectEmitters(WaterfallNode node, IGameDataSource source, string configPath, List<WaterfallEmitter> emitters, Dictionary<int, SortedSet<string>> played)
 	{
 		foreach (WaterfallNode child in node.Children)
 		{
 			if (child.Name == "Config" && string.Equals(child.Child("ConfigType")?.Value, "PARTICLE", StringComparison.Ordinal))
 			{
-				emitters.Add(ReadEmitter(child, source, configPath, emitters.Count));
+				int index = emitters.Count;
+				emitters.Add(ReadEmitter(child, source, configPath, index) with
+				{
+					Gate = ParticleGate.Of(child, played.GetValueOrDefault(index)),
+					Transformers = ParticleGate.TransformersOf(child),
+					PlayingSequences = played.GetValueOrDefault(index),
+				});
 			}
-			CollectEmitters(child, source, configPath, emitters);
+			else if (child.Name == "Config" && string.Equals(child.Child("ConfigType")?.Value, "FILE", StringComparison.Ordinal))
+			{
+				// A nested document is read on its own (CollectFiles); its entries are not this document's.
+				continue;
+			}
+			CollectEmitters(child, source, configPath, emitters, played);
 		}
 	}
 
@@ -148,7 +200,58 @@ public sealed record WaterfallEffect(
 			Flag(config, "DarkenAtNight"),
 			Vector3Field(config, "Color"),
 			Number(config, "Alpha"),
-			Text(config, "TextureAtlas"));
+			Text(config, "TextureAtlas")) { UnreadFields = UnreadEmitterFields(config) };
+	}
+
+	/// <summary>The <c>PARTICLE</c> config keys <see cref="ReadEmitter"/> reads.</summary>
+	private static readonly HashSet<string> EmitterFields = new(StringComparer.Ordinal)
+	{
+		"ConfigType", "Transformer", "Name", "FileName", "TimeScale", "WindImpact", "ReceiveShadows",
+		"SoftParticlesEnabled", "EarlyPass", "IsEmitterBound", "UseDepthBias", "UseVeryHighDepthBias",
+		"AdaptTerrainHeight", "DelayFadeOut", "AlwaysVisible", "DarkenAtNight", "Color", "Alpha", "TextureAtlas",
+	};
+
+	/// <summary>The transformer configs <see cref="ReadEmitter"/> reads, with the keys it reads from each.</summary>
+	private static readonly Dictionary<string, HashSet<string>> TransformerFields = new(StringComparer.Ordinal)
+	{
+		["ORIENTATION_TRANSFORM"] = new(StringComparer.Ordinal)
+		{
+			"ConfigType", "Position.x", "Position.y", "Position.z", "Rotation.x", "Rotation.y", "Rotation.z", "Rotation.w", "Scale",
+		},
+		["DAYNIGHT_TRANSFORM"] = new(StringComparer.Ordinal) { "ConfigType", "FadeTime", "TimeSlice" },
+	};
+
+	/// <summary>
+	/// Every key of one <c>PARTICLE</c> config the reader does not interpret, named by its path below the
+	/// config (<c>Transformer/ORIENTATION_TRANSFORM/Conditions</c>): an unknown emitter key, a transformer
+	/// key outside <see cref="TransformerFields"/>, a transformer of another <c>ConfigType</c>, or a second
+	/// transformer of a type already read (<see cref="Transform"/> takes the first).
+	/// </summary>
+	private static IReadOnlyList<WaterfallField> UnreadEmitterFields(WaterfallNode config)
+	{
+		List<WaterfallField> unread = [];
+		foreach (WaterfallNode child in config.Children)
+		{
+			if (!EmitterFields.Contains(child.Name))
+			{
+				unread.Add(WaterfallField.Of(child));
+			}
+		}
+		HashSet<string> seen = new(StringComparer.Ordinal);
+		foreach (WaterfallNode transform in config.Child("Transformer")?.Children ?? [])
+		{
+			string? type = transform.Name == "Config" ? transform.Child("ConfigType")?.Value : null;
+			if (type == null || !TransformerFields.TryGetValue(type, out HashSet<string>? read) || !seen.Add(type))
+			{
+				unread.Add(WaterfallField.Of(transform) with { Name = "Transformer/" + (type ?? transform.Name) });
+				continue;
+			}
+			foreach (WaterfallNode field in transform.Children.Where(field => !read.Contains(field.Name)))
+			{
+				unread.Add(WaterfallField.Of(field) with { Name = $"Transformer/{type}/{field.Name}" });
+			}
+		}
+		return unread;
 	}
 
 	internal static WaterfallNode? Transform(WaterfallNode config, string configType) =>
@@ -249,7 +352,41 @@ public sealed record WaterfallEmitter(
 	bool? DarkenAtNight,
 	Vector3? Color,
 	float? Alpha,
-	string? TextureAtlas);
+	string? TextureAtlas)
+{
+	/// <summary>The keys of this <c>PARTICLE</c> config the reader does not interpret, with their offsets.</summary>
+	public IReadOnlyList<WaterfallField> UnreadFields { get; init; } = [];
+
+	/// <summary>
+	/// <see cref="ParticleGate.Of"/>: null when nothing in the entry holds it back on a placed object, else why it
+	/// does not play there (a sequence plays it, or a state-dependent transformer gates it).
+	/// </summary>
+	public string? Gate { get; init; }
+
+	/// <summary>The entry's transformers, for <see cref="ParticleGate.Of(IEnumerable{ParticleGate.Transformer}, IReadOnlyCollection{string}, bool, ParticleGate.ObjectState)"/> per placed object.</summary>
+	public IReadOnlyList<ParticleGate.Transformer> Transformers { get; init; } = [];
+
+	/// <summary>The SEQUENCE ids whose track elements play this entry, or null.</summary>
+	public IReadOnlyCollection<string>? PlayingSequences { get; init; }
+}
+
+/// <summary>
+/// One <c>FILE</c> entry of a <c>.cfg</c>: a nested document placed by the object with its own
+/// <c>ORIENTATION_TRANSFORM</c>. Absent transform keys stay null, never a default.
+/// </summary>
+public sealed record WaterfallFileReference(
+	int Index,
+	string? Path,
+	Vector3? Offset,
+	Quaternion? Rotation,
+	float? Scale,
+	bool? AdaptTerrainHeight,
+	bool UnevenTerrain,
+	string? Gate)
+{
+	/// <summary>The FILE entry's transformers, for the per-placement gate.</summary>
+	public IReadOnlyList<ParticleGate.Transformer> Transformers { get; init; } = [];
+}
 
 /// <summary>
 /// One <c>.rdp</c> particle document, decoded to its streams.
@@ -382,11 +519,17 @@ public sealed record WaterfallParticleSystem(
 		}
 
 		List<WaterfallMaterial> materialList = new();
+		List<WaterfallField> unread = new();
 		foreach (WaterfallNode materialNode in root.Child("Materials")?.Children ?? [])
 		{
 			if (materialNode.Name == "Material")
 			{
 				materialList.Add(WaterfallMaterial.Read(materialNode));
+			}
+			else
+			{
+				// A child of <Materials> that is not a <Material> is kept, not skipped.
+				unread.Add(WaterfallField.Of(materialNode) with { Name = "Materials/" + materialNode.Name });
 			}
 		}
 		if (materialList.Count == 0)
@@ -440,7 +583,6 @@ public sealed record WaterfallParticleSystem(
 			tick += lifetime;
 		}
 
-		List<WaterfallField> unread = new();
 		foreach (WaterfallNode child in root.Children)
 		{
 			if (child.Name is "FrameCount" or "FrameTime" or "Looped" or "ParticleCount" or "SelfOcclusion"
@@ -648,8 +790,21 @@ public sealed record WaterfallMaterial(
 			uv,
 			WaterfallEffect.Integer(node, "Additive"),
 			WaterfallEffect.Number(node, "MovieFPS"),
-			WaterfallEffect.Text(node, "MovieTexPath") is { } movie ? WaterfallEffect.NormalizePath(movie) : null);
+			WaterfallEffect.Text(node, "MovieTexPath") is { } movie ? WaterfallEffect.NormalizePath(movie) : null)
+		{
+			UnreadFields = node.Children.Where(child => !Fields.Contains(child.Name)).Select(WaterfallField.Of).ToList(),
+		};
 	}
+
+	/// <summary>The <c>Material</c> keys <see cref="Read"/> interprets.</summary>
+	private static readonly HashSet<string> Fields = new(StringComparer.Ordinal)
+	{
+		"ViewAligned", "Order", "ColorBoost", "Refractive", "WaveParticle", "LineType", "LineLength", "LineTiling",
+		"cropUVWH", "Additive", "MovieFPS", "MovieTexPath",
+	};
+
+	/// <summary>The keys of this <c>Material</c> the reader does not interpret, with their offsets.</summary>
+	public IReadOnlyList<WaterfallField> UnreadFields { get; init; } = [];
 }
 
 /// <summary>One atlas-crop group, in the document's own member order.</summary>

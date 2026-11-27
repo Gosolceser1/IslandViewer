@@ -55,6 +55,8 @@ public static class CfgAudit
 		long bytes = 0;
 		int readErrors = 0;
 		Dictionary<ObjectConfigContainer, int> containers = new();
+		// The engine-dispatch census (docs/anno1800/engine/ANNO1800-CFG-CONFIG-DISPATCH-2026-11-27.md).
+		EngineConfig.EngineConfigCensus engineCensus = new();
 		foreach (RdaFileSystemEntry entry in files)
 		{
 			byte[] data;
@@ -89,6 +91,7 @@ public static class CfgAudit
 				Console.WriteLine($"NOT FOUND  {entry.Path}: no <tag> in the file ({data.Length} B)");
 				continue;
 			}
+			engineCensus.Add(entry.Path, EngineConfig.EngineConfigLoader.Load(root));
 			ObjectConfig? config = ObjectConfig.Read(data, entry.Path, out string error);
 			parsed++;
 			if (config != null && (config.Models.Count > 0 || config.Props.Count > 0 || config.Files.Count > 0))
@@ -132,6 +135,11 @@ public static class CfgAudit
 		// The element census the object-config model keeps while it reads: every element name it maps,
 		// and every name it does not (each already printed once as RO-CFG-ELEMENT).
 		ObjectConfig.ReportCensus();
+		List<string> engineReport = engineCensus.Report().ToList();
+		foreach (string line in engineReport)
+		{
+			Console.WriteLine(line);
+		}
 		Console.WriteLine($"cfg      {tags.Count:N0} distinct tag(s), {configTypes.Count:N0} distinct ConfigType(s)");
 		foreach ((string tag, long count) in tags.OrderByDescending(pair => pair.Value).Take(40))
 		{
@@ -159,6 +167,7 @@ public static class CfgAudit
 					.ThenByDescending(pair => pair.Value)
 					.Select(pair => $"{pair.Key.Type}\t{pair.Key.Tag}\t{pair.Value}"),
 				new UTF8Encoding(false));
+			File.WriteAllLines(Path.Combine(outDir, "cfg-engine-table.txt"), engineReport, new UTF8Encoding(false));
 			Console.WriteLine($"csv      {Path.Combine(outDir, "cfg-files.csv")}");
 			Console.WriteLine($"tags     {Path.Combine(outDir, "cfg-tags.tsv")}");
 			Console.WriteLine($"types    {Path.Combine(outDir, "cfg-configtypes.tsv")}");

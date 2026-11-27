@@ -6,7 +6,7 @@ namespace IslandEditor.Viewer.Water;
 
 /// <summary>
 /// The five textures the engine bakes from one waterfall <c>.rdp</c>, built as <c>FUN_141edb0f0</c>
-/// builds them (<c>docs\anno1800\water\ENGINE-WATERFALLS.md</c> §3.1-3.7).
+/// builds them (<c>docs\anno1800\water\docs/anno1800/water/ANNO1800-WATER.md (old ENGINE-WATERFALLS)</c> §3.1-3.7).
 ///
 /// <para>
 /// Layout: <b>column = frame, row = particle</b>, width = <c>FrameCount</c>, height =

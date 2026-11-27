@@ -16,7 +16,7 @@ namespace IslandEditor.Core.Terrain;
 /// <para>The remaining bytes of the 0x60-byte record are runtime state (GPU buffers, bounds) and
 /// are not serialised; they are UNKNOWN here.</para>
 ///
-/// <para>See <c>docs/anno1800/readers/READER-TMC.md</c>.</para>
+/// <para>See <c>docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md</c>.</para>
 /// </summary>
 public sealed class MeshCluster
 {

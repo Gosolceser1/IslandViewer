@@ -17,7 +17,7 @@ public static partial class Win32Window
 			DwmSetWindowAttribute(hwnd, 33, ref corner, sizeof(int)); // DWMWA_WINDOW_CORNER_PREFERENCE
 			// Caption/border/text colours are COLORREF 0x00BBGGRR. These are viewer UI choices that
 			// match the in-scene log panel; the engine's own window uses the system chrome
-			// (docs/anno1800/engine/ENGINE-WINDOW.md), so this is a deliberate deviation, not engine behaviour.
+			// (docs/anno1800/ANNO1800-18-CAMERA-WINDOW-INPUT.md), so this is a deliberate deviation, not engine behaviour.
 			// All three need Windows 11; on older builds the calls fail and the default chrome stays.
 			int caption = unchecked((int)0x00201812); // RGB(18, 24, 32)
 			DwmSetWindowAttribute(hwnd, 35, ref caption, sizeof(int)); // DWMWA_CAPTION_COLOR

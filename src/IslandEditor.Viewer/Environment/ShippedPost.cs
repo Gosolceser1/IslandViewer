@@ -58,9 +58,9 @@ internal sealed class TextureReaderSource : IGameDataSource
 ///
 /// <list type="bullet">
 /// <item>the 32^3 colour-grading LUT named by the ambient document's <c>&lt;LUTTexturePath&gt;</c>
-///   (<c>posteffect_colorgrade.fx:8/38-60</c>, docs/anno1800/engine/ENGINE-ATMOSPHERE.md sections 3.5/4.3/4.4);</item>
+///   (<c>posteffect_colorgrade.fx:8/38-60</c>, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md sections 3.5/4.3/4.4);</item>
 /// <item><c>cBlueNoiseTex</c>, shipped as <c>data/graphics/effects/noise/blue_noise_32_0.dds</c>
-///   (docs/anno1800/engine/ENGINE-POST-CONSTANTS.md section 4: engine path string
+///   (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 4: engine path string
 ///   <c>0x14520a9c0</c> UTF-16, loaded at <c>renderer.c:400928</c>, bound to the name
 ///   <c>cBlueNoiseTex</c> at <c>renderer.c:401021-401061</c>).</item>
 /// </list>
@@ -75,7 +75,11 @@ internal sealed class TextureReaderSource : IGameDataSource
 /// </summary>
 internal static class ShippedPost
 {
-	/// <summary>Island bundles are addressed as <c>&lt;name&gt;.a7m</c> (NO SUCH DOC:118).</summary>
+	/// <summary>
+	/// The engine's island container suffix: <c>FUN_1411710e0</c> swaps the UTF-16 <c>".a7m"</c> (0x145150d18)
+	/// for <c>".a7minfo"</c> (0x145150d28), and <c>FUN_141177b00</c> builds <c>&lt;folder&gt;/_gamedata/&lt;name&gt;/</c>
+	/// from the container. Used only to rebuild a known island's container name from one of its pages.
+	/// </summary>
 	private const string BundleExtension = ".a7m";
 
 	private const string PageFolderMarker = "/_gamedata/";
@@ -141,9 +145,9 @@ internal static class ShippedPost
 	/// <c>cBlueNoiseTex</c>'s source path, exactly as the engine stores it: UTF-16 literal at
 	/// <c>0x14520a9c0</c> = <c>data/graphics/effects/noise/blue_noise_32.png</c>, loaded by
 	/// <c>0x141e66650</c> (<c>renderer.c:400928</c>). The shipped file is the <c>_0.dds</c> mip-0
-	/// payload of that name (docs/anno1800/engine/ENGINE-POST-CONSTANTS.md section 4.2).
+	/// payload of that name (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 4.2).
 	/// </summary>
-	public const string BlueNoisePath = IslandRenderDependencies.BlueNoisePath;
+	public static string BlueNoiseEnginePath => IslandRenderDependencies.BlueNoiseEnginePath;
 
 	/// <summary><c>BLUE_NOISE_TEX_SIZE</c> 32 (constants.fxh:11).</summary>
 	public const int BlueNoiseSize = 32;
@@ -265,23 +269,23 @@ internal static class ShippedPost
 	/// <para>
 	/// There is nothing to decode: the file is 1024 payload bytes for 32x32 texels of one 8-bit channel
 	/// (DDS header <c>dwFlags 0x2100f</c>, <c>DDPF_LUMINANCE</c> with <c>R = 0xff</c>, <c>pitch 32</c> —
-	/// docs/anno1800/engine/ENGINE-POST-CONSTANTS.md section 4.2). The engine's own DDS loader maps
+	/// docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 4.2). The engine's own DDS loader maps
 	/// <c>dwRGBBitCount == 8</c> to <c>R8_UNORM</c> (<c>0x141db9633..0x141db9638</c>, quoted at
 	/// <c>DdsTexture.cs:337-341</c>), so the payload is copied through unchanged.
 	/// </para>
 	/// </summary>
-	public static byte[]? TryReadBlueNoise(Func<string, byte[]?> read, out string error)
+	public static byte[]? TryReadBlueNoise(Func<string, byte[]?> read, out string path, out string error)
 	{
-		byte[]? dds = read(BlueNoisePath);
+		byte[]? dds = EngineTextureName.Read(read, BlueNoiseEnginePath, out path);
 		if (dds == null)
 		{
-			error = $"{BlueNoisePath} is not in this source (package mode)";
+			error = $"neither {BlueNoiseEnginePath} nor its {EngineTextureName.Mip0(BlueNoiseEnginePath)} ships in this source";
 			return null;
 		}
 		const int header = 128;
 		if (dds.Length < header || BitConverter.ToUInt32(dds, 0) != 0x20534444u)
 		{
-			error = $"{BlueNoisePath}: not a DDS";
+			error = $"{path}: not a DDS";
 			return null;
 		}
 		int height = BitConverter.ToInt32(dds, 12);
@@ -291,7 +295,7 @@ internal static class ShippedPost
 		int payload = width * height * (bitCount / 8);
 		if (width != BlueNoiseSize || height != BlueNoiseSize || bitCount != 8 || redMask != 0xff || dds.Length < header + payload)
 		{
-			error = $"{BlueNoisePath}: {width}x{height} {bitCount}bpp mask 0x{redMask:X2}, expected {BlueNoiseSize}x{BlueNoiseSize} 8bpp R8";
+			error = $"{path}: {width}x{height} {bitCount}bpp mask 0x{redMask:X2}, expected {BlueNoiseSize}x{BlueNoiseSize} 8bpp R8";
 			return null;
 		}
 		error = "";

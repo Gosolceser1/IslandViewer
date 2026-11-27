@@ -8,7 +8,7 @@
 // cMipMapLevel is a ROOT CONSTANT in the engine's signature, not a descriptor
 // (water_reflection.fx:9-12 `root_constant12 cbuffer cbWaterReflection { float cMipMapLevel; }`;
 // the engine writes root 32-bit constant slot 12). Here it is this pass's own root constant 0.
-// The two draws the engine issues use 0.0 then 1.0 (OCEAN.md section 5.6.6), and their results are
+// The two draws the engine issues use 0.0 then 1.0 (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) section 5.6.6), and their results are
 // CopyTextureRegion'd into mips 1 and 2 of RT_REFLECTION_MAP_COLOR.
 //
 // cTargetSizeRec is this port's own second constant: the reciprocal of the mip being written. The
@@ -26,7 +26,7 @@ cbuffer cbWaterReflection : register(b0)
 };
 
 // cTexture0 = the reflection colour map (RT_REFLECTION_MAP_COLOR, 774). The blur's input IS that
-// map (OCEAN.md section 5.6.6), sampled at cMipMapLevel, so an SRV over all three mips is what it needs.
+// map (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) section 5.6.6), sampled at cMipMapLevel, so an SRV over all three mips is what it needs.
 Texture2D<float4> cTexture0 : register(t0);
 // cPointClampSampler (water_reflection.fx:77).
 SamplerState cPointClampSampler : register(s0);

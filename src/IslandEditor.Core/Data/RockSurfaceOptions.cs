@@ -6,7 +6,7 @@ namespace IslandEditor.Core.Terrain;
 /// the values are never applied to a decoded island. They are nullable so that an unset field is
 /// <c>NOT FOUND</c> rather than a plausible number. The former defaults
 /// (<c>Strength 0.6 / Frequency 8 / Angle 90 / Seed 1</c>) had no source and were removed
-/// (docs/anno1800/audit/PROJECT-AUDIT-CORE.md §3.6).
+/// (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md §3.6).
 /// </summary>
 public sealed record RockSurfaceOptions(
 	double? Strength = null,

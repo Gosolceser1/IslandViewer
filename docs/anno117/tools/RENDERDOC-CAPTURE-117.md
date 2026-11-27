@@ -1,6 +1,7 @@
 # Capturing Anno 117 water frames with RenderDoc — working procedure
 
 Game: 117        Topic: tools
+Region: Celtic (Celtic Britannia, session `6627`) — Latium and Egypt NOT FOUND
 Status: current
 Last verified: 2026-11-15
 Supersedes: -    Superseded by: -
@@ -9,6 +10,25 @@ This page is the reproducible guide for capturing **real Anno 117 frames** with 
 machine. It records what was measured on 2026-11-15, including the routes that failed and why, so the
 working route does not have to be rediscovered. The replay and analysis tools are the existing ones
 in `tools/rdc/`; the new capture-side scripts live in `tools/rdc/anno117/`.
+
+## Region scope — read before using anything on this page
+
+Every capture in this set is the **Celtic** region: session `Province Celtic Britannia (6627)`, islands
+`celtic_island_*` (§4.1, `region-evidence.txt`). Every value recorded here, and in every document
+derived from this set, is **Celtic only**:
+
+- The *preset* is game data for every region: an island loads its own
+  `data/base/config/engine/ambientsettings/amb_<region>_*.xml`, and Roman/Egyptian islands must load
+  `amb_roman_*` / `amb_egypt_*`. This set only shows which document the **captured Celtic frame** used:
+  its `cbWater` matches `amb_celtic_01`'s `<Water>` block exactly — colour `pow(x, 2.2)`, scalars
+  unchanged, max delta 5.3e-8 (`CAPTURE-12088-WATER-PASSES-2026-11-15.md` §3).
+- The pass order, render states and texture formats are one Celtic frame's. **Code rules (mesh
+  builders, pass order, render state) are confirmed for the captured Celtic frames only** — a pass
+  running here is not evidence that a Roman or Egyptian frame runs it, or runs it in that order.
+- **Latium (Roman) and Egypt have no capture set: NOT FOUND.** Their presets exist and are read per
+  island, but a frame's pass order, render states, formats and builder behaviour are unconfirmed, and
+  no Celtic capture number may stand in for them (`ViewDepth` 4.6 vs 9, `ShallowWaterDepth` 0.999 vs
+  0.31, `AbsorptionShallow` 0.3 vs 0.6).
 
 ## 0. TL;DR — the working commands
 
@@ -69,7 +89,7 @@ Set `"LoadRenderDocDLL": true` in the live `engine.ini` and copied `renderdoc.dl
 `<game>\Bin\Win64\`, then restarted through Steam. Result: the `Anno117.exe` process loaded **no**
 `renderdoc.dll` module and RenderDoc wrote **no** log for it. The setting is stored by the settings
 reader but nothing consumes it to load the DLL — the same dead code the Anno 1800 notes record in
-`docs/anno1800/tools/RENDERDOC-CAPTURE.md` §"The LoadRenderDocDLL route is dead in this build".
+`docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md` §"The LoadRenderDocDLL route is dead in this build".
 The flag was restored to `false` and the copied DLL removed.
 
 ### 2.2 Inject into the running game — impossible by design
@@ -173,21 +193,27 @@ The game log clock ran six hours ahead of the capture timestamps; the first fram
 is `10:56:53`, and every later in-game capture belongs to that Celtic session. Evidence file:
 `…\anno117-water-captures\region-evidence.txt`.
 
-| # | file | GB | frame | events | water markers |
-|---:|---|---:|---:|---:|---:|
-| 1 | `ingame_water_f190` (menu) | 0.3 | 190 | 135 | 2 |
-| 2 | `test_menu_frame5780` | 2.0 | 5780 | 1,070 | 26 |
-| 3 | `ingame_all_waters_a_frame12088` | 6.0 | 12088 | 10,274 | 31 |
-| 4 | `ingame_all_waters_b_frame12805` | 6.1 | 12805 | 8,908 | 31 |
-| 5 | `ingame_water_f13313` | 6.1 | 13313 | 9,844 | 30 |
-| 6 | `ingame_water_f14138` | 5.1 | 14138 | 8,730 | 30 |
-| 7 | `ingame_water_f14436` | 4.5 | 14436 | 8,275 | 27 |
-| 8 | `ingame_water_f14905` | 5.4 | 14905 | 10,065 | 31 |
-| 9 | `ingame_water_f16228` | 6.1 | 16228 | 10,732 | 31 |
-| 10 | `ingame_water_f18050` | 5.2 | 18050 | 10,050 | 35 |
-| 11 | `ingame_water_f21767` | 7.2 | 21767 | 8,911 | 30 |
-| 12 | `ingame_water_f25558` | 7.5 | 25558 | 15,399 | 31 |
-| 13 | `ingame_water_f25932` | 7.2 | 25932 | 9,524 | 30 |
+| # | file | region | content | GB | frame | events | water markers |
+|---:|---|---|---|---:|---:|---:|---:|
+| 1 | `ingame_water_f190` | menu | menu / test frame | 0.3 | 190 | 135 | 2 |
+| 2 | `test_menu_frame5780` | menu | menu / test frame | 2.0 | 5780 | 1,070 | 26 |
+| 3 | `ingame_all_waters_a_frame12088` | celtic | waterfall + marsh overview | 6.0 | 12088 | 10,274 | 31 |
+| 4 | `ingame_all_waters_b_frame12805` | celtic | waterfall pool | 6.1 | 12805 | 8,908 | 31 |
+| 5 | `ingame_water_f13313` | celtic | marsh close-up | 6.1 | 13313 | 9,844 | 30 |
+| 6 | `ingame_water_f14138` | celtic | open ocean | 5.1 | 14138 | 8,730 | 30 |
+| 7 | `ingame_water_f14436` | celtic | sky only | 4.5 | 14436 | 8,275 | 27 |
+| 8 | `ingame_water_f14905` | celtic | open ocean | 5.4 | 14905 | 10,065 | 31 |
+| 9 | `ingame_water_f16228` | celtic | rocky coast foam | 6.1 | 16228 | 10,732 | 31 |
+| 10 | `ingame_water_f18050` | celtic | open ocean | 5.2 | 18050 | 10,050 | 35 |
+| 11 | `ingame_water_f21767` | celtic | tall waterfall | 7.2 | 21767 | 8,911 | 30 |
+| 12 | `ingame_water_f25558` | celtic | waterfall into lake | 7.5 | 25558 | 15,399 | 31 |
+| 13 | `ingame_water_f25932` | celtic | crannog pond | 7.2 | 25932 | 9,524 | 30 |
+
+`region` is the scope of every value measured from that file: `celtic` = Celtic Britannia
+(`amb_celtic_*`), `menu` = no region at all (menu frames carry none). The `content` column is the
+frame map from the 2026-11-15 session, checked against the `final.png` of frame 12088 (waterfall and
+marsh, "Unsettled Island"). Latium and Egypt have no rows here because they have no capture: **NOT
+FOUND**.
 
 **13/13 captures replayed successfully** (`verify-summary.json`, per-capture reports in `verify\`).
 Total 67.3 GB. The `.rdc` format stores no island name; the frames are known to be the Celtic
@@ -196,8 +222,9 @@ rather than island.
 
 ### 4.2 What "all waters" means in this set
 
-Across the 13 captures there are **33 unique water markers** (union written to
-`…\anno117-water-captures\water-markers-union.txt`):
+Across the 13 captures (11 Celtic in-game frames plus 2 menu frames) there are **33 unique water
+markers** (union written to `…\anno117-water-captures\water-markers-union.txt`). The list is Celtic
+evidence: it does not say that a Roman or Egyptian frame contains the same passes:
 
 - ocean: `PRERENDER: MT_WATER`, `MT_WATER (Water FFT simulation)` with `Waves Init`, `Waves Update`,
   `Waves IFFT Vertical`, `Waves IFFT Horizontal`, `Waves Generate Gradient`,
@@ -215,9 +242,27 @@ Across the 13 captures there are **33 unique water markers** (union written to
   `MT_MODEL (Transparent Models before Water)`, `MT_MISC (Opaque Arrows (e.g. under-water))`,
   `MT_WATER (Update Water Effects)`, `MT_WATER (Render Water Effects)`.
 
-No marker in this set names a **waterfall** pass. Either Celtic Britannia frames did not include one or
-Anno 117 has no separate waterfall draw in this region; that question is not answered by these
-captures. A targeted waterfall frame is the only remaining capture-side gap.
+**Waterfalls are in this set, and there is no separate waterfall pass.** Frame 12088 (`final.png`, the
+"Unsettled Island" cliff) renders a waterfall with the **river strip drawn by `MT_INLANDWATER (Render
+Inland Waters)`**: a frame diff on scene RT 2003 shows the fall absent at eid 17530 and present at eid
+17600, with exactly 17 actions in between — all `MT_INLANDWATER (Render Inland Waters)`, pipelines
+4030 / 4071 / 4074. The frame then runs a dedicated **spray** system — `MT_WATER (Update Water
+Effects)` writes `cSprayParticles` + `cSprayDrawArgs` (eids 17619/17625), `MT_WATER (Render Water
+Effects)` issues 2,040 `ExecuteIndirect` calls from them (eids 17656–25812) — plus 57
+`MT_PARTICLE (Particles After Transparent)` draws (25946–26058). **Those 2,040 calls carry
+`numInstances = 0` in 12088, 12805, 21767 and 25932**, so in those frames the spray pass rasterises
+nothing, which
+is why the fall's screen region is unchanged across it (crop mean luma 22.4 → 22.4). It is not empty
+everywhere: in the coast frame 16228 four calls draw 8 instances each, so RenderDoc resolves the
+GPU-written args and the zeros mean "no spray spawned". The +2.2 luma
+later in the
+frame is **not** from the particles: they write RT 1994 only, and the only event that touches RT 2003
+in that window is `UpsampleScatteringVolumeBuffer` (eid 25918). The particle composite (26083) was not
+saved in 12088, but it was isolated on frame 21767, where the same composite (eid 16864) adds the
+fall's white mist: crop mean luma 37.2 → 154.8, 92 % of crop pixels changed, while the 26 particle
+draws before it leave RT 2003 untouched. Evidence
+and the pass sheet: `CAPTURE-12088-WATER-PASSES-2026-11-15.md`. **Celtic
+only** — a Roman or Egyptian fall is not evidenced until that region is captured.
 
 
 ## 5. Verifying a capture and listing its water passes
@@ -283,14 +328,19 @@ A capture set over the whole water island population is therefore **many GB and 
 travel**; do not claim "all islands captured" from one frame. Label every file with the island and
 feature so the set is auditable.
 
-**How much is actually needed for the water renderer:** far less than every island. The water passes
-are global — every full in-game water frame contains the same pass set (ocean FFT chain, physical
-waves, foam target, wetness masks, inland water, reflection masks, wave particles). The 13-frame set of
-§4.1 already covers all of it from Celtic Britannia. Additional islands repeat those passes with a
+**How much is actually needed for the water renderer:** far less than every island. The water pass
+order is set-wide — every in-game frame's marker sequence is a subsequence of frame 12088's
+(`CAPTURE-12088-WATER-PASSES-2026-11-15.md` §2.1) — and what varies between frames is which water
+bodies are in view. The wave-particle / ocean-foam segment is the exception: it appears in **1 of the
+11** in-game frames (18050, eids 10096–10120). The 13-frame set of §4.1 covers all of it from Celtic
+Britannia. Additional islands repeat those passes with a
 different layout; they add evidence about *content* (which water bodies exist where), not about the
 renderer. Per-island water content is a data question and is answered from `maindata` with the
-project's own tools, not from more captures. The only capture-side gap left is a distinct water
-feature not present in these frames (observed: no separate waterfall pass).
+project's own tools, not from more captures. Waterfalls are present (frames 12088, 12805, 21767,
+25558) and are the inland-water river strip plus a spray system, not a dedicated pass (§4.2). The
+remaining capture-side gap is **other regions**: this set is Celtic only, so a Roman (Latium) or
+Egyptian *frame* has no confirmed pass order, render states, formats or builder behaviour — **NOT
+FOUND** until that region is captured. Their presets are game data and are read per island.
 
 ## 7. Restore
 
@@ -325,6 +375,7 @@ Anno117.exe  396163064 bytes
 | no `.rdc` after a successful F12 | check the template path in `shim.log` (`-c ...\anno117_water`); RenderDoc writes `anno117_water_frameNNN.rdc` there |
 | capture is huge / slow | Anno frames are 0.7–2.5 GB compressed; capture at 1280×720 or with lower settings if the analysis allows, and extract findings to text immediately |
 | replay differs from the live frame | D3D12 captures are only portable-ish per RenderDoc (<https://renderdoc.org/docs/behind_scenes/d3d12_support.html>); replay on this machine and new driver |
+| two replays at once | **DEVICE_HUNG or a silent exit** — run one `qrenderdoc` replay at a time over these 5–7 GB captures. Extractors must be resumable: append `events.jsonl` / `water.jsonl` per action and skip already-written events on the rerun (the 2026-11-15 dump is) |
 
 ## 9. Artifacts and evidence (2026-11-15)
 
@@ -336,6 +387,9 @@ Anno117.exe  396163064 bytes
 | replay summary | `…\anno117-water-captures\verify-summary.json` |
 | union water markers | `…\anno117-water-captures\water-markers-union.txt` |
 | region evidence | `…\anno117-water-captures\region-evidence.txt` (`Province Celtic Britannia (6627)`) |
+| region label (machine-readable) | `…\anno117-water-captures\region.json` (`celtic`; Latium/Egypt NOT FOUND) |
+| pass sheet, ambient match, waterfall attribution | `docs/anno117/tools/CAPTURE-12088-WATER-PASSES-2026-11-15.md` + `docs/anno117/audit/capture-12088-water-passes-2026-11-15.csv` |
+| replay extractor (permanent) | `<anno-editor-trunk>\tools\capture\rd_water_117.py` (+ `rd_stencil8.py`, `rd_buffer.py`) — resumable, marker-based, writes `ib_<event>.bin` for lakes; it produced the f12088 / f25932 dumps |
 | shim log (launch + renderdoccmd args) | `…\anno117-water-captures\shim.log` |
 | RenderDoc capture log | `%TEMP%\RenderDoc\RenderDoc_2026.11.15_*.log` (`Written to disk: …frame190.rdc`) |
 | game log with the initial failure | `%USERPROFILE%\OneDrive\Documents\Anno 117 - Pax Romana\log\Anno117.real_LOGFILE_*_2026-11-15-10-41-36.log` |
@@ -361,8 +415,8 @@ Read at v1.47 on 2026-11-15:
   <https://renderdoc.org/docs/python_api/in_depth/launching_programs.html>
 - Steam wrapping, community method (led to the failed attempt, then the launcher-child approach):
   <http://peterhanshawart.blogspot.com/2019/07/renderdoc-and-steam-capturing-steam.html>
-- Local prior art: `docs/anno1800/tools/RENDERDOC-CAPTURE.md`,
-  `docs/anno1800/tools/RENDERDOC-PLAYBOOK.md`, `tools/rdc/README.md`.
+- Local prior art: `docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md`,
+  `docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md`, `tools/rdc/README.md`.
 
 The `TargetControl` path (`ExecuteAndInject` → `CreateTargetControl` → `TriggerCapture`) is implemented
 in the same API and was verified present locally, but the shipped capture scripts use F12 because the

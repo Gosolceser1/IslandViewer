@@ -867,6 +867,127 @@ def cmd_rename(argv):
     return 0
 
 
+def cmd_types(argv):
+    """Persistent struct + parameter types (re-applied every session, like `rename`).
+
+    types struct <Name> <size> "<off:type:name[:comment]>;..." "<evidence>"
+    types param <func> <paramN> "<Type *>" [name] "<evidence>"     (paramN as the decompiler prints it: param_4 -> 4)
+    types --list | --remove struct <Name> | --remove param <func>:<index>
+    """
+    data = gs.load_types_overlay()
+    if not argv or argv[0] == "--list":
+        for name, spec in sorted(data["structs"].items()):
+            _out(f"  struct {name} size {spec['size']:#x}  ({spec.get('evidence', '')})")
+            for field in spec.get("fields", []):
+                _out(f"      +{int(field[0]):#06x} {field[1]:<14} {field[2]}" + (f"   // {field[3]}" if len(field) > 3 else ""))
+        for key, rec in sorted(data["params"].items()):
+            _out(f"  param  {key}  {rec['type']} {rec.get('name', '')}  ({rec.get('evidence', '')})")
+        _out(f"{len(data['structs'])} struct(s), {len(data['params'])} param type(s) in {gs.types_overlay_path()}")
+        return 0
+    if argv[0] == "--remove" and len(argv) > 2:
+        (data["structs"] if argv[1] == "struct" else data["params"]).pop(argv[2], None)
+        gs.save_types_overlay(data)
+        _out(f"removed {argv[1]} {argv[2]}")
+        return 0
+    if argv[0] == "struct" and len(argv) >= 5:
+        name, size, spec, evidence = argv[1], int(argv[2], 0), argv[3], " ".join(argv[4:])
+        fields = []
+        for part in [p.strip() for p in spec.split(";") if p.strip()]:
+            bits = part.split(":")
+            if len(bits) < 3:
+                _err(f"field '{part}' must be off:type:name[:comment]")
+                return 2
+            fields.append([int(bits[0], 0), bits[1], bits[2]] + ([":".join(bits[3:])] if len(bits) > 3 else []))
+        end = max((f[0] for f in fields), default=0)
+        if end >= size:
+            _err(f"field at {end:#x} lies outside size {size:#x}")
+            return 2
+        data["structs"][name] = {"size": size, "fields": fields, "evidence": evidence}
+        gs.save_types_overlay(data)
+        _out(f"saved struct {name} ({size:#x}, {len(fields)} field(s)) in {gs.types_overlay_path()}")
+        return 0
+    if argv[0] == "param" and len(argv) >= 5:
+        func, index, ptype = argv[1], int(argv[2]) - 1, argv[3]
+        rest = argv[4:]
+        pname = rest[0] if len(rest) > 1 else None
+        evidence = " ".join(rest[1:] if len(rest) > 1 else rest)
+        key = f"{func.lower().replace('0x', '')}:{index}"
+        data["params"][key] = {"type": ptype, "name": pname, "evidence": evidence}
+        gs.save_types_overlay(data)
+        _out(f"saved param {key} = {ptype} {pname or ''}")
+        return 0
+    _err(cmd_types.__doc__)
+    return 2
+
+
+def cmd_decomptree(argv):
+    """decomptree <func> [--depth N] [--max N] [--out file.c]: the function and every function it calls (direct calls,
+    bodies recovered first), N levels deep, decompiled with unreachable-code elimination OFF, into one C file.
+    Indirect calls are listed with their instruction so they can be resolved (vtable) instead of guessed."""
+    if not argv:
+        _err(cmd_decomptree.__doc__)
+        return 2
+    depth, limit, out_path = 2, 60, None
+    args = list(argv)
+    root = args.pop(0)
+    while args:
+        flag = args.pop(0)
+        if flag == "--depth":
+            depth = int(args.pop(0))
+        elif flag == "--max":
+            limit = int(args.pop(0))
+        elif flag == "--out":
+            out_path = args.pop(0)
+    with gs.open_session() as s:
+        seen, order, indirect = {}, [], []
+        queue = [(s.addr(root).getOffset(), 0, None)]
+        while queue and len(order) < limit:
+            va, level, caller = queue.pop(0)
+            if va in seen:
+                continue
+            f, n = _recover_function(s, hex(va))
+            if f is None:
+                seen[va] = None
+                order.append((va, level, caller, None, 0))
+                continue
+            entry = f.getEntryPoint().getOffset()
+            if entry in seen:
+                continue
+            seen[entry] = f
+            order.append((entry, level, caller, f, n))
+            it = s.listing.getInstructions(f.getBody(), True)
+            while it.hasNext():
+                ins = it.next()
+                if not ins.getFlowType().isCall():
+                    continue
+                targets = [r.getToAddress().getOffset() for r in ins.getReferencesFrom() if r.getReferenceType().isCall()]
+                if not targets:
+                    indirect.append((entry, ins.getAddress().getOffset(), str(ins)))
+                elif level < depth:
+                    for t in targets:
+                        queue.append((t, level + 1, entry))
+        lines = [f"// decomptree {root} depth {depth}: {len(order)} function(s), {len(indirect)} indirect call(s)", ""]
+        for va, level, caller, f, n in order:
+            if f is None:
+                lines.append(f"// ==== {va:#x} (level {level}, from {caller:#x}) NO FUNCTION could be recovered")
+                continue
+            res = s.decompile(hex(va), eliminate_unreachable=False, timeout=120)
+            lines.append(f"// ==== {va:#x} {f.getName()} level {level}" + (f" called from {caller:#x}" if caller else "") + f", {n} instruction(s)")
+            lines.append(res.get("code") or f"// decompile failed: {res.get('error')}")
+            lines.append("")
+        lines.append("// ==== indirect calls (resolve through the vtable: ghidra.ps1 vtable / refs)")
+        for fn, at, text in indirect:
+            lines.append(f"//   in {fn:#x} at {at:#x}: {text}")
+        text = chr(10).join(lines)
+        if out_path:
+            with open(out_path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            _out(f"wrote {out_path}: {len(order)} function(s), {len(indirect)} indirect call(s)")
+        else:
+            _out(text)
+    return 0
+
+
 def _normalise(text):
     import re
     text = re.sub(r"\b(FUN|LAB|DAT|PTR|UNK|thunk_FUN|switchD|caseD)_[0-9a-fA-F]+\b", r"\1_X", text)
@@ -910,6 +1031,8 @@ COMMANDS = {
     "path": cmd_path,
     "rename": cmd_rename,
     "diff": cmd_diff,
+    "types": cmd_types,
+    "decomptree": cmd_decomptree,
     "inventory": cmd_inventory,
     "recover": cmd_recover,
     "refs": cmd_refs,
@@ -926,6 +1049,8 @@ USAGE = """\
   path <from> <to> [--depth N]     bounded call path over recovered direct calls
   rename <addr> <name> "<evidence>" | --list | --remove <addr>  persistent names overlay
   diff <a> <b>                     compare two functions (addresses/FUN_ names normalised)
+  types struct|param|--list ...      persistent struct + parameter types, re-applied every session (see docstring)
+  decomptree <func> [--depth N] [--max N] [--out f.c]  function + its callees decompiled into one file
   recover <addr...>                disassemble by flow + rebuild body, list what it references
   refs <addr...>                   all references: Ghidra + rel32/RIP/imm + qword slots (vtables), .pdata flagged
   callargs <func> [callee]         call-site arguments: P-code expressions + raw ABI register writes

@@ -43,6 +43,15 @@ public sealed partial class Dx12Viewer
 
 	private ShippedOceanFftChain? _oceanFft;
 	private OceanWaves117? _oceanWaves117;
+	/// <summary>
+	/// The 117 band-2 chain: the same published spectrum and map geometry as the large-wave chain,
+	/// band-limited to k = 0.2 .. this map's Nyquist (the representable part of the shipped band 2,
+	/// patch 211 m, k 0.2..1.19). Its gradient map is <c>cSmallWaveGradientMap</c> (t50), the near-shore
+	/// normal detail the surface blends in; without it t50 was the neutral block and the sea read as a
+	/// smooth mirror. Shipped band table: 2521/0-0.13, 1201/0.13-0.2, 211/0.2-1.19, 31/1.19+ (trunk
+	/// docs/anno117/WATER.md §2); band 3 is beyond a 512^2 map over the chain patch.
+	/// </summary>
+	private OceanWaves117? _oceanWaves117Small;
 	private ID3D12Resource? _perlinTexture;
 	private ID3D12Resource? _waterFftFallback;
 
@@ -99,9 +108,36 @@ public sealed partial class Dx12Viewer
 					return;
 				}
 				_oceanWaves117 = new OceanWaves117(_device, spectrum117, constants);
-				_water?.WriteSrv(_srvHeap, WaterPass.LargeWaveDisplacementSrvSlot, _oceanWaves117.Displacement, Format.R16G16B16A16_Float, false);
-				_water?.WriteSrv(_srvHeap, WaterPass.LargeWaveGradientSrvSlot, _oceanWaves117.GradientMap, Format.R16G16B16A16_Float, false);
-				Console.WriteLine($"water    fft bound (117): cLargeWaveDisplacementMap t{48} and cLargeWaveGradientMap t{49} from the 117 spectrum; cSmallWaveGradientMap t{50} stays the neutral block (this session ships no waves_small_xz)");
+				// Diagnostic A/B arms (2026-11-16): bind the neutral fallback for one map while the other
+				// stays the 117 field, to tell a displaced-geometry artifact from a shading one.
+				bool noDisplacement = Environment.GetEnvironmentVariable("ISLAND_WATER_NO_DISPLACEMENT") == "1";
+				bool noGradients = Environment.GetEnvironmentVariable("ISLAND_WATER_NO_GRADIENTS") == "1";
+				if (!noDisplacement)
+				{
+					_water?.WriteSrv(_srvHeap, WaterPass.LargeWaveDisplacementSrvSlot, _oceanWaves117.Displacement, Format.R16G16B16A16_Float, false);
+				}
+				if (!noGradients)
+				{
+					_water?.WriteSrv(_srvHeap, WaterPass.LargeWaveGradientSrvSlot, _oceanWaves117.GradientMap, Format.R16G16B16A16_Float, false);
+				}
+				Console.WriteLine($"water    fft 117 diagnostics: displacement {(noDisplacement ? "NEUTRAL (ISLAND_WATER_NO_DISPLACEMENT=1)" : "117 field")}, gradients {(noGradients ? "NEUTRAL (ISLAND_WATER_NO_GRADIENTS=1)" : "117 field")}");
+				// Band 2 of the 117 cascade: a second spectrum integration with the same chain geometry,
+				// limited to k = 0.2 .. Nyquist. Its gradient map is the small-wave normal the surface
+				// blends near shallow water (t50); without it the sea is a smooth mirror with no ripples.
+				if (!noGradients && Environment.GetEnvironmentVariable("ISLAND_WATER_117_NO_SMALL") != "1")
+				{
+					float nyquistK = MathF.PI * ShippedOceanFftChain.FftMapSize / (2f * constants.PatchLength);
+					OceanFftConstants smallBand = constants with { BandMinK = 0.2f, BandMaxK = nyquistK };
+					_oceanWaves117Small = new OceanWaves117(_device, spectrum117, smallBand);
+					_water?.WriteSrv(_srvHeap, WaterPass.SmallWaveGradientSrvSlot, _oceanWaves117Small.GradientMap, Format.R16G16B16A16_Float, false);
+					Log.Omission("RO-WATER-FFT", "water.fft.117.small-band",
+						$"water fft: cSmallWaveGradientMap t50 is a second 117 spectrum chain band-limited to k {smallBand.BandMinK}..{smallBand.BandMaxK:0.###} rad/m (the representable part of the shipped band 2, patch 211 m, k 0.2..1.19); band 3 (k >= 1.19, patch 31 m) is beyond this 512^2/{constants.PatchLength:0} m map's Nyquist and is not represented");
+					Console.WriteLine($"water    fft bound (117): cLargeWaveDisplacementMap t{48}, cLargeWaveGradientMap t{49} and cSmallWaveGradientMap t{50} (band-2 chain, k 0.2..{smallBand.BandMaxK:0.###} rad/m) from the 117 spectrum");
+				}
+				else
+				{
+					Console.WriteLine($"water    fft bound (117): cLargeWaveDisplacementMap t{48} and cLargeWaveGradientMap t{49} from the 117 spectrum; cSmallWaveGradientMap t{50} is the neutral block ({(Environment.GetEnvironmentVariable("ISLAND_WATER_117_NO_SMALL") == "1" ? "ISLAND_WATER_117_NO_SMALL=1" : "no 117 gradient path")})");
+				}
 				return;
 			}
 			case OceanSpectrumModel.ShippedDxbcChain:
@@ -243,8 +279,8 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private void UploadPerlin(Func<string, byte[]?>? textureReader)
 	{
-		const string path = "data/graphics/effects/noise/perlin_noise.dds";
-		byte[]? bytes = textureReader?.Invoke(path);
+		// Engine-named: the water texture loader opens perlin_noise.dds at 0x141ec36ff (EngineWaterTextures).
+		byte[]? bytes = EngineWaterTextures.Read(textureReader, EngineWaterTextures.PerlinNoise, out string path);
 		if (bytes == null || !RawDds.TryParse(bytes, out RawDds? raw) || raw == null
 			|| raw.Format != Format.R16G16B16A16_Float || raw.Depth != 1 || raw.Levels < 1)
 		{

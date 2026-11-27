@@ -10,7 +10,7 @@ public static class ActiveMapGridMaskCodec
 	/// <summary>
 	/// World units per <c>Terrain/ActiveMap</c> cell. INFERRED but corroborated: a shipped island is
 	/// <c>GridWidth 4096</c> steps × <c>UnitScale 0.03125</c> = 128 world units, and its
-	/// <c>ActiveMap</c> is 16 × 16 cells, so 128 / 16 = 8 (docs/anno1800/audit/PROJECT-AUDIT-CORE.md §3.2). The
+	/// <c>ActiveMap</c> is 16 × 16 cells, so 128 / 16 = 8 (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md §3.2). The
 	/// class has no header access, so the derived value is named here; every caller must pass world
 	/// units, not grid steps (0…4096), or the mask silently clamps into the last cell.
 	/// </summary>

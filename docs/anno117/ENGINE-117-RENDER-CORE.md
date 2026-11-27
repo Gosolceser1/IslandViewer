@@ -16,8 +16,9 @@ Nothing under `src\` was modified, and no file under `tools\annore\` was edited;
 this document and the two tables next to it:
 [audit/pass-registry-117.csv](audit/pass-registry-117.csv) (the 162 registrations) and
 [audit/pass-impl-117.csv](audit/pass-impl-117.csv) (the same rows joined to their thunk,
-implementation target and variant, §1.2c). (The bundled Ghidra in
-`tools\ghidra_12.3\` may have written its own language cache/lock files, e.g. `x86-64.sla.lock`, as
+implementation target and variant, §1.2c). (The Ghidra install in
+`tools\Ghidra_12.3-DEV_2026-11-24` — then `tools\ghidra_12.2_PUBLIC` — may have written its own
+language cache/lock files, e.g. `x86-64.sla.lock`, as
 it always does when a processor module is used.) No game was launched, no debugger attached, no
 `ReadProcessMemory`. Scratch artefacts (decompiled bodies, disassemblies, the parsed registration
 table, the decoded thunk list) are in `%TEMP%\re117\`.
@@ -925,13 +926,30 @@ Two of those terms are not stated by the binary and are therefore **neutral in t
 `0x142563bc5` → `0x1425825a0` = `[[0x1474f5a08]+0x50]+0x18`, initialised to `1.0f` at
 `0x1425f67a2`).
 
-**Open item introduced by this correction:** `0x1423ef1d8 VMINSS` *caps* the effective height at
-1200, and 1800's `GetTerrainLodPixelScale` does the same by branch (`0x141de3bd4 COMISS XMM0,XMM6`
-against 1200 / `0x141de3bd7 JA` keeps `h` / `0x141de3bd9 MOVAPS XMM6,XMM0`). The viewer's 1800 port
-(`TerrainNodeSelection.PixelScale`) uses `MathF.Max(h, 1200f)`, i.e. a floor - so that port does not
-reproduce its own engine at viewport heights below 1200. It is **not** changed here because 1800's
-frame must stay byte-identical (verified: `EEFA4EFEDF2A90162CFA9E30689D8AC7`); it is recorded so the
-next 1800 change fixes it deliberately.
+**Correction applied 2026-11-15** (was an open item, now closed): `0x1423ef1d8 VMINSS` *caps* the effective
+height at 1200, and 1800's `GetTerrainLodPixelScale` caps identically by branch —
+`141de3bcc MOVSS XMM0,[0x14550df24]` (1200.0) / `141de3bd4 COMISS XMM0,XMM6` (XMM6 = hEff) /
+`141de3bd7 JA 0x141de3bdc` / `141de3bd9 MOVAPS XMM6,XMM0`. The jump is *away* from the move when
+1200 > hEff, so the move runs when hEff >= 1200: `min(hEff, 1200)`, VERIFIED against the bytes, not
+read from the decompiler.
+
+The viewer's 1800 port had it as `MathF.Max(h, 1200f)`, a floor, so it evaluated a 720-px viewport as
+1200 and refined ~1.67x more eagerly than the game (`P` is proportional to `hEff`). Fixed in
+`TerrainNodeSelection.PixelScale`; both games now produce the same `K`, and the games differ only in
+the predicate (1800 splits above 1.0; 117 has the 1.0/2.0 deadband).
+
+Consequence for the references: 1800's identity frame changed and the old value is retired. It was
+also **mislabelled in earlier notes as a 1280x720 frame** — `EEFA4EFE…` is 640x360 (proved by the IHDR
+of every PNG that carried it). The current 1800 no-props reference set, `--scene-time 100 --warmup 1`:
+
+| size | hash |
+|---|---|
+| 640x360 | `6AB7326AE571FC7B08E17F6B902EA6FA` |
+| 1280x720 | `F28680C0D50311FE8D727F5A51418324` |
+
+Floor-to-cap changes 17.26 % of the 640x360 frame (39,766 / 230,400 px, mean |dRGB| 10.22 over them,
+max 209, bbox x106..503 y75..359 — island only, sky untouched), with the island fully tiled and no
+holes.
 
 ---
 

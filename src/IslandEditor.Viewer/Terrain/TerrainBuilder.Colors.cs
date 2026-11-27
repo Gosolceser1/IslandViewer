@@ -34,13 +34,13 @@ public static partial class TerrainBuilder
 	/// Sea level is world Y 0. When a value is missing the term is omitted rather than defaulted.
 	/// </summary>
 	// The engine's ambient and diffuse COLOURS are not in any shipped document: they are evaluated from
-	// the sky cube at runtime (docs/anno1800/tools/RUNTIME-CAPTURE.md). Until that derivation exists, only the proven
+	// the sky cube at runtime (docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md). Until that derivation exists, only the proven
 	// structure is applied — pure directional light, no invented colours.
 	private static readonly Vector3 AmbientShare = Vector3.Zero;
 	private static readonly Vector3 DiffuseShare = Vector3.One;
 
-	/// <summary>Diagnostic sentinel for a vertex with no resolved colour. Not a game colour.</summary>
-	private static readonly Vector3 MissingData = new(1f, 0f, 1f);
+	/// <summary>Neutral identity (0) for a vertex with no resolved colour; reported as RenderOmission, not a game colour.</summary>
+	private static readonly Vector3 MissingData = Vector3.Zero;
 
 	/// <summary>
 	/// The per-page field residency budget, in <b>synthesized height fields</b>. This is not an engine
@@ -184,9 +184,7 @@ public static partial class TerrainBuilder
 			s.materialVertices++;
 			return color;
 		}
-		s.missingColorVertices++;
-		// No material colour resolved for this vertex. Magenta is a diagnostic sentinel,
-		// not a game colour: it marks missing data instead of inventing a plausible one.
+		// No material colour resolved for this vertex: the neutral 0, never a plausible colour.
 		return MissingData;
 	}
 
@@ -213,7 +211,7 @@ public static partial class TerrainBuilder
 		}
 		else
 		{
-			Console.WriteLine("RenderOmission  terrain albedo: no material map or no decoded diffuse; vertices with no resolved colour are drawn magenta (diagnostic sentinel, not a game colour)");
+			Console.WriteLine("RenderOmission  terrain albedo: no material map or no decoded diffuse; vertices with no resolved colour carry the neutral 0 (black), not a game colour");
 		}
 		if (heightPages == null && heightField == null)
 		{
@@ -300,7 +298,6 @@ public static partial class TerrainBuilder
 			else
 			{
 				normal = s.normals[v];
-				s.packedNormalVertices++;
 			}
 			if (s.heightPages != null && s.skirts[v])
 			{
@@ -338,7 +335,7 @@ public static partial class TerrainBuilder
 		if (s.materials?.HasData == true)
 		{
 			int ramped = count - s.materialVertices;
-			Console.WriteLine($"albedo   {s.materialVertices}/{count} vertex/vertices from the material map, {ramped} magenta sentinel (zero weight {s.materials.ZeroWeightSamples}, no decoded colour {s.materials.MissingColorSamples})");
+			Console.WriteLine($"albedo   {s.materialVertices}/{count} vertex/vertices from the material map, {ramped} unresolved at neutral 0 (zero weight {s.materials.ZeroWeightSamples}, no decoded colour {s.materials.MissingColorSamples})");
 		}
 	}
 }

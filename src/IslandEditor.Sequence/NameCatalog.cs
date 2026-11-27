@@ -74,7 +74,8 @@ public static class NameCatalog
 		}
 
 		// island bundles: gamedata.data + rd3d.data
-		foreach (RdaFileSystemEntry entry in index.Files.Where(file => file.Path.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase)))
+		IReadOnlySet<string> islandSet = IslandContainers.Set(new ArchiveGameDataSource(index, reader));
+		foreach (RdaFileSystemEntry entry in index.Files.Where(file => islandSet.Contains(file.Path)))
 		{
 			try
 			{

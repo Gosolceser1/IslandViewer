@@ -1,4 +1,5 @@
-using System.Numerics;
+﻿using System.Numerics;
+using IslandEditor.Core.Games;
 using IslandEditor.Sequence;
 using IslandEditor.Viewer.Passes;
 using Vortice.Direct3D12;
@@ -20,7 +21,7 @@ public sealed partial class Dx12Viewer
 			Console.WriteLine("RenderOmission  water surface: --no-water (or no ambient <Water><WaterColorDeep>), so no water pass runs and the sea is absent from the frame");
 			return;
 		}
-		_water = new WaterPass(_device, _renderPath);
+		_water = new WaterPass(_device, _renderPath) { Stencil = WaterStencil.For(_renderPath.Game) };
 		_water.Load(water);
 		_water.SetIslandFootprint(terrain);
 		// t47 sits inside the pass's single 19-descriptor table but no register reads it, so it is
@@ -47,11 +48,22 @@ public sealed partial class Dx12Viewer
 			// River ribbons: the mesh rule recovered from the GPU capture (two vertices per knot at
 			// p +- w/2 * perpendicular, colour = the object's WaterColor / 255).
 			step = "rivers";
-			RiverMesh rivers = RiverMesh.Build(terrain.WaterSplines);
+			RiverMesh rivers = RiverMesh.Build(terrain.WaterSplines, _renderPath.Game);
 			_water.LoadRivers(rivers);
+			// Each lake's stored surface against the island's own ground (its height pages), sampled inside the polygon
+			// on a 0.25 WS grid (the pages hold 32 texels per WS at level 0): where the ground is above the lake, the depth
+			// test hides it - in the game as here. Printed for every island with a lake, rivers or not.
+			if (terrain.HeightPages is { } lakePages
+				&& rivers.LakeSurfaceReport((float x, float z, out float height) => lakePages.TryHeight(x, z, out height), "height pages", 0.25f) is { } lakeSurface)
+			{
+				foreach (string line in lakeSurface.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+				{
+					Console.WriteLine(line.TrimEnd());
+				}
+			}
 			if (rivers.Rivers > 0 || rivers.Lakes > 0)
 			{
-				Console.WriteLine($"water    inland ribbons: {rivers.Rivers} river(s), {rivers.Lakes} lake(s), {rivers.Vertices.Length:N0} vertex, {rivers.Indices.Length / 3:N0} triangle(s) (two vertices per ribbon point at p +- w/2 * perpendicular; {rivers.Segments:N0} flattened sub-segment(s) from the shipped BezierCurve; colour = the object's WaterColor / 255)");
+				Console.WriteLine($"water    inland ribbons: {rivers.Rivers} river(s), {rivers.Lakes} lake(s), {rivers.Vertices.Length:N0} vertex, {rivers.Indices.Length / 3:N0} triangle(s) (river: two vertices per ribbon point at p +- w/2 * perpendicular, {rivers.Segments:N0} flattened sub-segment(s) from the shipped BezierCurve; lake: one vertex per stored path point, ear-clipped in XZ, height = stored y; colour = the object's WaterColor / 255)");
 			}
 			// The exact accounting, one line per kind: declared = built + reported on every island, and
 			// every reported spline has already printed its own reason and locator above. The gate
@@ -70,11 +82,28 @@ public sealed partial class Dx12Viewer
 			}
 			if (rivers.Lakes > 0)
 			{
-				Log.Omission("RO-WATER", "water.lake.rule", $"the {rivers.Lakes} lake surface(s) are the knot polygon filled from its centroid (a lake has no per-knot width): no GPU capture in this install shows a lake, so the engine's own lake mesh rule is not recovered and this geometry is INFERRED");
+				// The lake rule is settled, so this is a fact line: the old RO-WATER water.lake.rule
+				// said "filled from its centroid, INFERRED" and is retired with the geometry.
+				Console.WriteLine($"water    lake surface(s): {rivers.Lakes} lake(s) are the stored Lake path ear-clipped in XZ - one vertex per path point at its own y, n-2 triangles (CONFIRMED: 14 lakes, 9 islands, 2 frames byte-exact against the 1800 inland_mesh::lake_mesh generator FUN_141e3f440, Claude session 2026-11-15; the engine's fixed N/T/B bytes and zero uv/flow/flags have no counterpart in this vertex, and cIWHeightOffset = 0 so the height is the stored y)");
+			}
+			if (rivers.LakeFallbacks > 0)
+			{
+				Log.Omission("RO-WATER", "water.lake.ear", $"{rivers.LakeFallbacks} lake(s) had no valid ear (self-intersecting or numerically degenerate polygon), so the triangulation clipped the most convex vertex instead; the surface still has n-2 triangles, but that index order is not the engine's");
+			}
+			if (rivers.DefaultedWaterColor > 0)
+			{
+				// The engine's own serializer default, not a viewer value: CPropertyRiver FUN_140da6080
+				// and CPropertyLake FUN_14105e000 default WaterColor to 0xff0a5596 before the document
+				// is written, so an object that omits the field is that colour (trunk
+				// docs/anno1800/WATER.md §"serializers"; the same serializer defaults RenderFlags to 3
+				// and a river's Turbidity to 1.0, both already used here).
+				Log.Defaulted("DEF-WATER-COLOUR", "water.river.colour.default",
+					$"{rivers.DefaultedWaterColor} river/lake spline(s) ship no <WaterColor>, so they are drawn with the 1800 property serializers' own default 0xff0a5596 = RGB 10, 85, 150 (CPropertyRiver FUN_140da6080 / CPropertyLake FUN_14105e000); 4 of the 6 shipped 1800 lakes declare none and were previously left undrawn",
+					rivers.DefaultedWaterColor);
 			}
 			if (rivers.SkippedNoColour > 0)
 			{
-				Log.NotFound("NF-WATER-RIVER", "water.river.colour", $"{rivers.SkippedNoColour} river/lake spline(s) carry no WaterColor; they are not drawn (the engine's fallback is not recovered)");
+				Log.NotFound("NF-WATER-RIVER", "water.river.colour", $"{rivers.SkippedNoColour} 117 river/lake spline(s) carry no <ColorDeep>/<ColorShallow> (Anno 117 has no <WaterColor> field at all), or carry only <ScatterColor>: the 117 colour path (cIWScatterColor + cIWColorDeep/cIWColorShallow, water_inland_water.fx:1168/956-963) is not implemented, so they are not drawn");
 			}
 			if (rivers.SkippedNoWidth > 0 || rivers.Skipped > 0)
 			{
@@ -82,7 +111,7 @@ public sealed partial class Dx12Viewer
 			}
 			if (rivers.MissingTurbidity > 0)
 			{
-				Log.NotFound("NF-WATER-RIVER", "water.river.turbidity", $"{rivers.MissingTurbidity} river(s) carry no <Turbidity>; they are drawn with cInlandWaterTurbidity = {RiverMesh.DefaultTurbidity:0.###} (the captured value of the family that ships none: WaterColor 3,28,50, anno1800_frame21198 / frame41884, docs/anno1800/water/INLAND.md §3), which is a substitution for an absent field, not a value read from the island document");
+				Log.Info("water.river.turbidity", $"water    {rivers.MissingTurbidity} river/lake spline(s) store no <Turbidity>: the serializer omits it when it equals the default 1.0 (FUN_140da6080 compares |Turbidity| at +0x20 against 0x3f800000 and skips the write), so cInlandWaterTurbidity = {RiverMesh.DefaultTurbidity:0.###} is the shipped value");
 			}
 			step = "wave-fallback";
 			_waveFallback = UploadWaveVolume(new byte[16], Format.BC6H_Sf16, 4, 4, 1);
@@ -117,6 +146,8 @@ public sealed partial class Dx12Viewer
 			UploadFoamAndFlow(terrain.WaterFlow, textureReader);
 			step = "surf";
 			CreatePhysicalWaves(textureReader);
+			// The engine's water texture list (EngineWaterTextures): every one no viewer pass binds is reported.
+			EngineWaterTextures.ReportUnbound(textureReader);
 			// cColorBufferCopy (t57) is filled per frame; a 1x1 black keeps the descriptor valid before
 			// the first frame and whenever the copy target could not be created.
 			step = "scene-colour";
@@ -136,8 +167,8 @@ public sealed partial class Dx12Viewer
 			DrainValidation();
 			throw new InvalidOperationException($"CreateWater step '{step}' failed: {ex.Message}", ex);
 		}
-		Console.WriteLine("water    pass: dual-source blend (added + scene * weight, water_ocean.fx:689), scene depth t7 = cDepthBufferCopy (a copy of the opaque depth, OCEAN.md 5.5.1 pass 1), cWaterInfoMap t40, cSmallWaveDisplacementMapXZ/_Y t41/t42, cWaveTime = 0.1 * scene seconds (0x141daa5b0)");
-		Console.WriteLine($"water    stencil: the ocean writes WATER_STENCIL_REF (bit {WaterPass.WaterStencilRef}, write mask {WaterPass.WaterStencilRef}) with the shipped cut-out test (StencilFunc NOT_EQUAL, StencilMask {WaterPass.WaterCutoutStencilRef}, StencilRef {WaterPass.OceanStencilRef}, fail/zfail KEEP, pass REPLACE, water_ocean.fx:1228-1239) and the inland water writes the same bit with StencilFunc ALWAYS (ref {WaterPass.WaterStencilRef}, water_inland_water.fx:1330-1336), after its clear-depth pass (EQUAL ref {WaterPass.WaterStencilRef} mask {WaterPass.WaterStencilRef}, z = w, :1347-1363); the frame DSV is bound for both draws and the decal phase tests the bit (EQUAL ref {WaterPass.WaterStencilRef} mask {WaterPass.WaterStencilRef}, prop_decal.fx:317-334)");
+		Console.WriteLine("water    pass: dual-source blend (added + scene * weight, water_ocean.fx:689), scene depth t7 = cDepthBufferCopy (a copy of the opaque depth, docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 5.5.1 pass 1), cWaterInfoMap t40, cSmallWaveDisplacementMapXZ/_Y t41/t42, cWaveTime = 0.1 * scene seconds (0x141daa5b0)");
+		Console.WriteLine($"water    stencil ({_renderPath.Game}): the ocean writes WATER_STENCIL_REF (bit {_water.Stencil.WaterRef}, write mask {_water.Stencil.WaterRef}) with the shipped cut-out test (StencilFunc {_water.Stencil.OceanFunc}, StencilMask {_water.Stencil.OceanCutoutRef}, StencilRef {_water.Stencil.OceanRef}, fail/zfail KEEP, pass REPLACE) and the inland water writes the same bit (ref {_water.Stencil.SurfaceRef}, func {_water.Stencil.SurfaceFunc}, read mask {_water.Stencil.SurfaceReadMask}, depth {_water.Stencil.SurfaceDepthFunc}), after its cut-out pass (EQUAL ref/mask {_water.Stencil.WaterRef}, ZFunc ALWAYS, ZWrite); the frame DSV is bound for both draws and the decal phase tests the water bit (EQUAL ref/mask {_water.Stencil.WaterRef})");
 	}
 
 	/// <summary>
@@ -147,8 +178,9 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private void UploadWaves(Func<string, byte[]?>? textureReader)
 	{
-		const string pathXZ = "data/graphics/effects/water/waves_small_xz.dds";
-		const string pathY = "data/graphics/effects/water/waves_small_y.dds";
+		// Engine-named paths (EngineWaterTextures: UTF-16 strings loaded at 0x141d16933 / 0x141d169a0).
+		string pathXZ = EngineWaterTextures.WaveSmallXZ.Path;
+		string pathY = EngineWaterTextures.WaveSmallY.Path;
 		ID3D12Resource? xz = UploadWaveVolume(textureReader, pathXZ, out int width);
 		ID3D12Resource? y = UploadWaveVolume(textureReader, pathY, out _);
 		if (xz == null || y == null)
@@ -238,10 +270,10 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private void UploadFoamAndFlow(WaterGrid? flow, Func<string, byte[]?>? textureReader)
 	{
-		// Foam: data/graphics/effects/water/foam01_0.dds (water_ocean.fx:596-660), BC3 with 5 mips.
+		// Foam: the engine opens foam01.psd (0x141ec35b9) for cWaterFoamMap; it resolves to the shipped
+		// foam01_0.dds by the engine's name rule (water_ocean.fx:596-660), BC3 with 5 mips.
 		ID3D12Resource? foam = null;
-		const string foamPath = "data/graphics/effects/water/foam01_0.dds";
-		byte[]? foamBytes = textureReader?.Invoke(foamPath);
+		byte[]? foamBytes = EngineWaterTextures.Read(textureReader, EngineWaterTextures.Foam, out string foamPath);
 		if (foamBytes != null && RawDds.TryParse(foamBytes, out RawDds? foamDds) && foamDds != null && foamDds.Format is Format.BC3_UNorm or Format.BC7_UNorm && foamDds.Depth == 1)
 		{
 			foam = Upload2D(foamBytes, foamDds.Width, foamDds.Height, foamDds.Levels, foamDds.Format, foamDds.Offsets[0], true, 16, ResourceStates.AllShaderResource);
@@ -256,8 +288,15 @@ public sealed partial class Dx12Viewer
 		// Noise: data/graphics/effects/noise/noise_3d.dds, the 64^3 R8 volume the foam bubbles and the
 		// normal turbulence read (:272, :650). Level 0 only (the shader samples LOD 0).
 		ID3D12Resource? noise = null;
-		const string noisePath = "data/graphics/effects/noise/noise_3d.dds";
-		byte[]? noiseBytes = textureReader?.Invoke(noisePath) ?? textureReader?.Invoke("data/base/graphics/engine/noise/noise_3d.dds");
+		// The Anno 1800 engine opens noise_3d.dds at 0x141e66807 (EngineWaterTextures.Noise3D). A game whose
+		// engine names it elsewhere states it in its profile: Anno 117 opens data/base/graphics/engine/noise/
+		// noise_3d.dds (UTF-16 0x145595e30, loaded at 0x142562793 in Anno117.exe).
+		byte[]? noiseBytes = EngineWaterTextures.Read(textureReader, EngineWaterTextures.Noise3D, out string noisePath);
+		if (noiseBytes == null && !string.Equals(_engineTextures.Noise3D, EngineWaterTextures.Noise3D.Path, StringComparison.OrdinalIgnoreCase))
+		{
+			noiseBytes = textureReader?.Invoke(_engineTextures.Noise3D);
+			noisePath = _engineTextures.Noise3D;
+		}
 		if (noiseBytes != null && RawDds.TryParse(noiseBytes, out RawDds? noiseDds) && noiseDds != null && noiseDds.Format == Format.R8_UNorm && noiseDds.Depth > 1)
 		{
 			noise = UploadWaveVolume(noiseBytes[noiseDds.Offsets[0]..], noiseDds.Format, noiseDds.Width, noiseDds.Height, noiseDds.Depth);
@@ -275,6 +314,10 @@ public sealed partial class Dx12Viewer
 		{
 			flowTexture = Upload2D(flow.Data, flow.Width, flow.Height, 1, Format.R8G8B8A8_UNorm, 0, false, 4, ResourceStates.AllShaderResource);
 			Console.WriteLine($"water    cWaterFlowMap <- WaterFlow {flow.Width}x{flow.Height} RF_R8G8B8A8 (functions_water.fxh:56-63)");
+			if (Environment.GetEnvironmentVariable("ISLAND_WATER_GRID_STATS") == "1")
+			{
+				ReportGridChannels("WaterFlow", flow, "r flow dir x, g flow dir z, b distance from the coast, a unused");
+			}
 		}
 		else
 		{
@@ -327,10 +370,10 @@ public sealed partial class Dx12Viewer
 		}
 		// cNoiseTex2: data/graphics/effects/noise/noise01_0.dds, the same texture the capture's 2D
 		// Texture 983 is byte-for-byte (AUDIT-PHYSICAL-WAVES).
-		const string noisePath = "data/graphics/effects/noise/noise01_0.dds";
+		// The engine opens noise01.png at 0x141e6679a; it resolves to noise01_0.dds by the engine's name rule.
 		ID3D12Resource noise;
 		Format noiseFormat = Format.R8G8B8A8_UNorm;
-		byte[]? bytes = textureReader?.Invoke(noisePath);
+		byte[]? bytes = EngineWaterTextures.Read(textureReader, EngineWaterTextures.Noise01, out string noisePath);
 		RawDds? raw = null;
 		if (bytes != null)
 		{
@@ -359,10 +402,10 @@ public sealed partial class Dx12Viewer
 		// the map's texel count), so both stages read the field at one coordinate, not two.
 		_water?.SetTerrainHeight(new Vector2(_heightRecX, _heightRecZ), _propHeightTexture != null);
 
-		_physicalWaves = new PhysicalWavesPass(_device, _msaaSamples);
+		_physicalWaves = new PhysicalWavesPass(_device, _msaaSamples, PhysicalWaveMap.For(_renderPath.Game));
 		_water?.WritePhysicalWaveSrvs(_srvHeap, _physicalWaves.State0, _physicalWaves.State1, _physicalWaves.Normals);
 		_water?.WritePhysicalWaveUavs(_srvHeap, _physicalWaves.State0, _physicalWaves.State1, _physicalWaves.Normals);
-		Console.WriteLine($"water    surf: csPhysicalWaves {PhysicalWavesPass.MapSize}x{PhysicalWavesPass.MapSize} R16G16B16A16_FLOAT, two ping-pong state maps + normals, Dispatch({PhysicalWavesPass.MapSize / 8},{PhysicalWavesPass.MapSize / 8},1) 8x8 threads, map origin follows the eye (water_physical_waves.fx:42-50)");
+		Console.WriteLine($"water    surf: csPhysicalWaves {_physicalWaves.MapSize}x{_physicalWaves.MapSize} R16G16B16A16_FLOAT ({( _renderPath.Game == GameId.Anno117 ? "1440 map over 180 m" : "2048 map over 256 m")}), two ping-pong state maps + normals, Dispatch({_physicalWaves.MapSize / 8},{_physicalWaves.MapSize / 8},1) 8x8 threads, map origin follows the eye on the 0.125 m texel grid (water_physical_waves.fx:42-50)");
 		Log.Omission("RO-WATER-SURF", "water.surf.placement",
 			"water surf: map placement is the measured fit - the centre is 128 m ahead of the eye and the origin is snapped to the shipped 0.125 m texel (captured origins (1805.625, 2073.75) and (1803.875, 2099.875) are 125.7 m and 128.2 m ahead); the code that fills cSettings0 is not in the decompiled set");
 		Log.Omission("RO-WATER-SURF", "water.surf.visibility",
@@ -429,7 +472,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>
 	/// Fills <c>cDepthBufferCopy</c> (<c>constants.fxh:302</c>) with the opaque frame depth and points the
 	/// water's t7 at it. The engine makes this copy in the "Copy Default" pass that runs right after the
-	/// opaque phase (OCEAN.md §5.5.1 pass 1, <c>vs 2062 / ps 2063</c>) and samples the copy from
+	/// opaque phase (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.5.1) pass 1, <c>vs 2062 / ps 2063</c>) and samples the copy from
 	/// <c>psWaterFFT</c> (<c>water_ocean.fx:443</c>, <c>:469/:478/:485</c>), never the live target: the
 	/// surface also writes the water stencil bit into that target, and D3D12 forbids one resource being a
 	/// DSV and an SRV at once.
@@ -449,7 +492,19 @@ public sealed partial class Dx12Viewer
 		_commandList.ResourceBarrierTransition(_depth, ResourceStates.DepthWrite, ResourceStates.CopySource);
 		_commandList.ResourceBarrierTransition(_depthCopy, ResourceStates.PixelShaderResource, ResourceStates.CopyDest);
 		_commandList.CopyResource(_depthCopy, _depth);
-		_commandList.ResourceBarrierTransition(_depthCopy, ResourceStates.CopyDest, ResourceStates.PixelShaderResource);
+		if (_depthSampleZero?.Target != null)
+		{
+			// MSAA: the shipped inland pass declares cDepthBufferCopy as a plain Texture2D, so it gets
+			// sample 0 in a single-sample texture (DepthSampleZeroCopy).
+			_commandList.ResourceBarrierTransition(_depthCopy, ResourceStates.CopyDest, ResourceStates.NonPixelShaderResource);
+			_depthSampleZero.Copy(_commandList);
+			_commandList.SetDescriptorHeaps(_srvHeap);
+			_commandList.ResourceBarrierTransition(_depthCopy, ResourceStates.NonPixelShaderResource, ResourceStates.PixelShaderResource);
+		}
+		else
+		{
+			_commandList.ResourceBarrierTransition(_depthCopy, ResourceStates.CopyDest, ResourceStates.PixelShaderResource);
+		}
 		// The surf step reads the live depth from here to the water draws, so it stays a non-pixel
 		// shader resource; the water draws put it back to DEPTH_WRITE and bind its DSV.
 		_commandList.ResourceBarrierTransition(_depth, ResourceStates.CopySource, ResourceStates.NonPixelShaderResource);
@@ -488,14 +543,23 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
-		RiverFlowMap flow = RiverFlowMap.Build(terrain.WaterSplines, GroundHeight);
+		RiverFlowMap flow = RiverFlowMap.Build(terrain.WaterSplines, GroundHeight, _renderPath.Game);
 		if (flow.Width <= 0 || flow.Height <= 0 || flow.Texels.Length < flow.Width * flow.Height * 4)
 		{
 			_riverFlowTexture?.Dispose();
 			_riverFlowTexture = Upload2D(new byte[4], 1, 1, 1, Format.R8G8B8A8_UNorm, 0, false, 4, ResourceStates.AllShaderResource);
 			_water.WriteRiverFlowSrv(_srvHeap, _riverFlowTexture);
 			_water.SetRiverFlow(Vector2.Zero, Vector2.One, Vector2.One, false);
-			Log.NotFound("NF-WATER-RIVER", "water.river.flowmap", $"no river produced a flow strip ({terrain.WaterSplines.Count} spline(s)); cInlandWaterClusterFlowTex is a 1x1 texel and a ribbon has no directional waves, foam or slow-water factor");
+			int riverSplines = terrain.WaterSplines.Count(s => s.Kind == "River");
+			if (riverSplines == 0)
+			{
+				// Nothing is missing: the island declares no River spline, so no consumer of the flow map exists.
+				Log.Info("water.river.flowmap", $"water    river flow map: the island declares no River spline ({terrain.WaterSplines.Count} lake/coastline spline(s)); cInlandWaterClusterFlowTex is a 1x1 placeholder that psRiver never samples");
+			}
+			else
+			{
+				Log.NotFound("NF-WATER-RIVER", "water.river.flowmap", $"no river produced a flow strip ({riverSplines} River spline(s) of {terrain.WaterSplines.Count}); cInlandWaterClusterFlowTex is a 1x1 texel and a ribbon has no directional waves, foam or slow-water factor");
+			}
 			return;
 		}
 		_riverFlowTexture?.Dispose();
@@ -503,6 +567,7 @@ public sealed partial class Dx12Viewer
 		_water.WriteRiverFlowSrv(_srvHeap, _riverFlowTexture);
 		_water.SetRiverFlow(flow.Origin, new Vector2(1f / flow.Width, 1f / flow.Height), new Vector2(flow.Width, flow.Height), true);
 		Console.WriteLine($"water    cInlandWaterClusterFlowTex <- {flow.Width}x{flow.Height} RF_R8G8B8A8 from {flow.Rivers} river(s), origin ({flow.Origin.X:0.#}, {flow.Origin.Y:0.#}), {flow.CoveredTexels:N0} covered texel(s) (water_inland_water.fx:77-127, one texel per world unit)");
+		ReportRiverGates(terrain, flow);
 		// Diagnostic: the height channel is `river y - ground y` (water_cluster_flow.fx:150-153), so a zero
 		// coverage means the ground lookup sits above the river. Reported per river over the vertices the
 		// ribbon pass actually draws (Water/RiverMesh.cs HeightReport), not over the flow map's strip.
@@ -527,7 +592,7 @@ public sealed partial class Dx12Viewer
 		}
 		if (flow.MissingRenderOrder > 0)
 		{
-			Log.Omission("RO-WATER", "water.river.renderorder", $"{flow.MissingRenderOrder} river(s) carry no <RenderOrder>; they are rasterised first, so on an overlap the other river wins");
+			Log.Info("water.river.renderorder", $"water    {flow.MissingRenderOrder} river(s) store no <RenderOrder>: the serializer default is 0 (FUN_140da6080 FUN_140099720(..., \"RenderOrder\", +0x24, 0)), so they draw at order 0");
 		}
 		if (flow.PointsWithoutFlowSpeed > 0)
 		{
@@ -611,5 +676,99 @@ public sealed partial class Dx12Viewer
 		}
 		Console.WriteLine($"water    cWaterInfoMap <- WaterInfos {grid.Width}x{grid.Height} RF_R8G8B8A8 (0x141d19000); view-depth range = <ViewDepth> * (1 - 0.85 * r) (water_ocean.fx:454)");
 		Console.WriteLine($"water    WaterInfos painted foam: {foamCells:N0} cell(s) with .a != 0 of {grid.Cells:N0} (gates the foam at water_ocean.fx:586)");
+		if (Environment.GetEnvironmentVariable("ISLAND_WATER_GRID_STATS") == "1")
+		{
+			ReportGridChannels("WaterInfos", grid, "r depth/wave-set, g coast waves, b beach-vs-cliff, a static foam");
+		}
+	}
+
+	/// <summary>
+	/// Diagnostic (<c>ISLAND_WATER_GRID_STATS=1</c>): per-channel distribution of a water grid. The
+	/// surf step's source terms are gated by <c>coastDist = saturate(g * flow.b)</c> and
+	/// <c>beachDist</c> (<c>water_physical_waves.fx:225-246</c>), so a channel that is constant over the
+	/// grid turns those gates into a sweeping contour instead of a coast band - the number this line
+	/// exists to expose. Read-only; it changes no upload.
+	/// </summary>
+	private void ReportGridChannels(string label, WaterGrid grid, string meaning)
+	{
+		int cells = (int)Math.Min(int.MaxValue, grid.Cells);
+		if (cells <= 0 || grid.Data.Length < cells * 4)
+		{
+			return;
+		}
+		string[] names = ["r", "g", "b", "a"];
+		Console.WriteLine($"water    {label} grid stats ({grid.Width}x{grid.Height}, {cells:N0} cell(s)): {meaning}");
+		for (int channel = 0; channel < 4; channel++)
+		{
+			int min = 255, max = 0, zero = 0; long full = 0;
+			long sum = 0;
+			for (int i = channel; i < cells * 4; i += 4)
+			{
+				int value = grid.Data[i];
+				min = Math.Min(min, value);
+				max = Math.Max(max, value);
+				sum += value;
+				if (value == 0)
+				{
+					zero++;
+				}
+				else if (value == 255)
+				{
+					full++;
+				}
+			}
+			Console.WriteLine($"water      .{names[channel]}  min {min,3}  max {max,3}  mean {sum / (double)cells,7:0.##}  zero {zero,7:N0}  full {full,7:N0}");
+		}
+	}
+
+	/// <summary>
+	/// Readback of psRiver's two input gates over every covered flow texel (the uploaded bytes, which
+	/// RiverFlowMapTests pins byte-exact against frame 100367): the normal gate
+	/// <c>0.01 + 0.99 * pow(saturate(flow.a * 4), 4)</c> (water_inland_water.fx:671) and the foam term
+	/// <c>saturate(pow(flow.a, 2) * 4) * (0.25 + 4 * waterInfos.a)</c> (water_inland_water.fx:692-696).
+	/// </summary>
+	private static void ReportRiverGates(TerrainMesh terrain, RiverFlowMap flow)
+	{
+		WaterGrid? infos = terrain.WaterInfos;
+		int count = 0, infosHit = 0, normalFull = 0;
+		float aMin = float.MaxValue, aMax = 0f, aSum = 0f, foamSum = 0f, paintSum = 0f, gateSum = 0f;
+		for (int z = 0; z < flow.Height; z++)
+		{
+			for (int x = 0; x < flow.Width; x++)
+			{
+				ReadOnlySpan<byte> t = flow.Texel(x, z);
+				if (t[3] == 0)
+				{
+					continue;
+				}
+				float a = t[3] / 255f;
+				count++;
+				aMin = Math.Min(aMin, a);
+				aMax = Math.Max(aMax, a);
+				aSum += a;
+				float gate = 0.01f + (0.99f * MathF.Pow(Math.Clamp(a * 4f, 0f, 1f), 4f));
+				gateSum += gate;
+				normalFull += gate >= 0.99f ? 1 : 0;
+				float painted = 0f;
+				if (infos is { Width: > 0, Height: > 0 } grid && terrain.GridWorldX > 0f && terrain.GridWorldZ > 0f && grid.Data.Length >= grid.Width * grid.Height * 4)
+				{
+					float wx = flow.Origin.X + x + 0.5f, wz = flow.Origin.Y + z + 0.5f;
+					int ix = Math.Clamp((int)(wx / (terrain.GridWorldX / grid.Width)), 0, grid.Width - 1);
+					int iz = Math.Clamp((int)(wz / (terrain.GridWorldZ / grid.Height)), 0, grid.Height - 1);
+					painted = grid.Data[(((iz * grid.Width) + ix) * 4) + 3] / 255f;
+					infosHit += painted > 0f ? 1 : 0;
+				}
+				paintSum += painted;
+				foamSum += Math.Clamp(Math.Clamp(a * a * 4f, 0f, 1f) * (0.25f + (4f * painted)), 0f, 1f) + Math.Clamp(painted - 0.5f, 0f, 1f);
+			}
+		}
+		if (count == 0)
+		{
+			return;
+		}
+		Console.WriteLine(FormattableString.Invariant(
+			$"DIAG     river gates over {count:N0} flow texel(s): flow.a min {aMin:0.000} mean {aSum / count:0.000} max {aMax:0.000}; normal gate mean {gateSum / count:0.000} ({normalFull:N0} at full); WaterInfos.a > 0 on {infosHit:N0} (mean {paintSum / count:0.000}); foamIntensity before border boost mean {foamSum / count:0.000} (water_inland_water.fx:671, 692-696)"));
 	}
 }
+
+

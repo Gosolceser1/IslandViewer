@@ -108,7 +108,7 @@ public static partial class IslandReferenceAudit
 			"IslandSceneLoader.cs:603-604",
 			"no NOT FOUND: PropSetsFile=null is returned silently"),
 		["engine.bluenoise"] = new(
-			"engine config", "data/graphics/effects/noise/blue_noise_32_0.dds",
+			"engine config", IslandRenderDependencies.BlueNoisePath,
 			"ShippedPost.cs:153-179; IslandRenderDependencies.cs:20,70",
 			"error string returned by TryReadBlueNoise"),
 		["engine.brdf"] = new(

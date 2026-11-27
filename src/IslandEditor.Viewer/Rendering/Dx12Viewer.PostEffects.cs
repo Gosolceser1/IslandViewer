@@ -25,7 +25,7 @@ public sealed partial class Dx12Viewer
 	/// Diagnostic (<c>ISLAND_SCATTERING_LIVE_START=1</c>): forces the second arm of the recovered
 	/// render-context branch (<c>0x141da335b JNZ</c> / <c>0x141da335d MOVAPS XMM8,XMM3</c>), i.e.
 	/// <c>cScatteringStart = camera far</c> and therefore <c>cScatteringFactor = 0</c> — the state one
-	/// live frame read recorded (docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md §8). A/B arm, not a
+	/// live frame read recorded (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §8). A/B arm, not a
 	/// rendering option.
 	/// </summary>
 	private static readonly bool ScatteringStartAtFar = Environment.GetEnvironmentVariable("ISLAND_SCATTERING_LIVE_START") == "1";
@@ -55,8 +55,8 @@ public sealed partial class Dx12Viewer
 		// shipped config carries a darkening key. The viewer draws no build grid.
 		Console.WriteLine("post     cDarkeningFactor = 1.0  verified at 0x141ee6030 (renderer.c:483140-483151, no build grid)");
 		// cGammaAdjust is 1.0 in the render-target branch; the other branch needs
-		// *(float*)(render device +0x34), a runtime field (docs/anno1800/engine/ENGINE-POST-CONSTANTS.md section 3).
-		// Measured 2026-11-06 with ReadProcessMemory on a running session (docs/anno1800/audit/LIVE-READ-2026-11-06.md):
+		// *(float*)(render device +0x34), a runtime field (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 3).
+		// Measured 2026-11-06 with ReadProcessMemory on a running session (docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md):
 		// cbPerFrame+0x1a0 = 1.0, so the value the viewer uploads equals the game's on the default
 		// Window.Gamma; the branch that depends on device+0x34 is still not recovered.
 		Console.WriteLine("post     gamma: cGammaAdjust (constants.fxh:144, cbPerFrame+0x1a0) = 1.0, the value read live from a running session (docs/anno1800/audit/LIVE-READ-2026-11-06.md); a non-default in-game gamma setting (device+0x34 branch, 0x141e678a0) is not modelled");
@@ -72,7 +72,7 @@ public sealed partial class Dx12Viewer
 	/// Resolves the sky pass inputs and uploads the sphere it draws. The engine draws a sky sphere at
 	/// infinity as pass 2 sub-pass 13 of the opaque group ("Sky (after opaque)", registered at
 	/// <c>0x141c39680</c> with callback <c>0x141dc2670</c>); everything the shader reads is a shipped
-	/// document value or a reported omission (docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md sections 1-2, 5.5).
+	/// document value or a reported omission (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md sections 1-2, 5.5).
 	/// </summary>
 	private void CreateSky(TerrainMesh terrain, Func<string, byte[]?>? textureReader)
 	{
@@ -309,7 +309,7 @@ public sealed partial class Dx12Viewer
 	/// <c>cScatteringStart</c> (+0x5c) and <c>cScatteringFactor</c> (+0x60). The recovered producers
 	/// are <c>0x141da34ca MOVSS [RDI+0x12c],XMM8</c> and
 	/// <c>0x141da34d3 MOVSS [RDI+0x130],XMM6</c> in the fill <c>0x141da2ef0</c>
-	/// (docs/anno1800/engine/SCATTERING-PRODUCERS.md §2-§3):
+	/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §2-§3):
 	/// </para>
 	/// <code>
 	/// start  = near + trunc(trunc(50·(1 − clamp))·state+0x7f0)     (the offset is session state)
@@ -386,7 +386,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>
 	/// Uploads the shipped colour-grading LUT as the 32^3 <c>R8G8B8A8_UNORM</c> volume the engine
 	/// uses (<c>posteffect_colorgrade.fx:8</c> <c>cLUTTexture0</c>; layout proven in
-	/// docs/anno1800/engine/ENGINE-ATMOSPHERE.md §4.4: the chart is the top-left 1024x32 rect of the PNG, copied
+	/// docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §4.4: the chart is the top-left 1024x32 rect of the PNG, copied
 	/// verbatim with no resample, no gamma decode and no pre-multiply). The path comes from the
 	/// ambient document's <c>&lt;LUTTexturePath&gt;</c>; when it does not resolve, nothing is bound,
 	/// <c>lutEnabled</c> stays 0 and the omission is printed instead.
@@ -506,7 +506,7 @@ public sealed partial class Dx12Viewer
 	/// literal at <c>0x14520a9c0</c>, loaded by <c>0x141e66650</c> at <c>renderer.c:400928</c>) and binds
 	/// the result to the constant name <c>cBlueNoiseTex</c> (<c>renderer.c:401021-401061</c>). The shipped
 	/// file is <c>blue_noise_32_0.dds</c>: 32x32, one 8-bit channel, 1024 payload bytes
-	/// (docs/anno1800/engine/ENGINE-POST-CONSTANTS.md §4.2). The payload is uploaded as <c>R8_UNORM</c> unchanged — the
+	/// (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §4.2). The payload is uploaded as <c>R8_UNORM</c> unchanged — the
 	/// engine's own DDS loader maps <c>dwRGBBitCount == 8</c> to <c>R8_UNORM</c>
 	/// (<c>0x141db9633..0x141db9638</c>), so there is nothing to decode.
 	/// </para>
@@ -519,7 +519,8 @@ public sealed partial class Dx12Viewer
 	private void CreateBlueNoiseTexture(Func<string, byte[]?>? textureReader)
 	{
 		string error = "";
-		byte[]? pixels = textureReader == null ? null : ShippedPost.TryReadBlueNoise(textureReader, out error);
+		string blueNoisePath = ShippedPost.BlueNoiseEnginePath;
+		byte[]? pixels = textureReader == null ? null : ShippedPost.TryReadBlueNoise(textureReader, out blueNoisePath, out error);
 		if (textureReader == null)
 		{
 			error = "this session has no texture reader";
@@ -576,7 +577,7 @@ public sealed partial class Dx12Viewer
 			_device.CreateShaderResourceView(_blueNoise, null, propHandle);
 		}
 		_blueNoiseEnabled = 1f;
-		Console.WriteLine($"noise    {size}x{size} R8_UNORM  from {ShippedPost.BlueNoisePath}  cBlueNoiseTex (posteffect_aa_bloom.fx:98 TEXELFETCH .r, & 31)");
+		Console.WriteLine($"noise    {size}x{size} R8_UNORM  from {blueNoisePath} (engine name {ShippedPost.BlueNoiseEnginePath}, 0x14520a9c0)  cBlueNoiseTex (posteffect_aa_bloom.fx:98 TEXELFETCH .r, & 31)");
 	}
 
 	/// <summary>
@@ -588,7 +589,7 @@ public sealed partial class Dx12Viewer
 	/// <c>default.pfx:1-3</c> declares <c>bright0/1/2 = new(0.5, 0.5, RF_R11G11B10F)</c>: half the
 	/// frame, <c>R11G11B10F</c>, no mips. The scene colour target the surfaces write is not declared
 	/// by the pfx (it is <c>g_ColorInput</c>, bound by name at <c>default.pfx:7</c>); its DXGI format
-	/// is UNKNOWN (docs/anno1800/engine/ENGINE-AA-SSAO-BLOOM.md section 1.5), so <c>R16G16B16A16_FLOAT</c> is used -
+	/// is UNKNOWN (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 1.5), so <c>R16G16B16A16_FLOAT</c> is used -
 	/// the neutral HDR container, which is also what lets the combine mask the bloom addition by the
 	/// scene alpha (<c>posteffect_aa_bloom.fx:438-440</c>) while the bright targets carry none.
 	/// </para>
@@ -749,7 +750,7 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>
 	/// Runs the engine's eye-adaptation chain over the frame's HDR scene colour target, in the
-	/// dispatch order <c>0x141ee8780</c> records them (docs/anno1800/engine/ENGINE-EYE-ADAPTATION.md §3.4): zero the
+	/// dispatch order <c>0x141ee8780</c> records them (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §3.4): zero the
 	/// merged histogram, one group per 32x32 tile, <c>ceil(tiles/1024)</c> merge groups, one exposure
 	/// thread. The result stays in <c>cExposureBuffer[0]</c> for the post chain; the scene target is
 	/// left in pixel-shader state for the bloom bright pass.

@@ -73,7 +73,7 @@ public sealed record GameArchiveSet(string ArchivePattern)
 
 	/// <summary>
 	/// Engine load order: data0..dataN first, then the locale archives, then benchmark.rda
-	/// (docs/anno1800/engine/ENGINE-STREAMING.md: 39 archives at +4.273…+4.996 s).
+	/// (docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md: 39 archives at +4.273…+4.996 s).
 	/// </summary>
 	private static int Rank(Match match)
 	{

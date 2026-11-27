@@ -125,7 +125,7 @@ public sealed partial class TerrainHeightPages
 		int[] perLevel = levels.Select(level => pages.Count(page => page.Level == level)).ToArray();
 
 		// Which cells of the rd3d page grid have no page. The grid is
-		// GridWidth / (PageSize · 2^level) cells per axis (docs/anno1800/island/ISLAND-PAGES.md §7), re-derived from this
+		// GridWidth / (PageSize · 2^level) cells per axis (docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md §7), re-derived from this
 		// island's own GridWidth so the report names real cells instead of asserting a count.
 		HashSet<(int Level, int X, int Y)> shipped = pages.Select(page => (page.Level, page.X, page.Y)).ToHashSet();
 		List<string> missing = new();

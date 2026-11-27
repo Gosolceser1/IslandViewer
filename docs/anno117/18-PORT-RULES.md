@@ -269,7 +269,7 @@ different namespace and no 1:1 correspondence: 117 points into
 1800 into `data/config/engine/material_sets/<set>.xml` (`terra_01.xml` = temperate,
 `south_america_01.xml`, …). The 117 sets are celtic/roman/egypt and have no 1800 counterpart, so the
 value must be re-pointed and the material IDs remapped; the field itself survives. **Transform**:
-rewrite the path and the material ID space (`docs/anno1800/island/MATERIAL-ID-SPACE.md`).
+rewrite the path and the material ID space (`docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md`).
 
 **`propgrid_filenames_ext`.** `Terrain/PropGrid/FileNames` is the same field in both games — a list of
 UTF-16 paths whose index is the instance's `Index` (ISLAND-PIPELINE-MASTER §9). The values differ:

@@ -10,7 +10,7 @@ namespace BundleCensus;
 /// Every path in the islands' <c>rd3d.data</c>, with the payload bytes it accounts for across the
 /// population. The reader's side of the comparison is not measured here — it is read from the code
 /// (<c>IslandSceneLoader</c>, <c>TerrainHeader</c>, <c>TerrainGritMap</c>, <c>TerrainMaterialMap</c>,
-/// <c>IslandWater</c>) and stated in docs/audit/READER-BUNDLE-2026-11-10.md.
+/// <c>IslandWater</c>) and stated in docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md.
 /// </summary>
 internal static class Rd3dCensus
 {

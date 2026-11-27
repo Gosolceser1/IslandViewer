@@ -17,7 +17,7 @@ Anno 117 - Pax Romana  C:\Program Files (x86)\Steam\steamapps\common\Anno 117 - 
 `FrameStats` (`src/IslandEditor.Viewer/Rendering/FrameStats.cs`) reports the interval between frames
 and the CPU time of the frame's named stages; the run summary reports the load stages; `memory` lines
 report private / managed / working set. The engine side of the comparison is
-`docs/audit/ENGINE-PERFORMANCE-2026-11-13.md` (Anno 1800, verified against `Anno1800.exe`).
+`docs/anno1800/engine/PERFORMANCE.md` (Anno 1800, verified against `Anno1800.exe`).
 
 ---
 
@@ -133,7 +133,7 @@ Order of work (unchanged from ENGINE-PERFORMANCE §11, now with 117 measured too
 | **GPU time per frame** | the viewer has no timestamp query pair; only the CPU side and the fence waits are visible | add two D3D12 timestamp queries per frame (start/end), read one frame late, print `frame <i>: CPU x ms, GPU y ms, wait z ms` — the engine's three rows (§7.1) |
 | per-frame **draw count / instances / triangles** | nothing counts them; the code has ≥ 30 draw sites | one `FrameStats.Draws(...)` at each site, printed with the frame line |
 | 117 **pass structure** | 117 is drawn with 1800's forward path today, so "117 frame time" is not yet a 117 renderer property | `docs/anno117/ENGINE-117-RENDER-CORE.md` (Ghidra, in progress) |
-| 1800 **indirect layout** | needed to copy the engine's cull/submit path | `docs/anno1800/engine/ENGINE-RENDER-CONTRACT.md` (Ghidra, in progress) |
+| 1800 **indirect layout** | needed to copy the engine's cull/submit path | `docs/anno1800/ANNO1800-16-RENDERER-CORE.md` (Ghidra, in progress) |
 
 ## 5. Reproduce
 
@@ -168,7 +168,7 @@ Two changes have since been measured on the real tree; the numbers above are the
 What is still the objective's gap:
 
 1. **117 has no renderer of its own yet** — it is still drawn with 1800's forward path. The contract for its own frame is `docs/anno117/ENGINE-117-RENDER-CORE.md` (byte-array pass list, MT_* slots, tiled/clustered deferred resolve, hi-Z, model culling, mesh-cluster streaming).
-2. **Streaming and residency**: 1800 load 16.9 s (terrain 6.3 s, ambient 2.1 s, tint 2.0 s), 117 33 s; the whole-island CPU build and the 12288² tint atlas are unchanged. Contract: `docs/anno1800/engine/ENGINE-RENDER-CONTRACT.md` §1–§3.
+2. **Streaming and residency**: 1800 load 16.9 s (terrain 6.3 s, ambient 2.1 s, tint 2.0 s), 117 33 s; the whole-island CPU build and the 12288² tint atlas are unchanged. Contract: `docs/anno1800/ANNO1800-16-RENDERER-CORE.md` §1–§3.
 3. **GPU timing** is measured now (one timestamp mark table per frame, `docs/process/GPU-PASS-TIMINGS.md`); the CPU/GPU split and per-pass draws are in §7.
 4. The all-island population gates have not been re-run for any of these changes.
 
@@ -307,8 +307,9 @@ assigns Y, the `csComputeNormalMap` normal and the material colour, and drops ea
 
 Measured on `colony01_c_01` (before → after): `terrain.heightsources` 5,092 → 2,182 ms,
 `terrain.colorize` 1,321 → 19 ms, working set after the load 13,339 → 8,674 MiB, managed heap
-10,646 → 6,036 MiB; peak resident height fields 2,804 MiB → 16 fields. `load.terrain` is up
-0.7–8.9 % (the per-vertex work moved from `heightsources`/`colorize` into `meshpages`; a height page
-shared by two mesh pages is re-synthesized after its field is dropped). Details, all three islands'
+10,646 → 6,036 MiB; peak resident height fields 2,804 MiB → 16 fields. `load.terrain` is neutral
+within run-to-run variance (−8.5 % to +8.9 % across four pairs; the per-vertex work moved from
+`heightsources`/`colorize` into `meshpages`, and a height page shared by two mesh pages is
+re-synthesized after its field is dropped). Details, all three islands'
 before/after and the remaining Stage 2 (mesh-page streaming under the contract's 80 MiB packed
-budget) are in `docs/audit/TERRAIN-STREAM-2026-11-15.md`.
+budget) are in `docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md`.

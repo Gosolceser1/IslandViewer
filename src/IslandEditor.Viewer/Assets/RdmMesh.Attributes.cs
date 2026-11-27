@@ -30,6 +30,7 @@ public sealed partial class RdmMesh
 			Vector3 bitangent = default;
 			Vector4 color0 = default;
 			bool hasColor0 = false;
+			bool uv0Read = false;
 			int offset = 0;
 			foreach (Descriptor descriptor in descriptors)
 			{
@@ -59,11 +60,12 @@ public sealed partial class RdmMesh
 					case SemanticBitangent:
 						bitangent = ReadPackedVector(data, at, descriptor.Storage);
 						break;
-					case SemanticUv:
+					case SemanticUv when !uv0Read:
 						// Only the FIRST T is UV0. 157 shipped .rdm carry two T descriptors, and assigning
 						// both made the second overwrite UV0, so those meshes were textured with UV1
-						// (docs/audit/DELIVERY-PROPS-2026-11-10.md §2). The second set is not consumed yet.
+						// (docs/anno1800/ANNO1800-12-PROPS-RENDER.md §2). The second set is not consumed yet.
 						uv = ReadVector2(data, at, descriptor.Storage);
+						uv0Read = true;
 						hasUv = true;
 						break;
 					case SemanticColor when !hasColor0:
@@ -132,7 +134,7 @@ public sealed partial class RdmMesh
 	/// Packed vectors decode as <c>2 * byte / 255 - 1</c>; the fourth byte is padding.
 	///
 	/// <para>
-	/// <b>The divisor 255 is UNKNOWN</b> (docs/anno1800/audit/READER-AUDIT.md §1.2, row 8). No instruction in the
+	/// <b>The divisor 255 is UNKNOWN</b> (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md §1.2, row 8). No instruction in the
 	/// <c>.rdm</c> path was found that contains this constant: the only packed-vector decoder
 	/// recovered is <c>FUN_1423adfe0</c> = <c>2x/127 - 1</c> (divisor <c>127.0f</c> at
 	/// <c>0x14550de04</c>), and that belongs to the <c>rd3d::CLowPolyData</c> converter
@@ -181,7 +183,7 @@ public sealed partial class RdmMesh
 	/// The <c>G4b</c>/<c>B4b</c> tangent and bitangent: the same 4-byte packed rule as the normal
 	/// (<c>2.0 * byte / 255.0 - 1.0</c>, fourth byte padding), byte-checked on
 	/// <c>tree_moderate_var05_02_lod0.rdm</c> where they decode to <c>+Z</c> and <c>+X</c> beside a
-	/// <c>+Y</c> normal — a right-handed <c>T × B = N</c> frame (docs/anno1800/island/PROP-MODELS.md §4.4). f32
+	/// <c>+Y</c> normal — a right-handed <c>T × B = N</c> frame (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.4). f32
 	/// storage is read directly. Zero stays zero: the caller only needs the frame when a normal map is
 	/// bound.
 	/// </summary>

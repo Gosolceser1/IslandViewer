@@ -26,7 +26,7 @@ internal static partial class Program
 		}
 
 		// Failure highlighting is a viewer debug mode, off by default like engine.ini
-		// "EnableFailureHighlighting": false (docs/anno1800/engine/ENGINE-DEBUGGING.md section 1); F4 toggles it live.
+		// "EnableFailureHighlighting": false (docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md section 1); F4 toggles it live.
 		FailureMarkers.Enabled = options.FailureMarkers;
 
 		// Eye adaptation's scene multiply stays off by default: the shipped gate byte's only
@@ -197,11 +197,57 @@ internal static partial class Program
 	private static int DumpProps(ViewerSession session)
 	{
 		IslandScene scene = IslandSceneLoader.Load(session.Profile, session.Source, session.Island.BundlePath);
+		IslandDataCoverage.Report(scene);
 		PropScene dumpScene = PropScene.Load(scene, session.Source, session.Profile);
 		Console.WriteLine($"props    {dumpScene.Models.Count} model(s), {dumpScene.Instances.Count:N0} instance(s), {dumpScene.VertexCount:N0} unique vertices, {dumpScene.TriangleCount:N0} unique triangles");
 		PlacementCsv.Write(scene, session.Source, session.Profile, session.Island.Name);
-		Log.SetResult("ok");
-		return 0;
+		int ledgerGaps = PlacementLedger(scene, session);
+		Log.SetResult(ledgerGaps == 0 ? "ok" : "ledger-gap");
+		return ledgerGaps == 0 ? 0 : 3;
+	}
+
+	/// <summary>
+	/// Every static placement in exactly one outcome of the loader (<see cref="IslandPlacementAssets.ResolveInstances"/>):
+	/// drawn, feedback object (actors from its .fc), not drawable (by reason), missing file, unresolved. Prints the
+	/// reasons grouped (paths and numbers folded) and returns how many placements no outcome accounts for.
+	/// </summary>
+	private static int PlacementLedger(IslandScene scene, ViewerSession session)
+	{
+		int total = scene.GameData.StaticPlacements.Count;
+		List<IslandPlacementInstance> feedback = [];
+		(List<IslandPlacementInstance> drawn, List<string> notDrawable, List<string> missing, List<string> unresolved) =
+			IslandPlacementAssets.ResolveInstances(scene, session.Profile, session.Source, null, feedback);
+		int accounted = drawn.Count + feedback.Count + notDrawable.Count + missing.Count + unresolved.Count;
+		Console.WriteLine($"ledger   {total:N0} static placement(s): {drawn.Count:N0} drawn, {feedback.Count:N0} feedback object(s), {notDrawable.Count:N0} not drawable, {missing.Count:N0} missing file, {unresolved.Count:N0} unresolved; {(accounted == total ? "all accounted" : $"{total - accounted:N0} NOT ACCOUNTED (silent drop)")}");
+		foreach ((string kind, List<string> list) in new[] { ("not drawable", notDrawable), ("missing", missing), ("unresolved", unresolved) })
+		{
+			foreach (IGrouping<string, string> group in list.GroupBy(LedgerReason).OrderByDescending(group => group.Count()))
+			{
+				Console.WriteLine($"ledger   {kind,-12} x{group.Count(),-5} {group.Key}");
+				foreach (IGrouping<string, string> path in group
+					.Select(message => System.Text.RegularExpressions.Regex.Match(message, @"data/[^\s,;)]+") is { Success: true } m ? m.Value : "(no path)")
+					.GroupBy(value => value).OrderByDescending(paths => paths.Count()).Take(6))
+				{
+					Console.WriteLine($"ledger       x{path.Count(),-5} {path.Key}");
+				}
+			}
+		}
+		if (accounted != total)
+		{
+			Log.NotFound("NF-PLACEMENT", "placement.ledger", $"placement ledger: {total - accounted} of {total} static placement(s) reach no outcome of ResolveInstances");
+		}
+		return Math.Abs(total - accounted);
+	}
+
+	/// <summary>A loader message with its GUID, paths and numbers folded, so equal reasons group.</summary>
+	private static string LedgerReason(string message)
+	{
+		int colon = message.IndexOf(": ", StringComparison.Ordinal);
+		string reason = colon >= 0 && colon < 16 ? message[(colon + 2)..] : message;
+		reason = System.Text.RegularExpressions.Regex.Replace(reason, @"data/[^\s,;)]+", "<path>");
+		reason = System.Text.RegularExpressions.Regex.Replace(reason, @"'[^']*'", "'<name>'");
+		reason = System.Text.RegularExpressions.Regex.Replace(reason, @"\b\d+\b", "N");
+		return reason.Length > 220 ? reason[..220] : reason;
 	}
 
 	private static int DumpLut(ViewerSession session)
@@ -359,6 +405,9 @@ internal static partial class Program
 			islandScene = IslandSceneLoader.Load(session.Profile, session.Source, session.Island.BundlePath);
 		}
 		LoadProgress.Fraction(1);
+		IslandDataCoverage.Report(islandScene);
+		// The PropGrid's own instances come first; the scatter's density map is built from them only.
+		int propGridInstances = islandScene.PropInstances.Count;
 		islandScene = AddGroundObjects(islandScene, terrain);
 		// The water pass samples the island's own WaterInfos grid (rd3d.data, 4 bytes per cell) as
 		// cWaterInfoMap. Hand it to the mesh so the renderer uploads the data the reader already read.
@@ -402,9 +451,9 @@ internal static partial class Program
 				Console.WriteLine($"water    WaterFlow {flowText} is uploaded as cWaterFlowMap (flow direction .rg, coast distance .b) and moves the painted foam (functions_water.fxh:56-63, water_ocean.fx:606)");
 			}
 		}
-		// The prop-set vegetation scatter is disabled: it adds dense bushes over the PropGrid trees,
-		// which reads as oversized/low-quality geometry and is not the engine's scatter. The shipped
-		// GroundObjects above are the baked grass/flowers the engine ships per island.
+		// The prop-set vegetation scatter is the engine's own GPU pass (shipped prop_generate.fx,
+		// Dx12Viewer.ShippedPropGenerate.cs), run at device start; the shipped GroundObjects above are
+		// the baked grass/flowers the island's .tmc pages carry.
 		CrossCheckReader(islandScene, terrain);
 		// The texture reader is needed by the sky, colour-grading LUT, blue-noise dither and prop
 		// textures. It is not a prop-only dependency: --no-props must still resolve the sky.
@@ -414,14 +463,25 @@ internal static partial class Program
 			LoadProgress.Begin("props");
 			using (Log.Time("load.props"))
 			{
-				props = PropScene.Load(islandScene, session.Source, session.Profile);
+				props = PropScene.Load(islandScene, session.Source, session.Profile, propGridInstances);
 			}
 			LoadProgress.Fraction(1);
 		}
 		// The island's waterfall particle streams: the same GUID -> .cfg -> .rdp resolution the
 		// population audit uses, with the engine's five baked textures built per stream
-		// (docs/anno1800/water/ENGINE-WATERFALLS.md). Loaded here so the counts are printed and the
+		// (docs/anno1800/water/ANNO1800-WATER.md (old ENGINE-WATERFALLS)). Loaded here so the counts are printed and the
 		// omission below is specific; the draw itself is not implemented yet.
+		// The Africa vegetate mask (green irrigated land) from the island's own irrigation data, by the engine's rule
+		// (Environment/IrrigationVegetateMask); the shipped terrain binds it as cTerrainVegetateMask.
+		using (Log.Time("load.vegetate"))
+		{
+			string? vegetateRegion = SessionDayTime.For(session.Source, session.Profile).RegionOf(session.Island.BundlePath, out string regionDetail);
+			if (vegetateRegion == null && islandScene.GameData.Xml?.Root?.Element("GameSessionManager")?.Element("IrrigationManager") != null)
+			{
+				Log.NotFound("NF-TERRAIN", "terrain.vegetate.region", $"vegetate mask: the island's region does not resolve ({regionDetail})");
+			}
+			Dx12Viewer.VegetateMask = IrrigationVegetateMask.Build(islandScene.GameData.Xml, session.Source, vegetateRegion, session.Island.BundlePath);
+		}
 		WaterfallScene waterfalls = WaterfallScene.Empty;
 		LoadProgress.Begin("waterfalls");
 		using (Log.Time("load.waterfalls"))
@@ -444,7 +504,7 @@ internal static partial class Program
 				min = Vector3.Min(min, emitter.Position);
 				max = Vector3.Max(max, emitter.Position);
 			}
-			Console.WriteLine($"waterfalls {waterfalls.Emitters.Count} particle stream(s) over {effects} effect(s) and {distinctStreams.Count} distinct .rdp, {waterfalls.Emitters.Sum(e => e.Textures.ParticleCount):N0} particle(s), {bytes / 1024:N0} KiB of baked textures (one set per .rdp; docs/anno1800/water/ENGINE-WATERFALLS.md)");
+			Console.WriteLine($"waterfalls {waterfalls.Emitters.Count} particle stream(s) over {effects} effect(s) and {distinctStreams.Count} distinct .rdp, {waterfalls.Emitters.Sum(e => e.Textures.ParticleCount):N0} particle(s), {bytes / 1024:N0} KiB of baked textures (one set per .rdp; docs/anno1800/water/ANNO1800-WATER.md (old ENGINE-WATERFALLS))");
 			Console.WriteLine($"waterfalls placement bounds ({min.X:0.#}, {min.Y:0.#}, {min.Z:0.#}) .. ({max.X:0.#}, {max.Y:0.#}, {max.Z:0.#})");
 			Log.Omission("RO-WATERFALL", "waterfall.clock",
 				"the waterfall age starts at the scene clock (frac(sceneSeconds / loop)) and copies are desynced by a stable function of the placement; the engine starts each effect at its spawn tick and desyncs by a pointer hash, which the viewer has no event for");

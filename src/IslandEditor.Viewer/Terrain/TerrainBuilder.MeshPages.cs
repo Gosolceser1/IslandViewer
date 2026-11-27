@@ -360,7 +360,7 @@ public static partial class TerrainBuilder
 					// the correct coordinate is the world position normalised by the atlas
 					// span. Substituting the packed UV here without also applying the node
 					// offset would sample the wrong tile, so the world-derived UV stands.
-					// See docs/anno1800/readers/READER-TMC-MESH.md ("TintUV") and docs/anno1800/island/ISLAND-PIPELINE-MASTER.md.
+					// See docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md ("TintUV") and docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md.
 					TintUV = new Vector2(nugget.Position.X / s.atlasWorldX, nugget.Position.Z / s.atlasWorldZ),
 					// The shipped vertex's own tangent (COLOR(2)). The engine turns it into the tangent
 					// frame the bump, self-shadow, parallax and cliff-normal blocks use

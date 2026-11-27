@@ -73,6 +73,27 @@ data pull is the decompiled `Anno1800IslandEditorPreview` (`docs/anno1800/previe
 `docs/anno1800/preview/PREVIEW-*.md`); the reference for the look is the game and that tool's preview, not a
 viewer constant.
 
+## Anno 117 values are region-scoped
+
+Anno 117 ships one ambient document per region (`data/base/config/engine/ambientsettings/amb_celtic_*`,
+`amb_roman_*`, `amb_egypt_*`), and every island names its own via
+`SessionSettings/GlobalAmbientName`. That makes the **preset** ordinary game data: a Roman island loads
+`amb_roman_*`, an Egyptian island loads `amb_egypt_*`, with or without a capture. What is region-bound
+is everything a preset does not carry and only a frame can show — constant values the preset does not
+hold, pass order, render states, texture formats, builder behaviour.
+
+- **Presets are read, not borrowed.** Load each island's own ambient document. Never refuse or
+  override a Roman/Egyptian preset because no capture of that region exists — that would block correct
+  data, since the `<Water>` block is 1:1 from the file.
+- **A capture's values belong to that capture's region and to no other.** The 2026-11-15 set of 13
+  captures is **Celtic** (Celtic Britannia, session `6627`, islands `celtic_island_*`); frame 12088's
+  `cbWater` matches `amb_celtic_01`. Never use a Celtic capture value for Latium or Egypt — the
+  blocks differ materially (`ViewDepth` 4.6 vs 9, `ShallowWaterDepth` 0.999 vs 0.31), so
+  substitution is a wrong frame, not a rounding error.
+- **A capture-only value or code rule** (pass order, render state, texture format, builder behaviour)
+  is **confirmed only for the regions actually captured**. Everything else stays `NOT FOUND` with a
+  `RenderOmission`, not "probably the same".
+
 ## End-to-End Native Data-to-Rendering Pipeline Tracing
 
 This is the required method for any question of the form "why does the editor not show X". It is not
@@ -102,8 +123,11 @@ Rules:
   so a 1800 finding is not a 117 finding.
 
 Current state of this trace: `docs/audit/RUNTIME-DELIVERY.md` (master), with per-area detail in
-`docs/audit/DELIVERY-TERRAIN|WATER|PROPS|LIGHTING-2026-11-10.md` and per-reader field coverage in
-`docs/audit/READER-*-2026-11-10.md`.
+`docs/audit/DELIVERY-TERRAIN|WATER|PROPS|LIGHTING-2026-11-10.md` (merged 2026-11-27 into
+`docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md`, `water/ANNO1800-WATER.md` part E,
+`ANNO1800-12-PROPS-RENDER.md`, `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md`) and per-reader field coverage in
+`docs/audit/READER-*-2026-11-10.md` (merged into the matching `docs/anno1800/ANNO1800-NN-*.md`; index
+`docs/anno1800/ANNO1800-00-INDEX.md`).
 
 ## Test the whole population, never one island
 
@@ -209,6 +233,15 @@ The live ledger of applied corrections is `docs/audit/CORRECTIONS-2026-11-13.md`
 
 ## Ghidra projects
 
+- Install: `tools\Ghidra_12.3-DEV_2026-11-24` — the official `NationalSecurityAgency/ghidra` master
+  build (`application.version=12.3`, `release.name=DEV`, build 2026-11-24 20:55 CST, native
+  `decompile.exe` rebuilt). `ANNO_GHIDRA_INSTALL_DIR` / `GHIDRA_INSTALL_DIR` and the wrapper default
+  point at it. `tools\` holds exactly one Ghidra install and one PyGhidra interpreter; the 12.2 copy
+  was deleted on 2026-11-24. `tools\ANNO_GHIDRA_UPDATE.md` records how the build was made.
+- Python: the wrapper runs PyGhidra from `%LOCALAPPDATA%\IslandEditor\ghidra-py315` (Python 3.15.2 +
+  PyGhidra 3.3.0, installed offline from the install's `Ghidra/Features/PyGhidra/pypkg/dist`);
+  `ANNO_GHIDRA_PYTHON` overrides that. PyPI's `pyghidra` lags at 3.2.0 — do not `pip install
+  pyghidra` over the pinned venv.
 - Project root: `C:\Users\vadim\AppData\Local\Temp\opencode\annore` — a temp folder, not part of the
   repository. Run `ghidra.ps1 info` first; it prints the project it actually opened.
 - Authoritative: `<root>\ghproj` — never write to it.
@@ -221,6 +254,9 @@ The live ledger of applied corrections is `docs/audit/CORRECTIONS-2026-11-13.md`
   `grep`, `hex`, `const`, `role`, `callees`, `callers`, `fields`, `verify`, `ptrstr`, `corpus`,
   `dumpall`, `namescan`, `tool`, `clone <src> <dst>` (a private, unlocked, correctly renamed copy
   of a project for when another agent holds the lock). Do not edit the tool without a reason.
+  No-JVM lookups, safe to run beside heavy jobs: `entry <addr>` (real function start from `.pdata`;
+  `decomp` redirects a mid-body address to it), `whereis <name>` (data name → exe string, the `LEA`
+  sites that load it and the call after each, from `ANNO1800-DATA-EXE-INDEX.tsv`), `pe`.
   The Java `AnnoTool` described in older notes is not present; use `grep`, `funcs` and `const`
   instead of `strings`, `xrefaddr`, `find`, `findbytes` and `nameapply`.
 - **Deeper commands** (`tools\annore\ghidra_power.py`; walls, tests and roadmap in
@@ -308,6 +344,27 @@ Examples of this failure, recorded so they are not repeated:
 - a cliff mask of `saturate((slope − 0.15) · 5)`;
 - a hand-written PNG decoder when the engine links stb_image.
 
+## One GPU job at a time — the machine is shared
+
+The 24 GB card is shared by both Anno projects (this checkout and `anno-editor-trunk`) and the user.
+Two RenderDoc replays of a 5–7 GB Anno capture at once exhaust it and crash (DEVICE_HUNG or a silent
+exit). Every GPU job — a replay, a game capture session under RenderDoc, a GPU test — runs inside one
+lock:
+
+1. **One GPU job at a time.** Nothing that creates a D3D12 device starts while another holds the lock.
+2. **Take the lock first**: `%TEMP%\gpu-replay.lock`, created with `CreateNew` (atomic; fails if it
+   exists), holding JSON `{"owner","pid","started","what"}`. Delete it when the job ends.
+3. **A lock whose `pid` no longer runs is stale and may be removed**; a lock whose pid is alive is
+   held — poll about every 15 s, never break it.
+4. **A capture session holds the lock from game start until `restore-game.ps1` finishes.**
+5. **Never stop the other session's replay or game process.** Ask the user.
+6. **Keep extractors resumable** (`events.jsonl` / `water.jsonl` appended per action, already-written
+   events skipped), because a crashed replay must not cost the whole run.
+
+Both sessions use the same helper, `<anno-editor-trunk>\tools\capture\gpu-lock.ps1`
+(`Invoke-WithGpuLock -Owner ... -What ... -Script { ... }`); this project's capture passes run under
+it. The other project's rule: `docs/tooling/CAPTURE.md` §"Sharing the GPU".
+
 ## Do not modify depended-on tools
 
 RDA reader, FileDBReader / `AnnoMods.BBDom`, texconv. Use them or replace them with engine-derived
@@ -368,7 +425,17 @@ readers purely because a format string pointed at them, and every one was a **wr
 Before calling a function a reader, run `ghidra.ps1 role <addr>` and confirm the call tree reaches a
 read/parse/decode API and not `WriteToFile`/`Serialize`/`Encode`. The real readers were
 `rd3d::CTerrainIsland::SerializeBinary` `0x141dd6890` (header) and the chain
-`0x141ddcbe0 → 0x141ddbe80 → 0x141e238b0 → 0x141ddecd0` (mesh).
+`0x141ddcbe0 → 0x141ddbe80 → 0x141e14700 → 0x141e280e0 → 0x141ddecd0` (mesh).
+
+Correction (2026-11-27, evidence from `docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md` §6.3/§7.1, recorded
+2026-11-08, not re-run in Ghidra since): the chain was written here as `… → 0x141e238b0 → …`, but
+`0x141e238b0` is the **write-side** cluster iterator — `141e238f7 CALL 0x140098f20` (`FileDb_WriteTag`), and its
+only call site is the STORE arm of `0x141e14700`: `141e14a44 CALL 0x141e238b0`. The read arm of `0x141e14700`
+(`141e14767 CMP byte ptr [R14+0x40],DIL` selects the direction) hashes `"map"`, then `141e149f1 CALL 0x141e12730`
+and per entry `141e14a09 CALL 0x141e280e0`; `0x141e280e0` reaches `141e2810c CALL 0x141ddecd0`. `ghidra.ps1 role`
+returns WRITER for `0x141ddbe80`, `0x141e14700` and `0x141e238b0` alike (every write arm names the pure write
+primitives), so it cannot decide here; the direction comes from the call-site evidence above. Only other reference
+to `0x141e238b0`: `0x159b3d5e4`, inside the PE exception table.
 
 ### Correction: some serializers appear direction-polymorphic (INFERRED, needs the branch)
 
@@ -427,7 +494,7 @@ against the actual instruction:
 
 A worked example of why this matters: `+0x91` in `FUN_141c72190` was documented as a
 "binary vs XML" switch, and the derived "stale-square quirk" was written into
-`docs/anno1800/engine/ENGINE-GRAPHICS-SETTINGS.md`. At instruction level it is a **read-vs-write** flag
+`docs/anno1800/engine/ENGINE-GRAPHICS-SETTINGS.md` (now `docs/anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` §C2). At instruction level it is a **read-vs-write** flag
 (`FUN_140090960` either formats the float as text or runs `strtod`), so the squares are recomputed on
 every load. The doc has been corrected.
 
@@ -478,10 +545,13 @@ FUN_141c626a0(DAT_1462d6d58, id, 0x10);
 
 `0x30`/`0x38`/`0x40` are **vtable slot offsets, not opcodes** — an earlier doc read them as opcodes.
 
-Known opcodes so far: **`0x81` = session-create-terrain** (`FUN_140288620`, **3 × u32** payload:
+Known opcodes so far: **`0x81` = `SESSION_CREATE_TERRAIN`** (name `0x1451e5e70`; `FUN_140288620`, **3 × u32** payload:
 `WorldSizeX`, `WorldSizeY`, `sessionObjectId`, submit arg 1; the three reads are
-`141c4b66f`/`141c4b665`/`141c4b65b`, `docs/anno1800/readers/READER-COMMAND-STREAM.md` §7) and `0x76` = a
-regrow/tree operation (`rdgs::CRegrowManager::CutTree` `0x1408d59c0`). The same
+`141c4b66f`/`141c4b665`/`141c4b65b`, `docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md`; original §7 in
+`docs/anno1800/archive/superseded-2026-11-27/readers/READER-COMMAND-STREAM.md`) and **`0x76` = `PROP_SET_FLAGS`**
+(name table `0x1451f0d10[0x76]` → `0x1451e5db0`, dispatcher case `0x141c4ae50` per `engine/ANNO1800-RENDER-MESSAGES.tsv`;
+posted by `rdgs::CRegrowManager::CutTree` `0x1408d59c0`, i.e. cutting a tree flags the prop —
+`readers/ENGINE-READERS-CATALOG.md` §19.1). The same
 protocol appears in gameplay code, so it is engine-wide, not terrain-specific.
 
 **Why no dispatch table exists:** the opcode is carried as an argument on a per-thread stream. Every
@@ -505,7 +575,8 @@ from slot 9. Drain order is FIFO inside one queue; queues are indexed by thread 
 insertion order.
 
 The `0x68`-byte pool at `FUN_141d2c9c0` is **not** the command-object pool; an earlier reading of
-it as one is wrong. Full evidence: `docs/anno1800/readers/READER-COMMAND-STREAM.md` §0-§7.
+it as one is wrong. Full evidence: `docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md` (original §0-§7 in
+`docs/anno1800/archive/superseded-2026-11-27/readers/READER-COMMAND-STREAM.md`).
 
 **Do not re-try these — all three were tested and falsified:**
 

@@ -94,12 +94,19 @@ internal static class LatestAuditCommand
 		int[] bundlesByArchive = new int[stamps.Length];
 		int[] pagesByArchive = new int[stamps.Length];
 		// No shipped field marks an archive as base or patch; file.db only gives ArchiveFiles
-		// order (docs/anno1800/engine/ARCHIVE-ORDER.md:26-28). So the derived relation is "a page in an archive
+		// order (docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md:26-28). So the derived relation is "a page in an archive
 		// later than the one that owns its bundle", never a literal archive ordinal.
 		Dictionary<string, int> bundleArchiveOf = new(StringComparer.OrdinalIgnoreCase);
+		// Island bundles by content (IslandContainers), not by extension.
+		IReadOnlySet<string> islandSet;
+		RdaFileSystem latestIndex = RdaFileSystem.FromFileDatabase(latestDb);
+		using (RdaFileSystemReader latestReader = latestIndex.OpenReader())
+		{
+			islandSet = IslandContainers.Set(new ArchiveGameDataSource(latestIndex, latestReader));
+		}
 		foreach (RdaFileSystemEntry file in latestDb.Files)
 		{
-			if (file.Archive < 0 || !file.Path.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
+			if (file.Archive < 0 || !islandSet.Contains(file.Path))
 			{
 				continue;
 			}

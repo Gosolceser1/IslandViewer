@@ -13,7 +13,7 @@ document family, with the code path that resolves each field and the fields that
 - Fields that carry a game path: **105 field/extension pairs**; **97,746 occurrences** of a path-valued field have no reader, against **251,554** that a followed kind does read. The two `.prp` fields `cModelNormalTex` and `cModelMetallicTex` (5,600 occurrences each) were reclassified as followed on 2026-11-07; the pre-reclassification totals were 108,946 / 240,354.
 - Data: `docs/anno1800/audit/ISLAND-REFS-2026-11-07.csv` (per island, per kind),
   `docs/anno1800/audit/ISLAND-REFS-2026-11-07.unresolved.csv` (every unresolved path),
-  `docs/anno1800/audit/ISLAND-REFS-2026-11-07.md` (the generated report with the full field census).
+  `docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md` (the generated report with the full field census).
 - Run:
   `dotnet src/IslandEditor.Sequence/bin/Debug/net10.0/SequenceCore.dll --island-refs "<game>" docs/anno1800/audit/ISLAND-REFS-2026-11-07.csv`
 - Tool: `src/IslandEditor.Sequence/IslandReferenceAudit.cs` (`--island-refs`). It loads each island

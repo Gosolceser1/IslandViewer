@@ -60,7 +60,12 @@ $target = Join-Path $CaptureDirectory ("{0}_frame{1}.rdc" -f $Label, $frame)
 if (Test-Path $target) {
     $target = Join-Path $CaptureDirectory ("{0}_frame{1}_{2}.rdc" -f $Label, $frame, (Get-Date -Format 'HHmmss'))
 }
-Move-Item $new.FullName $target
+# RenderDoc may still hold the file open for a large capture: retry until the writer lets go.
+$moveDeadline = (Get-Date).AddSeconds($WaitSeconds)
+while ($true) {
+    try { Move-Item $new.FullName $target -ErrorAction Stop; break }
+    catch [System.IO.IOException] { if ((Get-Date) -gt $moveDeadline) { throw }; Start-Sleep -Seconds 2 }
+}
 
 $record = [pscustomobject]@{
     label      = $Label

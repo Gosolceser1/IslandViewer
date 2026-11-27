@@ -242,7 +242,7 @@ public sealed partial class TerrainMaterialColors
 
 	/// <summary>
 	/// Materials the set marks <c>GritEnabled=1</c>. The engine draws those in a second splat loop
-	/// (<c>0x141de70be CMP byte ptr [RBX+0xf0],0x1</c>, docs/anno1800/island/MATERIAL-ID-SPACE.md §1.2) whose
+	/// (<c>0x141de70be CMP byte ptr [RBX+0xf0],0x1</c>, docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md §1.2) whose
 	/// coverage is additionally masked by <c>GetGritCoverage</c>.
 	/// </summary>
 	public int GritEnabledMaterials { get; private set; }

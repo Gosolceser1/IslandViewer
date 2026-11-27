@@ -5,7 +5,7 @@ namespace IslandEditor.Viewer;
 /// else: the material set's <c>&lt;ShaderType&gt;</c>. The engine indexes the effect table at
 /// <c>0x1451f56f0</c> with <c>island+0x2f0</c> (the material set's ShaderType) and draws
 /// <c>terrain</c> / <c>terrain_arctic</c> / <c>terrain_africa</c>
-/// (<c>docs/anno1800/engine/ANNO1800-SHIPPED-TERRAIN-EFFECT.md</c>, "Which effect an island uses";
+/// (<c>docs/anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md</c>, "Which effect an island uses";
 /// PROVEN by two methods: the exe's pointer table, and <c>arctic_01.xml</c> = 1,
 /// <c>colony02_01.xml</c> = 2).
 ///
@@ -87,6 +87,15 @@ internal sealed record TerrainVariant(int? ShaderType, string SetPath, string Ef
 
 	private static void ReportAfricaGap()
 	{
-		Log.Omission("terrain.africa", "africa vegetate: the shipped block (terrain.fxh:1323-1391) multiplies SampleVegetateMask, i.e. cTerrainVegetateMask, a SESSION texture (session+0x78) with no island-side block in maindata; without a source the overlay is exactly zero, so the surface keeps the temperate model and this is printed rather than guessed");
+		// The block lives in psTerrain (terrain.fxh:839, the TerrainDefault pass of terrain_africa.fx), so only the shipped
+		// terrain draw runs it; the viewer's own terrain shader has no vegetate term.
+		if (Environment.GetEnvironmentVariable("ISLAND_SHIPPED_TERRAIN") == "1")
+		{
+			Log.Info("terrain.africa", "africa vegetate: the shipped block (terrain.fxh:1323-1391, psTerrain) multiplies SampleVegetateMask (cTerrainVegetateMask), which the engine builds from the island's irrigation (IrrigationManager/m_StaticTileGrid, RiverGrid, the region's IrrigationConfig); the viewer builds it the same way at load (Environment/IrrigationVegetateMask, see its terrain.vegetate line) and binds it by name in the shipped TerrainDefault texture table");
+		}
+		else
+		{
+			Log.Omission("terrain.africa", "africa vegetate: NOT drawn - the green irrigated land is the shipped psTerrain block (terrain.fxh:1323-1391, TerrainDefault of terrain_africa.fx), which runs only on the shipped terrain draw (ISLAND_SHIPPED_TERRAIN=1, still opt-in); the viewer's own terrain shader has no vegetate term, so the mask built at load (terrain.vegetate line) is not sampled");
+		}
 	}
 }

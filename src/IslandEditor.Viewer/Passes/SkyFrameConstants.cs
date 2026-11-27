@@ -45,7 +45,7 @@ internal static class SkyFrameConstants
 	/// <c>cMtxSkyRotDay</c> / <c>cMtxSkyRotNight</c> from <c>cTimeOfDay.x</c>: the session clock writer
 	/// <c>0x141e95bc0</c> (<c>141e95f42..141e96268</c>; <c>0x14550dc44</c> is 2π, <c>0x14550d700</c> is 0.5),
 	/// rows as stored at <c>+0x4d88</c>/<c>+0x4dc8</c>. No live read of these matrices exists; see
-	/// docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md section 8a.
+	/// docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 8a.
 	/// </summary>
 	internal static (Matrix4x4 Day, Matrix4x4 Night) SkyRotation(float timeOfDay)
 	{

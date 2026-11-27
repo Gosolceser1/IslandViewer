@@ -23,7 +23,7 @@ public sealed record TerrainLevel(int Index, int LevelSizeX, int LevelSizeZ, int
 	/// <c>map</c> of int16 world units, row-major), or null when the level ships no array. The engine's node
 	/// bounds use the same rules: MinY = trunc(min) (0x141dd9c60 141dd9df6 CVTTSS2SI), MaxY = ceilf(max)
 	/// (141dd9e04 CALL 0x14499c1dc); matched against CoarseHeightMap on 372,736 nodes
-	/// (docs/anno1800/audit/ANNO1800-VIEWER-STANDIN-AUDIT-2026-11-07.md).
+	/// (docs/anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md).
 	/// </summary>
 	public short[]? MinY { get; init; }
 
@@ -75,7 +75,7 @@ public sealed class TerrainHeader
 
 	/// <summary>
 	/// <c>Terrain/Version</c>. The engine's read arm fails the island unless it is exactly this value
-	/// (<c>0x141dd6f79 cmp r14d, 2</c> / <c>jne 0x141dd7c2b</c>, docs/anno1800/readers/READER-CODE-DEFAULTS.md section 1).
+	/// (<c>0x141dd6f79 cmp r14d, 2</c> / <c>jne 0x141dd7c2b</c>, docs/anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md section 1).
 	/// </summary>
 	internal const int RequiredVersion = 2;
 

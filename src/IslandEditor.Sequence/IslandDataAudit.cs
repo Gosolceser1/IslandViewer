@@ -44,8 +44,10 @@ public static class IslandDataAudit
 		using RdaFileSystemReader reader = index.OpenReader();
 		GameInstall install = GameInstall.Detect(gameFolder);
 
+		// Islands by content (IslandContainers), not by extension.
+		IReadOnlySet<string> islandSet = IslandContainers.Set(new ArchiveGameDataSource(index, reader));
 		List<RdaFileSystemEntry> bundles = index.Files
-			.Where(file => file.Path.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase))
+			.Where(file => islandSet.Contains(file.Path))
 			.Where(file => filter == null || file.Path.Contains(filter, StringComparison.OrdinalIgnoreCase))
 			.OrderBy(file => file.Path, StringComparer.OrdinalIgnoreCase)
 			.ToList();

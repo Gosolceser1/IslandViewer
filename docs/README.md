@@ -11,6 +11,7 @@ Anno 117 reference lives under [`anno117/`](anno117). The shared rules live unde
 
 1. **Start here** — this file is the single index; each line is one document, its purpose and its status.
 2. **Then read [ENGINEERING-STANDARDS.md](process/ENGINEERING-STANDARDS.md)** — it is binding before any change.
+3. **Before creating, moving, renaming or deleting any document, read [DOC-SYSTEM.md](process/DOC-SYSTEM.md)** — the only five places a document may live, the rules, the gate, and the live migration plan.
 3. **Then use [`anno1800/audit/`](anno1800/audit) and [`anno117/`](anno117)** for dated measurements. Legend: **current** = believed correct now, **active** = being changed by the render refactor, **snapshot** = dated measurement, **superseded** = banner at top points elsewhere, **historical** = kept for the record only.
 
 ## 0. Which game?

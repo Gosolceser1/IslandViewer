@@ -1119,6 +1119,10 @@ only consumer `GetDistanceAlpha` (`prop_terrain_object.fxh:219-233`) is called o
 (`:487-497`, `:791-801`), so it cannot change a pixel. Written 0, `RO-PROP-GRASS-VIEWDISTANCE`. **No distance fade
 exists in this shader version** (§C row C5).
 
+**Conclusion (2026-11-28):** `cGrassViewDistance` is **filled** (`0x1462bc758+0x150`, `141e68416`) but its
+only consumer is commented out. It is a dead shader path, not a missing value; the viewer's omission and
+`RO-PROP-GRASS-VIEWDISTANCE` are correct, so the row is **not a gap**.
+
 Coverage: `.tmc` pages carry one `<Coverages>` byte per ground object (`TerrainBuilder.MeshPages.cs:177-200`); the
 engine stores it in scale **y** (`prop_grass.fx:18`; `prop_pebble.fx:16-18`, "scale.y holds the coverage"). The viewer's
 ground-object path had it in colour alpha (`Program.Viewer.cs AddGroundObjects`); `PropGrassEffect.GrassScaleAndColour`

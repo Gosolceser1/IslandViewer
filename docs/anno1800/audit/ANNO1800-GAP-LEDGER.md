@@ -113,7 +113,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | cloud-shadow block from ambient | **HAVE** (factor 1, no cloud texture) | `ANNO1800-11-VEGETATION.md` §Z (§9 R1) | VW |
 | `cCloudTex` producer | **NOT FOUND (dead name, 0 refs)** (2026-11-28) — string `0x14520ac80` has **0 references** outside `.pdata`; no binder and no producer; cloud shadows cannot darken; viewer omission correct | `ANNO1800-11-VEGETATION.md` §9 | DS |
 | `prop_grass` effect | **HAVE** (39/47 meshes on 12 islands) | `ANNO1800-11-VEGETATION.md` §Z (§10.2) | VW |
-| `cGrassViewDistance` | **NOT FOUND** (no pixel effect) | `ANNO1800-11-VEGETATION.md` §Z (§10.2) | — |
+| `cGrassViewDistance` | **NOT A GAP (filled but unconsumed)** (2026-11-28) — filled at `0x1462bc758+0x150` by `141e68416`; its only consumer `GetDistanceAlpha` is commented out, so no pixel effect; viewer omission correct | `ANNO1800-11-VEGETATION.md` §10.2 | — |
 | `Type=Pebble` effect | **NOT A GAP** (2026-11-28) — 0 configs use it | `ANNO1800-11-VEGETATION.md` §Z (§10.2) | VW |
 | plant meshes without `.fxo` variant (`NF-SHIPPED-VARIANT`) | **MISSING** | `ANNO1800-11-VEGETATION.md` §Z (§9 R4) | VW |
 | packed-normal divisor 255 | **HAVE** | `ANNO1800-11-VEGETATION.md` §Z (§7.1) | VW |

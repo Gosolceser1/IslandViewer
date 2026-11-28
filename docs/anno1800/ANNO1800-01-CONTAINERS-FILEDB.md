@@ -479,8 +479,9 @@ SALT = 5443083368c9be33b50e3fdb3a8fa287   (32 ASCII hex, Anno1800.exe file offse
 ```
 
 Shipped verification on this install: `md5(file.db)` = `4e72cc883480ea26b719089537dd6981`; outer MD5 of
-`inner + "\r\n" + salt` = `5c95022cd1c0dc28055f03187bc14774` = the 32-byte `checksum.db` file. `file.db`
-is a loose **589,185,296-byte** file. The formula and salt come from `GameFileChecksum.cs` (AnnoRDA
+`inner + "\r\n" + salt` = `5c95022cd1c0dc28055f03187bc14774` = the 32-byte `checksum.db` file. Both are
+**loose** files under `maindata\` (`checksum.db` is not inside `file.db`); `file.db` is **589,185,296
+bytes**. Re-verified 2026-11-28 against the live install (stored 32 B, exact match). The formula and salt come from `GameFileChecksum.cs` (AnnoRDA
 `ChecksumDB/Generator.cs`); the salt is located by the engine's wide `checksum.db` marker. Layout and
 target are closed; the boot loader is `0x1400e0db0`.
 

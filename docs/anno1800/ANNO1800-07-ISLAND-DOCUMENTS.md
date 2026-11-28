@@ -940,6 +940,12 @@ Ranked unused (impact × population) — all engine read sites **NOT FOUND** unl
 `CameraSequenceManager`, `TintsMap`, `Flags` bitmaps. Next action: extend `IslandDataAudit` to descend
 `AreaManagerData/None/Data`; locate read sites with `ghidra.ps1 find SequenceData|DyeColor|QuestObject` (§Z).
 
+**`Mesh/DyeColor` + `Mesh/Flags` read site (CONFIRMED, 2026-11-28).** `FUN_141067810` is the object
+gamedata read/write for these fields: it hashes the 5-byte `Flags` key with FNV-1a64 and looks it up in the
+field map (value ushort at `node+0x30`); `DyeColor` (`0x1451440c8`) is read/written as a 4-byte value at
+`0x141067ea4` (`FUN_1400b1cc0` read / `FUN_140098f20` write). `SequenceData`, `QuestObject` and
+`ParticipantID` are not in this function.
+
 ## 9. Bundle partial-read audit (2026-11-10) and reader reach (2026-11-11)
 
 Source: `audit/READER-BUNDLE-2026-11-10.md` (Anno 1800 retail `maindata`, 301 bundles; measuring tool

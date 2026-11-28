@@ -86,7 +86,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | `WaterFlow` bind or omission | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§9.2) | VW |
 | Bezier `d`/`u0`/`TangentScale`/`Minimum`/`Maximum`/`PathColor` carried verbatim | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§9.4) | DS |
 | object-field census over 301 islands (descend `AreaManagerData/None/Data`) | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§8 next action) | DS |
-| object fields `SequenceData`/`DyeColor`/`Mesh/Flags`/`QuestObject`/`ParticipantID` read sites | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§O25) | DS |
+| object fields `SequenceData`/`DyeColor`/`Mesh/Flags`/`QuestObject`/`ParticipantID` read sites | **PARTIAL** (2026-11-28) — `Mesh/DyeColor` + `Mesh/Flags` **HAVE**: `FUN_141067810` (5-byte `Flags` FNV-1a64 field map, value ushort at `node+0x30`; `DyeColor` tag `0x1451440c8` 4-byte at `0x141067ea4`); `SequenceData`/`QuestObject`/`ParticipantID` still not in this function | `ANNO1800-07-ISLAND-DOCUMENTS.md` §9.1 | DS |
 | placement gates (`Mesh/Conditions`, `CurrentSequenceID`) | **HAVE** (2026-11-26) | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§11, `ParticleGate.cs`) | VW |
 | `DAYNIGHT_TRANSFORM`, BONELINK pose | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§O26) | DS |
 | file-reference rule (field-level, `DisabledByFlag`) | **HAVE** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§7.1) | VW |
@@ -135,7 +135,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | 11 | camera near/far and haze factor | **PARTIAL** | `SCATTERING-PRODUCERS.md:98-175` | VW |
 | 15 | water-effects particles (beach surf) | **MISSING** | `ANNO1800-WATER.md:2851-2858` | VW |
 | 18–19 | fog/weather/wetness/cloud shadows; NIGHT_GLOW, DAYNIGHT, island `TimeOfDay` | **MISSING** | `DELIVERY-LIGHTING:99-104`; `ANNO1800-12-PROPS-RENDER.md` §Z (§14.1 M4); `ANNO1800-15-SHADOWS.md` §Z (§9.1, §9.5 cloud shadows) | VW/DS |
-| 22 | water cut-outs (`WATER_CUTOUT_ENABLED`, 5,254 `.cfg`) | **DONE (model_pbr path, 2026-11-28)** — compiled pre-pass `StencilRef` read from `sbModelNormalsDepth`; parts with no exact variant use `PropPass.PipelineWaterCutout` (ref 1, Always/Replace, mask 1). model_water/model_glass/decal pending | `model_footer.fxh:473-482`; `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.3/§Z; `Dx12Viewer.Pipelines.cs` `CreatePropPipelines` | VW |
+| 22 | water cut-outs (`WATER_CUTOUT_ENABLED`, 5,254 `.cfg`) | **DONE (model_pbr path, 2026-11-28)** — colour variant selected without the pre-pass-only define; the colour PSO writes `WATER_CUTOUT_STENCIL_REF` 1 in `sbModel`; parts with no colour variant use `PropPass.PipelineWaterCutout` (ref 1, Always/Replace, mask 1). model_water/model_glass/decal pending | `model_footer.fxh:473-482`; `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.3/§Z; `Dx12Viewer.ShippedModelPbr.cs`, `Dx12Viewer.Pipelines.cs` | VW |
 | 23 | quality fallback Low instead of engine default High | **PARTIAL** | `ENGINE-SETTINGS-DEFAULTS.md:253-263` | VW |
 
 ## 5. Rendering defects seen in frames

@@ -509,7 +509,9 @@ field map and the squared precompute are instruction-level. Its transform type n
 4,972 shipped blocks. There is **no mirror/reflection field** in the block. The earlier "mirrored biped" is
 the **older inverse-rest reading**, resolved by the `.rdm` pose convention (`RdmPose.cs`): rest =
 `T(-R(q)t)·R(q)`, frame = `T(t)·R(x,y,z,-w)` (engine sampler `0x142399210` negates `w` and nlerps through
-`0x141420b10`), palette = `inverse(rest)·pose`. No separate mirror field/feature. GPU palette wiring is the
+`0x141420b10`), palette = `pose · inverse(rest)` (order proven by the stretch test: the left product stretches
+hierarchical rigs to 1.5×0.7×1.6 m, the right keeps 0.14×0.63×0.23 m inside a 0.64×0.635×0.115 m mesh at the
+same rotation angle). No separate mirror field/feature. GPU palette wiring is the
 separate skinned-animation row. Its transform type name index is **13** (§4.4i).
 
 **Runtime class dead (2026-11-28).** The serializer is slot 27 of vtable `0x1451efc80` (thunk

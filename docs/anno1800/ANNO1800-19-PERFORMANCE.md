@@ -2639,9 +2639,14 @@ remains open.
 The device object (`[0x1462bc600]`) keeps two `DXGI_QUERY_VIDEO_MEMORY_INFO` blocks: local (dedicated) at +0x268
 Budget, +0x270 CurrentUsage, +0x278 AvailableForReservation, +0x280 CurrentReservation; non-local (shared) at
 +0x288..+0x2a0. Evidence: `CDevice3D12_BuildInfoString` (`0x141d454df` `mov r8,[rsi+0x268]` …) prints all eight; the
-memory report `FUN_141eb4790` prints Video/Shared Memory Budget and Used from +0x268/+0x270 and +0x288/+0x290. The
-query itself is the `lea r9,[rbx+0x268]` out-pointer at `0x141d4544b`/`0x141d46598` (callee not yet named).
-CONFIRMED for the layout; which system reads the budget to decide downgrades is **OPEN** (§O O11).
+memory report `FUN_141eb4790` prints Video/Shared Memory Budget and Used from +0x268/+0x270 and +0x288/+0x290.
+**Query CONFIRMED 2026-11-28:** `FUN_141d46580` (adapter object at `device+0xb8`) and `FUN_141d453d0` call the
+adapter's vtable `+0x70` = **`IDXGIAdapter3::QueryVideoMemoryInfo`** with `(NodeIndex=0, SegmentGroup=0/1,
+pInfo=&device+0x268/+0x288)`; call sites `0x141d4544b` and `0x141d46598`. Consumers found are the
+`CDevice3D12_BuildInfoString` at `0x141d454df` and the memory report `FUN_141eb4790`; **no TMMU/downgrade reader**
+of `+0x268` was found, and TMMU's own budget is the adapter-desc `DedicatedVideoMemory × 0.3` path (§16.2), not
+this block. The DXGI budget is therefore **queried and reported, not used to decide downgrades** (INFERRED from
+the absence of a reader; the report is CONFIRMED).
 
 ### 16.5 Related budgets established elsewhere (pointers, not re-derived)
 
@@ -3146,7 +3151,7 @@ Carried from `audit/ENGINE-PERFORMANCE-2026-11-13.md` header and `audit/ENGINE-P
 | O8 | 1800 header `+0x34/+0x38` → island `+0xd8/+0xdc` copy | `stores 0x141dd6890` negative (§18.1). Next: `refs 0x141c72510` (the header reader's caller chain) and `stores` on the function holding `0x141dd6f8d` |
 | O9 | the `settings+0x90` base from a call site | **NOT FOUND (bounded 2026-11-28)** — settings vtable `0x1451f1968` methods checked; `FUN_141c352e0` writes only `+0x198` array (`FUN_141c72190`, stride 0x58); quality appliers `FUN_141c42600`/`FUN_141c35770` write `+0x4c..+0x7c`/`+0x1b0`; `FUN_141c35170` writes `+0x180/+0x184..+0x189`; no `+0x90` copy. Re-check the live offset/semantics next |
 | O10 | TMMU: what sets texture flag `+0xbc` bit 1 | **CLOSED 2026-11-28** — no writer sets bit 1 anywhere in the image; the only `MOV byte [reg+0xbc],2` hit (`0x140d8ddc3`) is an unrelated gameplay object. Bit 1 stays 0, all textures streamable; the "keep full" exemption is dead. Sort key = texture pointer (`0x141ceeaa0` at `0x141dbab20`); size function `0x141dba420` decoded; downgrade body `0x141ebd840` is the request (§16.2) |
-| O11 | the producer of "Deferred Upgrade Requests" (`+0x36520`) | **CLOSED NEGATIVE 2026-11-28** — only reset (`0x141dc494d`), report copy (`0x141eb0eae/eb4`) and read (`0x141eb5510`); no increment exists, so the counter is always 0. The engine still defers the request; only the report is missing the count. Separate remaining lead: which system reads the DXGI budget at device `+0x268` (`0x141d4544b`/`0x141d46598`) |
+| O11 | Deferred Upgrade Requests producer; DXGI budget reader | **CLOSED 2026-11-28** — (a) the deferred counter is never incremented (only reset `0x141dc494d`, report copy `0x141eb0eae/eb4`, read `0x141eb5510`), so it is always 0; (b) device `+0x268/+0x288` are `DXGI_QUERY_VIDEO_MEMORY_INFO` blocks written by **`IDXGIAdapter3::QueryVideoMemoryInfo`** (adapter at `device+0xb8`, vtable `+0x70`; call sites `0x141d4544b`/`0x141d46598`, args `(0,0/1,&info)`). Consumers are `CDevice3D12_BuildInfoString 0x141d454df` and report `FUN_141eb4790`; no TMMU/downgrade reader, so the DXGI budget is report-only |
 
 ## N. Not carried (on purpose)
 

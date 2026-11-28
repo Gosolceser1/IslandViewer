@@ -955,7 +955,12 @@ same body: `CurrentSequenceID` tag `0x145144078` at `0x14106a1f1`, `IdleSequence
 **`QuestObject/QuestIDs` reader (2026-11-28).** `FUN_140e03e00` reads the `QuestIDs` chunk (tag
 `0x145127c20`), count `field+0x28`, each element **4 bytes** (a quest ID); the writer is `0x140e04768`.
 `ObjectWasVisible` has only the writer site `0x140d94c2e`; `OverwriteVisualParticipant` has the site
-`0x140d94c67` (register not RDX), so its reader is not confirmed. `ParticipantID` is still open.
+`0x140d94c67` (register not RDX), so its reader is not confirmed.
+
+**`ParticipantID` read site (2026-11-28).** `0x14021acf3` in `FUN_14021abe0` calls
+`FUN_140238070(param_2, tag 0x14506ed10, param_1 + 8, 0xffffffff)`: the field is read into the object at
+`+8` (int). The containing function is the large object/session serializer; `ObjectWasVisible` /
+`OverwriteVisualParticipant` remain write-side only.
 
 ## 9. Bundle partial-read audit (2026-11-10) and reader reach (2026-11-11)
 

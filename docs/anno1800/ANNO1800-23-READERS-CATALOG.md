@@ -3394,6 +3394,35 @@ Still **OPEN:** the actual vertex/UV builder that turns a tile id plus these eig
 `StreetVertex`/`StreetTangentVertex` data; the present decode is the CPU cell graph and bucket assignment
 that builder reads.
 
+### 49.8 The `Street` asset reader (CONFIRMED, 2026-11-28)
+
+`FUN_1420eb540` is the `Street` asset reader (the `<Street>` block of `assets.xml`). It reads, in order:
+
+| field | storage | string |
+|---|---|---|
+| `AutoCreateStyle` bool | `+0x10` | `0x1452b89e0` |
+| `CfgFileName` file | `+0x18` | `0x1452b89d0` (via `FUN_1420a1800`) |
+| `NormalColor` int | `+0x20` | `0x1452b89c0` |
+| `InvalidColor` int | `+0x24` | `0x1452b89b0` |
+| `BridgeAsset` int | `+0x28` | `0x1452b8ab8` |
+| `InternalID` int | `+0x2c` | `0x145102ca8` |
+| `DecalMapping` file | `+0x30` | `0x1452b8aa8` (via `FUN_1420a1800`) |
+| `DecalVariation` file | `+0x38` | `0x1452b8a98` (via `FUN_1420a1800`) |
+| `HidePropsAfterBuilding`, `HidePropsWhileBuilding` ints | `+0x40`, `+0x44` | `0x1452b8a80`, `0x1452b8a68` |
+| `StyleRows`, `StyleCols`, `Quality` ints | `+0x48`, `+0x4c`, `+0x50` | `0x1452b8a58`, `0x1452b8a48`, `0x1452b8a40` |
+| `OverbuildRule` string → style id | `+0x54` | `0x1452b87f8`; table `0x1452c2d90` |
+| `SpeedFactor` float | `+0x58` | `0x1452b87e8` |
+| bools `IsLogicRoad`, `IsRailway`, `IsGroundDecal`, `IsHarbour`, `IsPlazza`, `UsesObjectHighlighting`, `IsCanal`, `IsDirtCanal`, `CanBuildOnShore`, `IsRenderedExternally`, `IsDeletable`, `CheckComplexID`, `HasFeedbackPathPlanningPenalty`, `IsIrrigationPipe` | `+0x5c..+0x6a` | `0x1452b87d8` .. `0x1452b8808` |
+| `RenderCfgAdditionInsteadOfDecal`, `CfgAdditionAtlas` | `+0x6c..+0x70` | `0x1452b8938`, `0x1452b8a08` |
+| `AdaptToNeighbors` child | `+0x70+` | `0x1452b89f0` |
+
+The style enum at `0x1452c2d90` (10 entries) is `0 Default`, `1 BadStreet`, `2 GoodStreet`, `3 Rail`,
+`4 Railcrossing`, `5 IrrigationPipe`, `6 IrrigationPipeStreetCrossing`, `7 Harbour`, `8 Visual`,
+`9 QuayStreet`; `[NONE]` (`0x1452bc58c`) maps to `0xffff`. The `DecalMapping`/`DecalVariation` values are
+**file references**, not inline tables: the shipped `.txt.bin`/`_var.txt` are loaded by the resource system,
+so the engine-side table parser is still **NOT FOUND** (the data-side regeneration in §49.4 remains the
+only proof of the table encoding).
+
 ### 49.2 The ids on campaign_colony01_prosperity_01
 
 | StreetID | cells | asset (GUID, name) | cfg | DecalMapping | DecalVariation |

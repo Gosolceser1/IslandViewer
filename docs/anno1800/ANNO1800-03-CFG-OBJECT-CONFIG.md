@@ -446,7 +446,8 @@ The remaining four shipped tags have no reader in this path:
 - `+0x24` `ApplyRandomOffset` (bool);
 - `+0x25` `TimeSlice` (`FUN_141c24310`, the bool/child reader — not a float vector).
 
-Its transform type index is **4** in the `0x145f04880` table (§4.4i).
+Its transform type index is **20** in the `0x145f04800` table (§4.4i); an earlier `4` reading came from
+starting at the `+0x80` sub-table.
 
 The block is a **time-window switch with a fade and an optional per-object random offset** (4,796 shipped
 occurrences). The runtime application — when it flips the material/visibility and how it compares
@@ -472,7 +473,8 @@ use it as the bone-mirror lead.
 - `+0x24` `StartScale`, `+0x28` `EndScale` (floats).
 
 This is the `DAMAGE_TRANSFORM` serializer (3,045 shipped blocks); the vtable slot is still in `.text1`, so
-the ConfigType index is not resolved, but the field map is instruction-level.
+the ConfigType index is not resolved, but the field map is instruction-level. Its transform type name
+index is **10** (§4.4i).
 
 #### 4.4f `DISTANCESCALE_TRANSFORM` reader (CONFIRMED fields, 2026-11-28)
 
@@ -483,7 +485,8 @@ the ConfigType index is not resolved, but the field map is instruction-level.
 - it precomputes `+0x30 = DistanceStart²` and `+0x34 = DistanceEnd²` (the runtime uses squared distances).
 
 2,400 shipped blocks. The vtable slot is still in `.text1`, so the ConfigType index is unresolved; the
-field map and the squared precompute are instruction-level.
+field map and the squared precompute are instruction-level. Its transform type name index is **18**
+(§4.4i).
 
 #### 4.4g `BONELINK_TRANSFORM` reader (CONFIRMED fields, 2026-11-28)
 
@@ -492,7 +495,8 @@ field map and the squared precompute are instruction-level.
 - `+0x20` `ModelID`, `+0x24` `SkeletonID`, `+0x28` `BoneID` (ints, `FUN_1400903e0`).
 
 4,972 shipped blocks. There is **no mirror/reflection field** in the block; the `BONELINK` mirror gap is
-therefore not a config flag — it is in the bone/skeleton data or the quaternion, and stays OPEN.
+therefore not a config flag — it is in the bone/skeleton data or the quaternion, and stays OPEN. Its
+transform type name index is **13** (§4.4i).
 
 #### 4.4h `OBJECTLINK_TRANSFORM` reader (CONFIRMED fields, 2026-11-28)
 
@@ -500,24 +504,33 @@ therefore not a config flag — it is in the bone/skeleton data or the quaternio
 - `+0x18` `Conditions` (int, `FUN_1400903e0`);
 - `+0x20` `ModelID` (int, `FUN_1400903e0`, same field name address as BONELINK).
 
-452 shipped blocks. The vtable slot is still in `.text1`, so the ConfigType index is unresolved.
+452 shipped blocks. The vtable slot is still in `.text1`, so the ConfigType index is unresolved; its
+transform type name index is **14** (§4.4i).
 
 #### 4.4i Transform type name table (CONFIRMED, 2026-11-28)
 
-`0x145f04880` is a 7-entry `char*` table of inline names in `.rdata`:
+The full `char*` table is at **`0x145f04800`**, 23 entries (0..22); `0x145f04880` is only the
+`+0x80` sub-table where an earlier pass started reading:
 
-| index | name |
-|---:|---|
-| 0 | `PHYSICS_TRANSFORM` |
-| 1 | `VISIBILITY_TRANSFORM` |
-| 2 | `DISTANCESCALE_TRANSFORM` |
-| 3 | `RENDERFLAG_TRANSFORM` |
-| 4 | `DAYNIGHT_TRANSFORM` |
-| 5 | `UNEVENTERRAIN_TRANSFORM` |
-| 6 | `WATERWAVE_TRANSFORM` |
+| index | name | index | name |
+|---:|---|---:|---|
+| 0 | `LIGHT` | 12 | `COLOR_TRANSFORM` |
+| 1 | `COLLISION` | 13 | `BONELINK_TRANSFORM` |
+| 2 | `SEQUENCE` | 14 | `OBJECTLINK_TRANSFORM` |
+| 3 | `MAIN` | 15 | `ORIENTATION_TRANSFORM` |
+| 4 | `MATERIAL` | 16 | `PHYSICS_TRANSFORM` |
+| 5 | `ANIMATION` | 17 | `VISIBILITY_TRANSFORM` |
+| 6 | `COLLISIONSHAPE` | 18 | `DISTANCESCALE_TRANSFORM` |
+| 7 | `PROP` | 19 | `RENDERFLAG_TRANSFORM` |
+| 8 | `LOD_TRANSFORM` | 20 | `DAYNIGHT_TRANSFORM` |
+| 9 | `ANIMATION_TRANSFORM` | 21 | `UNEVENTERRAIN_TRANSFORM` |
+| 10 | `DAMAGE_TRANSFORM` | 22 | `WATERWAVE_TRANSFORM` |
+| 11 | `DESTRUCTION_TRANSFORM` | | |
 
-The table has no direct code reference (the transform container carries the type index), but it fixes the
-enum order for the `.cfg` transformer families, including `DAYNIGHT_TRANSFORM` = 4.
+Indices 0–7 are node/content type names; 8–22 are transform type names. The table has no direct code
+reference (the container carries the type index), but it fixes the enum: `DAMAGE_TRANSFORM` 10,
+`COLOR_TRANSFORM` 12, `BONELINK_TRANSFORM` 13, `OBJECTLINK_TRANSFORM` 14, `ORIENTATION_TRANSFORM` 15,
+`DISTANCESCALE_TRANSFORM` 18, `DAYNIGHT_TRANSFORM` 20, `WATERWAVE_TRANSFORM` 22.
 
 ### 4.5 "Is everything inside a `.cfg` read?"
 

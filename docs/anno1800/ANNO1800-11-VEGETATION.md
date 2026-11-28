@@ -407,6 +407,13 @@ count), then per pass runs `FUN_141cdd240()` (begin pass), renderer `vtable+0x98
 that this path does not run (INFERRED). The earlier "compute dispatch OPEN" is **withdrawn**; the texture
 is filled/blurred by this draw pass. `FUN_141e90410` is the pass executor, not only a release path.
 
+**Per-frame update (CONFIRMED 2026-11-28).** The preceding stage is `FUN_141e939a0` (manager
+`[0x1462bc738]`): it checks the effect set (`+0x1a8`, `+0x151`) and `cbPropVisibility` (`+0x168`), binds the
+four visibility views (`+0x178`), selects effect **technique 0** (`FUN_141cdd150(effect, 0)`), runs the
+prop culling/object-buffer update (`+0x1b0`, `+0x1a0`) and sets `+0x1f8 = 1` at `0x141e93e20`. Then
+`FUN_141e90410` runs the technique-1 quad fill/blur. So the pass is two techniques: **0 = object/visibility
+update**, **1 = six-vertex quad fill/blur**.
+
 ### 4.4 Density MRT: 128 × 128, two RG targets (CONFIRMED)
 
 `CPropManager::Create` `FUN_141e8ee40`:

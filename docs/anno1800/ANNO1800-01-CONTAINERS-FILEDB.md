@@ -488,6 +488,8 @@ target are closed; the boot loader is `0x1400e0db0`.
 `maindata/checksum.db`) appends the 32-byte salt at `0x145055158` (`FUN_14004f460(...,0x20)`), runs MD5
 (`FUN_144416a40` init, `FUN_144416a90` update, `FUN_1444168e0` final) and compares the result with the
 checksum text (`FUN_14004e920`). The salt is therefore used by the engine itself, not only by the viewer.
+The order is also visible: `FUN_1400edcf0` builds the string (inner digest + CRLF), then the salt is
+appended, then MD5 runs — matching the shipped `inner + "\r\n" + salt` formula.
 
 ### 3.2 The document: sections, name tables, footer
 

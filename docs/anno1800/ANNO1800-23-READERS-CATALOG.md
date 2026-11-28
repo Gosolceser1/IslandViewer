@@ -3423,6 +3423,21 @@ The style enum at `0x1452c2d90` (10 entries) is `0 Default`, `1 BadStreet`, `2 G
 so the engine-side table parser is still **NOT FOUND** (the data-side regeneration in §49.4 remains the
 only proof of the table encoding).
 
+### 49.9 Street map block storage (PARTIAL, 2026-11-28)
+
+`FUN_140c5fc00` is `rdgs::CStreetMap::BuildCursor` (log string `0x1451121a0`; the surrounding file is
+`StreetMap.cpp`, `0x145112250`). It reads the street map's **16 x 16 block grid**:
+
+- grid width `map+0xf8`, stride `map+0xfc`, height `map+0x100`, block array `map+0x108`;
+- a block record is 0x10 bytes: `+0` is a single ushort tile id for a uniform block, `+8` a pointer to a
+  **256-entry ushort table** of tile ids;
+- for cell `(x, y)`: block = `(((y >> 4) * stride) + (x >> 4)) * 0x10 + array`; tile =
+  `table[(y & 0xf) * 16 + (x & 0xf)]`, or the block's single ushort when `+8` is null.
+
+The 512-byte `DecalMapping` file (§49.4) is exactly 256 x 2 bytes, the same 16 x 16 ushort shape. The step
+that fills a block's 256-entry table from that file (and how the 8-neighbour mask selects the entry) is
+still **OPEN**; `UpdateVariationMap` `0x140c61a20` writes per-cell variation bits, not the mapping table.
+
 ### 49.2 The ids on campaign_colony01_prosperity_01
 
 | StreetID | cells | asset (GUID, name) | cfg | DecalMapping | DecalVariation |

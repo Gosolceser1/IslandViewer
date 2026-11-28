@@ -936,6 +936,6 @@ repository.
 | packed-vector rule from the prop VS input declaration | OPEN | §4.5 | DS |
 | `.rdm` skin / `W` / `I` / `skeletonIndex` | missing (skinning); joints read for BONELINK (dispatch §4) | §4.1, §7.4 | VW |
 | `exportInfo` `.rmp` profile classifier | missing | §4.1 | VW |
-| skinned animation (palette `cModelMatrixBuffer`, CPU-evaluated) | missing in viewer; engine path known | §7.5–§7.6 | VW |
+| skinned animation (palette `cModelMatrixBuffer`, CPU-evaluated) | **DELIVERED** (2026-11-28) — `RdmAnimation.cs` 2,338/2,338 clips, `RdmPose` palettes; engine path `0x142399210` | §7.5–§7.6 | VW |
 | cloth CPU simulation | missing (RO-CLOTH) | §8 | VW |
 | `LowPolyData` shipped atlas tiles uploaded directly | missing (`RO-CLUSTER-ATLAS`) | §9.2 | VW |

@@ -1011,7 +1011,7 @@ The sea was a **flat mesh shaded as if it had waves**: `WaterPS` reconstructed t
 | code | what cannot be reproduced |
 |---|---|
 | `water.patch.visibilityblock` | `cPropBlurredVisibilityTex` (`:107-113`): none in viewer, `wavesBlockedByBuildings = 1` |
-| `water.patch.underwater` | `cUnderwaterHeightMap` (`:115-126`): no producer in the data; `WaterInfos.r` is the shipped grid's own value |
+| `water.patch.underwater` | `cUnderwaterHeightMap` (`:115-126`): builder effect **HAVE** (`FUN_141ded750`, `underwater_builder.fx`; dispatch NOT FOUND bounded); viewer build is OPEN; `WaterInfos.r` is the fallback |
 
 `water.patch.displacement` **removed**.
 
@@ -1052,7 +1052,7 @@ Re-confirmed after the river fix (A18.6): near quad-vs-patch **404,394 px (43.88
 #### A10.7 What the patch sea still cannot do (PG, 2026-11-14)
 
 - Wave normal is a per-pixel gradient of `cSmallWaveGradientMap`/`cLargeWaveGradientMap`, not geometric (as shipped); under MSAA and at joins the shading normal is smoother (or sharper) than the triangle.
-- `cPropBlurredVisibilityTex` missing; `cUnderwaterHeightMap` missing.
+- `cPropBlurredVisibilityTex` is **inactive** (dead producer, `ANNO1800-11` §4.3a); `cUnderwaterHeightMap` builder effect **HAVE**, viewer build **OPEN**.
 - Dry-patch cull and the no-cull seam technique not reproduced (`water.patch.drycull`, `water.patch.seams`); cascade extent still the camera far plane (`water.patch.extent`).
 - The 8 m .. 128 m ladder resolves the FFT field to ~6 cm at the eye and ~1 m at 128 m; detail shorter than vertex spacing only in shading.
 - Omission baseline (`docs/audit/OMISSION-BASELINE-*.json`) needs a rebuild on the next accepted all-island run: one code removed, two added.

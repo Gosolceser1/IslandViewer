@@ -237,7 +237,7 @@ public static class DiagnosticsLog
 			AppendStable(text);
 			if (level >= LogLevel.Warning)
 			{
-				if (RecentProblems.Count >= 256)
+				if (RecentProblems.Count >= ErrorRingCapacity)
 				{
 					RecentProblems.Dequeue();
 				}
@@ -461,7 +461,7 @@ public static class DiagnosticsLog
 			}
 			if (!knownGap && !RecentProblems.Contains(issue.Line))
 			{
-				if (RecentProblems.Count >= 256)
+				if (RecentProblems.Count >= ErrorRingCapacity)
 				{
 					RecentProblems.Dequeue();
 				}

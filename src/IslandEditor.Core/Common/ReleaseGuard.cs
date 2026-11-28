@@ -17,9 +17,9 @@ public sealed class ReleaseGuard
 
 	public int ActiveCalls => Volatile.Read(in _activeCalls);
 
-	public bool IsReleaseRequested => Volatile.Read(in _state) != 0;
+	public bool IsReleaseRequested => Volatile.Read(in _state) != Live;
 
-	public bool IsReleased => Volatile.Read(in _state) == 2;
+	public bool IsReleased => Volatile.Read(in _state) == Released;
 
 	public void Enter()
 	{
@@ -33,15 +33,15 @@ public sealed class ReleaseGuard
 		{
 			throw new InvalidOperationException("ReleaseGuard.Exit without a matching Enter.");
 		}
-		return num == 0 && Interlocked.CompareExchange(ref _state, 2, 1) == 1;
+		return num == 0 && Interlocked.CompareExchange(ref _state, Released, Requested) == Requested;
 	}
 
 	public bool RequestRelease()
 	{
-		if (Interlocked.CompareExchange(ref _state, 1, 0) != 0)
+		if (Interlocked.CompareExchange(ref _state, Requested, Live) != Live)
 		{
 			return false;
 		}
-		return Volatile.Read(in _activeCalls) == 0 && Interlocked.CompareExchange(ref _state, 2, 1) == 1;
+		return Volatile.Read(in _activeCalls) == 0 && Interlocked.CompareExchange(ref _state, Released, Requested) == Requested;
 	}
 }

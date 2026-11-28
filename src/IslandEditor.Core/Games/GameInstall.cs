@@ -113,7 +113,7 @@ public sealed record GameInstall(GameProfile Profile, string ArchiveFolder, stri
 					best[item] = (directory, archives.Length, depth);
 				}
 			}
-			if (depth >= 4)
+			if (depth >= MaximumSearchDepth)
 			{
 				return;
 			}

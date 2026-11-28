@@ -25,7 +25,7 @@ public static class FallbackDiagnostics
 				where !afterTags.TryGetValue(pair.Key, out var value2) || value2 < pair.Value
 				orderby pair.Value - afterTags.GetValueOrDefault(pair.Key) descending
 				select $"{pair.Key} {pair.Value}->{afterTags.GetValueOrDefault(pair.Key)}").ToList();
-			string value = ((list.Count == 0) ? "none" : (string.Join(", ", list.Take(12)) + ((list.Count > 12) ? $", +{list.Count - 12} more" : string.Empty)));
+			string value = ((list.Count == 0) ? "none" : (string.Join(", ", list.Take(MaxListedTags)) + ((list.Count > MaxListedTags) ? $", +{list.Count - MaxListedTags} more" : string.Empty)));
 			DiagnosticsLog.Write(LogCategory.Export, $"FALLBACK {subject}: {reason}; written by the model writer instead. elements {dictionary.Values.Sum()} -> {afterTags.Values.Sum()}, chars {before?.Length ?? 0} -> {after.Length}, fewer: {value}", LogLevel.Warning, callerFile, callerMember, callerLine);
 		}
 		catch
@@ -37,7 +37,7 @@ public static class FallbackDiagnostics
 	{
 		try
 		{
-			string value = string.Join(", ", items.Take(12)) + ((items.Count > 12) ? $", +{items.Count - 12} more" : string.Empty);
+			string value = string.Join(", ", items.Take(MaxListedTags)) + ((items.Count > MaxListedTags) ? $", +{items.Count - MaxListedTags} more" : string.Empty);
 			DiagnosticsLog.Write(LogCategory.Export, $"UNAPPLIED {subject}: {reason}; {items.Count} edit(s) not written: {value}", LogLevel.Warning, callerFile, callerMember, callerLine);
 		}
 		catch
@@ -64,7 +64,7 @@ public static class FallbackDiagnostics
 		}
 		try
 		{
-			string value = string.Join(", ", items.Take(12)) + ((items.Count > 12) ? $", +{items.Count - 12} more" : string.Empty);
+			string value = string.Join(", ", items.Take(MaxListedTags)) + ((items.Count > MaxListedTags) ? $", +{items.Count - MaxListedTags} more" : string.Empty);
 			DiagnosticsLog.Write(LogCategory.Export, $"SKIPPED {subject}: {reason}; {items.Count} left out: {value}", LogLevel.Warning, callerFile, callerMember, callerLine);
 		}
 		catch

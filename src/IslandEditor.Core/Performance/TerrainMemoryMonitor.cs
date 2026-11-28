@@ -22,7 +22,7 @@ public static class TerrainMemoryMonitor
 		RenderProvenance.DeclareBudget("import.compactPrivateBytes", 2147483648.0, "private bytes before a compacting GC", "TerrainMemoryMonitor.ShouldCompact");
 	}
 
-	public static bool RetainRawPageTextByDefault => string.Equals(Environment.GetEnvironmentVariable("ANNO1800_ISLAND_TOOL_RETAIN_RAW_PAGES"), "1", StringComparison.OrdinalIgnoreCase) || string.Equals(Environment.GetEnvironmentVariable("ANNO1800_ISLAND_TOOL_RETAIN_RAW_PAGES"), "true", StringComparison.OrdinalIgnoreCase);
+	public static bool RetainRawPageTextByDefault => string.Equals(Environment.GetEnvironmentVariable(RetainRawPagesEnvironmentVariable), "1", StringComparison.OrdinalIgnoreCase) || string.Equals(Environment.GetEnvironmentVariable(RetainRawPagesEnvironmentVariable), "true", StringComparison.OrdinalIgnoreCase);
 
 	public static TerrainMemorySnapshot Capture()
 	{
@@ -39,7 +39,7 @@ public static class TerrainMemoryMonitor
 		{
 			return Math.Clamp(requestedBatchSize, 1, totalPages);
 		}
-		if (int.TryParse(Environment.GetEnvironmentVariable("ANNO1800_ISLAND_TOOL_PAGE_BATCH"), out var result) && result > 0)
+		if (int.TryParse(Environment.GetEnvironmentVariable(PageBatchEnvironmentVariable), out var result) && result > 0)
 		{
 			return Math.Clamp(result, 1, totalPages);
 		}

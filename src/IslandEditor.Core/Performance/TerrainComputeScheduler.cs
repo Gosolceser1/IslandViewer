@@ -51,7 +51,7 @@ public static class TerrainComputeScheduler
 	private static int ResolveMaxDegreeOfParallelism()
 	{
 		int logicalProcessorCount = LogicalProcessorCount;
-		string environmentVariable = Environment.GetEnvironmentVariable("ANNO1800_ISLAND_TOOL_MAX_THREADS");
+		string environmentVariable = Environment.GetEnvironmentVariable(MaxThreadsEnvironmentVariable);
 		if (int.TryParse(environmentVariable, out var result) && result > 0)
 		{
 			return Math.Clamp(result, 1, logicalProcessorCount);

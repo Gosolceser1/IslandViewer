@@ -72,7 +72,7 @@ internal static class ProjectGraph
 
 	public static bool IsOwnType(Type type)
 	{
-		return type.FullName?.StartsWith("IslandEditor.", StringComparison.Ordinal) ?? false;
+		return type.FullName?.StartsWith(OwnNamespacePrefix, StringComparison.Ordinal) ?? false;
 	}
 
 	public static bool IsKnownImmutable(Type type)

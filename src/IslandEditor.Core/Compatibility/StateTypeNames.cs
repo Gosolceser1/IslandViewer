@@ -12,7 +12,7 @@ internal static class StateTypeNames
 
 	public static string Of(Type type)
 	{
-		return (type.FullName + ", " + type.Assembly.GetName().Name).Replace("IslandEditor.", "Anno1800IslandTool.", StringComparison.Ordinal);
+		return (type.FullName + ", " + type.Assembly.GetName().Name).Replace(CurrentRoot, LegacyRoot, StringComparison.Ordinal);
 	}
 
 	public static Type? Resolve(string name)
@@ -33,6 +33,6 @@ internal static class StateTypeNames
 
 	private static string? CurrentName(string? name)
 	{
-		return (name != null && name.StartsWith("Anno1800IslandTool.", StringComparison.Ordinal)) ? ("IslandEditor." + name.Substring("Anno1800IslandTool.".Length)) : name;
+		return (name != null && name.StartsWith(LegacyRoot, StringComparison.Ordinal)) ? (CurrentRoot + name.Substring(LegacyRoot.Length)) : name;
 	}
 }

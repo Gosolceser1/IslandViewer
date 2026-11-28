@@ -1053,6 +1053,11 @@ Remaining then: `NF-SHIPPED-VARIANT` (R4); `Type=Terrain` vegetation (73 configs
 the prop (dlc03); the cloud texture bind; the 301-island render gate and omission baseline (they run on
 `src/IslandEditor.Viewer/bin/Debug`, not built into).
 
+**`cCloudTex` producer is dead (2026-11-28).** The name string at `0x14520ac80` has **0 references** outside
+`.pdata`: no constant binder and no texture producer exist in the shipped code. The cloud texture therefore
+cannot be bound, cloud shadows cannot darken, and the viewer's omission is correct. This is a bounded
+`NOT FOUND`, not a missing data file.
+
 ## 10. Viewer delivery
 
 ### 10.1 Prop-set reader and reports (2026-11-12)

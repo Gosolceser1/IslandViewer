@@ -111,7 +111,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | per-instance fade alpha ramp + `DitheredClip` | **MISSING** | `ANNO1800-11-VEGETATION.md` §Z (§6.2, §6.6) | VW |
 | cluster cell-size clamp on `R` | **MISSING** (value OPEN) | `ANNO1800-11-VEGETATION.md` §Z (§6.5, O2) | VW |
 | cloud-shadow block from ambient | **HAVE** (factor 1, no cloud texture) | `ANNO1800-11-VEGETATION.md` §Z (§9 R1) | VW |
-| `cCloudTex` producer | **MISSING** / NOT FOUND | `ANNO1800-11-VEGETATION.md` §Z (§9) | DS |
+| `cCloudTex` producer | **NOT FOUND (dead name, 0 refs)** (2026-11-28) — string `0x14520ac80` has **0 references** outside `.pdata`; no binder and no producer; cloud shadows cannot darken; viewer omission correct | `ANNO1800-11-VEGETATION.md` §9 | DS |
 | `prop_grass` effect | **HAVE** (39/47 meshes on 12 islands) | `ANNO1800-11-VEGETATION.md` §Z (§10.2) | VW |
 | `cGrassViewDistance` | **NOT FOUND** (no pixel effect) | `ANNO1800-11-VEGETATION.md` §Z (§10.2) | — |
 | `Type=Pebble` effect | **NOT A GAP** (2026-11-28) — 0 configs use it | `ANNO1800-11-VEGETATION.md` §Z (§10.2) | VW |

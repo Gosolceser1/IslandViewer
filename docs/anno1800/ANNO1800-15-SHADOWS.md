@@ -598,7 +598,9 @@ The conversion is an indirect virtual on a derived device class (`141ea06a1: CAL
 pure-call thunk `0x1451ec688[3] = FUN_1443d7da0`). Also from RD3D: `shadowMapDepth` is the `RTT_SHADOW` predefined
 target (index 4, name table `0x1451e4d58`); its `DefineRenderPassIO` `a5 = 4` for passes 5/6/7 and `0x15` for pass 4
 is a resource-class enum, not a format; `RD3D-TARGETS.md` §4.3: 29 `RTT_*` formats come from effect data (4 functions
-reference the RTT table, 4 the format table, never together). SDSM side targets: `ShadowSDSMTempBuffer` format words
+reference the RTT table, 4 the format table, never together). The `0x1451e4d58` "name table" is an **inline
+NUL-padded char array**, not a `char*` table: `RTT_SHADOW` at `0x1451e4d58`, `RTT_OVERDRAW` at `+0x10`,
+`RTT_SSR` at `+0x18`, `RTT_POST_INTERMEDIATE` at `+0x20`, `RTT_DEFAULT_DEPTH_COPY` at `+0x40`. SDSM side targets: `ShadowSDSMTempBuffer` format words
 `0/0xf`, `ShadowInfo0/1` `_DAT_14550e550 = {0,0}` (`0x14550e550`), `RT_DEPTH_AFTER_TRANSPARENT` `0x11`,
 `RT_SHADOW_DEBUG` `6`. Viewer: `D32_FLOAT`, printed as a `RenderOmission`.
 

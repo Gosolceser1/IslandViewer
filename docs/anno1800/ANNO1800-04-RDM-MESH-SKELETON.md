@@ -471,6 +471,11 @@ joint block is read by `FUN_141c15fc0` / `FUN_141c272f0` / `FUN_141c2d860`: `Par
 Root `+0x0C` → one 32-byte record per skeleton → block of **84-byte joints** (name, float3 translation, float4 quaternion,
 int32 parent, two float3); a joint is its **inverse bind pose**; BONELINK places parts at `ModelID` frame ∘ bone rest
 pose (`src/IslandEditor.Viewer/Assets/RdmSkeleton.cs`). Not repeated here — see the dispatch doc §4. (READER-RDM-2026
+
+**Root-skin record (2026-11-28).** The 32-byte record's first int (`+0x00`) is the joints-block offset
+(the viewer uses it: `RdmSkeleton.Read` → `Block`). The other 28 bytes are byte-swapped according to the
+spec at `0x145f2e410` (pairs `(9,1)`, `(4,6)`, …; refs `0x144287c2c`, `0x1442886a1`). The semantic fields
+(name/ID/mirror) are **not decoded**; no mirror field is in this record or the quaternion so far.
 §8.8 had the 84 B joint stride as "per earlier notes, not established" and the skin swap spec `0x145f2e410` covering
 only 28 of 32 bytes; §C row 6.)
 

@@ -29,6 +29,7 @@ Supersedes: -        Superseded by: -
 | `0x141cc8330` | `0x1451ecae0` | `0x1401e3d60 MOV EAX,0xa` | SEQUENCE | SequenceID i, Looped b, Speed r, DisableEffects b, RestartEffects b |
 | `0x141cc5e30` | `0x1451ee5d0` | `0x1407d3510 MOV EAX,0xb` | MAIN | RenderPropertyFlags, SimplygonFlags, Center.xyz, Extent.xyz, Radius, Mass, Drag, MeshCenter.xyz, MeshExtent.xyz, MeshRadius (second slot `0x1451ed9a8` returns 0) |
 | `0x141ca8e70` | `0x1451ee568` | `0x140842c20 MOV EAX,0xc` | MATERIAL | Name, ShaderID i, ShaderIndex i, VertexFormat s, NumBonesPerVertex (0x141c24310) |
+| `0x141c9f530` | `0x1451ef298` slot `+0x38` = `0x1451ef2d0` | `0x1407c6580 MOV EAX,0x7; RET` | DECAL | Type (4-name table `0x1451ef270`: Terrain, Vehicle, Projected, Terrain-Baked), Name, Extents.xyz, TexCoords.xyzw, OnStreets, FadeDuration, HasDetails, DetailMeshEmpty, DetailColorKey, DetailColorTolerance, DetailAlphaRef, DetailDensity, DetailScaleRange, DetailTemplateFileName; `Transformer` **not** read (see §3a) |
 | `0x141c8ba80` | `0x1451effd0` | `0x1407d36a0 MOV EAX,0xd` | ANIMATION | FileName f, LoopCount i, Scale r |
 | `0x141c95020` | `0x1451ef4e0` | `0x1407d4610 MOV EAX,0xe` | COLLISIONSHAPE | Name |
 | `0x141cba7b0` | `0x1451ee2d0` | `0x1407d4af0 MOV EAX,0xf` | PROP | FileName, Position.xyz, Rotation.xyzw, Scale.xyz, Flags i |
@@ -67,7 +68,8 @@ nodes.** Tags present in the files that the type's serializer does not read:
 | LIGHT | 1,917 | `Width`, `Height`, `NoFog`, `DoubleSided` 133 each (a light subtype, not traced) |
 | MATERIAL | 27,591 | 209 tags: `TerrainAdaption`, `ADJUST_TO_TERRAIN_HEIGHT`, `VERTEX_COLORED_TERRAIN_ADAPTION`, `cDiffuseColor.*`, `*_ENABLED`, `cModel*Tex`, … — the shader parameters/defines; the serializer reads only Name/ShaderID/ShaderIndex/VertexFormat/NumBonesPerVertex, so these go through another path (NOT FOUND) |
 | MODEL | 19,603 | serializer NOT FOUND: `Name`, `FileName`, `IgnoreRuinState`, `MaterialLODInfos`, `Transformer` |
-| DECAL / CLOTH / BILLBOARD | 3,573 / 1,251 / 5 | serializer NOT FOUND |
+| DECAL | 3,573 | `Transformer` 2,154 — the serializer reads every other shipped tag (3,573 each; detail fields 3,533). Resolved 2026-11-28: `0x141c9f530`, §2. |
+| CLOTH / BILLBOARD | 1,251 / 5 | serializer NOT FOUND |
 
 ## 4. `.rdm` skeletons and BONELINK (data-side, 2026-11-27)
 
@@ -113,10 +115,15 @@ path alpha-tested them at 0.3 with depth write, which drew the harbor dirt stain
 
 ## 3a. Reconciled with other docs (2026-11-27)
 
-- **DECAL serializer vs `engine/ANNO1800-CFG-DECALS.md` (`FUN_141c9f530` "DECAL node reader").** `0x141c9f530` is
-  not among the 28 callers of the base serializer `0x141c96fc0` (`refs`, §1), so it is not a per-type serializer of
-  the form the 20 proven ones take. Open: whether it is the DECAL class's serializer reached through a parent, or a
-  decal consumer. Lead for DS: `refs 0x141c9f530` for a vtable `+0x38` slot whose `+0x8` getter returns 7.
+- **DECAL serializer vs `engine/ANNO1800-CFG-DECALS.md` (`FUN_141c9f530` "DECAL node reader") — RESOLVED 2026-11-28.**
+  `0x141c9f530` **is** the DECAL per-type serializer. Its class vtable is `0x1451ef298`; slot `+0x8`
+  (`0x1451ef2a0`) is `0x1407c6580` = `MOV EAX,0x7; RET` (the ConfigType getter), and slot `+0x38`
+  (`0x1451ef2d0`) holds `0x141c9f530`. The constructor is `0x141c9f4e0` and the destructor
+  `0x141cff860` deletes a `0x110`-byte object, the same size the factory pools for DECAL (§1). The earlier
+  "not among the 28 callers of the base serializer" test was a direct-call test; this serializer is reached
+  through its class vtable slot, not a direct call, so the test could not see it. It does not call the shared
+  base serializer `0x141c96fc0`; it reads its own `Name` and `Type`. The getter lead in the previous version
+  of this bullet is exactly the `0x1407c6580` function above.
 - **MODEL count 19,603 (here) vs 20,824 (`audit/READER-PRP-2026-11-10.md`).** This census counts MODEL nodes reached
   through the engine's `<Config>` list reader only. The difference (1,221) is a counting scope, not a loss: the
   engine-table loader produced output identical to the previous reader on 7,927/7,927 files (models, props, files,
@@ -125,8 +132,11 @@ path alpha-tested them at 0.3 with depth write, which drew the harbor dirt stain
 
 ## 3. Open
 
-- MODEL (2), CLOTH (3), BILLBOARD (6), DECAL (7) serializers: not among the 28 base callers; they likely chain
-  through a parent class (FILE/PROPCONTAINER pattern). NOT FOUND.
+- MODEL (2), CLOTH (3), BILLBOARD (6) serializers: not among the 28 base callers; they likely chain
+  through a parent class (FILE/PROPCONTAINER pattern). NOT FOUND. DECAL (7) is resolved (§2, §3a):
+  `0x141c9f530`, vtable `0x1451ef298` slot `+0x38`, getter `0x1407c6580 MOV EAX,7`.
+- DECAL `Transformer` (2,154 shipped nodes): not read by `0x141c9f530`; the nested `ORIENTATION_TRANSFORM` /
+  `COLOR_TRANSFORM` sample in `birdscat.cfg` suggests a child-list reader, not traced. OPEN.
 - How the engine combines the text `.cfg` with the `.bfg` (which has `ConfigType`, `ProbeGrid` and `LowPolyData`
   but no `FileName`): `0x141e5ed70` / `0x141e5edf0`, decompile in `%TEMP%\claude\fdb-trace\bfg.c`, not analysed.
   Leads from `docs/anno1800/readers/data/ENGINE-NAME-FUNCS.tsv` (name → containing function by `.pdata`):

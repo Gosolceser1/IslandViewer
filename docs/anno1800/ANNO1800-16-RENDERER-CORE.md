@@ -1915,6 +1915,7 @@ CMiscRenderer) … `0x1451fcef0` (0x19); 40 managers (base `rd3d::CManagerBase 0
 |  | 8 · `141d89b60` · `FUN_1400ca070` instance upload | INFERRED |
 |  | 13 · `141d89c70` · reset (`FUN_1400c9fe0` + clear lists) | INFERRED |
 |  | 18 · `141d89dc0` · allocates **0x4040** bytes, child vtable `0x1451ec960` | INFERRED |
+|  | per-decal `cbDecal` row: `FUN_141cd0a70` writes 4×float4 (colour/alpha/clamp/height-fade + matrix rows); call sites `0x141cce5ea` (instanced) and `0x141cce2d5` (single); full lane decode in [`ANNO1800-03-CFG-OBJECT-CONFIG.md`](ANNO1800-03-CFG-OBJECT-CONFIG.md) §6.6 | CONFIRMED |
 | 0x05 — **CClothRenderer** (vtable `0x1451fd108`, ctor inline, 0xe0 bytes) | **Correction to the inventory**: the `"rd3d::CClothRenderer::UpdateClothSimVertexSB"` literal | INFERRED |
 |  | (`141d866a0` = `thunk_FUN_141d87840`). Renderer 0x0f never calls it. Renderer 0x05 is therefore | INFERRED |
 |  | 0 · `141d86020` · deleting dtor | INFERRED |

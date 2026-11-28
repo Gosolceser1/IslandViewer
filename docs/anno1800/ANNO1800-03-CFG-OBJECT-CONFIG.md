@@ -708,6 +708,43 @@ On `DECAL` nodes `ShaderID 2` occurs exactly with `Terrain-Baked` (67/67), so th
 (`HARDCODE-CORE.md:71`) is not a game fact for decals (§C row 4). Other config types were not counted here. Distinct
 from MODEL materials with `ShaderID 6` (`model_decal.fx`, 619 materials — dispatch doc §5).
 
+### 6.1a The DECAL serializer `FUN_141c9f530` (CONFIRMED, 2026-11-28)
+
+The DECAL config class vtable is `0x1451ef298`. Its `+0x8` slot (`0x1451ef2a0`) is `0x1407c6580`
+(`MOV EAX,0x7; RET`, the ConfigType getter) and its `+0x38` slot (`0x1451ef2d0`) is `0x141c9f530`; the
+constructor is `0x141c9f4e0` and the destructor `0x141cff860` deletes a `0x110`-byte object — the same
+size the DECAL factory pool uses (`ANNO1800-31-CFG-CONFIG-DISPATCH.md` §1). This is the serializer the
+dispatch document's §3a had left open: it is reached through the class vtable slot, not a direct call,
+which is why the "28 direct callers of the shared base serializer" test did not list it.
+
+Read direction (`param_2+0x91 == 0`) — the write arm looks the `Type` name up and writes it:
+
+| offset | field | evidence / shipped name string |
+|---|---|---|
+| `+0x78` | `Type` index | name table `0x1451ef270`: 0 `Terrain` (`0x145075338`), 1 `Vehicle` (`0x1451ebff0`), 2 `Projected` (`0x1451ec010`), 3 `Terrain-Baked` (`0x1451ea538`); `0x141c9f59f MOV [R15+0x78],EBX`; field name `Type` `0x145058714` |
+| `+0x80` | `Name` | `0x141c9f6a0 LEA R8,[R15+0x80]`; `0x145050348` |
+| `+0xa0` `+0xa4` `+0xa8` | `Extents.x` `.y` `.z` | `0x141c9f6b6 LEA R8,[R15+0xa0]`; `0x1451ea108`, `0x1451ea138`, `0x1451ea128` |
+| `+0xac` `+0xb0` `+0xb4` `+0xb8` | `TexCoords.x` `.y` `.z` `.w` | `0x141c9f6f8 LEA R8,[R15+0xac]`; `0x1451ea7f0`, `0x1451eafd0`, `0x1451eafc0`, `0x1451eaff0` |
+| `+0xbc` | `OnStreets` bool | `0x141c9f750 LEA R8,[R15+0xbc]`; `0x1451eafe0` |
+| `+0xc0` | `FadeDuration` int | `0x141c9f769 LEA R8,[R15+0xc0]`; `0x1451eb010` |
+| `+0xc4` `+0xc5` | `HasDetails`, `DetailMeshEmpty` bool | `0x1451eb000`, `0x1451eb030` |
+| `+0xc8` | `DetailColorKey` (child) | `0x1451eb020` |
+| `+0xd4` | `DetailColorTolerance` (child) | `0x1451eb050` |
+| `+0xe0` `+0xe4` | `DetailAlphaRef`, `DetailDensity` floats | `0x1451eb040`, `0x1451eb080` |
+| `+0xe8` | `DetailScaleRange` (child) | `0x1451eb068` |
+| `+0xf0` | `DetailTemplateFileName` file | `0x141c9f822 LEA R8,[R15+0xf0]`; `0x1451eb098` |
+
+Cross-check over all 7,927 shipped `.cfg` (`SequenceCore --decal-census`, 2026-11-27): 3,573 DECAL
+nodes = 3,497 Terrain + 67 Terrain-Baked + 7 Vehicle + 2 Projected, exactly the four table entries; every
+field above has the census count (3,573 each; the detail fields 3,533). `Transformer` (2,154 nodes) is
+**not** read by this serializer — the nested `ORIENTATION_TRANSFORM`/`COLOR_TRANSFORM` sample in
+`data/graphics/particles/decals/bird_scat/birdscat.cfg`; its reader is still OPEN.
+
+Worked example: `data/graphics/particles/decals/bird_scat/birdscat.cfg` is the `Projected` sample
+(`<Type>Projected</Type>`, `Extents 0.5/0.5/0.5`) and carries the `Transformer` block the serializer
+does not read; `data/dlc03/graphics/landscape/terrain/decals/arctic_ground/arctic_ground_01.cfg` is the
+`Terrain-Baked` sample (`Extents 8/2/8`, `cDiffuseColor 1.4`, `cDiffuseOpacity 0.3`).
+
 ### 6.2 `Terrain` decals: `decal_pbr.fx` (CONFIRMED, shipped shader lines)
 
 - Vertex input (`:83-92`): position, normal, tangent, uv, age, UV coverage, aspect — matches the material's
@@ -758,13 +795,66 @@ x/z spacing (see §C row 7 on the DECAL serializer).
 | last two floats | `1 / (columns * rows * 4)`, `size.x / size.z` | `+0x30` |
 | indices | 16-bit; 6 per cell for `TerrainDecal` (`iStack_a0 = cells*6`); the buffer also reserves 4 per cell (`cells*10`) | decompile |
 
-`Extents` is a **half** size (INFERRED from shipped data, one measured mesh; no instruction yet shows the doubling): the
-config `Radius` equals `|Extent|`, and a decal mesh measured 3.576 across for an `Extent` of 1.788. The world matrix
-therefore scales the unit grid by `2 * Extents` (about 2 cells per world unit, 0.5 world units per cell) and the shader
-snaps each vertex to the terrain: `Extents 8 x 8` → a 32 x 32 grid over 16 x 16 world units.
+`Extents` is a **half** size (CONFIRMED, 2026-11-28): the caller passes `nodeScale * Extents`
+(`0x141c9d2f1`/`0x141c9d303`/`0x141c9d30b`) and `FUN_141e6bd10` doubles each scale component before it builds
+the matrix (`0x141e6bdfa ADDSS XMM6,XMM2` x, `0x141e6bdd9 ADDSS XMM7,XMM3` y, `0x141e6be79 ADDSS XMM0,XMM14`
+z), so the world matrix scales the `[-0.5, 0.5]` grid by `2 * nodeScale * Extents` (about 2 cells per world
+unit, 0.5 world units per cell) and the shader snaps each vertex to the terrain: `Extents 8 x 8` → a 32 x 32
+grid over 16 x 16 world units. The earlier evidence (config `Radius == |Extent|`, one mesh 3.576 across for
+an `Extent` of 1.788) agrees; the instruction now proves the doubling.
+
+Vertex fields, instruction-read (CONFIRMED, 2026-11-28): the 0x38-byte record is written as four chunks at
+`+0x00`, `+0x10`, `+0x20`, `+0x30` — `0x141e6a6c8`, `0x141e6a6d0`, `0x141e6a6ed`, `0x141e6a6f8`
+(`MOVUPS`/`MOVSD`). The stack constants are zeroed at `0x141e6a687`/`0x141e6a699`/`0x141e6a6a1`, and
+`0x14550f3d0` is the float4 `(0,1,0,1)` that supplies the flat normal. Field by field: position `+0x00` = `(u-0.5, 0, v-0.5)`; normal
+`+0x0c` = `(0,1,0)`; tangent `+0x18` = `(1,0,0)`; uv `+0x24` = `(u, 1-v)`; **Age `+0x2c` = 0.0**
+(the store at `0x141e6a6ed` covers `+0x20..+0x2f`, and its fourth lane is the zeroed age); `UVCoverage
++0x30` = `1/(columns*rows*4)`; `Aspect +0x34` = `size.x/size.z`. Consequence: a generated terrain decal
+has no age, so the age fade in `decal_pbr.fx:268` (`Age > 0 ? ... : 1`) is inert for it; only a mesh
+whose builder writes a non-zero age can age. The flat normal/tangent are only the grid basis — the
+vertex shader recomputes the terrain normal from three height samples and rotates only the tangent
+(`decal_pbr.fx:166-178`).
 
 `FUN_141cd7bd0` holds the string `(on-the-fly-generated decal mesh)`; `FUN_141cceaa0` creates a separate `DecalVB` with
 the same format.
+
+### 6.6 The `cbDecal` instance row — producer and lanes (CONFIRMED, 2026-11-28)
+
+`constants_decal.fxh:19-23` declares `cbDecal { float4 cDecalInstanceData[1024]; }`, and `:14`
+`NUM_CONSTANTS_PER_DECAL 4`; `decal_pbr.fx:127-144` reads `index = instanceID * 4`, row 0 and rows 1-3.
+The CPU writer is `FUN_141cd0a70(decalObject, buffer, floatIndex)`:
+
+- `[RCX+0x38]` = the per-decal source instance (`0x141cd0a8f MOV RBX,[RCX+0x38]`); a null source returns.
+- It writes four float4 at `buffer + index*16` (`0x141cd0cf6`, `0x141cd0d1c`, `0x141cd0d45`,
+  `0x141cd0d56` `MOVUPS`). Call sites: `0x141cce5ea` (instanced batch, index `uVar11*4`) and
+  `0x141cce2d5` (single); the batch caps at `0x100` decals (`0x141cce4d6 MOV EBX,0x100`) and uploads
+  `0x4000` bytes (`0x141cce6a1 MOV R8D,0x4000`) — 256 rows of 64 bytes.
+
+| lane | value | rule and evidence |
+|---|---|---|
+| row0.r | packed instance colour | `PackColor(rgb/2)`; `rgb` = source `+0x14/+0x18/+0x1c` (`0x141cd0ab8 MOVUPS XMM9,[RBX+0x14]`), packed with `floor(c*0.5*128+0.5)` and base 129 (`0x141cd0acb..0x141cd0b55`; constants `0x14550d700` = 0.5, `0x14550de08` = 128.0, `0x14550de0c` = 129.0); shader `UnpackColor(row0.r)*2` (`functions.fxh:172-196`, `decal_pbr.fx:133`). The rgb comes from `FUN_141c9d590`: the packed ARGB word at `[RDI+0x24]` (`0x141c9d8b5 MOV ECX,[RDI+0x24]`), bits 16-23/8-15/0-7 (`0x141c9d8c0`, `0x141c9d8d3`, `0x141c9d8e1`), stored at `0x141c9d9a1 MOVUPS [RBP+0x14],XMM0`; `RDI` is the block passed as `param_2`, which also carries the node position `[0..2]`, rotation `[3..6]`, scale `[7]`, colour `[9]`, flags `[0xc]` (INFERRED block meaning from the stores; the offsets are CONFIRMED). Flags: `0x20` darkens RGB by 0.8 (`0x141c9d794` path), `0x1300` adds 0.3 x the colour at `+0x2c` (`0x141c9d8e4` path), Type 1 forces `(1,1,1)` (`0x141c9d98d CMP [RBP+8],1`, `0x141c9d993 MOVAPS XMM0,[0x14550f640]`). The DECAL config itself has no colour field (§6.1a), so this is an object/material parameter, not `<Type>` content. The parallel material-parameter path `FUN_141c98da0` unpacks a packed ARGB word into `cDiffuseColor` the same way (`0x141c98f76/0x141c98f93/0x141c98fa8`, stores `0x141c98fd7..0x141c98fe1`), which is why this lane is read as a colour; whether the decal block's word is that same `cDiffuseColor` override or a separate per-instance tint is **OPEN**. |
+| row0.g | alpha | `c.a` = bits 24-31 of the same word (`0x141c9d8e1 SHR ECX,0x18`), stored by the same `MOVUPS`; for Type 0 `FUN_141cced50` then overwrites source `+0x20` with the object-view-distance fade: `1 - clamp((D² - (OV² - 10000)) / 10000, 0, 1)`, and `0` when `D² > OV²`; `OV² = settings+0x9c`, 10000 = `0x14550df94` (10,000 m² = a **100 m** band — squared units, `docs/RULES.md` rule 5). Evidence `0x141ccedf3`, `0x141ccee05`, `0x141ccee2d`, `0x141ccee40`. Below the band the value written by `FUN_141c9d590` stays. |
+| row0.b | clamp flag | `1.0` when source `+0x08 == 0` (Type 0 Terrain), `0.0` for Types 1-3 (`0x141cd0b38 MOV EAX,[RBX+8]`, `0x141cd0b5c JNZ`; the mode-0 arm sets `fVar10 = 1.0`). It is a constant per Type, not a `.cfg` field; `decal_pbr.fx:402` saturates the UV only when it is non-zero. |
+| row0.a | height-map fade | `clamp((60 - d) * 0.0625, 0, 1)`; `d` = decal object `+0x70` (a linear distance; producer OPEN); `1.0` for Type 1 (`0x141cd0c5d CMP EAX,1`, `0x141cd0c62 MOVAPS XMM1,XMM4`). Constants `0x14550dda4` = 60.0, `0x14550d54c` = 0.0625, `0x14550d868` = 1.0; evidence `0x141cd0b66`, `0x141cd0b6e`, `0x141cd0b86`, `0x141cd0ba7`, `0x141cd0bab`. Used only for parallax displacement (`decal_pbr.fx:486`). |
+| rows 1-3 | world matrix | Rows of the world matrix with translation in `.w`: `FUN_141cd0a70` gathers the source 4x4 columns (`0x141cd0b5e`..`0x141cd0b92` load `[RBX+0x60/0x70/0x80/0x90]`) and writes `row1=(m00,m01,m02,tx)`, `row2=(m10,m11,m12,ty)`, `row3=(m20,m21,m22,tz)` (`0x141cd0cf6`..`0x141cd0d56`). For Type 0 the source 4x4 is column-major and is built by `FUN_141e6bd10` from node position `+0x48`, quaternion `+0x54` and scale `node+0x64 * Extents.xyz` (`0x141c9d325 CALL 0x141e6bd10`; scale loads `0x141c9d2f1`/`0x141c9d303`/`0x141c9d30b`); the builder doubles the scale (`0x141e6bdfa`, `0x141e6bdd9`, `0x141e6be79`) and writes the 4x4 to source `+0x60..+0x9c` (`0x141e6c357`..`0x141e6c38a`). Type 3 uses `FUN_141e6d540` with the same `nodeScale * Extents` vector and the same row layout. The static matrix at `0x145e64e90` is the identity, so there is no extra basis. The shader sets `matWorld[3]=(0,0,0,1)`, transposes and reads `Center = matWorld[3].xyz` (`decal_pbr.fx:137-148`), so `.w` is the translation. |
+| Types 1 and 2 (`Vehicle`, `Projected`) | rows 1-3 = identity | `0x141cd0c09 MOVAPS XMM0,[0x145e64e90]` (identity), not the node matrix; the `CMP EAX,1` at `0x141cd0c5d` only forces the height fade to 1 for Type 1. Their meshes are therefore already world-space (INFERRED for the geometry; the row content is CONFIRMED). |
+
+Type branches in `FUN_141c9d0f0` (all 3,573 nodes): 0 Terrain → `FUN_141e6bd10` mesh + above matrix;
+1 Vehicle → `FUN_141e6c490` with width `2 * nodeScale * Extents.x` (`0x141c9d2b5`, `0x141c9d2c9`);
+2 Projected → its own instance struct (`0x141c9d2a3` copies `TexCoords` to `+0x64`); 3 Terrain-Baked →
+`FUN_141e6d540`. Counts per type: 3,497 / 7 / 2 / 67 (§6.1).
+
+Answer to the DECAL-2 matrix question: for Types 0 and 3 the engine's instance matrix is `S(2 *
+nodeScale * Extents.x, 2 * nodeScale * Extents.y, 2 * nodeScale * Extents.z) * R * T` on a `[-0.5,0.5]`
+mesh, so the world footprint is `2 * nodeScale * Extents.x` by `2 * nodeScale * Extents.z`; Types 1 and
+2 use the identity instead. The y scale for Types 0/3 is `2 * nodeScale * Extents.y`; it does not move
+the vertices (mesh y = 0 and the vertex is snapped to the terrain) but it participates in the tangent
+frame. The viewer's `S(2*Extents.x, ?, 2*Extents.z)` is consistent with this **only** if its mesh is the
+same `[-0.5,0.5]` grid and its `?` is `2*nodeScale*Extents.y`; an `S(2*Extents)` applied to a `[-1,1]`
+mesh would be twice too large.
+
+Open in this row: the writer of decal object `+0x70` (height-fade distance); the origin of the ARGB word
+at material parameters `+0x24`; the Type 2/3 geometry beyond the branch above.
 
 ## 8. Reachability from the islands, and the archive override
 
@@ -825,7 +915,7 @@ under `%TEMP%\opencode\fxsrc` and `%TEMP%\opencode\include`.
 | 4 | viewer table `ShaderID 2 → Glass` (`HARDCODE-CORE.md:71`) | on `DECAL` nodes `ShaderID 2` = `Terrain-Baked` exactly (67/67); dispatch doc §5 leaves 2 "not matched" for MODEL materials | DECAL census §6.1 | → 2026-11-08 / 2026-11-27 |
 | 5 | READER-PRP §8.4: `ShaderID` → effect not recovered; only `ShaderID 8` → model shader (`PropModels.cs:683`, 156/156 one folder) | INFERRED census mapping in dispatch doc §5 (6 → `model_decal.fx`, 9 → `model_frame_cycle.fx`, 7 → `model_water.fx`, 4/5 → cutout, 16/17 planet, 8 → `model_pbr.fx`, 0 → cloth); engine table still DS-owned | data match over 7,927 `.cfg` | 2026-11-10 → 2026-11-27 |
 | 6 | CFG-AUDIT §1: `ShaderID` takes part only in the failure-marker mode | ShaderID 6 MODELs are drawn in the blended decal pass (`PropModel.ModelDecal`) | dispatch doc §5 | 2026-11-07 → 2026-11-27 |
-| 7 | CFG-DECALS: the DECAL reader is `FUN_141c9f530` (stores `Extents` at `+0xa0`/`+0xa8`) | dispatch doc §1/§3: DECAL (7) serializer is not among the 28 base callers, NOT FOUND | the two are not reconciled: `0x141c9f530` is not in the dispatch table; kept as a lead (§O) | 2026-11-08 / 2026-11-27 |
+| 7 | CFG-DECALS: the DECAL reader is `FUN_141c9f530` (stores `Extents` at `+0xa0`/`+0xa8`) | **RESOLVED 2026-11-28: `FUN_141c9f530` IS the DECAL serializer.** Its class vtable is `0x1451ef298`; slot `+0x38` (`0x1451ef2d0`) holds it, slot `+0x8` (`0x1451ef2a0`) is `0x1407c6580` = `MOV EAX,0x7; RET`, ctor `0x141c9f4e0`, dtor `0x141cff860` (0x110 bytes). The dispatch audit's "not among the 28 callers of the base serializer" was a direct-call test; this serializer is vtable-dispatched and does not call the shared base. | `0x1451ef2d0` → `0x141c9f530`; `0x1407c6580` bytes `B8 07 00 00 00 C3`; §6.1a, dispatch doc §2/§3a | 2026-11-08 / 2026-11-28 |
 | 8 | OBJECT-CONFIG §2 / PROP-MODELS §3.2 / `PropDescriptor.cs:28,36`: `262` `.prp` "on disk", `140/126` extracted descriptors, `99/98` props, "225 `MODEL` nodes", "142 resolved configs" | island- or folder-scoped; population is **3,405** text `.prp` + **3,424** `.brp`, 7,927 `.cfg`, 20,824 `MODEL` nodes, 24,009 `MODEL` materials | population scan | 2026-11-07 → 2026-11-10 |
 | 9 | READER-PRP: 20,824 `MODEL` nodes in the population | dispatch doc §2a: MODEL 19,603 config nodes | not decided — different counters (independent tokeniser vs engine-table load); OPEN, §O | 2026-11-10 / 2026-11-27 |
 | 10 | `PropDescriptor.cs:211-214`: palette unused because ".rdm vertex colours are read separately" | the `.rdm` vertex colour is the foliage mask (`prop_plant.fx:351`, `:422,578`); conclusion (no viewer pass consumes the palette) stands | shader lines §5.8 | → 2026-11-10 |
@@ -856,17 +946,17 @@ under `%TEMP%\opencode\fxsrc` and `%TEMP%\opencode\include`.
    `PROP_TINT_ENABLED` was not measured (the 302-island scan has no per-key histogram).
 6. **The 6 `.prp` with no usable `MeshFileName`** (`<Prop><Type>SimplePBR</></>` and five empty `<MeshFileName></>`) are
    rejected as `no MeshFileName`; no island in the 302-island scan reaches one.
-7. **Decals:** exact winding of the 6 indices per cell and the extra 4 per cell; semantics of arguments `8` / `0x10` of
-   `FUN_141cf1f60`; how `Extents.y` is used, and the instance colour, fade and clamp producers; how many placed objects
-   draw decals per island; `Projected` and `Vehicle` handling beyond the shared shader; whether `FUN_141c9f530` is the
-   DECAL serializer (§C row 7). Per dispatch doc §3a (2026-11-27): `0x141c9f530` is **not** among the 28 callers of the
-   base serializer `0x141c96fc0`, so it is not a per-type serializer of the proven form; parent-class serializer vs
-   decal consumer stays OPEN (DS lead: refs for a vtable `+0x38` slot whose `+0x8` getter returns 7).
+7. **Decals:** resolved 2026-11-28 — serializer `FUN_141c9f530` (§6.1a, §C row 7); instance-row producer
+   `FUN_141cd0a70` and all four lanes (§6.6); `Extents` half-size and y scale (§6.5, §6.6). Still OPEN: exact
+   winding of the 6 indices per cell and the extra 4 per cell; semantics of arguments `8` / `0x10` of
+   `FUN_141cf1f60`; the writer of decal object `+0x70` (row0.a distance); the origin of the packed ARGB word at
+   material parameters `+0x24` (row0.r/g); how many placed objects draw decals per island; `Projected`/`Vehicle`
+   geometry beyond the branch; DECAL `Transformer` reader (2,154 nodes, not in `FUN_141c9f530`).
 8. **MODEL node count** 20,824 vs 19,603 (§C row 9). Per dispatch doc §3a: a counting-scope difference, not a loss —
    the engine-table loader matched the old reader output on 7,927/7,927 files; which extra nodes the 20,824 count
    includes is not established (OPEN).
-9. Engine serializers for MODEL / CLOTH / BILLBOARD / DECAL, the `.cfg`+`.bfg` combination, the 209 MATERIAL shader tags'
-   reader — dispatch doc §3 (live, not repeated).
+9. Engine serializers for MODEL / CLOTH / BILLBOARD (DECAL is resolved, §6.1a), the `.cfg`+`.bfg` combination, the 209
+   MATERIAL shader tags' reader — dispatch doc §3 (live, not repeated).
 
 ## N. Not carried
 

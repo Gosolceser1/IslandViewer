@@ -698,8 +698,11 @@ level L is requested iff ( (baseRes << L) * scale + 0.5 ) > 127, or L is the las
 Both are island data; their names are **HAVE** (reconciled 2026-11-28): `+0xac` = **cell size**,
 `+0xb0` = **unit scale**, with `+0xa4/+0xa8` = cells and `+0xb4` = divisor
 (`ANNO1800-09` §11.3 depth formula `(island+0xac << lod) * island+0xb0`; `ANNO1800-10` field table).
-The **producer** of those values is still OPEN (`CTerrainIslandSerializeBinary` has no store there), but
-the consumer/meanings are confirmed.
+**Producer HAVE (2026-11-28):** `CTerrainIsland::Init` `0x141dd5f60` copies the descriptor's first
+three qwords into the island — `0x141dd5f8d` stores `param_2[0]` at `+0xa4` (cells), `0x141dd5f98`
+stores `param_2[1]` at `+0xac` (cell size + unit scale) and `param_2[2]` at `+0xb4` (divisor). The
+serializer `CTerrainIslandSerializeBinary` has no store there, so the values are the **runtime island
+descriptor**, not `.a7minfo` fields.
 
 ### 4.5 The request is issued from the culling loop
 

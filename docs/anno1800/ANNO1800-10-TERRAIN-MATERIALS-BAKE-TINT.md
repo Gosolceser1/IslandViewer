@@ -797,8 +797,12 @@ unitScale `island+0xb0`; `0x2C` `(island+0xa4*unitScale)/island+0xb4`; `0x30..0x
 `+0x1F8..+0x204` world rect, `+0x208..+0x21C` screen rect, `+0x220` texel size; `cHeightTexture` only if `DAT_1462bc5e8+0x174|+0x176|+0x177`,
 `cNormalTexture` only if `+0x175` (flags spec/normal/height/grit INFERRED); `+0x198/+0x1A0` mip-gen descriptors, `+0x1A8` fence, `+0x1B0`.
 Island fields `+0xa4`/`+0xa8` cells, `+0xac` cell size, `+0xb0` unit scale, `+0xb4` divisor, `+0x44..0x58` matrix, `+0xbc`;
-`+0x51c/+0x520/+0x528/+0x468..0x470` not reached. **Producer OPEN:** `CTerrainIslandSerializeBinary` (`0x141dd6890`, 1,247 instructions)
-has 56 stores, 0 at those offsets; candidates `FUN_141da57b0` (`141da590c`), `FUN_141de1aa0`, `ProcessSessionCreateTerrain` (`FUN_140288620`).
+`+0x51c/+0x520/+0x528/+0x468..0x470` not reached. **Producer HAVE (2026-11-28):** `CTerrainIsland::Init`
+`0x141dd5f60` copies the descriptor's first three qwords into the island: `0x141dd5f8d` stores `param_2[0]`
+at `+0xa4`, `0x141dd5f98` stores `param_2[1]` at `+0xac` (cell size + unit scale) and `param_2[2]` at
+`+0xb4` (divisor). `CTerrainIslandSerializeBinary` (`0x141dd6890`, 1,247 instructions) has 56 stores, none
+at those offsets, so the values are the runtime descriptor, not `.a7minfo` fields. The earlier
+candidates (`FUN_141da57b0`, `FUN_141de1aa0`, `ProcessSessionCreateTerrain`) are superseded.
 
 Per-island textures in `CTerrainIsland::Init` `0x141dd5f60` (from `0x141c63c20`): `cMaterialIDTex` `island+0x498`
 `L"TerrainIsland MaterialIDTex"` (`0x141dda9d0`, `0x145201c40`, fmt `0x15`, `(island+0xb4 / island+0xbc) × (island+0xb8 / island+0xbc)`,

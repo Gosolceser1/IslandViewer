@@ -707,7 +707,9 @@ says must not be sampled.
 **5.6.3 `cGlossinessFactor` parsed into a field that is never filled (225 `.prp` materials).**
 `PropMaterial.GlossinessFactor` is forwarded (`PlacementGraphic.cs:293`, `PropModels.cs:691`) and filled for `.cfg`
 (`ObjectConfig.cs:353`), but `PropDescriptor.ReadMaterial` (`PropDescriptor.cs:226-256`) never assigns it: 225 `.prp`
-materials carry `<cGlossinessFactor>`, `GlossinessFactor != null` for **0**. (`cGlossiness`, 125 files, is not read.)
+materials carry `<cGlossinessFactor>`, `GlossinessFactor != null` for **0**. (`cGlossiness`, 125 files, is
+**not a shader parameter**: a raw string scan finds only `cGlossinessFactor` `0x1451ec9b0`, so the 125
+`<cGlossiness>` tags are dead data — not a second parameter the viewer must read.)
 
 Engine side (CONFIRMED, 2026-11-28): `cGlossinessFactor` is a **generic material parameter**.
 `0x141cda33d` calls `FUN_141cd6220` (name hash `FUN_141ecca20`); `0x141cda351 TEST RAX,RAX` and

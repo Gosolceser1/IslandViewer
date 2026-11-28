@@ -31,6 +31,7 @@ the corpus this plan has to keep. Current state after P1: 471 files, 316 violati
 | Broken relative links | **24** | 18 of them inside `archive/` (dead `.tsv`/`src` targets) |
 | Files whose only job is to list other files | **12** | four of them call themselves "the single index" |
 | Distinct target structures proposed since 2026-11-07 | **3** | see §2 |
+| Markdown files on disk that **git does not track** | **30** | `.gitignore:11` `reference/` also matches `docs/anno1800/reference/` — see §6 P1 finding |
 
 Two measurements that explain the last two years of churn:
 
@@ -189,6 +190,21 @@ violations 1,167 → 316 with **new = 0** against the pre-phase baseline (851 fi
 ### P2 — Split by lifecycle
 
 Move, do not edit. `git mv` only.
+
+**P1 finding that P2 must fix first — 30 documents are not under version control.**
+`.gitignore:11` is `reference/`, with no leading slash, so git applies it at every depth and it
+swallows `docs/anno1800/reference/`. That directory holds real documents (`VISUAL-TEST.md` 53 KB,
+`RUNTIME-LOG.md`, `COVERAGE.md`) plus 3.7 MB of decompiled dumps and screenshots. Consequences:
+
+- 26 of the 297 stubs P1 deleted were under that path and therefore **untracked** — their removal is a
+  lost file, not a revertible diff. Nothing was lost in content (a stub is a redirect, and
+  `docs/MOVED.tsv` keeps the mapping), but the next deletion there could be real.
+- `git status` cannot tell you the docs tree is dirty, and a `git clean -xfd` would delete documents.
+
+Fix: anchor the rule to the repository root (`/reference/`, and likewise `/work/`, `/dist`,
+`/external/`, `/workspace/`, `/docs-backup/`), then decide explicitly whether the decompiled `.txt`
+dumps and `.png` captures are committed or stay ignored. Prefer committing the `.md` and ignoring only
+the large binary dumps with a path-specific pattern.
 
 | from | to | count |
 |---|---|---|

@@ -78,4 +78,46 @@ public sealed class SourceStyleTests
 		}
 		return dir ?? Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "..", ".."));
 	}
+	[Fact]
+	public void NoSourceFileSuppressesAWarning()
+	{
+		List<string> offenders = ScanSources("src", line =>
+			line.Contains("#pragma warning disable", StringComparison.Ordinal)
+			|| line.Contains("SuppressMessage", StringComparison.Ordinal));
+		Assert.True(offenders.Count == 0,
+			"a warning must be fixed, not silenced (the build is warning-free):" + Environment.NewLine
+			+ string.Join(Environment.NewLine, offenders.Take(20)));
+	}
+
+	[Fact]
+	public void NoSourceFileThrowsNotImplementedException()
+	{
+		List<string> offenders = ScanSources("src", line => line.Contains("NotImplementedException", StringComparison.Ordinal));
+		Assert.True(offenders.Count == 0,
+			"no placeholder implementations: print NOT FOUND + RenderOmission instead:" + Environment.NewLine
+			+ string.Join(Environment.NewLine, offenders.Take(20)));
+	}
+
+	private static List<string> ScanSources(string folder, Func<string, bool> isOffender)
+	{
+		string root = RepositoryRoot();
+		List<string> offenders = [];
+		foreach (string file in Directory.EnumerateFiles(Path.Combine(root, folder), "*.cs", SearchOption.AllDirectories))
+		{
+			if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+				|| file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+			{
+				continue;
+			}
+			string[] lines = File.ReadAllLines(file);
+			for (int i = 0; i < lines.Length; i++)
+			{
+				if (isOffender(lines[i]))
+				{
+					offenders.Add($"{file}:{i + 1}: {lines[i].Trim()}");
+				}
+			}
+		}
+		return offenders;
+	}
 }

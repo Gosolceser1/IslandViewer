@@ -406,6 +406,13 @@ The **blur** is technique 1 in `FUN_141e90410` → `FUN_141e93e50`: `FUN_141cdd1
 draw. The earlier "the executed path is a quad draw, not a compute dispatch" applies to the **blur only**;
 the fill is compute. `FUN_141e90410` is the blur/pass executor, not only a release path.
 
+**No live producer (2026-11-28).** The 12-byte command list is appended only by `FUN_141f01310`, and that
+builder is called only by the wrapper `FUN_141efed20`. The wrapper has **only `.pdata` references** (no
+code/vtable/qword caller, no ICF copy). The list is therefore never appended in the shipped build:
+`FUN_141e939a0` runs with `count = 0`, the compute writes nothing, the blur blurs zeros, and
+`cPropBlurredVisibilityTex` stays zero. The pipeline is wired but **inactive**; the viewer's
+"no writer exists in any capture" is correct, and the neutral wave damping is correct.
+
 **Per-frame update (CONFIRMED 2026-11-28).** The preceding stage is `FUN_141e939a0` (manager
 `[0x1462bc738]`): it checks the effect set (`+0x1a8`, `+0x151`) and `cbPropVisibility` (`+0x168`), binds the
 four visibility views (`+0x178`), selects effect **technique 0** (`FUN_141cdd150(effect, 0)`), runs the
@@ -422,12 +429,12 @@ visibility textures → compute fill → blur → consumer shaders → viewer de
 |---|---|---|
 | 1. Test flag | per-prop vertex attribute bit `PRPF_NO_VISIBILITY_CHECK` (`0x8`); set → no clip | `functions_prop.fxh:85-89` |
 | 2. CPU command list | 12-byte `{uint2 Position; uint Action}` records; **builder `FUN_141f01310`** takes rect `{x0,y0,x1,y1}`, optional mask bitset and action 0–7; per-channel bitset/width/height: R `+0x148/+0x14c/+0x158/+0x150`, G `+0x168/+0x16c/+0x178/+0x170`, B `+0x188/+0x18c/+0x198/+0x190`, A `+0x1a8/+0x1ac/+0x1b8/+0x1b0`; dedups set/clear and appends to `+0x1e0..+0x1e8`; wrapper `FUN_141efed20` | `FUN_141f01310` |
-| 2b. Rect/action source | caller of wrapper `FUN_141efed20` **not found** — only `.pdata` refs (indirect/ICF); per-prop rect/action selection OPEN | `refs 141efed20` |
+| 2b. Rect/action source | caller of wrapper `FUN_141efed20` **not found** — only `.pdata` refs, no ICF copy; **no live producer**, feature inactive | `refs 141efed20`, `refs 141f01310` |
 | 3. Upload | `cbPropVisibility { uint Height; uint Count }` at `+0x168`; `cPropVisibilityObjects` `+0x1b0` map/copy/unmap; `+0x1a0` = texture height, `+0x1a4` = count | `FUN_141e939a0`: `+0x1a0/+0x1a4`, `FUN_1443d82b0`, `vtable+0xa0/+0xa8` |
 | 4. Compute fill | `csPropVisibilityUpdate`: for each object, flip Y (`height-y-1`), switch `Action` 0–7 = set/clear R/G/B/A; `[numthreads(1,1,1)]` | `prop_visibility.fx:30-54`; `FUN_141e939a0` technique 0, renderer `vtable+0xC8` |
 | 5. Blur | `PropVisibilityBlur`: 9-tap 3×3 weights 0.05/0.11/0.22, samples R/G/B/A, writes RGBA to `RTT_PROP_VISIBILITY_MAP_BLURRED`; quad draw 6 | `prop_visibility.fx:121-158,171-185`; `FUN_141e90410`→`FUN_141e93e50` |
 | 6. Consumers | `SamplePropVisibilityMap` (point clamp R/G/B/A); `TestPropVisibility` clips if **R>0 or A>0** (`positionWS = 0/0`); blurred `.a` damps waves | `functions_prop.fxh:168-208`; `prop_plant.fx:408,430-432`; `water_ocean.fx:107-113` |
-| 7. Viewer | no visibility textures/writer; `Dx12Viewer.Water.cs:418` says no writer (**stale**), water uses neutral 1.0, props not clipped | `WaterPass.cs:419`, `Dx12Viewer.Water.cs:418` |
+| 7. Viewer | no visibility textures/writer; `Dx12Viewer.Water.cs:418` says no writer (**correct**); neutral 1.0 is correct; props are not clipped (the engine does not clip either in the shipped build) | `WaterPass.cs:419`, `Dx12Viewer.Water.cs:418` |
 
 **Formats.** R/G/B/A are `RWTexture2D<float>` single-channel; their create path is the global texture
 manager (name lookups, not created in `FUN_141e8ee40`) → **R8_UNORM INFERRED**. The blurred target is
@@ -435,13 +442,16 @@ manager (name lookups, not created in `FUN_141e8ee40`) → **R8_UNORM INFERRED**
 visibility-map size (`cPropVisibilityTexHeight`, `cTerrainSize`); the exact create width/height come from
 `desc+8/+0xc` at `FUN_141e93760`.
 
-**Builder decoded; caller OPEN.** `FUN_141f01310` is the appender: it rasterizes the rectangle, checks the
+**Builder decoded; producer dead.** `FUN_141f01310` is the appender: it rasterizes the rectangle, checks the
 optional mask bitset, dedups through the four per-channel bitsets and appends `{x,y,action}`. Observed
 appended actions: 0/1 set/clear R, 2/3 set/clear G, case 4 appends 3 (same as clear G), 5 appends 4 (set B),
 6/7 set/clear A; the shader's action 5 (clear B) is not emitted by these cases — recorded as observed, not
-interpreted. The wrapper is `FUN_141efed20` (builder + `FUN_141f00d60`); **no direct caller** was found
-(only `.pdata` refs), so the per-prop rect/action selection is the remaining OPEN link. Everything
-downstream (upload, compute, blur, consumers) is confirmed.
+interpreted. The wrapper is `FUN_141efed20` (builder + `FUN_141f00d60`); it has **no direct caller** (only
+`.pdata` refs) and no ICF copy. The list is never appended, so the whole downstream pipeline runs with
+`count = 0`: compute writes nothing, blur blurs zeros, the texture stays zero, `TestPropVisibility` never
+clips, and the blurred `.a` never damps waves. **The feature is present but inactive in the shipped
+build**; the viewer's "no writer exists in any capture" is correct. The per-prop rect/action source is not
+just undecoded — it has no live caller.
 
 ### 4.4 Density MRT: 128 × 128, two RG targets (CONFIRMED)
 

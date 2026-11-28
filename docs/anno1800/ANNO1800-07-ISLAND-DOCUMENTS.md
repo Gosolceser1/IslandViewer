@@ -948,9 +948,9 @@ field map (value ushort at `node+0x30`); `DyeColor` (`0x1451440c8`) is read/writ
 
 **`Mesh/SequenceData` container (2026-11-28).** `FUN_1410af0c0` reads the `SequenceData` tag
 (`0x1451440a8`) and calls `FUN_14106a1c0`; that body builds `CurrentSequenceSpeed` / `IdleSequenceSpeed`
-strings and looks them up in the object's FNV-1a64 field map (floats at the block). The `...ID` fields are
-in the same block but their exact offsets are still partial. The `SequenceData` read site is no longer
-MISSING.
+strings and looks them up in the object's FNV-1a64 field map (floats at the block). The IDs are read in the
+same body: `CurrentSequenceID` tag `0x145144078` at `0x14106a1f1`, `IdleSequenceID` tag `0x145144168` at
+`0x14106a770` (`FUN_140099720`). The `SequenceData` read site is no longer MISSING.
 
 ## 9. Bundle partial-read audit (2026-11-10) and reader reach (2026-11-11)
 

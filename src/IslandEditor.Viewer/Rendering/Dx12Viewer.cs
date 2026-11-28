@@ -143,7 +143,10 @@ public sealed partial class Dx12Viewer : IDisposable
 	[UnmanagedFunctionPointer(CallingConvention.StdCall)]
 	private delegate void SetGpuValidationFn(IntPtr self, int enable);
 
-	private ID3D12Device _device = null!;
+	private readonly DeviceContext _deviceContext = new();
+
+	private ID3D12Device _device => _deviceContext.Device;
+
 
 	/// <summary>Enable the D3D12 debug layer and drain validation messages (<c>--debug-device</c>).</summary>
 	public static bool DebugDevice { get; set; }
@@ -154,7 +157,8 @@ public sealed partial class Dx12Viewer : IDisposable
 	private ID3D12InfoQueue? _validationQueueObject;
 	private IntPtr _validationQueuePointer;
 	private int _validationErrors;
-	private ID3D12CommandQueue _queue = null!;
+	private ID3D12CommandQueue _queue => _deviceContext.Queue;
+
 	private IDXGISwapChain3 _swapChain = null!;
 	private ID3D12DescriptorHeap _rtvHeap = null!;
 	private ID3D12DescriptorHeap _dsvHeap = null!;
@@ -1162,9 +1166,9 @@ public sealed partial class Dx12Viewer : IDisposable
 	{
 		try
 		{
-			_device = _agility != null
+			_deviceContext.AttachDevice(_agility != null
 				? _agility.Factory.CreateDevice<ID3D12Device>(adapter, FeatureLevel.Level_12_0)
-				: D3D12CreateDevice<ID3D12Device>(adapter, FeatureLevel.Level_12_0);
+				: D3D12CreateDevice<ID3D12Device>(adapter, FeatureLevel.Level_12_0));
 		}
 		catch (SharpGen.Runtime.SharpGenException exception) when (debugLayerEnabled)
 		{
@@ -1276,7 +1280,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// </summary>
 	private void CreateQueueAndTimers(IDXGIAdapter1 adapter)
 	{
-		_queue = _device.CreateCommandQueue(CommandListType.Direct, CommandQueuePriority.Normal, CommandQueueFlags.None, 0);
+		_deviceContext.AttachQueue(_device.CreateCommandQueue(CommandListType.Direct, CommandQueuePriority.Normal, CommandQueueFlags.None, 0));
 		// Per-pass GPU timestamps, created with the queue they belong to: one heap sized for the
 		// frames in flight, one readback per slot. The labels say what the per-game spans cover,
 		// so a table from one game is never read as the other's.
@@ -1811,8 +1815,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		_presenter?.Dispose();
 		_gpu.Dispose();
 		_gpuFence?.Dispose();
-		_queue?.Dispose();
-		_device?.Dispose();
+		_deviceContext.Dispose();
 		_agility?.Dispose();
 		_factory?.Dispose();
 		Log.Info("dx12.dispose.done", $"shutdown: renderer disposed after {Environment.TickCount64 - shutdownStarted} ms (fence wait {shutdownIdleMs} ms)");

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Security.Cryptography;
 using IslandEditor.Core.Games;
 using IslandEditor.Core.Logging;
 using IslandEditor.Formats.Archive;
@@ -26,6 +27,17 @@ public sealed partial class Dx12Viewer
 		return (bytes, FxoDocument.Read(bytes, GameProfiles.Anno1800.FileDb, path), FxoEffect.Read(bytes));
 	}
 
+	/// <summary>
+	/// Loads a shipped effect family for this device (hash2 over the .fxo, the FileDB variants and the
+	/// device's global filter) and prints the local define sets it found.
+	/// </summary>
+	private FxoFamily LoadShippedFamily1800(ArchiveGameDataSource source, string fxPath, string label)
+	{
+		string hash2 = Convert.ToHexString(MD5.HashData(source.Read(fxPath)));
+		FxoFamily family = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), ShippedTerrainDefines.IndexPath(hash2), globals => ShippedGlobalsMatch(globals, _msaaSamples));
+		Console.WriteLine($"shipped  {label}: {family.Variants} local define set(s) for this device, vocabulary {string.Join(' ', family.Vocabulary.Order(StringComparer.Ordinal))}");
+		return family;
+	}
 	/// <summary>Parts of the scene whose model carries the family's material, in model order.</summary>
 	private List<(int Index, PropModel Model, PropGpuMesh Mesh)> CollectShippedModelParts(PropScene props, Func<PropModel, bool> hasMaterial)
 	{

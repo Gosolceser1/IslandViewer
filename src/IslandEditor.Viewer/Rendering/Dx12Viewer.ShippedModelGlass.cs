@@ -59,9 +59,7 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 		using IDisposable timer = Log.Time("init.modelglass");
-		string hash2 = Convert.ToHexString(MD5.HashData(source.Read("data/shaders/fx/model_glass.fx")));
-		FxoFamily family = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), ShippedTerrainDefines.IndexPath(hash2), globals => ShippedGlobalsMatch(globals, _msaaSamples));
-		Console.WriteLine($"shipped  model_glass: {family.Variants} local define set(s) for this device, vocabulary {string.Join(' ', family.Vocabulary.Order(StringComparer.Ordinal))}");
+		FxoFamily family = LoadShippedFamily1800(source, "data/shaders/fx/model_glass.fx", "model_glass");
 
 		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelVariant1800 Variant)> drawn = [];
 		Dictionary<string, int> refused = new(StringComparer.Ordinal);

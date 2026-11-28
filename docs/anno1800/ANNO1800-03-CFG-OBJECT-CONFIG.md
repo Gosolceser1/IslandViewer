@@ -636,6 +636,20 @@ same as invented).
 | **`WATER_CUTOUT_ENABLED`** | 0 | 20,016 / **5,254** | FX | `model_materials.fxh:209-216` ("This mesh can't be covered by ocean water", default false) → `model_footer.fxh:473-482` writes `WATER_CUTOUT_STENCIL_REF` into the stencil; distinct from the geometry volume `CUT_OUT_WATER`/`CUT_OUT_TERRAIN` (§3.4) |
 | `cAdjustToTerrainHeight` | 0 | 574 / 473 | FX | `ADJUST_TO_TERRAIN_HEIGHT`/`AdaptTerrainHeight` is read by the **icon** path only, never the placement path |
 
+**Applied 2026-11-28:** `WATER_CUTOUT_ENABLED` is now read into
+`ObjectMaterial.WaterCutout` and `PropMaterial.WaterCutout`. A `MODEL` material that draws on the
+`model_pbr` path keeps the compiled variant's `sbModelNormalsDepth` stencil state when that variant
+ships the define (`Dx12Viewer.ShippedModelPbr.cs` reads the pre-pass block's `StencilRef`, not 0); a
+part with no exact shipped variant draws through `Prop.hlsl` with
+`PropPass.PipelineWaterCutout` (`StencilEnable`, `StencilFunc ALWAYS`, `StencilPass REPLACE`,
+fail/zfail KEEP, read/write mask 1, per-draw ref 1; `model_footer.fxh:473-482`), so the ocean's
+`NotEqual` test on `WATER_CUTOUT_STENCIL_REF` skips its pixels. The 1800 fishing-boat cfg
+(`fishing_boat_campaign.cfg`, material `#22102_water`) is the measured case: part 2 has no shipped
+variant for `[DIFFUSE_ENABLED METALLIC_TEX_ENABLED NORMAL_ENABLED WATER_CUTOUT_ENABLED
+cUseLocalEnvironmentBox]`, and now draws with the cut-out stencil PSO instead of falling through
+without it. Other ShaderID families (model_water, model_glass, decal) are not covered by this state
+yet.
+
 ### 5.4 Root and material flags the readers ignore (real keys, small frame effect)
 
 | key | .prp elements / files | evidence | note |
@@ -659,6 +673,12 @@ Writer section headers, emitted as a *single* element whose value is its own nam
 `<Material>` next to the marker (checked on `data_cdlc05_graphics_props_decals_dirt_01.prp`: 24 direct children,
 `Common` with 0 children, `DIFFUSE_ENABLED` a sibling). The reader's flat `material.Text("…")` lookups are correct; a
 reader treating markers as containers would lose every key after the first marker.
+
+The engine's material flags are **generic name/value parameters**, not dedicated struct fields:
+`0x141cd5930` builds a parameter pack by name lookup (`FUN_14004f950` on `DIFFUSE_ENABLED`,
+`cGlossinessFactor`, …), then `FUN_141cd6000` reads the value from the material's parameter table
+`*param_2`. A `.prp` loader that preserves the `<Material>` name/value table can therefore bind the same
+flags as `.cfg`; the flat `material.Text("…")` lookups are the correct route (2026-11-28).
 
 ### 5.6 The four cases where the reader does not do what the data says (CONFIRMED, measured)
 
@@ -797,7 +817,7 @@ multiply: for a Plant without a vertex-colour mask the instance colour is ignore
 | 7 | read `FARM_FIELD_WIND` / `cWindColorBoost` | `colorBoost` is a still-frame albedo multiplier | 498 |
 | 8 | report `WIND_RIPPLES_ENABLED` on the `.prp` path (reported for `.cfg` only, `PropModels.cs:820`) | 857 `.prp` files silent | 857 |
 | 9 | read `DYE_MASK_ENABLED`, `SEPARATE_AO_TEXTURE`/`cSeparateAOTex`, `cUseLocalEnvironmentBox`/`cEnvironmentBoundingBox.*`, `cTexScrollSpeed` | four proven model-shader inputs, none reported | 206 `.prp` / ~5,700 `.cfg` each |
-| 10 | read `WATER_CUTOUT_ENABLED` | material-level water cutout | 5,254 |
+| 10 | read `WATER_CUTOUT_ENABLED` | material-level water cutout — **done 2026-11-28** for the model_pbr path (compiled pre-pass or Prop.hlsl cut-out PSO); other ShaderID families pending | 5,254 |
 | 11 | expand the two `RenderOmission` lines (`PropModels.cs:819-820`) with counts and the `.prp` half, or bind the values | | 5,037-5,700 |
 | 12 | read or report once the root flags `ForceZPrePass` / `EnableReflection` / `ForceHighResShadow` / `Indestructible` / `DisableReviveDistance` | EXE-proven, little static-frame effect except reflection | 2,424-3,403 |
 | 13 | report the family fallback (`Grass`, `Decal`, `Decal Detail`, `Arctic` on the model branch) | 1,220 `.prp` files use a family whose effect the viewer does not run | 1,220 |
@@ -1143,7 +1163,7 @@ under `%TEMP%\opencode\fxsrc` and `%TEMP%\opencode\include`.
 | `.prp` `DIFFUSE_ENABLED` | missing | §5.6.2, 22 materials | VW |
 | `.prp` `cGlossinessFactor` assignment | missing | §5.6.3, 0/225 | VW |
 | `PROP_TINT_ENABLED` second tint | missing | §5.3, 486 files | VW |
-| `WATER_CUTOUT_ENABLED` material stencil cutout | missing | §5.3, 5,254 files | VW |
+| `WATER_CUTOUT_ENABLED` material stencil cutout | done 2026-11-28 for the model_pbr path (compiled pre-pass `StencilRef` + Prop.hlsl cut-out PSO); model_water/model_glass/decal pending | §5.3, 5,254 files | VW |
 | `<Colors>` palette → instance colour rule | OPEN | §O 1 | DS |
 | DECAL serializer / `FUN_141c9f530` | OPEN | §O 7 | DS |
 | Decal mesh `0x141e6a490` grid rule | have (exe) / viewer use not checked | §6.5 | VW |

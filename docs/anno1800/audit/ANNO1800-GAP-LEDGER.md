@@ -60,7 +60,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | DAYNIGHT_TRANSFORM effect | **PARTIAL** (2026-11-28) — reader `0x14f91acf0`: `Conditions +0x18`, `FadeTime +0x20`, `ApplyRandomOffset +0x24`, `TimeSlice +0x25`; runtime application (time comparison / material flip) not decoded | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §4.4c | DS |
 | `.cfg` self-closing tags (`<Name/>`) drop FILE/MODEL nodes | **MISSING** (unless fixed after 2026-11-10) | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.4, 2 files / 63 tags) | VW |
 | `.prp` `cAlignToTerrainNormal` vertex alignment | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.1, 768 files) | VW |
-| `.prp` `DIFFUSE_ENABLED` | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.2, 22 materials) | VW |
+| `.prp` `DIFFUSE_ENABLED` | **MISSING** — generic material parameter path confirmed (`0x141cd5930` name lookup + `FUN_141cd6000` value from `*param_2`); the `.prp` loader must preserve the `<Material>` name/value table, no dedicated struct field | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.5, §5.6.2 | VW |
 | `.prp` `cGlossinessFactor` assignment | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.3, 0/225) | VW |
 | `PROP_TINT_ENABLED` second tint | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.3, 486 files) | VW |
 | `<Colors>` palette → instance colour rule | **OPEN** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§O 1) | DS |

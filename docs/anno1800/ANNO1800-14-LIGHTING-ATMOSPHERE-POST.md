@@ -457,6 +457,12 @@ scene, not `[0x1462bc798]` (the earlier trap). The data source is still the loca
 stack-frame locals (`RBP+0x140`) or unrelated objects. The ambient `<Exposure>` at `+0xb70` remains
 confirmed, but the copy into `[0x1462bc798]+0x140` is still **NOT FOUND**.
 
+**Feature conclusion (2026-11-28).** The `+0x140..+0x14c` exposure/tone block is **dead**: no writer (15
+vtable slots, 22 singleton refs, MOVSD/MOVSS/MOV store scans) and no consumer/cbuffer copy traced; the
+ambient `<Exposure>` at `+0xb70` is read but not propagated. Exposure/tone is therefore **not applied from
+this block** in the shipped build (INFERRED from the absence); the viewer's neutral exposure is honest, not
+a missing engine constant. The block stays for binary layout compatibility, not as a live feature.
+
 ## 3. Atmosphere / scattering
 
 ### 3.1 No fog model

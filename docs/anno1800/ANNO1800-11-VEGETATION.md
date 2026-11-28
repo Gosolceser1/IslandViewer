@@ -403,11 +403,16 @@ release half is now instruction-level; the fill/blur half is not.
 141e8f9ac  LEA RDX,[0x14520bc48]              ; "RT_PropDensityMRT_0"
 141e8f9bc  MOV [RBP+0x40],0x80 ; 141e8f9c3 MOV [RBP+0x44],0x80   ; 128 x 128
 141e8f9ca  MOV [RBP+0x50],0x1 ; 141e8f9d1 MOV [RBP+0x54],0x2
-141e8f9df  MOV [RBP+0x58],0xc   ; format word (enum not decoded)
+141e8f9df  MOV [RBP+0x58],0xc   ; format 12 = R8G8_UNORM (DXGI 49)
 141e8f9d8  MOV [RBP+0x60],0x200 ; flag word   (enum not decoded)
 141e8fa32  MOV R9D,0x15 ; 141e8fa49 CALL 0x141ebe620 (RegisterTextureGroup) ; 141e8fa4e MOV [RSI+0x8368],RAX
 141e8fa70  LEA RDX,[0x14520bc60]  ; "RT_PropDensityMRT_1" ; 141e8faa5 MOV R9D,0x16 ; 141e8fabe MOV [RSI+0x8370],RAX
 ```
+
+**Formats (2026-11-28).** `R9D = 0x15/0x16` are **RTT indices 21/22**, so `RT_PropDensityMRT_0/1` are
+`RTT_PROP_DENSITY_MAP` / `_BLURRED`; the descriptor's format word **`0xc` = EFormat 12 = `R8G8_UNORM`**
+(DXGI 49 via `0x1451f5920[12]`), 128×128, two RG targets. The archived RTT table's NOT FOUND for 21/22 is
+resolved by the creation site.
 
 Cross-check: `csPropDensityVegetate` divides by `128.0` (`prop_generate.fx:150-152`), vegetate dispatch `8,8,1`, groups
 16×16 → 8·16 = 128. One chunk of 8 WS at **16 texels per WS**.

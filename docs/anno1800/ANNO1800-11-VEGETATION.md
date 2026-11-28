@@ -391,6 +391,13 @@ zeroes `+0x160..+0x198` (the six visibility bindings + enable), and when the mat
 replaced it zeroes the 0x8158-byte block at `+0x208` (the material/terrain binding block) plus its
 `+0x208..+0x217` enable bytes. This is a resource-release path, not a dispatch.
 
+**Manager vtable (2026-11-28).** The `CPropManager` constructor `0x141e8e870` sets the primary vtable
+`0x145206fd8` (plus `0x145207488` / `0x1452074a8`). Slots: 3 `0x141e8ee40` (`Create`), 4 `0x141e8fca0`
+(release of `+0x1a8` effect, `+0x1b0/+0x1b8/+0x1c0` buffers, `+0x1c8` texture), 8 `0x141e900b0` /
+10 `0x141e901c0` (prune), 12 `0x141e90410` (releases the four visibility textures + `+0x1f0`, INFERRED from
+the four-pointer loop). **No dispatch slot is in the manager vtable**; the visibility compute dispatch is
+not a `CPropManager` virtual.
+
 Still **OPEN:** the compute dispatch that fills/blurs the texture (`prop_visibility.fx`; the thread-group
 define `PROP_VISIBILITY_THREAD_GROUPS_X = 1` is recorded in §4.3). The creation/clear/view/effect/binding/
 release half is now instruction-level; the fill/blur half is not.

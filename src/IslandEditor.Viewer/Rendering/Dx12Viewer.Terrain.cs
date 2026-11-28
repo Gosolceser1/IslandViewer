@@ -1257,7 +1257,7 @@ public sealed partial class Dx12Viewer
 
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * 2));
+		DescriptorTable.Advance(ref handle, increment, 2);
 		_device.CreateSrvNoted(_cliffTexture, null, handle);
 		CreateIrradianceCubes();
 	}

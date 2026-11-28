@@ -664,7 +664,7 @@ public sealed partial class Dx12Viewer
 		{
 			// Hardware MSAA (ENGINE-ANTIALIASING.md): the scene is drawn into the multisampled target and
 			// resolved into _sceneColor after the water, before eye adaptation and bloom read it.
-			rtv.Ptr = UIntPtr.Add(rtv.Ptr, (int)(4 * _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView)));
+			DescriptorTable.Advance(ref rtv, _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView), 4);
 		}
 		else
 		{

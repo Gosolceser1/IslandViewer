@@ -423,12 +423,12 @@ public sealed partial class Dx12Viewer
 			};
 			uint nullIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 			CpuDescriptorHandle nullHandle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
-			nullHandle.Ptr = UIntPtr.Add(nullHandle.Ptr, (int)(nullIncrement * 3));
+			DescriptorTable.Advance(ref nullHandle, nullIncrement, 3);
 			_device.CreateSrvNoted(null, nullLut, nullHandle);
 			if (_props.SrvHeap != null && _props.LutDescriptor >= 0)
 			{
 				CpuDescriptorHandle propNull = _props.SrvHeap.GetCPUDescriptorHandleForHeapStart();
-				propNull.Ptr = UIntPtr.Add(propNull.Ptr, (int)(nullIncrement * (uint)_props.LutDescriptor));
+				DescriptorTable.Advance(ref propNull, nullIncrement, (uint)_props.LutDescriptor);
 				_device.CreateSrvNoted(null, nullLut, propNull);
 			}
 			return;
@@ -475,7 +475,7 @@ public sealed partial class Dx12Viewer
 
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * 3));
+		DescriptorTable.Advance(ref handle, increment, 3);
 		_device.CreateSrvNoted(_colorGradingLut, null, handle);
 		if (_props.SrvHeap != null && _props.LutDescriptor >= 0)
 		{
@@ -560,7 +560,7 @@ public sealed partial class Dx12Viewer
 
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * 4));
+		DescriptorTable.Advance(ref handle, increment, 4);
 		_device.CreateSrvNoted(_blueNoise, null, handle);
 		if (_props.SrvHeap != null && _props.NoiseDescriptor >= 0)
 		{

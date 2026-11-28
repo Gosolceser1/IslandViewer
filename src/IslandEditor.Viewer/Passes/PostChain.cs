@@ -344,7 +344,7 @@ internal sealed class PostChain : IDisposable
 		{
 			uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 			CpuDescriptorHandle handle = SrvHeap!.GetCPUDescriptorHandleForHeapStart();
-			handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)(window * PostSrvWindowSize + 5)));
+			DescriptorTable.Advance(ref handle, increment, (uint)(window * PostSrvWindowSize + 5));
 			device.CreateSrvNoted(exposureBuffer, EyeAdaptationPass.StructuredView(EyeAdaptationPass.ExposureBufferBytes / sizeof(float)), handle);
 		}
 	}
@@ -358,7 +358,7 @@ internal sealed class PostChain : IDisposable
 		}
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = SrvHeap.GetCPUDescriptorHandleForHeapStart();
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)((int)window * PostSrvWindowSize + slot)));
+		DescriptorTable.Advance(ref handle, increment, (uint)((int)window * PostSrvWindowSize + slot));
 		device.CreateSrvNoted(resource, null, handle);
 	}
 
@@ -371,7 +371,7 @@ internal sealed class PostChain : IDisposable
 		}
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = SrvHeap.GetCPUDescriptorHandleForHeapStart();
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)((int)window * PostSrvWindowSize + slot)));
+		DescriptorTable.Advance(ref handle, increment, (uint)((int)window * PostSrvWindowSize + slot));
 		device.CreateSrvNoted(null, new ShaderResourceViewDescription
 		{
 			Format = Format.R8G8B8A8_UNorm,
@@ -463,7 +463,7 @@ internal sealed class PostChain : IDisposable
 		Transition(commandList, _bright2, ref _bright2State, ResourceStates.PixelShaderResource);
 		commandList.ResourceBarrierTransition(backBuffer, ResourceStates.Present, ResourceStates.RenderTarget);
 		CpuDescriptorHandle backBufferRtv = backBufferRtvHeap.GetCPUDescriptorHandleForHeapStart();
-		backBufferRtv.Ptr = UIntPtr.Add(backBufferRtv.Ptr, (int)(frameIndex * device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView)));
+		DescriptorTable.Advance(ref backBufferRtv, device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView), (uint)frameIndex);
 		// sbBloomAA has no depth target (posteffect_aa_bloom.fx:506-512), and a DSV may not be bound
 		// while the render target is a different size, which the half-res passes would be.
 		commandList.OMSetRenderTargets(backBufferRtv, null);
@@ -511,7 +511,7 @@ internal sealed class PostChain : IDisposable
 		Transition(commandList, target, ref state, ResourceStates.RenderTarget);
 		CpuDescriptorHandle rtv = RtvHeap!.GetCPUDescriptorHandleForHeapStart();
 		uint rtvIncrement = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
-		rtv.Ptr = UIntPtr.Add(rtv.Ptr, (int)(rtvIndex * rtvIncrement));
+		DescriptorTable.Advance(ref rtv, rtvIncrement, (uint)rtvIndex);
 		// Half resolution, matching the 0.5 x 0.5 targets of default.pfx:1-3.
 		commandList.OMSetRenderTargets(rtv, null);
 		commandList.RSSetViewport(new Viewport(0, 0, _brightWidth, _brightHeight, 0f, 1f));

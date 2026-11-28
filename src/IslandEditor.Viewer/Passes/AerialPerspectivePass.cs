@@ -252,7 +252,7 @@ internal sealed class AerialPerspectivePass : IDisposable
 		_srvHeap = DescriptorHeapFactory.Create(device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 4, DescriptorHeapFlags.ShaderVisible);
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * 2u));
+		DescriptorTable.Advance(ref handle, increment, 2u);
 		device.CreateSrvNoted(_transmittanceLut, null, handle);
 		DescriptorTable.Advance(ref handle, increment);
 		device.CreateSrvNoted(_multiscatLut, null, handle);

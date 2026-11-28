@@ -988,7 +988,7 @@ public sealed partial class Dx12Viewer
 
 	private static CpuDescriptorHandle Offset(CpuDescriptorHandle handle, uint increment, uint index)
 	{
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * index));
+		DescriptorTable.Advance(ref handle, increment, (uint)index);
 		return handle;
 	}
 

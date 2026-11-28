@@ -1351,7 +1351,7 @@ public sealed partial class Dx12Viewer : IDisposable
 					new ClearValue(Format.B8G8R8A8_UNorm, ClearColor));
 			}
 			CpuDescriptorHandle handle = rtvStart;
-			handle.Ptr = UIntPtr.Add(rtvStart.Ptr, (int)(i * rtvSize));
+			handle = DescriptorTable.At(rtvStart, rtvSize, (uint)i);
 			_device.CreateRenderTargetView(_renderTargets[i], null, handle);
 		}
 		if (_swapChain != null)

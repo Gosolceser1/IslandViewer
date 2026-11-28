@@ -419,6 +419,22 @@ is a timed **condition window** that sets the `Condition` bit while active (the 
 type 1 spawns a **particle** by `ParticleID`; types 0/3 play a **model/skeletal animation**. The consumer
 that applies these to the scene at time `t` is still OPEN; the reader now supplies its input.
 
+#### 4.4b LIGHT `Width` / `Height` / `NoFog` / `DoubleSided` — no reader found (NOT FOUND, 2026-11-28)
+
+The LIGHT serializer `FUN_141ca2c40` reads `Type`, `Name`, `Diffuse.rgba`, `Range`, `Falloff`, `Theta`,
+`Phi`, `CastShadows`, `Volume`, `GraphDuration`, `ColorGraph`, `LightTexture`, `ClusteredShading`,
+`BaseOffset`, `TextureVolume`, `LensFlare` and `AdaptTerrainHeight` (`+0xf2`). Its property getter/setter
+`FUN_141ca3160` / `FUN_141ca36f0` switch over property ids `0xa0..0xb1` and stop at `AdaptTerrainHeight`.
+The remaining four shipped tags have no reader in this path:
+
+- `NoFog` and `DoubleSided`: **0 occurrences** in the executable as ASCII or UTF-16 (raw scan over all
+  PE sections, 2026-11-28); a name-based reader therefore does not exist.
+- `Width` and `Height`: the strings exist (`0x14514a160`, `0x145106430`) but are consumed by unrelated
+  readers (e.g. `0x141e23200` reads them as two ints plus a child, not a light config).
+- The shipped `.cfg` that carry them (133 occurrences each; 28 files contain `NoFog`, e.g. `harbor_02.cfg`
+  with `Width/Height/NoFog/DoubleSided`) therefore serialize **dead fields** for this build, or a reader
+  keyed by an id table that was not found. No viewer action: the fields are not a rendering input.
+
 ### 4.5 "Is everything inside a `.cfg` read?"
 
 No — the split is §4.1–§4.4. The viewer reader reads the geometry node (`MODEL`/`PROP`/`FILE`), the transform

@@ -104,7 +104,7 @@ Source abbreviations: **O** = OCEAN.md, **FA** = FFT-CHAIN-AUDIT.md, **NS** = WA
 | the chain as implemented | `src/IslandEditor.Viewer/Rendering/ShippedOceanFftChain.cs` (1,200 lines) |
 | its place in the frame | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs:560-622`, `Rendering/Dx12Viewer.OceanFft.cs` |
 | the shipped effect | `reference/shaders/1800/data/shaders/fx/water_ocean.fx:834-1212` (kernels), `:1275-1399` (techniques) |
-| the surface that samples it | `src/IslandEditor.Viewer/Shaders/Water.hlsl:96-134, 195-246`; `Passes/WaterPass.cs:30-82` |
+| the surface that samples it | `src/IslandEditor.Rendering/Shaders/Water.hlsl:96-134, 195-246`; `Passes/WaterPass.cs:30-82` |
 | the three omissions | `Environment/OceanFftConstants.cs:138-140`, `Environment/WaterSettings.cs:98-106` |
 | prior evidence used | `docs/anno1800/engine/WATER-FFT-RESOURCES.md` §3.1, §3.2, §4.3, §8.2; `docs/anno1800/water/DATA.md` §8.2-§8.3; `docs/anno1800/engine/ENGINE-WATER.md` §2.2 |
 
@@ -822,7 +822,7 @@ new StaticSamplerDescription(5, Filter.Anisotropic, TextureAddressMode.Wrap, Tex
     float.MaxValue, ShaderVisibility.Pixel, 0),
 ```
 
-- **(b)** `src/IslandEditor.Viewer/Shaders/Water.hlsl`, after line 145: `SamplerState waterAniso : register(s5);  // cAnisoWrapSampler (constants.fxh:358)`
+- **(b)** `src/IslandEditor.Rendering/Shaders/Water.hlsl`, after line 145: `SamplerState waterAniso : register(s5);  // cAnisoWrapSampler (constants.fxh:358)`
 - **(c)** `Water.hlsl:232`: `largeWaveGradient.Sample(waterWrap, uvCoords);   // :249` → `largeWaveGradient.Sample(waterAniso, uvCoords);  // :249 cAnisoWrapSampler`
 - **(d)** same at `:453` (`largeWaveGradient.SampleGrad(waterAniso, …)`, shipped `:299`).
 
@@ -1228,7 +1228,7 @@ Island document `WaterInfos`/`WaterFlow`: `2 × int16` per cell, `-1 0` over ope
 
 Shipped grid resolution = engine's (2 WS/cell, same world-aligned lattice), so 384×384 over a 768 WS island is not the cause. Cause: our `WaterInfo` **texel-fetched** (`Texture.Load`, point) while the engine **bilinearly samples with clamp**; and an out-of-grid branch invented a value: the engine's map is pre-filled `(r,g,b,a) = (1,1,0,0)` (`0x141d18d70`, fill dword at `0x141d18dd4`), islands copy only cells their **layer bitmask** marks (`0x141d19000` gated at `0x141d19126` by `0x141dd9610`). No "no cell" case. Ours returned `(1,0,0,0)` (zeroes coast-wave `g`); our flow map had no background (clamp-repeats the island border).
 
-Viewer code at the time (`src/IslandEditor.Viewer/Shaders/Water.hlsl:330-352`):
+Viewer code at the time (`src/IslandEditor.Rendering/Shaders/Water.hlsl:330-352`):
 
 ```hlsl
 float4 WaterInfo(float2 worldXZ)
@@ -3425,8 +3425,8 @@ Gated by `ISLAND_NO_WATER_REFLECTION=1` for the A/B arm.
 | targets (colour RGBA16F ×3 mips, separate D32 depth, temp RGBA16F ×3 mips), RTV/DSV heaps, blur PSO, two draws + two region copies | `src/IslandEditor.Viewer/Passes/ReflectionPass.cs` |
 | `V_mirror = R(0.02)·V_main`, camera-space plane, `P_oblique`, §5.6.7 assertion print | `src/IslandEditor.Viewer/Rendering/ReflectionCamera.cs` |
 | mirrored terrain render, wiring, `gputime` marks, readback diagnostic | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Reflection.cs`, `Dx12Viewer.Frame.cs` |
-| `vsWaterReflection` / `psWaterReflection` | `src/IslandEditor.Viewer/Shaders/WaterReflection.hlsl` |
-| water-side lookup at t9/t10 | `src/IslandEditor.Viewer/Shaders/Water.hlsl`, `Passes/WaterPass.cs` |
+| `vsWaterReflection` / `psWaterReflection` | `src/IslandEditor.Rendering/Shaders/WaterReflection.hlsl` |
+| water-side lookup at t9/t10 | `src/IslandEditor.Rendering/Shaders/Water.hlsl`, `Passes/WaterPass.cs` |
 
 Traps found:
 1. `ResourceBarrierTransition(resource, before, after)` transitions **subresource 0 only**. Colour/temp
@@ -3566,7 +3566,7 @@ Water-effects pass (`water_effects.fx`, foam/spray particles, INVENTORY pass 52,
 
 #### B20.1 Status
 
-Module `src/IslandEditor.Viewer/Shaders/WaterCaustics.hlsl` (12,720 bytes, 0 non-ASCII, LF only).
+Module `src/IslandEditor.Rendering/Shaders/WaterCaustics.hlsl` (12,720 bytes, 0 non-ASCII, LF only).
 
 | date / doc | status |
 |---|---|
@@ -7638,7 +7638,7 @@ Legend: R = required to state the claim correctly; O = optional (session composi
 |---|---|---|---|
 | R1 | `src/IslandEditor.Viewer/Environment/WaterSettings.cs:95-96` | Replace `Log.Info("water.open-ocean", …)` text. It asserts a false engine fact: "outside the WaterInfos footprint … there is no cWaterInfoMap cell, so … WaterInfo returns the deep end of the r channel (1) with 0 for the coastal terms". Engine grid is session-wide, pre-filled `(1,1,0,0)` (`0x141d18dd4`), islands write only masked cells (`0x141d19126`). Already ordered in `WATER-COAST-BLOCKINESS.md` §2.3 step 2, still in code. | none — `Log.Info` has no omission code; wording only |
 | R2 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Water.cs:495-496` (`UploadWaterInfos`) | Print derivation: `uv scale = (1/GridWorldX, 1/GridWorldZ)`, `cell = GridWorldX/width` WS, `session fill (1,1,0,0) outside`, population rule ("2 WS/cell on 301/301 shipped islands", evidence path) | none — `Console.WriteLine` |
-| R3 | `src/IslandEditor.Viewer/Shaders/Water.hlsl:331-334`, `:341-352` | Comment: (a) engine texel = world/2 because `cWaterInfoCoord = 1/sessionSize` and map is `sessionSize/2` cells; (b) block is a translated copy (`0x141d1917d`), so `1/GridWorld` is an identity. No arithmetic change | none — comments; do not change sampling math |
+| R3 | `src/IslandEditor.Rendering/Shaders/Water.hlsl:331-334`, `:341-352` | Comment: (a) engine texel = world/2 because `cWaterInfoCoord = 1/sessionSize` and map is `sessionSize/2` cells; (b) block is a translated copy (`0x141d1917d`), so `1/GridWorld` is an identity. No arithmetic change | none — comments; do not change sampling math |
 | R4 | `src/IslandEditor.Viewer/Passes/WaterPass.cs:181-184` | Use `WaterPlane.MinX..MaxZ` (computed in `WaterSettings.cs:54-69` from `mesh.Min/Max` + `GridWorld`) or delete those fields | low — agree today (island at origin, `min ≥ 0`); a negative `Min` would diverge |
 | R5 | `src/IslandEditor.Sequence/SessionAudit.cs:206-213` | Decode `Position` as two `int32` (schema `MapTemplate.xml:18`; values `104`, `1112`…); print bytes + value with `ReaderTrace` | low — `--sessions` report only; required before O1 (else every island at `1.4e-43`) |
 
@@ -10471,7 +10471,7 @@ Shipped shader copies: `reference/shaders/1800/data/shaders/{fx,include}/…`; A
 
 #### E5.1 Completeness snapshot (WC, 2026-11-10)
 
-Viewer water files then: `src/IslandEditor.Viewer/Passes/WaterPass.cs` (sea quad, b1, root sig, PSO), `src/IslandEditor.Viewer/Shaders/Terrain.hlsl:1180-1380`
+Viewer water files then: `src/IslandEditor.Viewer/Passes/WaterPass.cs` (sea quad, b1, root sig, PSO), `src/IslandEditor.Rendering/Shaders/Terrain.hlsl:1180-1380`
 (`WaterVS`/`WaterPS`/`PSReflect`/`WaterReflectionFilter`), `Passes/ReflectionPass.cs` (planar target, terrain only),
 `src/IslandEditor.Viewer/Environment/Water.cs` (`<Water>` colours, `ViewDepth`, `Absorption`, `LightDepth`), `src/IslandEditor.Sequence/IslandWater.cs`
 (`WaterInfos`, `WaterFlow`, `Water`/`RiverGrid`, splines, waterfalls), `src/IslandEditor.Sequence/IslandWaterAudit.cs` (`--water-audit`),

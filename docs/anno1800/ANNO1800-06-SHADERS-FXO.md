@@ -1549,7 +1549,7 @@ Before: no technique set, no Begin/End, linear sequence in `Render`; group → n
 `8409 DrawShadowPass()`, `8410 BakeFrame(screenshot)`, `8453 SetPipelineState(_terrainPipeline)` + `8456..` chunk loop,
 `8479 DrawProps(...)`, `8542 DrawPostEffects()`.
 
-Applied (`src/IslandEditor.Viewer/Passes/RenderPass.cs` + three call sites in `Dx12Viewer`): interfaces `IRenderPass`
+Applied (`src/IslandEditor.Rendering/Passes/RenderPass.cs` + three call sites in `Dx12Viewer`): interfaces `IRenderPass`
 (`Begin()` ↔ `vt[0x28]`, `End()` ↔ `vt[0x30]`), `TechniqueSet` (↔ `ctx+0x128`, passes ↔ `set+0x30/+0x38`),
 `PassRegistry` (↔ `FindTechniqueSetByName` + `RegisterTerrainTechnique`; `Run(set)` keeps `CurrentSet`/`CurrentPass`
 ↔ `ctx+0x130`).

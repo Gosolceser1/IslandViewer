@@ -427,7 +427,7 @@ vegetation mask / prop grid, not `MaterialIDs2` (→ [`ANNO1800-11-VEGETATION.md
 Viewer readers read in full: `src/IslandEditor.Sequence/IslandSceneLoader.cs:560-630`,
 `src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.MaterialSetParser.cs:15-45`,
 `TerrainMaterialColors.SlopeLayers.cs:118-156` (Grit/Cliff) and `:22-66` (`CliffNormalTexture`),
-`TerrainMaterialColors.cs:296-317`, `src/IslandEditor.Viewer/Shaders/Terrain.hlsl`. Bottom line: the reader layer is
+`TerrainMaterialColors.cs:296-317`, `src/IslandEditor.Rendering/Shaders/Terrain.hlsl`. Bottom line: the reader layer is
 faithful on all 527 materials; three formula deviations were found (two fixed 2026-11-11, §2.6).
 
 Set header:

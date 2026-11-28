@@ -610,6 +610,12 @@ table `0x145f04be0`). `CreateTerrainBakingTargetGroups` `0x141de8af0` (body `141
           via (**(code **)(*DAT_1462bc750 + 0xb0))(...), (*(code *)(*obj)[3])(obj, &names, 0); stored at param_1 + 0x1a8 (private, not RTT_*)
 ```
 
+**Bake target formats (archived RTT table §5, cross-read through `0x1451f5920`).**
+`RTT_TERRAIN_BAKE` (17): s0 `R8G8B8A8_UNORM` (28), s1 `R8_UNORM` (61), s2 `R8G8_UNORM` (49),
+s3 `R8G8B8A8_UNORM` (28); 512×512, kind 2 — slice order matches the code's `Diff0`/`Height0`/`Gloss0`/
+`Normal0` names (INFERRED from that order). `RTT_TERRAIN_GRIT_BAKE` (18): s0 28, s1 61, s2 49 (three
+outputs, no normal). `RTT_TERRAIN_BAKE_COMPRESS` (19): `R16G16B16A16_UINT` (12), 128×128.
+
 `0/1` as double buffer is **INFERRED** (flip code not located). Template: desc `+0x00/+0x04` 512/512, `+0x08/+0x0c/+0x10` 1/1/1
 (`141de8b5a`, `141de8b62`, `141de8b6a`), `+0x14` 2 (`141de8b72`), `+0x18` format 6 (`141de8bf5`), `+0x1c` 0 (`141de8b7b`), `+0x20`
 flags 0, `+0x24`/`+0x28` 1.0f (`141de8b80`, `141de8b88`), `+0x2c..` zeros (`141de8b35` block); written `0x141de8b35..0x141de8bf5`,

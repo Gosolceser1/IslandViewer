@@ -117,7 +117,7 @@ MipOut PSMip(float4 position : SV_Position)
 		{
 			_uploads[i] = GpuUpload.CreateBuffer(device, (ulong)(_rowPitch * cellsZ));
 		}
-		_rtvHeap = device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, 2, DescriptorHeapFlags.None, 0));
+		_rtvHeap = DescriptorHeapFactory.Create(device, DescriptorHeapType.RenderTargetView, 2, DescriptorHeapFlags.None);
 		if (_mips > 1)
 		{
 			_mipRoot = device.CreateRootSignature(new RootSignatureDescription1(RootSignatureFlags.None,

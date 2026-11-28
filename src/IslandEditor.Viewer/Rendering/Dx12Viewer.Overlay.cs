@@ -67,7 +67,7 @@ public sealed partial class Dx12Viewer
 		pipeline.PixelShader = backgroundPs;
 		_textBackgroundPipeline = _device.CreateGraphicsPipelineState(pipeline);
 
-		_textSrvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 1, DescriptorHeapFlags.ShaderVisible, 0));
+		_textSrvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 1, DescriptorHeapFlags.ShaderVisible);
 		UploadTextAtlas(_textAtlas);
 		// Viewer rule: room for a full-screen 4K panel (about 320 x 100 glyphs, 6 vertices each).
 		_textVertexCapacity = 512 * 1024;

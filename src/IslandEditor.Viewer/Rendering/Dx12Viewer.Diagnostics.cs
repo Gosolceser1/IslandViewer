@@ -207,7 +207,7 @@ public sealed partial class Dx12Viewer
 			-minX * s - 1f, minZ * s + 1f, 0.5f, 1f);
 
 		ID3D12Resource[] targets = new ID3D12Resource[BakeFormats.Length];
-		ID3D12DescriptorHeap rtvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, (uint)targets.Length, DescriptorHeapFlags.None, 0));
+		ID3D12DescriptorHeap rtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, (uint)targets.Length, DescriptorHeapFlags.None);
 		uint rtvIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
 		CpuDescriptorHandle[] rtvs = new CpuDescriptorHandle[targets.Length];
 		for (int i = 0; i < targets.Length; i++)

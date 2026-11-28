@@ -8,6 +8,8 @@ using Vortice.Mathematics;
 using static Vortice.Direct3D12.D3D12;
 using IslandEditor.Viewer.Passes;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>GPU resources of the shadow pass: shadow map, DSV/SRV heaps, root signature, PSOs.</summary>
@@ -78,7 +80,7 @@ public sealed partial class ShadowPass
 			new ClearValue(MapFormat, 1f, 0));
 		_mapState = ResourceStates.PixelShaderResource;
 
-		_dsvHeap = device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.DepthStencilView, 1, DescriptorHeapFlags.None, 0));
+		_dsvHeap = DescriptorHeapFactory.Create(device, DescriptorHeapType.DepthStencilView, 1, DescriptorHeapFlags.None);
 		DepthStencilViewDescription dsv = new()
 		{
 			Format = MapFormat,

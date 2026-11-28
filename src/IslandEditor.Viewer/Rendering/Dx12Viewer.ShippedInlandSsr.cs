@@ -100,8 +100,8 @@ public sealed partial class Dx12Viewer
 			_ssrCopyNames[('c', KindClass(binding.Kind), (uint)binding.Space, (uint)binding.BindPoint)] = binding.Name;
 		}
 		_ssrContext = CreateUploadBuffer((ulong)(256 * FrameCount));
-		_ssrRtvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, 4, DescriptorHeapFlags.None));
-		_ssrDsvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.DepthStencilView, 1, DescriptorHeapFlags.None));
+		_ssrRtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, 4, DescriptorHeapFlags.None);
+		_ssrDsvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.DepthStencilView, 1, DescriptorHeapFlags.None);
 		CreateSsrTargets();
 		Console.WriteLine($"shipped  inland SSR: {Path.GetFileName(post.Value.Path)} SSRBlurX + SSRBlurY_TAA after ScreenSpaceReflect{(_ssrStrip != null ? "TriStrip" : "")}{(_ssrList != null ? "/TriList" : "")}; targets {_ssrWidth}x{_ssrHeight} = half the {_width}x{_height} frame (the captured 1920x1080 of 3840x2160)");
 	}

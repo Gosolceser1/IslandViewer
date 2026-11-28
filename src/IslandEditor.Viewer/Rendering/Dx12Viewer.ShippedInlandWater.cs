@@ -204,7 +204,7 @@ public sealed partial class Dx12Viewer
 		ReportEngineStripAgainstGround(terrain, _inlandObjects);
 		BuildInlandClusters();
 		UploadInlandTextures();
-		_inlandHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, InlandHeapSlots, DescriptorHeapFlags.ShaderVisible));
+		_inlandHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, InlandHeapSlots, DescriptorHeapFlags.ShaderVisible);
 		_inlandSlotCursor = ShippedGlobalSlots * FrameCount;
 		_inlandObjectConstants = CreateUploadBuffer((ulong)(InlandObjectBlockBytes * _inlandObjects.Count));
 		WriteInlandObjectConstants();
@@ -610,7 +610,7 @@ public sealed partial class Dx12Viewer
 			return null;
 		}
 		// A scratch heap slot receives the upload's own view; the tables re-create theirs.
-		using ID3D12DescriptorHeap scratch = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 1, DescriptorHeapFlags.None));
+		using ID3D12DescriptorHeap scratch = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 1, DescriptorHeapFlags.None);
 		ID3D12Resource texture = UploadRawDdsTexture(raw, bytes, scratch.GetCPUDescriptorHandleForHeapStart());
 		Console.WriteLine($"shipped  inland: {entry.Slot} <- {resolved} {raw.Width}x{raw.Height} {raw.Format} (engine string {entry.StringVa}, loaded at {entry.LoadSite})");
 		return texture;
@@ -932,7 +932,7 @@ public sealed partial class Dx12Viewer
 		}
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		uint rtvIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
-		_inlandRtvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, (uint)_inlandClusters.Count, DescriptorHeapFlags.None));
+		_inlandRtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, (uint)_inlandClusters.Count, DescriptorHeapFlags.None);
 		_commandList.SetDescriptorHeaps(_inlandHeap!);
 		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleStrip);
 		_commandList.IASetVertexBuffers(0, new VertexBufferView(_inlandVertices!.GPUVirtualAddress, (uint)(_inlandObjects.Sum(item => item.VertexCount) * InlandVertexStride), InlandVertexStride));

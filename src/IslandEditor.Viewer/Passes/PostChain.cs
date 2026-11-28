@@ -6,6 +6,8 @@ using Vortice.DXGI;
 using Vortice.Dxc;
 using Vortice.Mathematics;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer.Passes;
 
 /// <summary>
@@ -227,8 +229,8 @@ internal sealed class PostChain : IDisposable
 	/// </summary>
 	public void CreateHeaps(ID3D12Device device)
 	{
-		RtvHeap = device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, 5, DescriptorHeapFlags.None, 0)); // 4 = MSAA scene colour
-		SrvHeap = device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, PostSrvDescriptorCount, DescriptorHeapFlags.ShaderVisible, 0));
+		RtvHeap = DescriptorHeapFactory.Create(device, DescriptorHeapType.RenderTargetView, 5, DescriptorHeapFlags.None); // 4 = MSAA scene colour
+		SrvHeap = DescriptorHeapFactory.Create(device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, PostSrvDescriptorCount, DescriptorHeapFlags.ShaderVisible);
 	}
 
 	/// <summary>Disposes the three bright targets (the resize path recreates them).</summary>

@@ -65,7 +65,7 @@ void CopySampleZero(uint3 id : SV_DispatchThreadID)
 			return result.GetObjectBytecodeArray();
 		});
 		_pipeline = device.CreateComputePipelineState(new ComputePipelineStateDescription { RootSignature = _root, ComputeShader = bytecode });
-		_heap = device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 2, DescriptorHeapFlags.ShaderVisible, 0));
+		_heap = DescriptorHeapFactory.Create(device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 2, DescriptorHeapFlags.ShaderVisible);
 		_increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 	}
 

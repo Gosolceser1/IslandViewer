@@ -177,7 +177,7 @@ internal sealed class ReflectionPass : IDisposable
 		_depthState = ResourceStates.DepthWrite;
 
 		// Views: colour mip 0 (the terrain render), temp mips 1 and 2 (the two blur draws), one DSV.
-		_rtvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, 3, DescriptorHeapFlags.None, 0));
+		_rtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, 3, DescriptorHeapFlags.None);
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
 		_rtvHeapRtv[0] = _rtvHeap.GetCPUDescriptorHandleForHeapStart();
 		for (int i = 1; i < 3; i++)
@@ -200,7 +200,7 @@ internal sealed class ReflectionPass : IDisposable
 				Texture2D = new Texture2DRenderTargetView { MipSlice = (uint)mip },
 			}, _rtvHeapRtv[mip]);
 		}
-		_dsvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.DepthStencilView, 1, DescriptorHeapFlags.None, 0));
+		_dsvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.DepthStencilView, 1, DescriptorHeapFlags.None);
 		_device.CreateDepthStencilView(_depth, new DepthStencilViewDescription
 		{
 			Format = DepthFormat,

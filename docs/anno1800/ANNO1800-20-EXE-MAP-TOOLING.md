@@ -1099,6 +1099,19 @@ vs 75.55° measured (four documents hold 75.000°); `0x141c55b80` case 4 uses `+
 `pos + d * vector` (`+0x10..+0x18`, `d` `+0x140`) — a forward vector (INFERRED). OPEN; the viewer
 (`Dx12Viewer.UpdateCameraBoundLight` empty) uses the shipped vector.
 
+**Instruction confirmation 2026-11-28.** The producer is the parent `0x141e43a90`; the branch runs at
+`0x141e44568`:
+- `0x141e445bf` writes the normalized light back to `+0x71c/+0x720/+0x724`;
+- the two `atan2` calls (`FUN_14499a608`) are `0x141e446b9` and `0x141e446c9`; `0x141e446ce SUBSS` is the
+  azimuth difference and `0x141e446d7 ADDSS [RSI+0x74c]` adds the first offset;
+- `0x141e446e2`/`0x141e446ed` are cos/sin; the rotated vector is stored at `RSI+0x728/+0x72c/+0x730`
+  (`0x141e44769`/`0x141e44771`);
+- the second branch (`0x141e44785 TEST [session+0x30],2`, `0x141e4478f ADDSS [RSI+0x750]`) adds the second
+  offset when the session flag is set;
+- `0x14550f8c0` = `-0.0` (the sign mask used by the rotation).
+The viewer can now wire the formula; `UpdateCameraBoundLight()` is still empty and `+0x750`'s live value is
+the remaining open input.
+
 **`cbTerrainRenderParams`** (pid 32572): scan of committed regions (`VirtualQueryEx`) for `constants_terrain.fxh:22-39`
 (`scratchpad\scan_trn_params.py`); 1,045 instances: `cTrnRenderParams` **(20, 7, 3, 1.5)** in 1,044 (one x = 1);
 `cTrnUnitScale` 0.03125; `cSubSurfaceTiling/Distortion/Depth` 16, 1, 0.3; `cTrnHeightPageUVFactor/Offset` 0.969697 (=

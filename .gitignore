@@ -7,14 +7,24 @@ artifacts/
 .vs/
 
 # Generated data and scratch (archived, not tracked: ~20 GB)
-work/
-reference/
-dist/
-external/
-workspace/
-docs-backup/
+# Anchored to the repository root on purpose. Without the leading slash git applies these at
+# every depth, and `reference/` was silently hiding 26 archived Anno 1800 source documents in
+# docs/anno1800/archive/superseded-2026-11-27/reference/testings/ — present on disk, absent from
+# every clone, one `git clean -xfd` away from being lost. There is no root-level reference/
+# directory in this checkout, so anchoring costs nothing.
+/work/
+/reference/
+/dist/
+/external/
+/workspace/
+/docs-backup/
 *.log
 *.png.log
+
+# Under docs/, a directory named reference/ holds evidence, not 20 GB of game data: keep the
+# Markdown (the archived sources) and ignore only the large decompiler dumps and captures.
+docs/**/reference/**/*.txt
+docs/**/reference/**/*.png
 
 # Large binaries that are inputs, not sources: the game executables and their
 # analysis databases, the Ghidra distribution, RenderDoc captures, archives.

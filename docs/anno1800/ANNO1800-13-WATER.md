@@ -419,7 +419,7 @@ EFormat → DXGI: `0x1b` = 27 = `R16G16B16A16_FLOAT` (DXGI 10), `3` = `D32_FLOAT
 | `fftH0`, `fftOmega` | — | — | structured buffer, packed `float16×2` per uint | `water_ocean.fx:1061`; `constants_water.fxh:86-89` |
 | `fftLargeWaveDisplCompute` → `fftLargeWaveDisplRead` | — | `cLargeWaveDisplacementMap` | `RWTexture2D<float4>` → `Texture2D` | `water_ocean.fx:891,931`; `constants.fxh:296` |
 | `fftGradients0/1` | — | `cSmallWaveGradientMap` / `cLargeWaveGradientMap` | `float4(gradient, 0, fold²)` | `water_ocean.fx:891,931`; `constants.fxh:297-298` |
-| `physWavesCur/Next/Norm` | 12/13 | `RT_PHYSICAL_WAVES_0/1` | `RWTexture2D<float4>` | `water_physical_waves.fx:14-15`; `RD3D-RTT-DEFINITIONS.md:168-169` (pairing inferred, `RD3D-TARGETS.md:656`) |
+| `physWavesCur/Next/Norm` | 12/13 | `RT_PHYSICAL_WAVES_0/1` | `RWTexture2D<float4>`, **R16G16B16A16F** (EFormat 27 → DXGI 10) | `water_physical_waves.fx:14-15`; `RD3D-RTT-DEFINITIONS.md:168-169` (pairing inferred, `RD3D-TARGETS.md:656`); `FUN_141ec4440` template `uStack_210 = 0x1b` |
 | `waterReflect`/`tmpWaterReflect` (phase 8) | — | — | pass-8 render/read targets | `RD3D-TARGETS.md:72-73` |
 | `shadowMapDepth` | 4 `RTT_SHADOW` | `RT_SHADOW_DEPTH` | depth | `RD3D-RTT-DEFINITIONS.md:160` |
 

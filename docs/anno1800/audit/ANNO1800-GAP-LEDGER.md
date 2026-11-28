@@ -205,7 +205,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | `.brp`/`.bfg` `LowPolyData` distance-cluster pass | **VIEWER LOD PASS (not an engine gap)** (2026-11-28) — the engine ships the cluster pass; the viewer's full-mesh path does not need it; this is a viewer LOD feature | `ANNO1800-22-UNREAD-FORMATS-SOUND.md` §4.5 | VW |
 | `Prop/Type` → effect table (`0x1451fd340` / `0x1451f17f0`) | **HAVE** | `ANNO1800-12-PROPS-RENDER.md` §Z (§3) | DS |
 | Plant / SimplePBR / Terrain pixel formulas | **HAVE** (source) | `ANNO1800-12-PROPS-RENDER.md` §Z (§6–§8) | VW |
-| `cPropTintTex` bound (M5) | **MISSING** — null SRV, 302 instances at 50 % albedo | `ANNO1800-12-PROPS-RENDER.md` §Z (§14.1) | VW |
+| `cPropTintTex` bound (M5) | **HAVE** (2026-11-28) — fourth material SRV in `Dx12Viewer.ShippedPlants.cs:324`, `:333-361`; a missing `_0.dds` prints `RO-PROP-TINT-UNBOUND` and writes intensity 0 (identity), no silent null | `ANNO1800-12-PROPS-RENDER.md` §14.1 | VW |
 | parallax / self-shadow / `cHeightMap` (M1, M2) | **MISSING** | `ANNO1800-12-PROPS-RENDER.md` §Z (§14.1) | VW |
 | wind constants + `cNoiseTex2` (W1, M3) | **MISSING**; `cNoiseTex2` path UNKNOWN | `ANNO1800-12-PROPS-RENDER.md` §Z (§14.6) | DS/VW |
 | prop technique selection (`FUN_141f07a90` / `FUN_141f08440`) | **OPEN** | `ANNO1800-12-PROPS-RENDER.md` §Z (§O 1) | DS |

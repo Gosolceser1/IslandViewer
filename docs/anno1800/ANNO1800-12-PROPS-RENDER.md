@@ -729,7 +729,7 @@ Readers: `PropDescriptor.ReadMaterial` (`src/IslandEditor.Viewer/PropDescriptor.
 | M2 | **A** | `SELF_SHADOWING_ENABLED` → surface self-shadow | `.cfg` **5,106** | same | — | `model_materials.fxh:199-204` ("needs a height map texture"), `model_common.fxh:90-93` (`SelfShadow`, `LightTS`) | same upload as M1; reuses `cParallaxScale` ("Parallax/Self-Shadow Scale") |
 | M3 | **A** | `WIND_RIPPLES_ENABLED`, `cWindRippleTex`, `cWindRippleTiling/Speed/NormalIntensity/MeshIntensity` | `.prp` **857**, `.cfg` **3,924** (1,188 / 648 / 1,188 elements in `.prp`) | both | — | `prop_simple_pbr.fx:13` (`ENABLE_MODEL_WIND_RIPPLES`), `:156`, `:294`; `model_materials.fxh:24-26,309-365`; `functions_environment.fxh:29-76` (`cAccumulatedWind`, `cWindRippleMeshIntensity * min(cWindStrength,1.5)`) | define + 5 floats, resolve texture, 4 dwords + 1 binding; needs W1 first |
 | M4 | **A** | `NIGHT_GLOW_ENABLED`, `cNightGlowMap` → night emissive | `.prp` **206**, `.cfg` **5,700 / 1,175** | both | — | `model_materials.fxh:288-302`, `model_common.fxh:474-512`. Blockers: (a) define + texture, (b) `cNightGlowBrightness` (`constants.fxh:129`) **no viewer code writes**, (c) per-instance `GetElectrifiedValue` / `GetRandomValue` (`model_common.fxh:263-264`) in `modelConstant`, no slot in `PropConstantLayout` (correction to `RO-PLACEMENT`, §C) | read define + map; 1 dword in cbPerFrame; 2 bits per instance in `IslandPropInstance` |
-| M5 | **A + C** | `PROP_TINT_ENABLED`, `cPropTintTex`, `cPropTintTiling`, `cPropTintIntensity` | `.prp` **486** carry it, **36** set 1 (3,405-file dump); both `bush_moderate_01_large/medium.prp` on this island | both | **null SRV** at `Dx12Viewer.ShippedPlants.cs:189` (`WriteNullTexture2DSrv(…materialSlot + 3)`) — the `cPropTintTex` slot (`prop_plant.fx:255-257`) | `prop_plant.fx:165-198`, `:492-505`: `propTintSample = lerp(1, sample, cPropTintIntensity); plantColor.rgb *= propTintSample` | bind at `materialSlot + 3`. Null samples 0 → `lerp(1,0,intensity)`: `bush_moderate_01_large.prp` `<cPropTintIntensity>0.500000</>` → **302 instances at 50 % albedo** |
+| M5 | **A + C** | `PROP_TINT_ENABLED`, `cPropTintTex`, `cPropTintTiling`, `cPropTintIntensity` | `.prp` **486** carry it, **36** set 1 (3,405-file dump); both `bush_moderate_01_large/medium.prp` on this island | both | **bound** (2026-11-28) at the fourth material SRV (`Dx12Viewer.ShippedPlants.cs:324`, `:333-361`); a name with no shipped `_0.dds` prints `RO-PROP-TINT-UNBOUND` and writes `cPropTintIntensity=0` (identity), not a silent null | `prop_plant.fx:165-198`, `:492-505`: `propTintSample = lerp(1, sample, cPropTintIntensity); plantColor.rgb *= propTintSample` | bind at `materialSlot + 3`; the 302-instance/50 % albedo defect is fixed |
 | M6 | **A** | `cAlignToTerrainNormal` | `.prp` **768** (Plant 486, Terrain 233, Grass 49) | `PropDescriptor.cs:247` parses the *different* `cAdaptToTerrainNormal` | Plant delivered (shipped `.fxo` define); Terrain/Grass not | `prop_plant.fx:202`, `:440-447`; `prop_terrain.fx:51`; `prop_terrain_object.fxh:124-130,200-207` | field on `PropMaterial`/`ObjectMaterial`, `dyWS * terrainNormal` in `Prop.hlsl` VS |
 | M7 | **B** | `DIFFUSE_ENABLED` on `.prp` | **24 materials in 17 files** author 0 (22 still name a diffuse; READER-PRP §3.2 "22+2") | no field; `PropModels.cs:157` binds when a path exists; `PlacementGraphic.cs:285` | bound + sampled | `model_common.fxh:323-367` (`#else` → `(0.5,0.5,0.5,1)`) | `DiffuseEnabled` + gate + ×0.5 (the `.cfg` path does, `PropModels.cs:676`) |
 | M8 | **B** | `cGlossinessFactor` on `.prp` | **225** files, **82** ≠ 1.0 | property `PropDescriptor.cs:431`, never assigned in `ReadMaterial` | `PropModels.cs:318` `?? 1f` → `ToneMapX` → `Prop.hlsl:369` | `model_materials.fxh:89-96` (default 1.0), `model_common.fxh:530-538` | one line; see §C row 5 (the model effects compile the factor out) |
@@ -785,7 +785,7 @@ stride) and `ShippedPlants.cs:190-198` (raw stride).
 | archive → reader | 10 material keys (M1-M6, M9 on the non-Plant path); `.rdp` (P2); `prop_sets.xml` contents (V1) |
 | reader → decoded | `W`/`I` (R2), second `T` (R3, replaces UV0), `meta` records 1…N (R4), `cGlossinessFactor` (M8), `DIFFUSE_ENABLED` (M7) on `.prp` |
 | decoded → uploaded | nothing: 279 meshes, 4,162 instances, 197 textures reached the GPU |
-| uploaded → bound | `cPropTintTex` null SRV (M5); LSAO not in `Prop.hlsl` (P1); `cWindDirection`, `cWindStrength`, `cAccumulatedWind`, `cNoiseTex2` never written/bound (W1) |
+| uploaded → bound | `cPropTintTex` bound (M5); LSAO not in `Prop.hlsl` (P1); `cWindDirection`, `cWindStrength`, `cAccumulatedWind`, `cNoiseTex2` never written/bound (W1) |
 | bound → shader term | parallax, self-shadow, wind ripples, night glow, prop tint (Plant), terrain-normal alignment for Terrain/Grass, skinning, VAT, particles |
 
 **W1.** `RO-SHIPPED-PLANT` says "wind constants are not read yet (no sway)". Measured:
@@ -815,7 +815,7 @@ Consequence: `ComputeFieldWind` (`functions_prop.fxh:230-301`) scales by `cWindD
 
 | rank | fix | closes | population | effort |
 |---:|---|---|---|---|
-| 1 | bind `cPropTintTex` at `ShippedPlants.cs:189` (`ShippedSrv(...)` instead of `WriteNullTexture2DSrv`) | M5 | 36 `.prp`; 302 instances here | S, no root cost; also removes a debug-layer null-descriptor sample |
+| 1 | **DONE 2026-11-28** — bind `cPropTintTex` at the fourth material SRV (`ShippedPlants.cs:324`, `:333-361`); missing `_0.dds` prints `RO-PROP-TINT-UNBOUND` + intensity 0 | M5 | 36 `.prp`; 302 instances here | fixed; also removes a debug-layer null-descriptor sample |
 | 2 | stop `RdmMesh.Attributes.cs:62-65` overwriting `Uv`; keep `Uv0`/`Uv1` | R3 | 157 meshes | S |
 | 3 | `cGlossinessFactor` in `ReadMaterial` | M8 | 82 files | S |
 | 4 | `DIFFUSE_ENABLED` + ×0.5 | M7 | 24 materials / 17 files | S |
@@ -1026,7 +1026,7 @@ descriptor is `u32 semantic, u32 storage, u32 interpretation, u32 componentCount
 |---|---|---|---|
 | `Prop/Type` → effect table (`0x1451fd340` / `0x1451f17f0`) | have | §3 | DS |
 | Plant / SimplePBR / Terrain pixel formulas | have (source) | §6–§8 | VW |
-| `cPropTintTex` bound (M5) | missing — null SRV, 302 instances at 50 % albedo | §14.1 | VW |
+| `cPropTintTex` bound (M5) | **HAVE** (2026-11-28) — fourth material SRV, `RO-PROP-TINT-UNBOUND` + intensity 0 for missing files | §14.1 | VW |
 | second UV kept (R3) | missing — 157 meshes sample UV1 | §14.2 | VW |
 | `.rdm` `meta` records 1…N (R4) | missing — 1,139 reachable meshes | §14.2 | DS/VW |
 | skin `W`/`I` decode (R2) | missing | §14.2 | DS |

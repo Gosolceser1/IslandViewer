@@ -61,7 +61,7 @@ Two passes over the same question — *what is each family, which engine functio
 
 | family | files | bytes | status today | what the bytes carry | § |
 |---|---:|---:|---|---|---:|
-| `.rdp` particle effect document | 307 | 54,715,740 | no reader, no pass | full particle simulation cache + material list | 3 |
+| `.rdp` particle effect document | 307 | 54,715,740 | **reader HAVE** (`FUN_141edac80` + packers); waterfall `ParticlePass` HAVE; **general particle pass MISSING** | full particle simulation cache + material list | 3 |
 | `.brp` binary Prop document | 3,424 | 17,465,765 | **occlusion probes only** | SH probe grid; **606 also carry a low-poly mesh** | 4 |
 | `.bfg` binary Config document | 7,885 | 317,830,958 | no consumer at all | probe grid + baked voxel GI + **5,133 low-poly meshes (92 % of the bytes)** | 5 |
 | `.ifo` building info document | 10,206 | 48,972,924 | no consumer at all | bounding boxes (10,204), dummies (8,419), blockers (10,082), sequences | 6 |
@@ -104,7 +104,8 @@ encoding behind one interface. Four are **plain text** (first bytes of a shipped
 | encoding selector | `FUN_141edac80` `0x141edac80` | `if (*(char *)(puVar13 + 9) == '\0') cVar4 = FUN_14008c860(); else { *(undefined4 *)(puVar13 + 0x8c) = 0; cVar4 = FUN_14008c420(puVar13, uVar14); }` |
 
 A document reader is a list of `FUN_1400903e0(ctx, "FieldName", &field, default)` calls; that is how every field name
-below was obtained. The 2026-11-10 pass reads the `.rdp` text path as `FUN_14008c420` parsing — see §C row 6 (OPEN).
+below was obtained. **Resolved 2026-11-28:** the `.rdp` text arm sets `*(puVar13+9)=0` and calls
+`FUN_14008c860`; `FUN_14008c420` is the other-encoding branch, not the `.rdp` text parser. §C row 6 closed.
 
 ## 3. `.rdp` — particle effect document (307 files, 54,715,740 B)
 
@@ -886,7 +887,7 @@ Working data (throwaway): `%TEMP%\opencode\unread-2026-11-10\` — `rdpall\` (30
 | `.prp` → `.brp` / `.cfg` → `.bfg` "replace by literal" | `FUN_141e919c0` / `FUN_141e5ed70` pass a two-element list to `FUN_1400525b0`: text first, binary as the alternative (`FUN_141e59210` is the replace-all) | same decompile, re-read | 11-07 → 11-10 |
 | no code caller of `FUN_141dff700` (only `.pdata` `0x159b3b9b8`); call site UNKNOWN | reached from `FUN_141e91a40` at `0x141e91d2d` | PE byte scan | 11-07 → 11-10 |
 | ARCHIVE-SCAN `.rdp` both "no reader in the viewer" and "decoded but not rendered" | only the first is right | viewer source | 11-10 |
-| `.rdp` text path: encoding selector picks `FUN_14008c860` (text) when `*(puVar13+9)==0`, else `FUN_14008c420` (binary) (11-07) | 11-10: non-`RDM` → text path, `FUN_14008a4e0` builds the doc, `+0x91` read mode, `FUN_14008c420` parses | **not decided** — the two passes read the same function differently; kept OPEN (§O) | 11-07 / 11-10 |
+| `.rdp` text path: encoding selector picks `FUN_14008c860` (text) when `*(puVar13+9)==0`, else `FUN_14008c420` (binary) (11-07) | 11-10: non-`RDM` → text path, `FUN_14008a4e0` builds the doc, `+0x91` read mode, `FUN_14008c420` parses | **RESOLVED 2026-11-28** — the text arm sets `*(puVar13+9)=0`, so it calls `FUN_14008c860`; `c420` is the other-encoding branch | 11-07 / 11-28 |
 | four text families share the `<Tag>value</>` grammar | `.ifo` has real closing tags (normal XML); `.rdp` is `<Tag>value</>` + `CDATA[` blobs | population tokenisation | 11-07 → 11-10 |
 | `.ifo` "no render input" | true for the island, false for the editor (8,419 `Dummy`, 3,133 `BuildBlocker`) | population census | 11-10 |
 | "we read none of them" | `.fxo`, `.bnk`/`.wem`, `.brp` are read by tools/viewer | §9 | 11-07 |
@@ -894,7 +895,7 @@ Working data (throwaway): `%TEMP%\opencode\unread-2026-11-10\` — `rdpall\` (30
 ## O. Open
 
 - `.rdp` tick indexing (75 vs 69) and byte→float divisor (255 / 256 / 65535 not read out of the upload code).
-- `.rdp` text-path reader: `FUN_14008c860` vs `FUN_14008c420` (§C row 6) — decide at instruction level on `FUN_141edac80`.
+- ~~`.rdp` text-path reader: `FUN_14008c860` vs `FUN_14008c420`~~ — **closed 2026-11-28**: text arm sets `+9=0` and calls `c860`.
 - Low-poly vertex bytes 12..19 (packed normal/UV).
 - `.bfg` `Models` child grouping (14 vs 7); no field list claimed for the rest of `.bfg` beyond the node paths.
 - `.ifo` `Direction`, `UnevenBlocker`, `ExtraBlocker`, `PathBlocker` geometry; `Dummy` engine use.
@@ -924,5 +925,5 @@ Working data (throwaway): `%TEMP%\opencode\unread-2026-11-10\` — `rdpall\` (30
 | `.bfg` building probe grids into LSAO + irradiance | missing | §5.2; `Dx12Viewer.OcclusionVolume.cs:57` | VW |
 | `.brp`/`.bfg` `LowPolyData` distance-cluster pass | missing | §4.5, §5.4 | VW |
 | `.ifo` dummies/blockers for the editor | missing | §6 | VW |
-| `.rdp` text-path parser identity (`c860` vs `c420`) | open | §C | DS |
+| `.rdp` text-path parser identity (`c860` vs `c420`) | **HAVE** — text arm uses `FUN_14008c860`; `c420` is the other-encoding branch | §C row 6 | DS |
 | Wwise `HIRC` decode | missing (no render use) | §8.3 | DS |

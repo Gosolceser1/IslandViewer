@@ -211,8 +211,8 @@ repository (data side and rendering). Last update: 2026-11-27.
 | prop technique selection (`FUN_141f07a90` / `FUN_141f08440`) | **OPEN** | `ANNO1800-12-PROPS-RENDER.md` §Z (§O 1) | DS |
 | `PropGrid` read on 301/301 islands | **HAVE** | `ANNO1800-12-PROPS-RENDER.md` §Z (§2.2) | DS |
 | `ShaderID` map keyed on (id, vertex format); ids 4/5 | **MISSING** | `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§4, 27,588 blocks) | VW |
-| `.rdp` particle document reader + `ParticlePass` | **MISSING** | `ANNO1800-22-UNREAD-FORMATS-SOUND.md` §Z (§3, `FUN_141edac80`, `particle.fx`); `ANNO1800-12-PROPS-RENDER.md` §Z (§14.4 P2, owner DS); `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§4, 307 files, owner DS) | VW (pass) / DS (reader) |
-| `.rdp` text-path parser identity (`c860` vs `c420`) | **OPEN** | `ANNO1800-22-UNREAD-FORMATS-SOUND.md` §Z (§C) | DS |
+| `.rdp` particle document reader + `ParticlePass` | **READER HAVE / GENERAL PARTICLE PASS MISSING** (2026-11-28) — `FUN_141edac80` (264 instr, `RDM`/text dispatch; `FrameCount`/`FrameTime`/`P*`/`T*` fields), packers `FUN_141edc370`/`FUN_141ede250`/`FUN_141edb0f0`; waterfall `ParticlePass` implemented (`WaterfallPass`); general `particle.fx` pass for smoke/fire still missing in the viewer | `ANNO1800-22` §3; `ANNO1800-13` B21 | VW (pass) / DS (reader) |
+| `.rdp` text-path parser identity (`c860` vs `c420`) | **HAVE** (2026-11-28) — the text arm sets `*(puVar13+9)=0` and calls `FUN_14008c860`; `c420` is the other-encoding branch, not the `.rdp` text parser | `ANNO1800-22` §3, §C row 6 | DS |
 | `.ifo` dummies/blockers for the editor | **MISSING** | `ANNO1800-22-UNREAD-FORMATS-SOUND.md` §Z (§6) | VW |
 
 ## 9. Textures and shaders

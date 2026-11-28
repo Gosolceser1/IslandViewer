@@ -371,10 +371,13 @@ Caller `FUN_141dbe800` (prop render-manager init) calls it at `0x141dbe9fa` afte
 **Effect load (2026-11-28).** `CPropManager::Create` `0x141e8ee40` at `0x141e8ee97` builds the UTF-16
 path `data\shaders\fx\prop_visibility.fx` (`0x14520b3b0`) and calls
 `FUN_141e9b9b0(0x1462bc728, param_1 + 0x1a8, path, &defines, ...)`; the define list built by
-`FUN_141e08cc0` contains `PROP_VISIBILITY_THREAD_GROUPS_X` (`0x14520b388`). The same function creates the
-resources `PropVisibilityObjectBuffer` (`+0x1b0`), `PropVisibilityQuadVB` (`+0x1b8`),
-`PropVisibilityQuadCoordsVB` (`+0x1c0`) and `cPropVisibilityTexR` (`+0x1d0`), then the additional
-`+0x1d8..+0x1f0` descriptors. The dispatch is not in `Create`; these are the resources it binds.
+`FUN_141e08cc0` contains `PROP_VISIBILITY_THREAD_GROUPS_X` (`0x14520b388`). The same function resolves the
+visibility textures **by name** — `cPropVisibilityTexR` (`+0x1d0`), `cPropVisibilityTexG` (`+0x1d8`),
+`cPropVisibilityTexB` (`+0x1e0`), `cPropVisibilityTexA` (`+0x1e8`) and `cPropBlurredVisibilityTex`
+(`+0x1f0`) — through `FUN_14004f950` + `FUN_141e676e0` (`0x141e8...` decompile); it does **not** create
+them. The only visibility target created here is the blurred RTT (`FUN_141e93760`, `R8G8B8A8_UNORM`); the
+R/G/B/A textures come from the global texture manager. The dispatch is not in `Create`; these are the
+resources it binds.
 
 **Resource binding (2026-11-28).** `FUN_141e90610` resolves the visibility set into the manager:
 `cRWPropVisibilityTexR` → `+0x170`, `cRWPropVisibilityTexG` → `+0x178`, `cRWPropVisibilityTexB` →

@@ -4,7 +4,7 @@
 # -Game sets ANNO_GAME_DIR and ANNO1800_DIR for the child process, so the same script scans either
 # install; without it the viewer resolves the game itself.
 param([string]$Filter = '', [string]$Exclude = '', [string]$Game = '')
-$exe = Join-Path $PSScriptRoot '..\src\IslandEditor.Viewer\bin\Release\net10.0\IslandViewer.exe'
+$exe = Join-Path $PSScriptRoot '..\src\IslandEditor.Viewer\bin\Release\net10.0-windows\IslandViewer.exe'
 if ($Game) {
     $env:ANNO_GAME_DIR = $Game
     $env:ANNO1800_DIR = $Game

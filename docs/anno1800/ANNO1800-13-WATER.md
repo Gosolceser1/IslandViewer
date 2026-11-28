@@ -1918,7 +1918,11 @@ Targets created by the water renderer's init/resize `FUN_141ec2550` (called from
 0x141ec3ef6  LEA RDX,[0x14520de48]  'RT_REFLECTION_MAP_TEMP'
 ```
 
-`mip count = 3` confirmed twice (`0x141ec3d44`/`0x141ec3d73` and capture). Format enums (`8`, `0x1b`, `2`) written but not decoded; DXGI formats measured. `RT_WATER_PARTICLES_MAP_*` created by the same function for water spray.
+`mip count = 3` confirmed twice (`0x141ec3d44`/`0x141ec3d73` and capture). Format enums (`8`, `0x1b`, `2`)
+are now decoded through `0x1451f5920`: `8` → DXGI 29 `R8G8B8A8_UNORM_SRGB`, `0x1b` → DXGI 10
+`R16G16B16A16_FLOAT`, `2` → DXGI 45 `D24_UNORM_S8_UINT`; which of the pair a slice uses is the quality
+selection, the formats themselves are no longer open. `RT_WATER_PARTICLES_MAP_*` created by the same
+function for water spray.
 
 #### A15.7 Port checklist
 

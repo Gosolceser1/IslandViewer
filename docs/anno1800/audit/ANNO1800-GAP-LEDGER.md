@@ -104,6 +104,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | free-cell grid producer (`this+0x1b8`) | **MISSING** | same doc | DS |
 | GPU pass (shipped `prop_generate` per chunk) + draw | **MISSING** | — | VW |
 | prop_sets.xml reader (`PropSetDocument`) | **HAVE** | `ANNO1800-11-VEGETATION.md` §Z (§2, §10.1, 301/301 corpus) | VW |
+| `cPropBlurredVisibilityTex` producer | **PARTIAL** (2026-11-28) — `FUN_141e93760` creates/clears `RT_PROP_VISIBILITY_MAP_BLURRED`, `FUN_141dbe800` calls it, `FUN_141f021f0` creates four views, `FUN_141efa2e0` builds the CPU grid; the blur dispatch (`prop_visibility.fx`, `PROP_VISIBILITY_THREAD_GROUPS_X=1`) is OPEN | `ANNO1800-11-VEGETATION.md` §4.3a | DS |
 | distance cull `ObjectViewDistance` + type scale | **HAVE** | `ANNO1800-11-VEGETATION.md` §Z (§6.11) | VW |
 | per-instance fade alpha ramp + `DitheredClip` | **MISSING** | `ANNO1800-11-VEGETATION.md` §Z (§6.2, §6.6) | VW |
 | cluster cell-size clamp on `R` | **MISSING** (value OPEN) | `ANNO1800-11-VEGETATION.md` §Z (§6.5, O2) | VW |

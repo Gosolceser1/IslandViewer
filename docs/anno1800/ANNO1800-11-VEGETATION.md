@@ -354,6 +354,23 @@ read by `IslandSceneLoader.ReadHeader`. Writer of `+0xbc` **NOT FOUND** (identit
 **(f) thresholds:** `section[+4..+0x10] / 255.0`. The vegetate pair is 0 on every shipped set, so vegetate type-1
 candidates pass only at exact-zero density (`prop_generate.fx:341-345`) — shipped behaviour, not a viewer choice.
 
+### 4.3a `cPropBlurredVisibilityTex` — creation and clear (PARTIAL, 2026-11-28)
+
+`FUN_141e93760(manager, desc)` creates the texture named **`RT_PROP_VISIBILITY_MAP_BLURRED`** (`0x14520be48`)
+with width/height from `desc+8/+0xc`, calls `FUN_141ebe620(manager, name, 0, 0x14)`, and clears UAV slot
+`0x15` through `vtable+0x178` (`0x141e93760` decompile; the object is stored at `param_1+0x1c8`).
+
+Caller `FUN_141dbe800` (prop render-manager init) calls it at `0x141dbe9fa` after
+`FUN_141d18d70`/`FUN_141d19b30`; then:
+- `FUN_141f021f0(propRenderer, visibilityObj)` creates **four views** for it (loop `uVar12 < 4`) and
+  clears UAV slot `0x15` through `vtable+0x180` (`0x141f021f0`);
+- `FUN_141efa2e0` builds the CPU visibility grid from the texture dimensions (`param_1+8/+0xc`, pixel
+  count `width*height`, fill 1) and allocates the 0xb8 grid object.
+
+Still **OPEN:** the compute dispatch that fills/blurs the texture (`prop_visibility.fx`; the thread-group
+define `PROP_VISIBILITY_THREAD_GROUPS_X = 1` is recorded in §4.3). The creation/clear/view half is now
+instruction-level; the fill/blur half is not.
+
 ### 4.4 Density MRT: 128 × 128, two RG targets (CONFIRMED)
 
 `CPropManager::Create` `FUN_141e8ee40`:

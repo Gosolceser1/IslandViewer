@@ -484,6 +484,11 @@ is a loose **589,185,296-byte** file. The formula and salt come from `GameFileCh
 `ChecksumDB/Generator.cs`); the salt is located by the engine's wide `checksum.db` marker. Layout and
 target are closed; the boot loader is `0x1400e0db0`.
 
+**Exe-side confirmation (2026-11-28).** `FUN_1400e0450` (called by the boot loader at `0x1400e0e7a` with
+`maindata/checksum.db`) appends the 32-byte salt at `0x145055158` (`FUN_14004f460(...,0x20)`), runs MD5
+(`FUN_144416a40` init, `FUN_144416a90` update, `FUN_1444168e0` final) and compares the result with the
+checksum text (`FUN_14004e920`). The salt is therefore used by the engine itself, not only by the viewer.
+
 ### 3.2 The document: sections, name tables, footer
 
 `file.db` is a dialect-A FileDB document (§5). **CONFIRMED (bytes, byte walk §5.5).**

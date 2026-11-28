@@ -165,7 +165,7 @@ public sealed partial class Dx12Viewer
 				blocks += 2;
 			}
 		}
-		_cutoutHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, materialBase + materialSlots), DescriptorHeapFlags.ShaderVisible, 0));
+		_cutoutHeap = CreateShaderVisibleSrvHeap(materialBase + materialSlots);
 		CpuDescriptorHandle start = _cutoutHeap.GetCPUDescriptorHandleForHeapStart();
 		_cutoutMaterials = CreateUploadBuffer((ulong)(Math.Max(1, blocks) * ShippedModelBlockBytes));
 		Span<byte> materialData = _cutoutMaterials.Map<byte>(0, Math.Max(1, blocks) * ShippedModelBlockBytes);

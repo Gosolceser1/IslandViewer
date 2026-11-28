@@ -147,7 +147,7 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		int materialBase = ShippedGlobalSlots * FrameCount;
 		int materialSlots = drawn.Sum(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Material));
-		_decalHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, materialBase + materialSlots), DescriptorHeapFlags.ShaderVisible, 0));
+		_decalHeap = CreateShaderVisibleSrvHeap(materialBase + materialSlots);
 		CpuDescriptorHandle start = _decalHeap.GetCPUDescriptorHandleForHeapStart();
 		_decalMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ShippedModelBlockBytes));
 		Span<byte> materialData = _decalMaterials.Map<byte>(0, drawn.Count * 2 * ShippedModelBlockBytes);

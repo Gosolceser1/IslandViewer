@@ -182,7 +182,7 @@ public sealed partial class Dx12Viewer
 		_modelPbrPixelBase = ShippedGlobalSlots * FrameCount;
 		int materialBase = _modelPbrPixelBase + (_modelPbrPixelSlots * FrameCount * _modelPbrPixelOrder.Count);
 		int materialSlots = drawn.Sum(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Material));
-		_modelPbrHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, materialBase + materialSlots), DescriptorHeapFlags.ShaderVisible, 0));
+		_modelPbrHeap = CreateShaderVisibleSrvHeap(materialBase + materialSlots);
 		CpuDescriptorHandle start = _modelPbrHeap.GetCPUDescriptorHandleForHeapStart();
 		_modelPbrMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ShippedModelBlockBytes));
 		Span<byte> materialData = _modelPbrMaterials.Map<byte>(0, drawn.Count * 2 * ShippedModelBlockBytes);

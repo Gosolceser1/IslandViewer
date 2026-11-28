@@ -140,7 +140,7 @@ public sealed partial class Dx12Viewer
 		_modelGlassPixelBase = ShippedGlobalSlots * FrameCount;
 		int materialBase = _modelGlassPixelBase + (_modelGlassPixelSlots * FrameCount * _modelGlassPixelOrder.Count);
 		int materialSlots = drawn.Sum(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Material));
-		_modelGlassHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, materialBase + materialSlots), DescriptorHeapFlags.ShaderVisible, 0));
+		_modelGlassHeap = CreateShaderVisibleSrvHeap(materialBase + materialSlots);
 		CpuDescriptorHandle start = _modelGlassHeap.GetCPUDescriptorHandleForHeapStart();
 		_modelGlassMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ShippedModelBlockBytes));
 		Span<byte> materialData = _modelGlassMaterials.Map<byte>(0, drawn.Count * 2 * ShippedModelBlockBytes);

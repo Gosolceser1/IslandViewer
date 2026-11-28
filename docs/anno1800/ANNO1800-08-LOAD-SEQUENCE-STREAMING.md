@@ -475,6 +475,12 @@ Roles: slot 11 `MetaGameTick`; 12 job submit; 20 job state advance; 21, 37, 42 b
 (`GreenGameJam`, `ElNino`, `MrPostMan`, `GameMode`, `ExportMaster`; `None` with no mode object, `Undefined`
 above index 4).
 
+Slot 13 (`+0x68`, `0x1450bcfe8`) is `FUN_140709480`: if byte `+0x250` is set, it calls `vtable[0x188]`
+(slot 49, `0x1450bd108` = `FUN_140709f20`) with a stack state. `FUN_140709f20` iterates the **serializer
+list** at `+0x30..+0x38`, calls each serializer's `vtable[0x10]` with the stream, then restores the TLS
+current object and handles `param_3+0x208`. This is the session callback that drives the island document
+serializers (`ANNO1800-07` §O1).
+
 | slot | address | B | slot | address | B | slot | address | B |
 |---:|---|---:|---:|---|---:|---:|---|---:|
 | 0 | `0x140360980` | 0 | 19 | `0x1407095f0` | 76 | 38 | `0x140709d70` | 60 |

@@ -454,14 +454,17 @@ occurrences). The runtime application — when it flips the material/visibility 
 `cTimeOfDay`/`cDayNight` — is still **not decoded**; the viewer has no animation-sequence pass, so these
 blocks stay reported as `no animation sequence pass`.
 
-**Runtime object (2026-11-28).** Class vtable `0x1451eed70`: serializer thunk `0x141c9c7c0` at slot 13 =
-`FUN_14f91acf0`; object size `0x70`, deleting destructor `0x141cff7d0`. Property getter
-`FUN_141c9c850` returns `TimeSlice` (id `0x131`, `+0x25`), `FadeTime` (`0x132`, `+0x20`) and
-`ApplyRandomOffset` (`0x133`, `+0x24`). The **apply is NOT FOUND**: the vtable's methods were decompiled
-(slots 1/4/6/8/15/19), the type-check scan `CMP reg,0x14` in EAX/ECX/EDX/EBX/ESI/EDI/EBP over
-`0x141c0000..0x141f0000` is **0 hits**, no ICF copy exists, and `FUN_141c9dab0` special-cases type `0xb`
-for another transform. The time compare/fade/material flip and its consumer remain **OPEN**; the viewer's
-"no animation sequence pass" stays honest.
+**Runtime object — dead class, feature inactive (2026-11-28).** The real class vtable is
+**`0x1451eeda0`** (the earlier `0x1451eed70` dump started 0x30 before it): slot 7 = serializer thunk
+`0x141c9c7c0` → `FUN_14f91acf0`; slot 9 = property getter `FUN_141c9c850` (`TimeSlice` id `0x131` `+0x25`,
+`FadeTime` `0x132` `+0x20`, `ApplyRandomOffset` `0x133` `+0x24`); slot 13 = deleting destructor
+`0x141cff7d0`, object size `0x70`. The constructor `FUN_141c9c6d0` sets the vtable at `0x141c9c701` and
+has **0 references outside `.pdata`**; the base constructor `FUN_141d010d0` is referenced only from a qword
+slot. No `DAYNIGHT_TRANSFORM` object is ever instantiated in the shipped build. The 4,796 blocks are
+**serialized data only**: there is no runtime apply, no material/visibility flip and no consumer. The
+viewer's "no animation sequence pass" is **correct**; the feature is **data-only / inactive**, like the
+prop-visibility producer. The earlier `CMP reg,0x14` apply scan is moot: the class is dead, not hard to
+find.
 
 #### 4.4d `PortraitType` reader — `Mirrored` is a portrait flag (CONFIRMED, 2026-11-28)
 

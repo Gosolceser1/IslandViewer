@@ -520,11 +520,7 @@ public sealed class SkyPass : IDisposable
 	/// </summary>
 	private void CreateSrvHeap(ID3D12Device device, ID3D12CommandQueue queue)
 	{
-		Step("descriptor-heap", () => _srvHeap = device.CreateDescriptorHeap(new DescriptorHeapDescription(
-			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView,
-			3,
-			DescriptorHeapFlags.ShaderVisible,
-			0)));
+		Step("descriptor-heap", () => _srvHeap = DescriptorHeapFactory.Create(device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 3, DescriptorHeapFlags.ShaderVisible));
 
 		Step("dummy-resource", () => _fallbackCube = SkyGpuUpload.CreateCube(
 			device, queue, SkyGpuUpload.DummyCubeDescription(), 6, (_, _) => { }));

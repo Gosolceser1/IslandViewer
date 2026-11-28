@@ -118,11 +118,7 @@ internal sealed class WaterfallPass : IDisposable
 		// One more slot after the streams: t7, the scene depth the soft-particle fade reads.
 		_depthSlot = Math.Max(0, streamCount * StreamSrvCount);
 		_sampleCount = Math.Max(1, sampleCount);
-		_heap = device.CreateDescriptorHeap(new DescriptorHeapDescription(
-			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView,
-			(uint)(_depthSlot + 2),
-			DescriptorHeapFlags.ShaderVisible,
-			0));
+		_heap = DescriptorHeapFactory.Create(device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(_depthSlot + 2), DescriptorHeapFlags.ShaderVisible);
 		WriteDepthSrv(null, Format.R32_Float);
 		WriteShadowSrv(null);
 		_cameraConstants = GpuUpload.CreateBuffer(device, (ulong)CameraSlotBytes * FrameCount);

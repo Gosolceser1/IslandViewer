@@ -209,11 +209,7 @@ internal sealed class PhysicalSkyPass : IDisposable
 	/// <summary>Two SRV slots in the order the shader declares them: t2 transmittance, t3 multi-scatter.</summary>
 	private void CreateSrvHeap(ID3D12Device device)
 	{
-		_srvHeap = device.CreateDescriptorHeap(new DescriptorHeapDescription(
-			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView,
-			2,
-			DescriptorHeapFlags.ShaderVisible,
-			0));
+		_srvHeap = DescriptorHeapFactory.Create(device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 2, DescriptorHeapFlags.ShaderVisible);
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		device.CreateSrvNoted(_transmittanceLut, null, handle);

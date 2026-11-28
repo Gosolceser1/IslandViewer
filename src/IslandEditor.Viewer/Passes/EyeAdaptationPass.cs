@@ -346,11 +346,7 @@ internal sealed class EyeAdaptationPass : IDisposable
 		WriteF32(cb, 60, float.PositiveInfinity);  // cDeltaTime: steady state, §4.7
 		_constantsBuffer.Unmap(0, null);
 
-		_heap = device.CreateDescriptorHeap(new DescriptorHeapDescription(
-			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView,
-			8,
-			DescriptorHeapFlags.ShaderVisible,
-			0));
+		_heap = DescriptorHeapFactory.Create(device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 8, DescriptorHeapFlags.ShaderVisible);
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle at = _heap.GetCPUDescriptorHandleForHeapStart();
 		device.CreateConstantBufferView(new ConstantBufferViewDescription(

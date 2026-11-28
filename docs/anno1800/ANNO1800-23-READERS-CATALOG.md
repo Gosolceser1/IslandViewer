@@ -3333,6 +3333,27 @@ FOUND in `docs/anno1800/**`, so no draw was implemented (no invented autotile ru
 | shader | `street.fx` (hash2 `2b6c60aaf458c27e47d4b7dbc638fa56`), **96** compiled variants shipped in `maindata` `data/shaders/cache/` (`SequenceCore --fxo-family <game> data/shaders/fx/street.fx`). Techniques: `Streets` (vsStreet/psStreet, `sbStreets`), `StreetsDepth` (vsStreet/psStreetPreZ, `sbStreetsPreZ`), `StreetsDetailed` (vsStreetParallax/psStreetParallax), `StreetsDepthDetailed` (0 passes), `StreetsOverlay`, `StreetsGhost`, `TileEffectModules` | MEASURED |
 | render messages | `STREET_UPDATE 0x139`, `STREET_UPDATE2 0x13a`, `STREET_SET_STYLE 0x13f`, … (`archive/superseded-2026-11-27/engine/ANNO1800-RENDER-MESSAGES.md:407-417`, name and case only) | INFERRED |
 
+### 49.5 Renderer draw path (PARTIAL, 2026-11-28)
+
+`0x141dcb800(p, mode)` is called by the Z pre-pass with `mode = 1` and by the main pass with `mode = 2`.
+It collects street segments into **six buckets** at `p+0x48` (index 0), `p+0x60` (1), `p+0x78` (3),
+`p+0x90` (4), `p+0xa8` (6), `p+0xc0` (5); each bucket is a vector of 0x10-byte `(node, segment)` pairs.
+For each non-empty bucket it calls `FUN_141dcbe40(p, mode, bucketIndex, list, node)` with the bucket
+index `0, 1, 3, 4, 6, 5` (index 2 is not drawn).
+
+`FUN_141dcbe40` is the per-bucket draw:
+- binds the node textures by slot: `+0x70` for every bucket; indices 0/1/3/6 bind `+0x78` (if non-null)
+  and `+0x88`; index 4 binds `+0x80` and `+0x88`; index 5 binds `+0x90`;
+- writes the constant block `p+0x30..+0x40`: `+0x38` = node `+0x60`, `+0x3c` = node `+0x64`,
+  `+0x40` = node byte `+0x5c`; for index 3 the fade pair `(50-d)/20` and `(100-d)/40` clamped to 0..1;
+- per segment reads the record at `streetTable+0xc8 + id*0x50` (stride 0x50), fields `+0x08` (texture),
+  `+0x1c` (alpha), `+0x20` (flags), and draws through `vtable[0xa8]` with `iVar25 * uVar4` /
+  `iVar25 * uVar5` (`iVar25` is the per-segment vertex count used by the draw; exact value per bucket not yet pinned) after `FUN_141cdd150(node, param_3)` /
+  `FUN_141cdd240(..., 0xff, 1, 0, 0)` select the technique set.
+
+Still **OPEN:** the vertex builder that turns a street id/tile into vertices and the tile->texture
+region mapping (§49.3/§49.4 data rules are proven; the exe-side builder is not found).
+
 ### 49.2 The ids on campaign_colony01_prosperity_01
 
 | StreetID | cells | asset (GUID, name) | cfg | DecalMapping | DecalVariation |

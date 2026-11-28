@@ -444,7 +444,7 @@ The remaining four shipped tags have no reader in this path:
 - `+0x18` `Conditions` (int, `FUN_1400903e0`);
 - `+0x20` `FadeTime` (float);
 - `+0x24` `ApplyRandomOffset` (bool);
-- `+0x25` `TimeSlice` (`FUN_141c24310`, a child/time-slice value).
+- `+0x25` `TimeSlice` (`FUN_141c24310`, the bool/child reader — not a float vector).
 
 The block is a **time-window switch with a fade and an optional per-object random offset** (4,796 shipped
 occurrences). The runtime application — when it flips the material/visibility and how it compares

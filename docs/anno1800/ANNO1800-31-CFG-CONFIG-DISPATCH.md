@@ -61,7 +61,9 @@ Detail in `ANNO1800-03` §4.4g.
 **OBJECTLINK_TRANSFORM fields CONFIRMED (2026-11-28):** `0x14f920a60` reads `Conditions +0x18`,
 `ModelID +0x20`; vtable slot still `.text1`. Detail in `ANNO1800-03` §4.4h.
 
-**By field content only (vtable slot is in `.text1`, not resolved here), INFERRED:** `0x14f91acf0` DAYNIGHT (Conditions, FadeTime, ApplyRandomOffset, TimeSlice);
+**DAYNIGHT_TRANSFORM fields CONFIRMED (2026-11-28):** `0x14f91acf0` reads `Conditions +0x18`,
+`FadeTime +0x20` (float), `ApplyRandomOffset +0x24` (bool), `TimeSlice +0x25` (`FUN_141c24310`
+bool/child reader); vtable slot still `.text1`. Detail in `ANNO1800-03` §4.4c.
 `0x14f9141c0` (Conditions, Rotation.xyz, RotationSpeed, Oscillation, Spring*, Alignment) — ANIMATION_TRANSFORM
 candidate.
 

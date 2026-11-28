@@ -1633,6 +1633,10 @@ code per creating function, not in the `.fxo` schema (schema RT slot = 40 bytes,
 | 7. Reproduction | `0x1462bc750` · `ITextureManager*` global pointer (0 in file) | INFERRED |
 |  | `0x141ebe730` · `ITextureManager::RemovePredefined` | INFERRED |
 
+**Superseded (2026-11-28):** the `RTT_SHADOW` "NOT FOUND" row above is answered by C-10/C-18 — the
+descriptor's depth EFormat is `3` = `RF_D32FS8`, colour unwritten (`0`); the archived doc's `+0x38/+0x3c`
+ambiguity was the decompiler's stack-slot coalescing, cleared by `0x141ea0604..0x141ea0651`.
+
 ### 7.E2 Evidence — render-target manager and descriptors (source `anno1800/reference/testings/RD3D-TARGETS.md`)
 
 | topic | fact / evidence | label |

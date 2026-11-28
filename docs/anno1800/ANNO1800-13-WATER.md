@@ -1922,7 +1922,9 @@ Targets created by the water renderer's init/resize `FUN_141ec2550` (called from
 are now decoded through `0x1451f5920`: `8` → DXGI 29 `R8G8B8A8_UNORM_SRGB`, `0x1b` → DXGI 10
 `R16G16B16A16_FLOAT`, `2` → DXGI 45 `D24_UNORM_S8_UINT`; which of the pair a slice uses is the quality
 selection, the formats themselves are no longer open. `RT_WATER_PARTICLES_MAP_*` created by the same
-function for water spray.
+function for water spray. The particle group (RTT 15) is separate: `uStack_1d0 = 0x1d` (29 =
+`R32G32B32A32F`), 96×96, three slices, gated by `settings+0xf4`; the capture's three R32G32B32A32F targets
+are these maps.
 
 #### A15.7 Port checklist
 
@@ -6572,7 +6574,8 @@ Wave rows give one value per folder; `data` mixes two documents but lists only 8
 | `cMtxOceanLocal` scale / `cMtxOceanWorld` origin | 0.25 / (1408, 0, 1520) | patch cascade (`WaterPatch.hlsl`) | not yet compared per patch |
 
 No constant explains the viewer's flat ocean squares; next: the textures this draw reads (`rd_dump_draw.py`, event 7047).
-Reflection blur and water effects, same frame: `cbWaterReflection.cMipMapLevel` 0.0 (event 5594) then 1.0 (event 5606), both into R16G16B16A16_FLOAT — matches §E5.1 and the viewer's two blur draws. Water-effects pass: event 7274 (full-screen, three R32G32B32A32_FLOAT targets) then three draws 7287-7291 (R16G16B16A16_FLOAT), `cbWaterEffects.cParticleMapSettings` = (96, 96, 9216, 0.0104167) = a 96x96 particle map (9,216 particles, 1/96), `cDepthBufferSize` (3840, 2160). The viewer has no water-effects particle pass (beach/surf particle foam, §D8.6) — the capture now gives its target formats and map size; its shader and inputs are not yet traced.
+Reflection blur and water effects, same frame: `cbWaterReflection.cMipMapLevel` 0.0 (event 5594) then 1.0 (event 5606), both into R16G16B16A16_FLOAT — matches §E5.1 and the viewer's two blur draws. Water-effects pass: event 7274 (full-screen, three R32G32B32A32_FLOAT targets = `RTT_WATER_PARTICLES`
+15, 96×96, `FUN_141ec3b70`) then three draws 7287-7291 (R16G16B16A16_FLOAT), `cbWaterEffects.cParticleMapSettings` = (96, 96, 9216, 0.0104167) = a 96x96 particle map (9,216 particles, 1/96), `cDepthBufferSize` (3840, 2160). The viewer has no water-effects particle pass (beach/surf particle foam, §D8.6) — the capture now gives its target formats and map size; its shader and inputs are not yet traced.
 ##### D1.2.2 Water passes per frame, all 12 Old World captures (`rd_water`, 2026-11-24)
 
 | capture | FFT (`cbOceanFFT`/`cbFFTPerCall`, incl. surf) | surf | reflection blur | ocean patch draws | other draws reading `cbWater` | inland (`cbInlandWater`) | water effects |

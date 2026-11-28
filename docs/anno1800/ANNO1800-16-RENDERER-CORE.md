@@ -1574,7 +1574,7 @@ Formats a 1800 forward renderer needs (RF ids §7.4; RF→DXGI §7.5):
 | `RTT_SCATTERING_VOLUMES_DEPTH` (24) | none | `RF_D32FS8` (3) → 20 | archived RTT table §5 |
 | `RTT_PHYSICAL_WAVES_COLOR_0/1` (12/13) | `RF_R16G16B16A16F` (27) → DXGI 10, kind 2, flags `0x200` | none | `FUN_141ec4440` template `uStack_210 = 0x1b`; registers RTT `0xc/0xd`; `RT_PHYSICAL_WAVES_NORMAL` same colour format |
 | `RTT_PROP_DENSITY_MAP` (21) / `_BLURRED` (22) | `RF_R8G8_UNORM` (12) → DXGI 49, 128×128, two RG targets | none | `0x141e8f9df` format word `0xc`, `R9D 0x15/0x16`; `ANNO1800-11` §4.4 |
-| `RTT_WATER_PARTICLES` (15) | **INFERRED** `RF_R16G16B16A16F` (27) → 10 — the creation site copies a template (no static dword), but the water-effects capture draws are R16G16B16A16_FLOAT | — | `ANNO1800-13` B8/D8.6, events 7287-7291 |
+| `RTT_WATER_PARTICLES` (15) | `RF_R32G32B32A32F` (29) → DXGI 2, **96×96**, three slices, kind 2 | none | `FUN_141ec3b70` `uStack_1d0 = 0x1d`, `uStack_1e8 = 0x6000000060`; registered at RTT `0xf`; matches the capture's three R32G32B32A32F targets |
 
 **Table re-read 2026-11-28** (`0x1451f5920` dwords): `[3] = 0x14` (`D32FS8`), `[6] = 0x1c`
 (`R8G8B8A8_UNORM`), `[8] = 0x1d` (`R8G8B8A8_SRGB`), `[12] = 0x31` (`R8G8_UNORM`), `[27] = 0x0a`

@@ -320,9 +320,20 @@ H=`0x15..0x17`), `param_3` the ray (2 qwords), `param_4` the output (four 0x30-b
 - After the four calls, `0x141ea8bff CALL 0x141eabe80` runs (the eight-corner producer §4.2 is the same
   helper), then the function reads `*(this+0x210)+0x318..0x34c` (camera matrix) for a final projection.
 
-**OPEN:** whether the four outputs are four partitions or four corner transforms of the `+0x204 == 3`
-partition; the split-distance formula; the `141eabe80` call's role. The row in §O 3 is therefore
-"structure decoded, formula not".
+The four outputs are **four partition records**, not four corner transforms of one partition: the caller
+`141ea1380` has four contiguous 0x30-byte stack records `auStack_208`, `auStack_1d8`, `auStack_1a8`,
+`auStack_178` (0x30 apart) and passes `auStack_208` as `part0`; `FUN_141ea82a0` writes exactly those four
+addresses. The caller then:
+- always converts `auStack_208` (`FUN_141ea9640`, partition 0);
+- for count 2/3 converts `auStack_1d8` (partition 1);
+- for count 3 converts `auStack_1a8` (partition 2);
+- the fourth record (`auStack_178`) is not rendered for count 3; it supplies `a3` in the §3.4 area ratio
+  (`a0 /= a2+a0`, `a1 /= a3+a1`), which is why the builder computes it.
+So the three rendered partitions are P0=(C,D,G,H), P1=(A,B,C,D), P2=(E,F,A,B); P3=(E,F,G,H) is the
+area-ratio spare.
+
+**OPEN:** the split-distance formula (how the eight corners are derived); the `141eabe80` call's role.
+The row in §O 3 is now "four partition records decoded, split formula open".
 
 ### 4.2 `141eab130` — frustum corners in light space
 
@@ -891,8 +902,8 @@ Carried here only so the source can retire; facts are CONFIRMED (decompile, `ghp
    `141eaa430` (78), `141eaa8b0` (128), `141f21090` (164) for `0x58`, `0x60`, `500`, `1.1`, `SplitDistance` — 0 hits.
    Next: `fsearch 500.0` and `454.545` (500/1.1) + `refs`; find a `4 * 0x60 = 384`-byte buffer creation; `dossier` the
    driver's caller.
-3. **`141ea82a0`** (3-partition branch) — structure decoded 2026-11-28 (§4.1a: eight corners, four
-   `FUN_141ea7570` transforms, side sign); the split formula and the four-output role are still OPEN.
+3. **`141ea82a0`** (3-partition branch) — four partition records decoded 2026-11-28 (§4.1a: eight
+   corners, P0–P3, the fourth feeds the §3.4 area ratio); the split-distance formula is still OPEN.
    `141ea2570` (5) and `141ea0cd0` (0) not read line by line.
 4. **What sets `+0x1f0`** (assumed 1 on the default path).
 5. **Constant addresses** for §4.3/§4.4 literals (`verify`/`const`).

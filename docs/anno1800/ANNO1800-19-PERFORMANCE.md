@@ -2539,9 +2539,11 @@ That source used **CONFIRMED** (instruction + data) and **LEAD** (string or layo
 | The stats block is cleared each frame | `FUN_141dc48e0`: `[+0x36518] = 0` (`0x141dc494d`), `[+0x36520] = 0`, `[+0x36538] = 0` | CONFIRMED |
 
 Reading: textures start below full resolution ("downgraded") and are upgraded on request; when memory is short the
-upgrade is **deferred**, not forced. The counter's producer is **OPEN**: no instruction uses displacement `0x36520`
-except the reset, the report copy (`0x141eb0eae/eb4`) and the report read (`0x141eb5510`) — the producer writes
-through another base.
+upgrade is **deferred**, not forced. **Producer scan 2026-11-28:** the only instructions using displacement
+`0x36520` are the reset (`0x141dc494d`), the report copy (`0x141eb0eae/eb4`) and the report read
+(`0x141eb5510`); **no increment/add exists**. The "Deferred Upgrade Requests" counter is therefore always **0**:
+the engine still defers the request, but it does not count it. O11's first half is closed negative; only the
+`device+0x268` DXGI-budget reader remains.
 
 ### 16.2 The TMMU algorithm (decompiled 2026-11-09; names in `names.json`)
 
@@ -3144,7 +3146,7 @@ Carried from `audit/ENGINE-PERFORMANCE-2026-11-13.md` header and `audit/ENGINE-P
 | O8 | 1800 header `+0x34/+0x38` → island `+0xd8/+0xdc` copy | `stores 0x141dd6890` negative (§18.1). Next: `refs 0x141c72510` (the header reader's caller chain) and `stores` on the function holding `0x141dd6f8d` |
 | O9 | the `settings+0x90` base from a call site | **NOT FOUND (bounded 2026-11-28)** — settings vtable `0x1451f1968` methods checked; `FUN_141c352e0` writes only `+0x198` array (`FUN_141c72190`, stride 0x58); quality appliers `FUN_141c42600`/`FUN_141c35770` write `+0x4c..+0x7c`/`+0x1b0`; `FUN_141c35170` writes `+0x180/+0x184..+0x189`; no `+0x90` copy. Re-check the live offset/semantics next |
 | O10 | TMMU: what sets texture flag `+0xbc` bit 1 | **CLOSED 2026-11-28** — no writer sets bit 1 anywhere in the image; the only `MOV byte [reg+0xbc],2` hit (`0x140d8ddc3`) is an unrelated gameplay object. Bit 1 stays 0, all textures streamable; the "keep full" exemption is dead. Sort key = texture pointer (`0x141ceeaa0` at `0x141dbab20`); size function `0x141dba420` decoded; downgrade body `0x141ebd840` is the request (§16.2) |
-| O11 | the producer of "Deferred Upgrade Requests" (`+0x36520`), and which system reads the DXGI budget at device `+0x268` | displacement scan: only reset/report sites (§16.1); `0x141d4544b`/`0x141d46598` callee unnamed (§16.4) |
+| O11 | the producer of "Deferred Upgrade Requests" (`+0x36520`) | **CLOSED NEGATIVE 2026-11-28** — only reset (`0x141dc494d`), report copy (`0x141eb0eae/eb4`) and read (`0x141eb5510`); no increment exists, so the counter is always 0. The engine still defers the request; only the report is missing the count. Separate remaining lead: which system reads the DXGI budget at device `+0x268` (`0x141d4544b`/`0x141d46598`) |
 
 ## N. Not carried (on purpose)
 

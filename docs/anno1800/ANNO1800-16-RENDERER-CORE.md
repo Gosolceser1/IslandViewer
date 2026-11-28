@@ -1571,7 +1571,8 @@ Formats a 1800 forward renderer needs (RF ids §7.4; RF→DXGI §7.5):
 | `RTT_SSR_BLUR` (10) | `RF_R8G8B8A8_SRGB` (8) → 29 | none | archived RTT table §5 |
 | `RTT_SCATTERING_VOLUMES` (23) | `RF_R16G16B16A16F` (27) → 10 | none | archived RTT table §5; size from the depth source |
 | `RTT_SCATTERING_VOLUMES_DEPTH` (24) | none | `RF_D32FS8` (3) → 20 | archived RTT table §5 |
-| `RTT_PHYSICAL_WAVES_COLOR_0/1` (12/13), `RTT_WATER_PARTICLES` (15), `RTT_PROP_DENSITY_MAP` (21) / `_BLURRED` (22) | **NOT FOUND** — the creation sites copy a template/stack struct and the format dwords are outside the visible window | — | archived RTT table §5 |
+| `RTT_PHYSICAL_WAVES_COLOR_0/1` (12/13), `RTT_PROP_DENSITY_MAP` (21) / `_BLURRED` (22) | **NOT FOUND** — the creation sites copy a template/stack struct and the format dwords are outside the visible window | — | archived RTT table §5 |
+| `RTT_WATER_PARTICLES` (15) | **INFERRED** `RF_R16G16B16A16F` (27) → 10 — the creation site copies a template (no static dword), but the water-effects capture draws are R16G16B16A16_FLOAT | — | `ANNO1800-13` B8/D8.6, events 7287-7291 |
 
 **1800 is forward-shaded**: no G-buffer; nearest is `RTT_NORMALS` (depth+normal prepass by `TerrainNormalsDepth` /
 `PropNormalsDepth`, consumed by SSAO). `RTT_SHADOW` is a single depth-only target —

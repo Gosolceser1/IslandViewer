@@ -82,7 +82,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | `NodesPerMeshCluster` absent → refuse (engine `#DE`) | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (`0x141de2e00`; `IslandSceneLoader.cs:701-704`) | VW |
 | `CoarseHeightMap` regeneration rule when absent | **MISSING** (present 301/301) | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§5.3) | VW |
 | `.a7minfo` `MapSize` decode disagreement | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§C7 / §O19) | DS |
-| `.a7minfo` `ObjectMetaInfo/SlotObjects`, `ActiveMapGrid/bits`, `SourceLayerGrid*` | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§9.3) | DS |
+| `.a7minfo` `ObjectMetaInfo/SlotObjects`, `ActiveMapGrid/bits`, `SourceLayerGrid*` | **PARTIAL** (2026-11-28) — fields documented §9.3 (`SlotObjects` 5,809 + 417, `ActiveMapGrid/bits`); `SlotObjects` reader `FUN_141197fb0` (tag `0x145150ce8`, count `field+0x28 >> 1`, per-element `FUN_14118e920`); `ObjectMetaInfo` container is writer-side `0x14117100d` (`FileDb_WriteTag`) | `ANNO1800-07-ISLAND-DOCUMENTS.md` §9.3 | DS |
 | `WaterFlow` bind or omission | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§9.2) | VW |
 | Bezier `d`/`u0`/`TangentScale`/`Minimum`/`Maximum`/`PathColor` carried verbatim | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§9.4) | DS |
 | object-field census over 301 islands (descend `AreaManagerData/None/Data`) | **MISSING** | `ANNO1800-07-ISLAND-DOCUMENTS.md` §Z (§8 next action) | DS |

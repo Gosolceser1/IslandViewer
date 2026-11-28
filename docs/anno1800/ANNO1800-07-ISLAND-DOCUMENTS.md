@@ -1049,6 +1049,12 @@ vs `meshPages`, `meshGridOk`), bit order not read in the exe; `Levels/None` orde
 | `ObjectMetaInfo/SlotObjects/None/value/id` | 153 | 417 | Int16 | no |
 | `ActiveMapRect` | 0 | 0 | declared in `a7minfo.xml` only | — |
 
+**`SlotObjects` reader (2026-11-28).** `FUN_141197fb0` reads the `SlotObjects` chunk: tag lookup
+`0x145150ce8` via `FUN_14004f950` → `FUN_1400b1f40`, chunk select `FUN_14009c350`; the element count is
+`field+0x28 >> 1`, and each element goes through `FUN_14118e920`; depth `+0x78`, stack `+0x90`. The
+`ObjectMetaInfo` container itself appears only on the **write** path (`0x14117100d` calls
+`FileDb_WriteTag 0x140098f20`) in this pass; its read path is not in `FUN_141197fb0`.
+
 Defect: `MapSize` exists in **no** shipped `.a7minfo` (comment `IslandCatalog.cs:16-20` claimed `128 128` on
 `moderate_3rdparty06_01`); consumers show `0x0 WS` (`Win32Window.Islands.cs:43,68,112`, `Program.FileCommands.cs:66`,
 `Program.Viewer.cs:107`); `IslandPortValidator.cs:119-130` already fails rule 2 "`.a7minfo MapSize absent`". Real world size

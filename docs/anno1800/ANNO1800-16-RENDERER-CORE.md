@@ -2374,7 +2374,8 @@ LRU node `{next +0x0, prev +0x8, page +0x10}` (`0x14f9938a0 MOV R8,[R8+0x8]`, `0
 `+0x40` resident flag (`0x14f993813`; set 1 by `0x141ddc310`, 0 by `0x141ddc430`), `+0x58` LRU node (`0x14f99381f`).
 **UNKNOWN:** `0x14f99382f MOV byte ptr [RDX+0x8],0x0` writes one byte where `FUN_141ddc310` keeps `prev`.
 Mesh: `+0x40` island* (`0x14f9938d0`), `+0x48/+0x50` level records stride `0x28` (`0x14f9938b2`/`0x14f9938b6`);
-island `+0xac` baseRes (`0x14f9938da`), `+0xb0` scale (`0x14f9938e8`); names UNKNOWN (from `ENGINE-STREAMING.md` UNKNOWN 2).
+island `+0xac` **cell size** (`0x14f9938da`), `+0xb0` **unit scale** (`0x14f9938e8`); names **HAVE**
+(2026-11-28 reconciliation with `ANNO1800-09` §11.3 and `ANNO1800-10`), producer OPEN.
 
 Level count: `14f993859 MOV RBP,[0x1526aa0d8]` (8 code bytes `48 8b 05 06 51 73 02 48`, a thunk) XOR
 `14f993860 MOV R8,0x2e6415376063ed2f` / `14f99386a XOR` → `0x6666666666666667`, the signed ÷40 magic

@@ -695,7 +695,11 @@ require, and keeps the ones it does.** A plain LRU (ours) can evict a required p
 level L is requested iff ( (baseRes << L) * scale + 0.5 ) > 127, or L is the last level
 ```
 `0x141ddcd00`, with `baseRes = *(int*)(island + 0xac)` and `scale = *(float*)(island + 0xb0)`.
-Both are island data; the field names are **UNKNOWN** (`ENGINE-STREAMING.md` UNKNOWN 2).
+Both are island data; their names are **HAVE** (reconciled 2026-11-28): `+0xac` = **cell size**,
+`+0xb0` = **unit scale**, with `+0xa4/+0xa8` = cells and `+0xb4` = divisor
+(`ANNO1800-09` §11.3 depth formula `(island+0xac << lod) * island+0xb0`; `ANNO1800-10` field table).
+The **producer** of those values is still OPEN (`CTerrainIslandSerializeBinary` has no store there), but
+the consumer/meanings are confirmed.
 
 ### 4.5 The request is issued from the culling loop
 

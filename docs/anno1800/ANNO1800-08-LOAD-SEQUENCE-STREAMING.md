@@ -1004,7 +1004,8 @@ dispatch (`owner->vtable[+0x28]` at `0x141f79b7e`).
 ### 7.2 Load rule and throttles (CONFIRMED)
 
 - Levels (`0x141ddcd00`): level `L` requested iff `(baseRes << L) * scale + 0.5 > 127` (int `island+0xac`,
-  float `island+0xb0`), last level always. Names of `+0xac`/`+0xb0` OPEN.
+  float `island+0xb0`), last level always. Names **HAVE** (2026-11-28): `+0xac` **cell size**, `+0xb0`
+  **unit scale** (`ANNO1800-09` §11.3, `ANNO1800-10`); producer still OPEN.
 - Mesh pages (`0x141dde030`, cache `*(DAT_1462bc758 + 0xc0)`): queue only if forced (`param_5`), cache
   disabled (`+0x20`), or in-flight `+0x3088 < 3` → **max 3 concurrent**; demand caller passes 0.
 - Height pages (`0x141dcfb40`): next request not before `*(DAT_1462d7748 + 1000) + 2` stored at `+0xd8` →

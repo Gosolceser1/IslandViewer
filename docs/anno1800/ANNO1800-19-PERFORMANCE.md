@@ -940,8 +940,11 @@ fourth argument is a **cull threshold**, and **both callers pass `FLT_MAX`**:
 `AssignTerrainInstanceLodLevels 0x141da7036` passes the literal `0x7f7fffff`, and the prop caller
 `0x141d82e54` loads `0x14550e03c` = `0x7f7fffff` into XMM3. The compare
 `param_4 < settings+0xb8` can therefore never be true, so the **last cull is dead** on both paths;
-only the five-entry squared ladder and the 100 m fade remain. `settings+0xb8`'s name is still open but
-the field is not a live gate.
+only the five-entry squared ladder and the 100 m fade remain. `settings+0xb8` is
+**`MinimumObjectSizeInPixels`** (`ANNO1800-07` §4.5, serializer `FUN_141c72190`), the object's
+screen-size threshold; because both callers pass `FLT_MAX`, the minimum-object-size cull is
+**dead** — matching the ledger's "`MinimumObjectSizeInPixels` cull — NOT NEEDED (dead in shipped
+callers)".
 
 The per-cell instance level is written by `AssignTerrainInstanceLodLevels 0x141da6d90`, which also
 computes the fade (`docs/anno1800/engine/ENGINE-TERRAIN-SCENE-GRAPH.md` §2 states the same three
@@ -1811,7 +1814,7 @@ resolved). Rule 7/8: an absence claim states the scan.
 | an **occlusion / hi-Z** pass | not found | `grep` for `hiZ`/`HiZ`/`occlusioncull` over `strings.tsv`; the only `Z_REDUCTION*` defines are the SDSM shadow partition reduction (`SHADER-DEFINE-TABLE.md:190-192`). Absence claim limited to the string inventory and the pass list in `ENGINE-PASS-INVENTORY.md`. |
 | the **dispatch site** of `prop_culler.fx` / `model_culler.fx` | UNKNOWN | Only the setup functions were located (`FUN_141f07fc0` for `cbPropCull` at `0x141f082f1`, `FUN_141ed6720` for `cbModelCull` at `0x141ed6a51`). The `Dispatch` + `ExecuteIndirect` pair was not decompiled; the capture proves they run (146/190 indirect draws), not where they are issued. |
 | **`island+0xac` / `+0xb0`** (the LOD resolution and scale inputs) | UNKNOWN | Carried over from `docs/anno1800/engine/ENGINE-STREAMING.md` UNKNOWN 2; no shipped element name could be tied to the two fields. |
-| `SelectTerrainLodByDistance`'s **fourth argument** and `settings+0xb8` | **RESOLVED / DEAD CULL (2026-11-28)** | `0x141e50380` compares the caller's float `param_4` against `settings+0xb8` for its last cull. Both call sites pass **`FLT_MAX`**: `AssignTerrainInstanceLodLevels` at `0x141da7036` uses `0x7f7fffff`, and the prop caller `0x141d82e54` loads `0x14550e03c` (`0x7f7fffff`) into XMM3. The compare can never fire, so the cull is dormant; `settings+0xb8` is unused as a gate. `param_4` is *not* the distance — the distance is `param_3`. |
+| `SelectTerrainLodByDistance`'s **fourth argument** and `settings+0xb8` | **RESOLVED / DEAD CULL (2026-11-28)** | `0x141e50380` compares the caller's float `param_4` against `settings+0xb8` for its last cull. Both call sites pass **`FLT_MAX`**: `AssignTerrainInstanceLodLevels` at `0x141da7036` uses `0x7f7fffff`, and the prop caller `0x141d82e54` loads `0x14550e03c` (`0x7f7fffff`) into XMM3. The compare can never fire, so the cull is dormant; `settings+0xb8` is **`MinimumObjectSizeInPixels`** (`ANNO1800-07` §4.5), unused as a gate. `param_4` is *not* the distance — the distance is `param_3`. |
 | the viewer's **actual per-frame draw count** | not measured | Deliberately not run: a render gate needs the game install and takes minutes per island, and it is not needed to establish the structural difference. The engine side is measured (§3.7); the viewer side is read from the code (`Dx12Viewer.Props.cs:1230`). |
 | whether `0x5000000` is **adjustable** | INFERRED no | It appears only as the immediate at `0x14f993842`; no config read was found feeding `cache+0x24`'s limit (`ENGINE-STREAMING.md` UNKNOWN 8, unchanged). |
 

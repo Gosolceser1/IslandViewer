@@ -382,9 +382,14 @@ resources `PropVisibilityObjectBuffer` (`+0x1b0`), `PropVisibilityQuadVB` (`+0x1
 second branch binds the material/terrain inputs (`cMaterialIDTex` `+0x218`, `cMaterialAlphaTex` `+0x220`,
 `cbPropTerrainConstants` `+0x210`, enable `+0x208`), which is the terrain prop path, not visibility.
 
+**Release (2026-11-28).** `FUN_141e905c0` is the counterpart: when the prop set at `+0x1a0` is replaced it
+zeroes `+0x160..+0x198` (the six visibility bindings + enable), and when the material set at `+0x200` is
+replaced it zeroes the 0x8158-byte block at `+0x208` (the material/terrain binding block) plus its
+`+0x208..+0x217` enable bytes. This is a resource-release path, not a dispatch.
+
 Still **OPEN:** the compute dispatch that fills/blurs the texture (`prop_visibility.fx`; the thread-group
-define `PROP_VISIBILITY_THREAD_GROUPS_X = 1` is recorded in §4.3). The creation/clear/view/effect/binding
-half is now instruction-level; the fill/blur half is not.
+define `PROP_VISIBILITY_THREAD_GROUPS_X = 1` is recorded in §4.3). The creation/clear/view/effect/binding/
+release half is now instruction-level; the fill/blur half is not.
 
 ### 4.4 Density MRT: 128 × 128, two RG targets (CONFIRMED)
 

@@ -20,7 +20,7 @@ internal sealed partial class SkyAtmosphere
 	/// <c>RenderOmission</c>, whichever column runs.
 	/// </para>
 	/// </summary>
-	public static readonly bool UseByNameColumn = Environment.GetEnvironmentVariable("ISLAND_SCATTERING_BINARYCOLS") != "1";
+	public static readonly bool UseByNameColumn = !ViewerSwitches.ScatteringBinaryColumns;
 
 	/// <summary>Prints the omissions this pass carries, once per run.</summary>
 	public static void ReportOmissions(SkyAtmosphere atmosphere)

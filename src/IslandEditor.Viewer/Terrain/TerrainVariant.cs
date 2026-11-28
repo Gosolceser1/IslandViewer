@@ -89,7 +89,7 @@ internal sealed record TerrainVariant(int? ShaderType, string SetPath, string Ef
 	{
 		// The block lives in psTerrain (terrain.fxh:839, the TerrainDefault pass of terrain_africa.fx), so only the shipped
 		// terrain draw runs it; the viewer's own terrain shader has no vegetate term.
-		if (Environment.GetEnvironmentVariable("ISLAND_SHIPPED_TERRAIN") == "1")
+		if (ViewerSwitches.ShippedTerrain)
 		{
 			Log.Info("terrain.africa", "africa vegetate: the shipped block (terrain.fxh:1323-1391, psTerrain) multiplies SampleVegetateMask (cTerrainVegetateMask), which the engine builds from the island's irrigation (IrrigationManager/m_StaticTileGrid, RiverGrid, the region's IrrigationConfig); the viewer builds it the same way at load (Environment/IrrigationVegetateMask, see its terrain.vegetate line) and binds it by name in the shipped TerrainDefault texture table");
 		}

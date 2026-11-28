@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using IslandEditor.Core.Games;
@@ -36,7 +36,7 @@ namespace IslandEditor.Viewer;
 public sealed partial class Dx12Viewer
 {
 	/// <summary>On by default (2026-11-25); <c>ISLAND_SHIPPED_INLAND=0</c> selects the viewer's ported river shading for an A/B.</summary>
-	private static bool ShippedInlandRequested => Environment.GetEnvironmentVariable("ISLAND_SHIPPED_INLAND") != "0";
+	private static bool ShippedInlandRequested => ViewerSwitches.ShippedInland;
 
 	/// <summary>One shipped technique pass: its root signature, pipeline, stencil reference and reflected names.</summary>
 	private sealed class InlandPass

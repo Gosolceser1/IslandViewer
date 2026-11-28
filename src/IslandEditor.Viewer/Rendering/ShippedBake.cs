@@ -29,7 +29,7 @@ internal static class ShippedBake
 	/// <summary>Runs the probe when <c>ISLAND_SHIPPED_BAKE=1</c>; returns false otherwise.</summary>
 	public static bool ProbeIfRequested(string? gameFolder)
 	{
-		if (Environment.GetEnvironmentVariable("ISLAND_SHIPPED_BAKE") != "1" || gameFolder == null)
+		if (!ViewerSwitches.ShippedBake || gameFolder == null)
 		{
 			return false;
 		}

@@ -25,7 +25,7 @@ public sealed partial class Dx12Viewer
 	/// making it the default would be a visual regression. <c>ISLAND_SHIPPED_TERRAIN=1</c> selects it
 	/// for the A/B; the hand shader stays the default until the frame diff favours the shipped path.
 	/// </summary>
-	private static bool ShippedTerrainRequested => Environment.GetEnvironmentVariable("ISLAND_SHIPPED_TERRAIN") == "1";
+	private static bool ShippedTerrainRequested => ViewerSwitches.ShippedTerrain;
 
 	private ShippedBakeSetup? _liveBake;
 	private ID3D12Resource[]? _liveBakeArrays;

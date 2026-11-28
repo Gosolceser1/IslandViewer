@@ -145,7 +145,7 @@ internal static class LoadingScreen
 		}
 		// Diagnostic only: ISLAND_LOADING_PAINTING=<archive path> pins the artwork so two captures compare
 		// identical content. A normal run is unaffected.
-		string? pinned = Environment.GetEnvironmentVariable("ISLAND_LOADING_PAINTING");
+		string? pinned = ViewerSwitches.LoadingPainting;
 		if (pinned is { Length: > 0 } && data.BackgroundImages.Contains(pinned, StringComparer.OrdinalIgnoreCase))
 		{
 			Console.WriteLine($"loading  painting pinned to {pinned} by ISLAND_LOADING_PAINTING (diagnostic)");
@@ -785,7 +785,7 @@ internal static class LoadingScreen
 		{
 			return;
 		}
-		string? path = Environment.GetEnvironmentVariable("ISLAND_LOADING_CAPTURE");
+		string? path = ViewerSwitches.LoadingCapture;
 		if (string.IsNullOrEmpty(path))
 		{
 			return;

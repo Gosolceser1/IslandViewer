@@ -353,7 +353,7 @@ internal static class WpfViewerHost
 			// hundred frames per second and queues work the compositor discards.
 			CompositionTarget.Rendering += (_, _) => framePacing.Set();
 			// Viewer diagnostic: open the settings screen on load so it can be captured/checked.
-			if (Environment.GetEnvironmentVariable("ISLAND_OPEN_SETTINGS") == "1")
+			if (ViewerSwitches.OpenSettings)
 			{
 				System.Windows.Threading.DispatcherTimer open = new() { Interval = TimeSpan.FromSeconds(4) };
 				open.Tick += (_, _) =>

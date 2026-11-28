@@ -28,7 +28,7 @@ public sealed partial class Dx12Viewer
 	/// live frame read recorded (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §8). A/B arm, not a
 	/// rendering option.
 	/// </summary>
-	private static readonly bool ScatteringStartAtFar = Environment.GetEnvironmentVariable("ISLAND_SCATTERING_LIVE_START") == "1";
+	private static readonly bool ScatteringStartAtFar = ViewerSwitches.ScatteringLiveStart;
 
 	/// <summary>
 	/// Prints the post-effect tail state. Two of the four values used to be neutral defaults; they are

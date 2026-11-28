@@ -690,7 +690,7 @@ public sealed partial class Dx12Viewer
 		// PSO: the engine bakes those into the terrain (TerrainBakeDecal) and never runs them through
 		// prop_decal.fx, so the water bit must not reject them.
 		// Diagnostic ISLAND_NO_DECALS=1: skip the decal pass (A/B arm for the decal-over-water check).
-		if (_propMeshByModel.Count > 0 && Environment.GetEnvironmentVariable("ISLAND_NO_DECALS") != "1")
+		if (_propMeshByModel.Count > 0 && !ViewerSwitches.NoDecals)
 		{
 			_commandList.OMSetStencilRef((uint)(_water?.Stencil ?? WaterStencil.Anno1800).WaterRef);
 			DrawProps(viewProjection, frustum, screenshot, decalPass: true);
@@ -1233,7 +1233,7 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private void RunFrameSequence(string path)
 	{
-		string? spec = Environment.GetEnvironmentVariable("ISLAND_FRAME_SEQUENCE");
+		string? spec = ViewerSwitches.FrameSequence;
 		if (string.IsNullOrEmpty(spec))
 		{
 			return;
@@ -1252,7 +1252,7 @@ public sealed partial class Dx12Viewer
 		string stem = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, Path.GetFileNameWithoutExtension(path));
 		// Diagnostic camera move (ISLAND_FRAME_SEQUENCE_DOLLY=<world units per frame>): the orbit distance grows by that much
 		// every frame, so distance-dependent passes (LOD, prop fade) are seen changing. Viewer diagnostic, printed.
-		float dolly = float.TryParse(Environment.GetEnvironmentVariable("ISLAND_FRAME_SEQUENCE_DOLLY"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float step) ? step : 0f;
+		float dolly = ViewerSwitches.FrameSequenceDolly;
 		if (dolly != 0f)
 		{
 			Console.WriteLine($"DIAG     frame sequence: camera distance {_camera.Distance:0.##} changes by {dolly:0.###} WS per frame (ISLAND_FRAME_SEQUENCE_DOLLY)");
@@ -1290,7 +1290,7 @@ public sealed partial class Dx12Viewer
 		// scene clock and report the frame rate and the frame's stage breakdown. It runs after the
 		// screenshot is written, so it cannot change a pixel, and it is the only way to measure a
 		// headless frame rate: a screenshot's warm-up frames are all one frozen instant.
-		if (int.TryParse(Environment.GetEnvironmentVariable("ISLAND_FRAME_BENCH"), out int benchmarkFrames))
+		if (ViewerSwitches.FrameBenchFrames is int benchmarkFrames)
 		{
 			RunFrameBenchmark(benchmarkFrames);
 		}

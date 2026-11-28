@@ -687,8 +687,7 @@ public sealed partial class Dx12Viewer
 		// show that the sun term actually reaches the pixel - two frames that differ prove the value is
 		// consumed; two identical frames prove it is not, which is the symptom this arm exists to test.
 		// It scales the shipped value, it is never a substitute for it, and it prints what it did.
-		if (Environment.GetEnvironmentVariable("ISLAND_LIGHT_SCALE") is { Length: > 0 } scaleText
-			&& float.TryParse(scaleText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float scale)
+		if (ViewerSwitches.LightScale is { } scale
 			&& float.IsFinite(scale) && scale >= 0f)
 		{
 			Console.WriteLine($"diag     ISLAND_LIGHT_SCALE={scale:0.####}: cLgtDiffuse {_diffuseShare.X:0.####},{_diffuseShare.Y:0.####},{_diffuseShare.Z:0.####} -> {_diffuseShare.X * scale:0.####},{_diffuseShare.Y * scale:0.####},{_diffuseShare.Z * scale:0.####} (A/B arm for the sun term, not a rendering option)");
@@ -1319,7 +1318,7 @@ public sealed partial class Dx12Viewer
 	// The viewer's own terrain bake is enabled again (the user asked for it). It is still a C#
 	// re-implementation of terrain_baking.fx, not the shipped compiled psBakeSplat; the log says so.
 	// ISLAND_NO_BAKE=1 turns it off and runs the per-pixel material composite instead.
-	private bool _bakeDisabled = Environment.GetEnvironmentVariable("ISLAND_NO_BAKE") == "1";
+	private bool _bakeDisabled = ViewerSwitches.NoBake;
 
 	private void CreateBakePool(TerrainMesh terrain)
 	{

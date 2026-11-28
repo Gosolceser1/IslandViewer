@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace IslandEditor.Viewer;
 
@@ -49,15 +50,55 @@ internal static class ViewerSwitches
 		new("ISLAND_WATERFALL_NO_VOLUMELINE", false, Kind.Diagnostic, "draws LineType-1 emitters as quads, not as the marching volume line"),
 		new("ISLAND_WATERFALL_OLD_SCALE", false, Kind.Diagnostic, "pre-fix view-aligned waterfall scale"),
 		new("ISLAND_WATERFALL_NODEPTH", true, Kind.Diagnostic, "disables the waterfall depth test"),
+		new("ISLAND_NO_DECALS", false, Kind.Diagnostic, "skips the decal pass"),
+		new("ISLAND_GPU_TIMERS", true, Kind.Diagnostic, "prints the per-pass GPU spans"),
+		new("ISLAND_OPEN_SETTINGS", false, Kind.Diagnostic, "opens the settings panel on the first frame"),
+		new("ISLAND_PROP_DEBUG", false, Kind.Diagnostic, "debug shader source for the prop pass"),
+		new("ISLAND_SCATTERING_LIVE_START", false, Kind.Diagnostic, "starts the scattering live view at the far plane"),
+		new("ISLAND_SCATTERING_BINARYCOLS", false, Kind.Diagnostic, "reads the scattering table's binary column instead of its by-name column"),
+		new("ISLAND_CLOUD_SHADOW_OFF", false, Kind.Diagnostic, "turns the cloud shadow term off"),
+		new("ISLAND_RIVER_CHORD", false, Kind.Diagnostic, "uses the river chord strip instead of the fan"),
+		new("ISLAND_NO_BAKE", false, Kind.Diagnostic, "skips the terrain bake"),
+		new("ISLAND_TERRAIN_LOD_FLOOR", false, Kind.Diagnostic, "floors the terrain LOD height at 1200 instead of capping it"),
+		new("ISLAND_DCLUSTER", false, Kind.Feature, "enables the distance-cluster builds"),
+		new("ISLAND_GAME_SHADERS", false, Kind.Feature, "uses the shipped compiled shaders instead of the viewer's HLSL"),
+		new("ISLAND_SHIPPED_INLAND", true, Kind.Feature, "draws inland water through the shipped effect"),
+		new("ISLAND_SHIPPED_INLAND_SSR", true, Kind.Feature, "screen-space reflections on the shipped inland water"),
+		new("ISLAND_SHIPPED_MODELPBR", true, Kind.Feature, "draws model_pbr props through the shipped effect"),
+		new("ISLAND_SHIPPED_PLANTS", true, Kind.Feature, "draws plants through the shipped effect"),
+		new("ISLAND_SHIPPED_GRASS", true, Kind.Feature, "draws grass through the shipped effect"),
+		new("ISLAND_SHIPPED_TERRAIN", false, Kind.Feature, "draws terrain with the shipped TerrainDefault pass"),
+		new("ISLAND_SHIPPED_BAKE", false, Kind.Feature, "runs the shipped terrain bake instead of the viewer's"),
 	];
 
 	private static readonly string[] TextSwitches =
 	[
 		"ISLAND_WATER_SURF_DUMP",
 		"ISLAND_WATER_REFLECTION_DUMP",
+		"ISLAND_ORBIT_CAPTURE",
+		"ISLAND_BAKE_TEST",
+		"ISLAND_FRAME_SEQUENCE",
+		"ISLAND_FRAME_SEQUENCE_DOLLY",
+		"ISLAND_FRAME_BENCH",
+		"ISLAND_UPLOAD_BATCH_MB",
+		"ISLAND_LIGHT_SCALE",
+		"ISLAND_PLACEMENT_HIDE",
+		"ISLAND_PLACEMENT_NEAR",
+		"ISLAND_LSAO_DUMP",
+		"ISLAND_PLANT_CONST_DUMP",
+		"ISLAND_LOADING_PAINTING",
+		"ISLAND_LOADING_CAPTURE",
+		"ISLAND_SHIPPED_PSO",
+		"ISLAND_SHIPPED_PSO_DUMP",
+		"ISLAND_SHIPPED_DIAG",
 	];
 
 	private static readonly Dictionary<string, string?> Values = new(StringComparer.Ordinal);
+
+	/// <summary>Family switches are dynamic (<c>ISLAND_SHIPPED_&lt;code&gt;</c>), so they are read on first use.</summary>
+	private static readonly Dictionary<string, string?> FamilyValues = new(StringComparer.Ordinal);
+
+	private static readonly object FamilyGate = new();
 
 	static ViewerSwitches()
 	{
@@ -71,9 +112,9 @@ internal static class ViewerSwitches
 		}
 	}
 
-	private static bool One(string name) => string.Equals(Values[name], "1", StringComparison.Ordinal);
+	private static bool One(string name) => Values.TryGetValue(name, out string? value) && string.Equals(value, "1", StringComparison.Ordinal);
 
-	private static string? Text(string name) => Values[name];
+	private static string? Text(string name) => Values.TryGetValue(name, out string? value) ? value : null;
 
 	public static bool NoWaterFft => One("ISLAND_NO_WATER_FFT");
 
@@ -135,6 +176,109 @@ internal static class ViewerSwitches
 	public static string? SurfDumpPath => Text("ISLAND_WATER_SURF_DUMP");
 
 	public static string? ReflectionDumpPath => Text("ISLAND_WATER_REFLECTION_DUMP");
+
+	public static bool NoDecals => One("ISLAND_NO_DECALS");
+
+	/// <summary>The GPU timers are on unless <c>ISLAND_GPU_TIMERS=0</c>.</summary>
+	public static bool GpuTimers => !string.Equals(Text("ISLAND_GPU_TIMERS"), "0", StringComparison.Ordinal);
+
+	public static bool OpenSettings => One("ISLAND_OPEN_SETTINGS");
+
+	public static bool PropDebug => One("ISLAND_PROP_DEBUG");
+
+	public static bool ScatteringLiveStart => One("ISLAND_SCATTERING_LIVE_START");
+
+	/// <summary>The scattering table reads the by-name column unless <c>ISLAND_SCATTERING_BINARYCOLS=1</c>.</summary>
+	public static bool ScatteringBinaryColumns => One("ISLAND_SCATTERING_BINARYCOLS");
+
+	public static bool CloudShadowOff => One("ISLAND_CLOUD_SHADOW_OFF");
+
+	public static bool RiverChord => One("ISLAND_RIVER_CHORD");
+
+	public static bool NoBake => One("ISLAND_NO_BAKE");
+
+	public static bool TerrainLodFloor => One("ISLAND_TERRAIN_LOD_FLOOR");
+
+	public static bool DistanceClusters => One("ISLAND_DCLUSTER");
+
+	public static bool GameShaders => One("ISLAND_GAME_SHADERS");
+
+	public static string? OrbitCapture => Text("ISLAND_ORBIT_CAPTURE");
+
+	public static string? BakeTest => Text("ISLAND_BAKE_TEST");
+
+	public static string? FrameSequence => Text("ISLAND_FRAME_SEQUENCE");
+
+	public static float FrameSequenceDolly =>
+		float.TryParse(Text("ISLAND_FRAME_SEQUENCE_DOLLY"), NumberStyles.Float, CultureInfo.InvariantCulture, out float step) ? step : 0f;
+
+	public static int? FrameBenchFrames =>
+		int.TryParse(Text("ISLAND_FRAME_BENCH"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int frames) ? frames : null;
+
+	public static ulong? UploadBatchMb =>
+		ulong.TryParse(Text("ISLAND_UPLOAD_BATCH_MB"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong mb) ? mb : null;
+
+	public static float? LightScale =>
+		float.TryParse(Text("ISLAND_LIGHT_SCALE"), NumberStyles.Float, CultureInfo.InvariantCulture, out float scale) ? scale : null;
+
+	public static string? PlacementHide => Text("ISLAND_PLACEMENT_HIDE");
+
+	public static string? PlacementNearText => Text("ISLAND_PLACEMENT_NEAR");
+
+	public static bool LsaoDump => Text("ISLAND_LSAO_DUMP") is { Length: > 0 };
+
+	public static string? PlantConstantDump => Text("ISLAND_PLANT_CONST_DUMP");
+
+	public static string? LoadingPainting => Text("ISLAND_LOADING_PAINTING");
+
+	public static string? LoadingCapture => Text("ISLAND_LOADING_CAPTURE");
+
+	public static string? ShippedPipelineSpec => Text("ISLAND_SHIPPED_PSO");
+
+	public static string? ShippedPipelineDump => Text("ISLAND_SHIPPED_PSO_DUMP");
+
+	public static string ShippedDiagnostics => Text("ISLAND_SHIPPED_DIAG") ?? "";
+
+	/// <summary>The shipped-effect families are on unless their switch is <c>0</c>.</summary>
+	private static bool NotZero(string name) => !string.Equals(Text(name), "0", StringComparison.Ordinal);
+
+	public static bool ShippedInland => NotZero("ISLAND_SHIPPED_INLAND");
+
+	public static bool ShippedInlandSsr => NotZero("ISLAND_SHIPPED_INLAND_SSR");
+
+	public static bool ShippedModelPbr => NotZero("ISLAND_SHIPPED_MODELPBR");
+
+	public static bool ShippedPlants => NotZero("ISLAND_SHIPPED_PLANTS");
+
+	public static bool ShippedGrass => NotZero("ISLAND_SHIPPED_GRASS");
+
+	public static bool ShippedTerrain => One("ISLAND_SHIPPED_TERRAIN");
+
+	public static bool ShippedBake => One("ISLAND_SHIPPED_BAKE");
+
+	/// <summary>A family that is held back only runs when its own <c>ISLAND_SHIPPED_&lt;code&gt;</c> is <c>1</c>.</summary>
+	public static bool ShippedFamilyOnlyWhenOne(string code) => string.Equals(Family(code), "1", StringComparison.Ordinal);
+
+	/// <summary>A family that is released runs unless its own <c>ISLAND_SHIPPED_&lt;code&gt;</c> is <c>0</c>.</summary>
+	public static bool ShippedFamilyOnByDefault(string code) => !string.Equals(Family(code), "0", StringComparison.Ordinal);
+
+	private static string? Family(string code)
+	{
+		string name = "ISLAND_SHIPPED_" + code;
+		lock (FamilyGate)
+		{
+			if (!FamilyValues.TryGetValue(name, out string? value))
+			{
+				value = Environment.GetEnvironmentVariable(name);
+				FamilyValues[name] = value;
+				if (value != null)
+				{
+					Log.Info("switch." + name.ToLowerInvariant(), $"{name}={value} (Feature) - shipped family '{code}'");
+				}
+			}
+			return value;
+		}
+	}
 
 	/// <summary>Reports every switch that is not at its default; called once when the viewer starts.</summary>
 	public static void ReportNonDefaults()

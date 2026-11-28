@@ -24,7 +24,7 @@ internal static partial class Program
 		bool defaultedGame = options.GameFolder == null;
 		string gameFolder = options.GameFolder ?? GameFolderFromEnvironment();
 		options = options with { GameFolder = gameFolder };
-		if (!Environment.GetCommandLineArgs().Any(a => BatchFlags.Contains(a, StringComparer.OrdinalIgnoreCase)) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ISLAND_ORBIT_CAPTURE")))
+		if (!Environment.GetCommandLineArgs().Any(a => BatchFlags.Contains(a, StringComparer.OrdinalIgnoreCase)) && string.IsNullOrEmpty(ViewerSwitches.OrbitCapture))
 		{
 			ViewerSession.IslandChooser = IslandPicker.Ask;
 		}
@@ -92,7 +92,7 @@ internal static partial class Program
 		// A run with nobody at the screen has no loading window: the interactive viewer is the only
 		// caller that shows one. DPI awareness is already set in Main, before the launch picker.
 		bool interactive = !Environment.GetCommandLineArgs().Any(a => BatchFlags.Contains(a, StringComparer.OrdinalIgnoreCase))
-			&& string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ISLAND_ORBIT_CAPTURE"))
+			&& string.IsNullOrEmpty(ViewerSwitches.OrbitCapture)
 			&& options.DebugDump == null;
 		try
 		{

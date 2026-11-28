@@ -127,7 +127,7 @@ public static class TerrainNodeSelection
 		// Diagnostic (ISLAND_TERRAIN_LOD_FLOOR=1): the pre-2026-11-15 arm, MathF.Max. It splits more
 		// eagerly than the exe (the instruction-level evidence for min() is in the summary above), so it
 		// exists only to A/B a frame when the node LOD itself is the suspect.
-		h = Environment.GetEnvironmentVariable("ISLAND_TERRAIN_LOD_FLOOR") == "1" ? MathF.Max(h, 1200f) : MathF.Min(h, 1200f);
+		h = ViewerSwitches.TerrainLodFloor ? MathF.Max(h, 1200f) : MathF.Min(h, 1200f);
 		return MathF.Pow(2f, lodBias) * 512f / h;
 	}
 

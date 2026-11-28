@@ -143,7 +143,7 @@ internal sealed class GpuTimers : IDisposable
 	/// the queries expensive). Anything else, including unset, leaves them on.
 	/// </summary>
 	public static bool Enabled { get; set; } =
-		!string.Equals(Environment.GetEnvironmentVariable("ISLAND_GPU_TIMERS"), "0", StringComparison.Ordinal);
+		ViewerSwitches.GpuTimers;
 
 	private readonly ID3D12QueryHeap? _heap;
 	private readonly ID3D12Resource?[] _readback;

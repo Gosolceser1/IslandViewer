@@ -444,7 +444,7 @@ public sealed partial class Dx12Viewer
 	/// switch the Plant path has (<c>ISLAND_SHIPPED_PLANTS=0</c>). It prints that it is active, so a
 	/// frame produced with it is never mistaken for the shipped-effect frame.
 	/// </summary>
-	private static bool ShippedGrassRequested => Environment.GetEnvironmentVariable("ISLAND_SHIPPED_GRASS") != "0";
+	private static bool ShippedGrassRequested => ViewerSwitches.ShippedGrass;
 
 	/// <summary>
 	/// Queues one grass instance for the shipped pass; false when this mesh has no grass variant, in

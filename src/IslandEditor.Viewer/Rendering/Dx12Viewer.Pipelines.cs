@@ -428,7 +428,7 @@ public sealed partial class Dx12Viewer
 	private static string PropPixelSource()
 	{
 		// Diagnostic only (ISLAND_PROP_DEBUG=1): tag which prop lighting term exceeds 16 linear units.
-		string propSource = Environment.GetEnvironmentVariable("ISLAND_PROP_DEBUG") == "1"
+		string propSource = ViewerSwitches.PropDebug
 			? PropShaderSource
 				.Replace("float3 litColor = baseColor * (1.0f - metallic) * shade;", "float3 litColor = baseColor * (1.0f - metallic) * shade; float3 dbgShade = litColor; float3 dbgSun = 0; float3 dbgEnv = 0;")
 				.Replace("litColor += (F * propRadiance) * ((PI / 4.0f) * D * Vis * propNdotL);", "dbgSun = (F * propRadiance) * ((PI / 4.0f) * D * Vis * propNdotL); litColor += dbgSun;")

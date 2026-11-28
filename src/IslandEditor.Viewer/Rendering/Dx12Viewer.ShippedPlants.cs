@@ -247,19 +247,19 @@ public sealed partial class Dx12Viewer
 
 	private int _shippedColorSamples;
 
-	private static bool ShippedDiag(string name) => (Environment.GetEnvironmentVariable("ISLAND_SHIPPED_DIAG") ?? "").Contains(name, StringComparison.Ordinal);
+	private static bool ShippedDiag(string name) => ViewerSwitches.ShippedDiagnostics.Contains(name, StringComparison.Ordinal);
 
 	/// <summary>
 	/// <c>ISLAND_CLOUD_SHADOW_OFF=1</c> zeroes the cbShadow cloud-shadow block, reproducing the state
 	/// the viewer was in before the ambient document's <c>&lt;CloudShadowParams&gt;</c> were read. A
 	/// diagnostic, not a rendering option: it prints that it is active.
 	/// </summary>
-	private static bool CloudShadowDiagnosticOff => Environment.GetEnvironmentVariable("ISLAND_CLOUD_SHADOW_OFF") == "1";
+	private static bool CloudShadowDiagnosticOff => ViewerSwitches.CloudShadowOff;
 
 	private bool _cloudShadowDiagnosticLogged;
 	private bool _shippedWindReported;
 
-	private static bool ShippedPlantsRequested => Environment.GetEnvironmentVariable("ISLAND_SHIPPED_PLANTS") != "0";
+	private static bool ShippedPlantsRequested => ViewerSwitches.ShippedPlants;
 
 	/// <summary>Set by <c>--shader</c>; without it engine.ini's preset chooses the SHADER_QUALITY build.</summary>
 	internal static int? ShaderQualityOverride { get; set; }
@@ -505,7 +505,7 @@ public sealed partial class Dx12Viewer
 
 	private void WriteShippedMaterial(Span<byte> block, DxbcShader.ConstantBuffer layout, byte[] document, PropModel model, bool tintBound)
 	{
-		if (!_dumpedPlantConstants && Environment.GetEnvironmentVariable("ISLAND_PLANT_CONST_DUMP") is { Length: > 0 })
+		if (!_dumpedPlantConstants && ViewerSwitches.PlantConstantDump is { Length: > 0 })
 		{
 			_dumpedPlantConstants = true;
 			Console.WriteLine($"plant.const {model.DescriptorPath}");

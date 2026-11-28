@@ -346,7 +346,7 @@ internal static class ShippedPipelines
 	/// </summary>
 	public static bool ProbeIfRequested(string? gameFolder)
 	{
-		if (Environment.GetEnvironmentVariable("ISLAND_SHIPPED_PSO") is not { Length: > 0 } spec || gameFolder == null)
+		if (ViewerSwitches.ShippedPipelineSpec is not { Length: > 0 } spec || gameFolder == null)
 		{
 			return false;
 		}
@@ -481,7 +481,7 @@ internal static class ShippedPipelines
 				}
 				using ID3D12PipelineState pipeline = device.CreateGraphicsPipelineState(Pipeline(document, FxoEffect.Read(bytes), technique.Passes[passIndex], stateSlot, root, effective, Format.R16G16B16A16_Float, Format.D32_Float, samples));
 				ok++;
-				if (Environment.GetEnvironmentVariable("ISLAND_SHIPPED_PSO_DUMP") is { Length: > 0 } wanted
+				if (ViewerSwitches.ShippedPipelineDump is { Length: > 0 } wanted
 					&& wanted.Split(',').All(define => document.GlobalDefines.Concat(document.LocalDefines).Any(item => item.StartsWith(define, StringComparison.Ordinal))))
 				{
 					DumpBindings(path, document, FxoEffect.Read(bytes), technique, passIndex);

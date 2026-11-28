@@ -50,7 +50,7 @@ internal sealed class ShippedShaderStore
 	private bool _scanned;
 
 	/// <summary>True when the caller asked for the game's shaders (<c>ISLAND_GAME_SHADERS=1</c>).</summary>
-	public static bool Requested => Environment.GetEnvironmentVariable("ISLAND_GAME_SHADERS") == "1";
+	public static bool Requested => ViewerSwitches.GameShaders;
 
 	public ShippedShaderStore(IGameDataSource source)
 	{

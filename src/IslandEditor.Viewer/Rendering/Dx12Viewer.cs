@@ -1597,7 +1597,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		long physical = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
 		_transferBudgetSource = nonLocalBudgetBytes > 0 ? "DXGI non-local budget" : "physical memory (DXGI non-local budget is 0)";
 		_transferBudgetBytes = (nonLocalBudgetBytes > 0 ? nonLocalBudgetBytes : (ulong)Math.Max(0L, physical)) / 4;
-		if (Environment.GetEnvironmentVariable("ISLAND_UPLOAD_BATCH_MB") is { } cap && ulong.TryParse(cap, out ulong mb))
+		if (ViewerSwitches.UploadBatchMb is { } mb)
 		{
 			_transferBudgetBytes = mb * 1024 * 1024;
 			_transferBudgetSource = $"ISLAND_UPLOAD_BATCH_MB={mb} x4 (diagnostic)";

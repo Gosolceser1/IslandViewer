@@ -95,7 +95,7 @@ public sealed partial class Dx12Viewer
 		}
 		Vector4[] summed = OcclusionProbeVolume.Sum(placements, sizeX, sizeZ, ColumnHeight);
 		byte[] texelData = OcclusionProbeVolume.Encode(summed);
-		if (Environment.GetEnvironmentVariable("ISLAND_LSAO_DUMP") is { Length: > 0 })
+		if (ViewerSwitches.LsaoDump)
 		{
 			int nonZeroBytes = 0, nonZeroVoxels = 0;
 			byte low = 255, high = 0;

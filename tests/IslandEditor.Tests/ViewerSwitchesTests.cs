@@ -26,5 +26,26 @@ public class ViewerSwitchesTests
 		Assert.Equal(0, ViewerSwitches.SurfFlags);
 		Assert.Null(ViewerSwitches.SurfDumpPath);
 		Assert.Null(ViewerSwitches.ReflectionDumpPath);
+
+		// The shipped-effect families are on by default (except the two opt-in terrain arms), and a
+		// family switch defaults to "released" / "not requested" when the environment says nothing.
+		Assert.True(ViewerSwitches.ShippedInland);
+		Assert.True(ViewerSwitches.ShippedInlandSsr);
+		Assert.True(ViewerSwitches.ShippedModelPbr);
+		Assert.True(ViewerSwitches.ShippedPlants);
+		Assert.True(ViewerSwitches.ShippedGrass);
+		Assert.False(ViewerSwitches.ShippedTerrain);
+		Assert.False(ViewerSwitches.ShippedBake);
+		Assert.True(ViewerSwitches.ShippedFamilyOnByDefault("MODELGLASS"));
+		Assert.False(ViewerSwitches.ShippedFamilyOnlyWhenOne("MODELGLASS"));
+
+		// The app/capture diagnostics are off by default; the GPU timers are the exception (on unless 0).
+		Assert.False(ViewerSwitches.ScatteringBinaryColumns);
+		Assert.False(ViewerSwitches.NoDecals);
+		Assert.False(ViewerSwitches.PropDebug);
+		Assert.False(ViewerSwitches.DistanceClusters);
+		Assert.True(ViewerSwitches.GpuTimers);
+		Assert.Null(ViewerSwitches.LightScale);
+		Assert.Null(ViewerSwitches.UploadBatchMb);
 	}
 }

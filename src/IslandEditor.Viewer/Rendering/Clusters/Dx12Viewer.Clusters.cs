@@ -110,7 +110,7 @@ public sealed partial class Dx12Viewer
 		// prop texture rather than the engine's pre-packed ones, so vegetation reads paler). Visual
 		// accuracy is not tradeable, so a normal run keeps the per-instance props; ISLAND_DCLUSTER=1
 		// enables the pass for measurement. This is a viewer diagnostic switch, not a game setting.
-		if (Environment.GetEnvironmentVariable("ISLAND_DCLUSTER") != "1")
+		if (!ViewerSwitches.DistanceClusters)
 		{
 			Log.Omission("RO-CLUSTER-DEFAULT", "cluster.default",
 				"distance clusters are OFF by default: the pass replaces every prop beyond ClusterStartDistance with a merged cluster mesh, and its look is not yet equal to the per-instance path (the shipped pre-packed DiffAlpha/GlossMetal atlas tiles are absent from this install, so the atlas is rebuilt from each prop's own texture and vegetation reads paler). Set ISLAND_DCLUSTER=1 to enable the pass; the per-instance props are what a default run draws",

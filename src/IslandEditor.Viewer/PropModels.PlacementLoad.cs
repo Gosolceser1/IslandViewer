@@ -13,7 +13,7 @@ namespace IslandEditor.Viewer;
 
 public sealed partial class PropScene
 {
-	private static readonly string? PlacementHide = Environment.GetEnvironmentVariable("ISLAND_PLACEMENT_HIDE");
+	private static readonly string? PlacementHide = ViewerSwitches.PlacementHide;
 
 	/// <summary><c>ShaderID</c> of <c>model_decal.fx</c>: binary-format constant read from the data (see <see cref="PropModel.ModelDecal"/>).</summary>
 	private const int ModelDecalShaderId = 6;
@@ -25,7 +25,7 @@ public sealed partial class PropScene
 	private const int ModelIconShaderId = 14;
 
 	/// <summary>Diagnostic ISLAND_PLACEMENT_NEAR="x,z,radius" (world units), or null.</summary>
-	private static readonly Vector3? PlacementNear = Environment.GetEnvironmentVariable("ISLAND_PLACEMENT_NEAR") is { } text
+	private static readonly Vector3? PlacementNear = ViewerSwitches.PlacementNearText is { } text
 		&& text.Split(',') is { Length: 3 } parts
 		&& float.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x)
 		&& float.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float z)

@@ -173,7 +173,7 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>Runs the three SSR passes; called before this frame's scene colour/depth copies.</summary>
 	/// <summary>Diagnostic A/B only: <c>ISLAND_SHIPPED_INLAND_SSR=0</c> skips the SSR chain (printed when used).</summary>
-	private static bool ShippedSsrRequested => Environment.GetEnvironmentVariable("ISLAND_SHIPPED_INLAND_SSR") != "0";
+	private static bool ShippedSsrRequested => ViewerSwitches.ShippedInlandSsr;
 
 	private void DrawShippedInlandSsr(float aspect, Matrix4x4 viewProjection)
 	{

@@ -96,7 +96,7 @@ public sealed partial class Dx12Viewer
 			Log.Info("modelpbr.none", "shipped  model_pbr: this scene places no ShaderID 8 MODEL part");
 			return;
 		}
-		if (Environment.GetEnvironmentVariable("ISLAND_SHIPPED_MODELPBR") == "0")
+		if (!ViewerSwitches.ShippedModelPbr)
 		{
 			Log.Omission("RO-MODEL-PBR", "modelpbr.off", $"model_pbr: {parts.Count} ShaderID 8 MODEL part(s) keep Prop.hlsl: ISLAND_SHIPPED_MODELPBR=0 disables the compiled model_pbr pass (diagnostic)");
 			return;

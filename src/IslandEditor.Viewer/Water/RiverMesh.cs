@@ -144,7 +144,7 @@ public sealed record RiverMesh(
 	/// here because every other change in the tree (post, terrain, props) also moves the frame. It is a
 	/// diagnostic, not a rendering option, and it says so in the log.
 	/// </summary>
-	private static readonly bool ChordStrip = Environment.GetEnvironmentVariable("ISLAND_RIVER_CHORD") == "1";
+	private static readonly bool ChordStrip = ViewerSwitches.RiverChord;
 
 	public static RiverMesh Build(IReadOnlyList<WaterSpline> splines, GameId game = GameId.Anno1800)
 	{

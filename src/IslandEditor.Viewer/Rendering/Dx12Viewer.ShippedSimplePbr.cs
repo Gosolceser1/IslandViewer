@@ -116,8 +116,8 @@ public sealed partial class Dx12Viewer
 	];
 
 	private static bool FamilyRequested(PropFamily family) => family.HeldBack == null
-		? Environment.GetEnvironmentVariable("ISLAND_SHIPPED_" + family.Code) != "0"
-		: Environment.GetEnvironmentVariable("ISLAND_SHIPPED_" + family.Code) == "1";
+		? ViewerSwitches.ShippedFamilyOnByDefault(family.Code)
+		: ViewerSwitches.ShippedFamilyOnlyWhenOne(family.Code);
 
 
 	private static bool IsFamilyClass(PropFamily f, PropModel model) =>

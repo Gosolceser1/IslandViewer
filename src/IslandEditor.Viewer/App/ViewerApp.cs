@@ -16,7 +16,7 @@ internal static class ViewerApp
 		{
 			return 0;
 		}
-		bool headless = options.Screenshot != null || options.StreamShots != null || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ISLAND_ORBIT_CAPTURE"));
+		bool headless = options.Screenshot != null || options.StreamShots != null || !string.IsNullOrEmpty(ViewerSwitches.OrbitCapture);
 		if (options.DumpHeightPages != null)
 		{
 			// Diagnostic, and the viewer's side of the comparison with the engine's own cNodeHeightMap
@@ -193,7 +193,7 @@ internal static class ViewerApp
 						return 0;
 					}
 					// Diagnostic only (viewer, not game data): ISLAND_ORBIT_CAPTURE="<prefix>;<frames>;<deg per frame>".
-					if (Environment.GetEnvironmentVariable("ISLAND_ORBIT_CAPTURE") is { Length: > 0 } orbit)
+					if (ViewerSwitches.OrbitCapture is { Length: > 0 } orbit)
 					{
 						string[] parts = orbit.Split(';');
 						viewer.OrbitCapture(parts[0], int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture), parts.Length > 3 ? int.Parse(parts[3], System.Globalization.CultureInfo.InvariantCulture) : 0);
@@ -213,7 +213,7 @@ internal static class ViewerApp
 					{
 						// Viewer diagnostic: ISLAND_BAKE_TEST=<dir>[;<span WS>] bakes one square around
 						// the camera target before the screenshot (Dx12Viewer.BakeTest).
-						if (Environment.GetEnvironmentVariable("ISLAND_BAKE_TEST") is { Length: > 0 } bakeSpec)
+						if (ViewerSwitches.BakeTest is { Length: > 0 } bakeSpec)
 						{
 							string[] bakeParts = bakeSpec.Split(';');
 							float bakeSpan = bakeParts.Length > 1 ? float.Parse(bakeParts[1], System.Globalization.CultureInfo.InvariantCulture) : 32f;

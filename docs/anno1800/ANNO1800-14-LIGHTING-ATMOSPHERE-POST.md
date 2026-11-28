@@ -1,9 +1,9 @@
 # Anno 1800 — lighting, atmosphere and post-processing
 
-Game: 1800        Topic: engine / rendering (light colours, scattering, cbPerFrame, post chain, AA/SSAO/bloom)
-Status: current — the ONE Anno 1800 lighting / atmosphere / post document (merged 2026-11-27)
+Game: 1800        Topic: engine
+Status: current
 Last verified: 2026-11-14 (newest source: `engine/SCATTERING-VIEWER-STATUS.md`)
-Supersedes: `anno1800/engine/ANNO1800-CBPERFRAME-FILL.md`, `anno1800/engine/DECODE-CBPERFRAME-POST.md`,
+Supersedes: `anno1800/engine/ANNO1800-CBPERFRAME-FILL.md`, `anno1800/engine/DECODE-CBPERFRAME-POST.md`,        Superseded by: -
 `anno1800/engine/ENGINE-AA-SSAO-BLOOM.md`, `anno1800/engine/ENGINE-ANTIALIASING.md`,
 `anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md`, `anno1800/engine/ENGINE-ATMOSPHERE.md`,
 `anno1800/engine/ENGINE-EYE-ADAPTATION.md`, `anno1800/engine/ENGINE-LIGHTING.md`,

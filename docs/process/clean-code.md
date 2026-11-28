@@ -4,7 +4,6 @@ Game: tool        Topic: process
 Status: current
 Last verified: 2026-11-07 (mtime)
 Supersedes: -        Superseded by: -
-
 ## Intro Notes
 
 - **5S Principles**

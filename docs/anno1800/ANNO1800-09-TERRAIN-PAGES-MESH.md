@@ -1,9 +1,9 @@
 # Anno 1800 — terrain pages, mesh, node tree and LOD
 
-Game: 1800        Topic: terrain pages (`.ctt` height pages, `.tmc` mesh pages, node tree, `cbTerrainNode`, skirts, LOD)
-Status: current — the ONE Anno 1800 terrain-pages/mesh document (merged 2026-11-27)
+Game: 1800        Topic: terrain
+Status: current
 Last verified: 2026-11-10 (newest source: `audit/READER-CTT-2026-11-10.md`)
-Supersedes: `anno1800/archive/testings/AGENT-LOD.md`, `anno1800/archive/testings/AGENT-LODFN.md`,
+Supersedes: `anno1800/archive/testings/AGENT-LOD.md`, `anno1800/archive/testings/AGENT-LODFN.md`,        Superseded by: -
 `anno1800/archive/testings/AGENT-SKIRT.md`, `anno1800/island/GROUND-OBJECTS.md`, `anno1800/island/HEIGHT-PAGE.md`,
 `anno1800/island/ISLAND-PAGES.md`, `anno1800/island/TERRAIN-VERTEX-TRANSFORM.md`,
 `anno1800/readers/READER-CBTERRAINNODE.md`, `anno1800/readers/READER-CTTPAGE.md`, `anno1800/readers/READER-NODE-TREE.md`,

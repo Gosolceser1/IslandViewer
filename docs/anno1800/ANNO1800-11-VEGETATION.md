@@ -1,9 +1,10 @@
 # Anno 1800 — vegetation
 
-Game: 1800        Topic: vegetation (prop sets, `cbPropGenerate` scatter, generated-prop placement, fade/LOD, grass, vegetation shading)
-Status: current — the ONE Anno 1800 vegetation document (merged 2026-11-27)
+Game: 1800        Topic: vegetation
+Status: current
+Sources: `ghproj_session`
 Last verified: 2026-11-14 (newest source: `audit/DELIVERY-GRASS-2026-11-14.md`); generated-prop placement (2026-11-27) lives in the primary below
-Supersedes: `anno1800/engine/ENGINE-VEGETATION-CROSSGAME.md`, `anno1800/engine/ENGINE-VEGETATION.md`,
+Supersedes: `anno1800/engine/ENGINE-VEGETATION-CROSSGAME.md`, `anno1800/engine/ENGINE-VEGETATION.md`,        Superseded by: -
 `anno1800/island/ENGINE-VEGETATION-IMPL.md`, `anno1800/scene/CBPROPGENERATE-RECOVERY-2026-11-12.md`,
 `anno1800/scene/VEGETATION-SCATTER-2026-11-12.md`, `audit/DELIVERY-GRASS-2026-11-14.md`,
 `audit/DELIVERY-VEGETATION-2026-11-12.md`

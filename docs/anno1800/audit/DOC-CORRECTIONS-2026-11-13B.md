@@ -4,7 +4,6 @@ Game: 1800        Topic: audit
 Status: current
 Last verified: 2026-11-13 (mtime)
 Supersedes: -        Superseded by: -
-
 Purpose: several delivery documents still said the viewer cannot draw particles or waterfalls. A
 waterfall particle pass now exists, so those claims were corrected in place, dated, with the superseded
 text kept (per `AGENTS.md` §"Decompiling rules" rule 10: an earlier document is a lead, and a claim is

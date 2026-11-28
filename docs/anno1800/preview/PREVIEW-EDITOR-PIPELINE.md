@@ -4,7 +4,6 @@ Game: 1800        Topic: preview
 Status: current
 Last verified: 2026-11-07 (mtime)
 Supersedes: -        Superseded by: -
-
 Audit of the **interactive 3D view** in the shipped reference tool: what it draws, in what order,
 to which target, with which shader and which constant, and which of those values is a preview
 choice rather than a shipped game value.

@@ -1,5 +1,9 @@
 # Decompiling rules — every claim must pass these
 
+Game: both        Topic: rules
+Status: current
+Last verified: 2026-11-24 (mtime)
+Supersedes: -        Superseded by: -
 Binding for every agent and every session. `AGENTS.md` links here; this file is the single source of
 truth for how a claim is made. The live ledger of applied corrections is
 `docs/audit/CORRECTIONS-2026-11-13.md`.

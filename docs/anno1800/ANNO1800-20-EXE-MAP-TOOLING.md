@@ -1,9 +1,9 @@
 # Anno 1800 — executable map, RE corpus and tooling
 
-Game: 1800        Topic: engine / tooling
-Status: current — the ONE Anno 1800 exe-map / RE-tooling document (merged 2026-11-27)
+Game: 1800        Topic: engine
+Status: current
 Last verified: 2026-11-24 (newest source: `engine/ENGINE-CONSTANTS.md`); most sources 2026-11-06…08
-Supersedes: `anno1800/archive/testings/GHIDRA-WORKFLOW.md`, `anno1800/audit/LIVE-READ-2026-11-06.md`,
+Supersedes: `anno1800/archive/testings/GHIDRA-WORKFLOW.md`, `anno1800/audit/LIVE-READ-2026-11-06.md`,        Superseded by: -
 `anno1800/audit/LIVE-READ-2026-11-07.md`, `anno1800/engine/ENGINE-CALLGRAPH-FULL.md`,
 `anno1800/engine/ENGINE-CLASS-HIERARCHY.md`, `anno1800/engine/ENGINE-CONSTANTS.md`,
 `anno1800/engine/ENGINE-CORPUS.md`, `anno1800/engine/ENGINE-DATA-VS-CODE.md`,

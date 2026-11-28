@@ -1,5 +1,10 @@
 # Anno 1800 — what we have, what is missing (living ledger)
 
+Game: 1800        Topic: ledger
+Status: current
+Last verified: 2026-11-27
+Supersedes: -        Superseded by: -
+
 Rows from the 2026-11-27 doc consolidation folded in (subsystem index: `../ANNO1800-00-INDEX.md`).
 
 Game: **Anno 1800** only. One table per layer; every row names its evidence or its owner. Update the row, do not

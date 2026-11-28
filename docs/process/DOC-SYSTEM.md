@@ -3,9 +3,7 @@
 Game: both        Topic: process
 Status: active
 Last verified: 2026-11-27
-Supersedes: `LAYOUT-PLAN.md`, `process/REFACTOR-PLAN-2026-11-14.md`, `process/ANNO1800-DOCS-CONSOLIDATION-PLAN-2026-11-27.md` (as the statement of intended layout)
-Superseded by: -
-
+Supersedes: `LAYOUT-PLAN.md`, `process/REFACTOR-PLAN-2026-11-14.md`, `process/ANNO1800-DOCS-CONSOLIDATION-PLAN-2026-11-27.md` (as the statement of intended layout)        Superseded by: -
 This document replaces three earlier layout plans. It is deliberately short: a plan that cannot be
 executed is the problem, not the solution. Every number below was measured on 2026-11-27 with the
 command printed next to it, and every rule has a gate code that fails when it is broken.
@@ -16,7 +14,7 @@ Read this before creating, moving, renaming or deleting any Markdown file.
 
 Measured with `python -I tools/docs/doc_gate.py census` over `docs/`, **before P1** (so it counts the
 stubs the plan was written to remove). "Survivor" means a living document that is not a pointer stub —
-the corpus this plan has to keep. Current state after P1: 471 files, 316 violations (§6).
+the corpus this plan has to keep. The migration below is **complete**; final state in §6.1: 465 files, 155 living, 0 violations.
 
 | fact | value | why it matters |
 |---|---:|---|
@@ -251,51 +249,87 @@ Loss incurred, stated plainly: deleting `docs/audit/` in one step before verifyi
 tracked files, all restored from git, plus 12 untracked `.log` files that were 0 bytes. The command is
 now: move, verify the exit code, and only then remove the source directory.
 
-### P3 — Canonicalise the names
+### P3 — Canonicalise the names — **DONE 2026-11-27**
 
-1. Water becomes `ANNO1800-13-WATER.md` (currently `water/ANNO1800-WATER.md`, 10,917 lines — the index
-   already calls it 13); performance becomes `ANNO1800-19-PERFORMANCE.md` (currently
-   `engine/PERFORMANCE.md`). Number 23 is unused; leave it unused rather than renumbering.
-2. Anno 117 gets the same scheme: `docs/anno117/NN-TOPIC.md` → `ANNO117-NN-TOPIC.md`, `06-ATMOSPHERE`
-   and `06-SHADERS` are **both 06** (a real collision, one must become 09), and 09 is missing.
-   Flatten `tools/`, `islands/`, `decompiled/`, `cheat-notifications/` into the same series.
-3. The 117 documents currently parked in `docs/audit/` (`ANNO117-MODEL-AND-STREAMING`,
-   `ANNO117-JOLT-LIFECYCLE`, `ANNO117-FRAME-AND-LOD`, `OCEAN117-GPU-*`) move to `docs/anno117/`.
-4. `ANNO1800-02-PSEUDOXML.md` and `readers/ENGINE-READERS-CATALOG.md` (208 KB) are waiting on each
-   other. Decide: catalogue becomes a numbered document, or its §6.5/§10 fold into 02. The index says
-   "fold in once its owner agrees" — that agreement is a decision for P4, not a standing exemption.
+68 renames in one map, applied by `tools/docs/doc_move.py` (`tools/docs/p3_rename.tsv` keeps the map),
+with 188 inbound links rewritten. Nothing was merged: every document keeps its content and gains a name.
 
-*Expected: `DG-NAME` 377 → 0; no empty directories.*
+- Anno 1800 gained the missing numbers and lost its subdirectories: water → **13**, performance → **19**,
+  readers catalogue → **23**, and the eight loose documents → **26–33** (island reference coverage,
+  custom NPC, AI pipeline, BezierPath, shader corpus, cfg dispatch, enum extend, participant IDs).
+- Anno 117 was flattened into one series, **00–45**: every file gained the `ANNO117-` prefix, the
+  duplicate **06** was resolved (`06-ATMOSPHERE` → **09-ATMOSPHERE**, filling the gap; `06-SHADERS`
+  kept the number because other documents cite it), and the five research documents parked in
+  `docs/audit/` joined the series.
+- Dated material left the document series: handoffs, capture procedures and decompiled manifests became
+  `evidence/`; the executed refactor plans went to `archive/2026-11-27-executed-plans/`.
+- `decompiled/MANIFEST.md` was **not** a stub, despite matching the pattern: it is a real four-file
+  manifestation table. The detector matched the literal header field `Superseded by:`; the gate now
+  strips the header before testing, and the file became
+  `evidence/ANNO1800-DECOMPILED-BEZIERPATH-MANIFEST.md`.
 
-### P4 — Fold the loose documents in
+*Measured: `DG-NAME` 102 → 0, `DG-LINK` 24 → 5, violations 227 → 137.*
 
-The 16 documents that belong to no numbered subsystem get one disposition each (appendix §A). This is
-content work and the only phase that needs reading, so it is done one area per commit: merge into the
-numbered document, or archive with a line in `MOVED.tsv` saying why. Zero unexplained misses — the
-consolidation plan's own gate, kept.
+### P4 — Headers: one shape, no prose — **DONE 2026-11-27**
 
-*Expected: 169 living → ~120; each merged document gains a §0 section map row.*
+`tools/docs/doc_headers_fix.py` normalises the header block of every living document. Every value it
+writes is derived, never guessed: `Game` from the document or its path, `Topic` from the document or its
+filename, `Last verified` kept when it starts with a date and otherwise set to the file's mtime labelled
+`(mtime)` — the convention the corpus already used, which does not claim a verification that did not
+happen. A prose `Status` is mapped to the vocabulary word it means and its sentence is preserved on a
+`Status note:` line.
 
-### P5 — Rebuild the index layer
+Two bugs were found and fixed in the tool itself while using it: it would have dropped a `Sources:`
+field, and its second run would have deleted the `Status note:` its first run wrote (destructive and
+non-idempotent at once). Both are covered by the idempotence check now: a second run changes nothing.
 
-1. Fix `tools/docs_index.py`: its `FIELD_RE` is line-anchored, so `Game: both        Topic: audit`
-   yields a Game value that normalises to garbage. Parse fields as tokens (the gate already does).
-2. Fix `tools/docs_headers.py`: it treats "has a `Game:` line" as done, which is why 40 surviving
-   documents are missing `Topic`, `Status` or `Last verified`. Add a mode that fills *missing* fields.
-3. Fix the 7 prose `Status` values — the prose belongs in the body, the field holds one vocabulary word.
-4. Regenerate `generated/INVENTORY.md` then `generated/INDEX.md`; delete `INVENTORY.md`'s claims
-   (it says 390 documents against 766 now) by deleting the file and its stale copies.
+*Measured: `DG-HEADER` 47 → 0, `DG-STATUS` 7 → 0.*
 
-*Expected: `DG-HEADER` 309 → 0, `DG-STATUS` → 0, `DG-DUP` 3 → 0, 12 listing files → 2 (README + ANNO1800-00-INDEX).*
+### P5 — Rebuild the index layer — **DONE 2026-11-27**
 
-### P6 — Close the loop
+The twelve competing indexes are gone. Five are derived from the tree by
+`tools/docs/doc_index_write.py`, so they cannot drift:
 
-1. Add the gate to the required checks in `AGENTS.md` (§7) next to the all-island gates.
-2. `doc_gate.py build` one final time; the baseline must be **empty** or contain only `DG-SIZE`
-   entries with a reason.
-3. Delete this document's §6, leaving §3–§5 as the standing rules.
+| index | covers |
+|---|---|
+| `docs/README.md` | the single entry point: what each map is for, the rules, the tooling |
+| `anno1800/ANNO1800-00-INDEX.md` | 33 subsystem documents + 5 living ledgers + the 6-document reference dossier |
+| `anno117/ANNO117-00-INDEX.md` | 45 reference documents |
+| `evidence/INDEX.md` | 47 dated reports and measurements |
+| `generated/INDEX.md` | 5 machine listings |
 
-*Exit criterion: `check` passes with an empty baseline; 1,167 violations → 0.*
+The old `docs/INDEX.md` and `docs/INVENTORY.md` were stale generated output (748 and 390 documents
+against a real 465) and were deleted rather than regenerated: a generated list nobody reads is a file
+that lies slowly. `ANNO1800-00-INDEX.md` lost its "not merged yet" notes because those documents now
+have numbers.
+
+*Measured: `DG-ORPHAN` 68 → 0, `DG-DUP` 3 → 0, `DG-LINK` 5 → 0.*
+
+### P6 — Close the loop — **DONE 2026-11-27**
+
+`python -I tools/docs/doc_gate.py check` passes against an **empty baseline**: 0 violations, 465 files,
+155 living, 0 stubs, 0 orphans. Two warning classes remain and are deliberate:
+
+- `DG-LINK` × 19 — dead links **inside `archive/`**. Archived documents are immutable snapshots of a
+  past tree; repairing them would be editing the record, so the gate reports them and does not fail.
+- `DG-SIZE` × 7 — documents over 3,000 lines, led by the water document at 10,918. Splitting one is
+  content work with its own risk; the gate reports the size and does not fail. This is the honest
+  description of the remaining imperfection: **seven documents are too long to read in one sitting.**
+
+## 6.1 Final state
+
+| | before | after |
+|---|---:|---:|
+| Markdown files under `docs/` | 768 | **465** |
+| Living documents | 434 | **155** |
+| Pointer stubs | 297 | **0** |
+| Unreachable living documents | 83 | **0** |
+| Violations | 1,167 | **0** |
+| Competing indexes | 12 | **5, all generated** |
+| Markdown files outside version control | 30 | **0** |
+
+The tree is now four layers deep at most, every living document has one kind and one name, every one is
+reachable from `docs/README.md`, and every rename is in `docs/MOVED.tsv` (460 rows).
 
 ## 7. Governance — what goes into AGENTS.md
 

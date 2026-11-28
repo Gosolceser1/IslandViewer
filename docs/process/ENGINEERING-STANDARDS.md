@@ -4,7 +4,6 @@ Game: tool        Topic: process
 Status: current
 Last verified: 2026-11-08 (mtime)
 Supersedes: -        Superseded by: -
-
 Rules for anyone changing this codebase, human or agent. Sections are in priority order: when two rules conflict, the earlier one wins.
 
 Discover the architecture by reading the code. Do not prescribe a structure, and do not rewrite working code to fit a preferred one.

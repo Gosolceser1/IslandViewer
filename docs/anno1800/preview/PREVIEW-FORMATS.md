@@ -4,7 +4,6 @@ Game: 1800        Topic: preview
 Status: current
 Last verified: 2026-11-07 (mtime)
 Supersedes: -        Superseded by: -
-
 Audit of the reference converter (`anno2070_to_117`, shipped as `Anno1800IslandEditorPreview.exe`).
 Every claim below is cited to a **code object + source line + bytecode opcode**. Nothing is taken from a
 docstring alone; docstrings are quoted only when the bytecode next to them confirms the statement.

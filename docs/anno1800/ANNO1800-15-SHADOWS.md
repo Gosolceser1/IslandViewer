@@ -1,12 +1,13 @@
 # Anno 1800 — shadows (SDSM manager, partitions, shadow pass, sampling)
 
-Game: 1800        Topic: engine / rendering
-Status: current — the ONE Anno 1800 shadow document (merged 2026-11-27)
+Game: 1800        Topic: engine
+Status: current
+Sources: `ghproj_shadowwater` (Ghidra 12.2,
 Last verified: 2026-11-11 (newest source, `ENGINE-SHADOW-CPU-PARTITIONS.md`)
-Supersedes: `anno1800/engine/ENGINE-SHADOWS.md`, `anno1800/engine/ENGINE-SHADOW-PASS.md`,
+Supersedes: `anno1800/engine/ENGINE-SHADOWS.md`, `anno1800/engine/ENGINE-SHADOW-PASS.md`,        Superseded by: -
 `anno1800/engine/ENGINE-SHADOW-CPU-PARTITIONS.md`, `anno1800/reference/testings/RD3D-SHADOW-WATER.md` (shadow half;
 its water half is summarised in §W and owned by `water/ANNO1800-WATER.md`)
-Primary elsewhere: [`water/ANNO1800-WATER.md`](water/ANNO1800-WATER.md) (renderer `0x08` ocean, `0x09` inland water,
+Primary elsewhere: [`water/ANNO1800-WATER.md`](ANNO1800-13-WATER.md) (renderer `0x08` ocean, `0x09` inland water,
 FFT, ambient `<Water>` block); [`ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md`](ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md)
 (`cSunAO`/`cAOIntensity`, SSAO, `cLgtDirection`); [`ANNO1800-16-RENDERER-CORE.md`](ANNO1800-16-RENDERER-CORE.md)
 (pass registration, render targets, `EFormat`)
@@ -762,7 +763,7 @@ pass 0x01  Copy Depth             141dc1d30   16×16 groups
 Registration order: pass `0x0d` is registered after passes 4..7 (`renderer.c:37056` vs `37064-37077`) — the matrices
 may be one frame old, consistent with `cShadowInfoLastFrame` (INFERRED; execution order not verified).
 
-## W. Water half of `RD3D-SHADOW-WATER.md` (brief; primary: [`water/ANNO1800-WATER.md`](water/ANNO1800-WATER.md))
+## W. Water half of `RD3D-SHADOW-WATER.md` (brief; primary: [`water/ANNO1800-WATER.md`](ANNO1800-13-WATER.md))
 
 Carried here only so the source can retire; facts are CONFIRMED (decompile, `ghproj_shadowwater`) unless marked.
 

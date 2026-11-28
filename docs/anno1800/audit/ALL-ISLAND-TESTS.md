@@ -1,5 +1,10 @@
 # All-island test gates
 
+Game: 1800        Topic: gates
+Status: active
+Last verified: 2026-11-27 (last gate table update)
+Supersedes: -        Superseded by: -
+
 Population: **300 playable islands** (`IslandViewer --list-islands`), plus the
 `data/sessions/_benchmark/...` fixture, which is audited and reported but not playable.
 One island is not a test; every gate below runs the whole population.

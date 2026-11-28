@@ -1,9 +1,9 @@
 # Anno 1800 — `.rdm` mesh and skeleton, `LowPolyData`, animation / skinning / cloth, prop model loading
 
-Game: 1800        Topic: readers / renderer
-Status: current — the ONE Anno 1800 `.rdm` / skeleton / animation document (merged 2026-11-27)
+Game: 1800        Topic: readers
+Status: current
 Last verified: 2026-11-15 (newest merged source; the BONELINK data read in the dispatch doc is 2026-11-27)
-Supersedes: `anno1800/archive/testings/RD3D-ANIMATION.md`, `anno1800/island/PROP-MODELS.md`,
+Supersedes: `anno1800/archive/testings/RD3D-ANIMATION.md`, `anno1800/island/PROP-MODELS.md`,        Superseded by: -
 `anno1800/readers/READER-LOWPOLYDATA.md`, `anno1800/readers/READER-RDM.md`, `audit/READER-RDM-2026-11-10.md`
 Primary elsewhere: `engine/ANNO1800-CFG-CONFIG-DISPATCH-2026-11-27.md` §4 (live — `.rdm` skeleton joints, inverse
 bind pose, BONELINK placement). Prop pixel shading / prop draw → [`ANNO1800-12-PROPS-RENDER.md`](ANNO1800-12-PROPS-RENDER.md);

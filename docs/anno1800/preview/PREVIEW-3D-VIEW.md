@@ -4,7 +4,6 @@ Game: 1800        Topic: preview
 Status: current
 Last verified: 2026-11-07 (mtime)
 Supersedes: -        Superseded by: -
-
 Audit of the 3D view of the decompiled reference tool, read from its own bytecode. One section per
 question, then what to copy, what **not** to copy, and a comparison table against our viewer.
 

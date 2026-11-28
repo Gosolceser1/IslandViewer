@@ -4,7 +4,6 @@ Game: both        Topic: process
 Status: current
 Last verified: 2026-11-07 (mtime)
 Supersedes: -        Superseded by: -
-
 Applies to both games. `AGENTS.md` holds the binding rules; this document is the full working method behind
 them. Where the two differ, `AGENTS.md` wins.
 

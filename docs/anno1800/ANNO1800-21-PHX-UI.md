@@ -1,9 +1,9 @@
 # Anno 1800 — PHX (Phoenix UI) resources
 
-Game: 1800        Topic: readers (Phoenix UI resources, `data/ui/studio/generated/`)
-Status: current — the ONE Anno 1800 PHX / Phoenix UI document (merged 2026-11-27)
+Game: 1800        Topic: readers
+Status: current
 Last verified: 2026-11-24 23:20 CST (newest source)
-Supersedes: `anno1800/readers/HANDOFF-PHX-READER-2026-11-24.md`, `anno1800/readers/PHX-CLASS-TABLE-2026-11-24.md`
+Supersedes: `anno1800/readers/HANDOFF-PHX-READER-2026-11-24.md`, `anno1800/readers/PHX-CLASS-TABLE-2026-11-24.md`        Superseded by: -
 Primary elsewhere: none (census numbers for the other families: `readers/MAINDATA-CENSUS-2026-11-27.md`; unread
 families: [`ANNO1800-22-UNREAD-FORMATS-SOUND.md`](ANNO1800-22-UNREAD-FORMATS-SOUND.md))
 Ledger rows: none yet — proposed rows in §Z

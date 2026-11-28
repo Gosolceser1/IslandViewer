@@ -1,9 +1,9 @@
 # Anno 1800 — Shaders and the `.fxo` effect cache
 
-Game: 1800        Topic: shaders / compiled effects
-Status: current — the ONE Anno 1800 shader / `.fxo` document (merged 2026-11-27)
+Game: 1800        Topic: shaders
+Status: current
 Last verified: 2026-11-08 (newest source)
-Supersedes: anno1800/archive/testings/FXO-RENDER-TARGETS.md, anno1800/engine/ENGINE-SHADER-CACHE-HASH3.md,
+Supersedes: anno1800/archive/testings/FXO-RENDER-TARGETS.md, anno1800/engine/ENGINE-SHADER-CACHE-HASH3.md,        Superseded by: -
   anno1800/engine/ENGINE-SHADER-CACHE-KEY.md, anno1800/engine/ENGINE-SHADER-FAMILIES.md,
   anno1800/engine/ENGINE-SHADER-RUNTIME-CACHE.md, anno1800/engine/ENGINE-TECHNIQUE-SETS.md,
   anno1800/engine/SHADER-DEFINE-TABLE.md, anno1800/engine/SHADER-SOURCE-MAP.md, anno1800/engine/TERRAIN-DEFINES-RE.md,
@@ -11,7 +11,7 @@ Supersedes: anno1800/archive/testings/FXO-RENDER-TARGETS.md, anno1800/engine/ENG
   anno1800/reference/testings/AUDIT-SHADERS.md, anno1800/reference/testings/RD3D-FXO-SCHEMA.md,
   anno1800/reference/testings/RD3D-PSO-CACHE.md, anno1800/reference/testings/RD3D-SHADERMANAGER.md,
   anno1800/reference/testings/RD3D-SHADERS.md, anno1800/tools/SHADER-DECODE.md
-Primary elsewhere: [readers/ENGINE-READERS-CATALOG.md](readers/ENGINE-READERS-CATALOG.md) §2c (precompiled-shader
+Primary elsewhere: [readers/ENGINE-READERS-CATALOG.md](ANNO1800-23-READERS-CATALOG.md) §2c (precompiled-shader
   RDEF/cbuffer contract), §7.3 (`ParseDefinesString`), §11 (`.fxo` define chunk, `TERRAIN_BAKED_TEX_SIZE` population);
   generated tables in `engine/`: `engine-shader-cache.tsv`, `engine-shader-families.tsv`, `engine-shader-hash3.tsv`,
   `engine-shader-localdefines.tsv`, `engine-shader-runtime-cache.tsv`, `engine-cfg-shaderid.tsv`,
@@ -53,7 +53,7 @@ viewer code references as of their source date, may have moved.
 
 Sources: `readers/READER-FXO.md` (2026-11-07), `reference/testings/AUDIT-SHADERS.md` (2026-11-02),
 `tools/SHADER-DECODE.md` (2026-11-02). Primary for the FileDB framing of the define chunk:
-[`readers/ENGINE-READERS-CATALOG.md` §11](readers/ENGINE-READERS-CATALOG.md) (live). The container framing is the
+[`readers/ENGINE-READERS-CATALOG.md` §11](ANNO1800-23-READERS-CATALOG.md) (live). The container framing is the
 FileDB dialect A of `ANNO1800-01-CONTAINERS-FILEDB.md`.
 
 The game does **not** compile its shipped shaders at run time from `.fx`: the cache ships compiled DXBC, so the viewer
@@ -869,7 +869,7 @@ families not recovered; hash3 of the layout rows not decoded here.
 ## 5. The runtime shader cache (`Documents\Anno 1800\shaders\precompiled`)
 
 Sources: `engine/ENGINE-SHADER-RUNTIME-CACHE.md` (2026-11-08); primary for the RDEF/cbuffer measurement:
-[`readers/ENGINE-READERS-CATALOG.md` §2c](readers/ENGINE-READERS-CATALOG.md) (live, not duplicated here). Data:
+[`readers/ENGINE-READERS-CATALOG.md` §2c](ANNO1800-23-READERS-CATALOG.md) (live, not duplicated here). Data:
 [`engine/engine-shader-runtime-cache.tsv`](engine/engine-shader-runtime-cache.tsv) (81 rows).
 
 When a variant has no shipped `.fxo`, the game compiles it and writes it to the user's Documents directory. **User
@@ -902,7 +902,7 @@ variable entries) — `cbPerFrame` 752 bytes / 91 variables identical across var
 
 Sources: `engine/SHADER-DEFINE-TABLE.md` (2026-11-07), `engine/TERRAIN-DEFINES-RE.md` (2026-11-05, §6.6). Primary for
 the define-table framing and the population count of `TERRAIN_BAKED_TEX_SIZE`:
-[`readers/ENGINE-READERS-CATALOG.md` §11 and §7.3](readers/ENGINE-READERS-CATALOG.md) (live; `ParseDefinesString`
+[`readers/ENGINE-READERS-CATALOG.md` §11 and §7.3](ANNO1800-23-READERS-CATALOG.md) (live; `ParseDefinesString`
 `0x141eecb50` splits on space, `=` and `,`).
 
 Question: 84 macros used by shipped shader code are defined in none of the 156 shipped `.fx`/`.fxh`

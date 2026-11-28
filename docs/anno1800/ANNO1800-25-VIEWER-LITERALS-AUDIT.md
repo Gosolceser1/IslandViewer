@@ -1,9 +1,9 @@
 # Anno 1800 — viewer literals, fallbacks and stand-ins (code audit)
 
-Game: 1800        Topic: audit (viewer code, not engine facts)
-Status: current — the ONE Anno 1800 viewer-literals audit document (merged 2026-11-27)
+Game: 1800        Topic: audit
+Status: current
 Last verified: 2026-11-24 (newest sources: `audit/ANNO1800-TYPED-FALLBACKS-2026-11-24.md`, `audit/PROJECT-AUDIT-TOOLS.md` tooling note); §1.1 typed-value status re-grepped in `src/` (read-only) on 2026-11-27
-Supersedes: `anno1800/archive/HARDCODE-SWEEP.md`, `anno1800/archive/testings/VIEWER-SUPPORT.md`,
+Supersedes: `anno1800/archive/HARDCODE-SWEEP.md`, `anno1800/archive/testings/VIEWER-SUPPORT.md`,        Superseded by: -
 `anno1800/audit/ANNO1800-TYPED-FALLBACKS-2026-11-24.md`, `anno1800/audit/ANNO1800-VIEWER-STANDIN-AUDIT-2026-11-07.md`,
 `anno1800/audit/DATA-VS-CODE-VIEWER.md`, `anno1800/audit/DEBUGGER-AUDIT.md`, `anno1800/audit/HARDCODE-AUDIT-2026-11-07.md`,
 `anno1800/audit/HARDCODE-CORE.md`, `anno1800/audit/HARDCODE-FORMATS.md`, `anno1800/audit/HARDCODE-SEQUENCE.md`,

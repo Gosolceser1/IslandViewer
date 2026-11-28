@@ -4,7 +4,6 @@ Game: both        Topic: audit
 Status: current
 Last verified: 2026-11-13 (mtime)
 Supersedes: -        Superseded by: -
-
 Purpose: every claim that was corrected stays visible with its evidence and its label, so it cannot
 come back. The rules that produced these labels are in `AGENTS.md` §"Decompiling rules". Re-verify
 with:

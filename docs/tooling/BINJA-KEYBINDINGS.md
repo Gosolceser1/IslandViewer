@@ -4,7 +4,6 @@ Game: tool        Topic: tools
 Status: current
 Last verified: 2026-11-09 (mtime)
 Supersedes: -        Superseded by: -
-
 Measured 2026-11-09 on **Binary Ninja Free 6.0.10905-Stable**, Windows.
 Sources, in order of authority:
 

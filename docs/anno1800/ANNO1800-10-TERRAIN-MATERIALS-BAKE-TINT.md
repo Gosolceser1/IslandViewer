@@ -1,9 +1,9 @@
 # Anno 1800 — terrain materials, splat bake, surface shader, tint
 
-Game: 1800        Topic: terrain materials / bake / tint
-Status: current — the ONE Anno 1800 terrain-materials / bake / tint document (merged 2026-11-27)
+Game: 1800        Topic: terrain
+Status: current
 Last verified: 2026-11-14 (newest source: `island/TINT-COMPOSITION.md`)
-Supersedes: `anno1800/archive/MATERIAL-ID-SPACE-CURRENT.md`, `anno1800/archive/testings/RD3D-TERRAIN-BAKE.md`,
+Supersedes: `anno1800/archive/MATERIAL-ID-SPACE-CURRENT.md`, `anno1800/archive/testings/RD3D-TERRAIN-BAKE.md`,        Superseded by: -
 `anno1800/audit/AUDIT-MATERIALS.md`, `anno1800/engine/ANNO1800-GPU-MIPS-DESIGN.md`,
 `anno1800/engine/ANNO1800-MATERIAL-BLOCK-RULES.md`, `anno1800/engine/ANNO1800-SHIPPED-TERRAIN-EFFECT.md`,
 `anno1800/engine/ENGINE-TERRAIN-BAKE-ARRAYS.md`, `anno1800/engine/ENGINE-TERRAIN-PARITY-BAKE.md`,

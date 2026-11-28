@@ -1,9 +1,9 @@
 # Anno 1800 — PseudoXML (`.cfg` `.prp` `.ifo` `.fc` `.rdp` `.a7me` `.a7te`)
 
 Game: 1800        Topic: readers
-Status: current — the ONE Anno 1800 PseudoXML index (written 2026-11-27)
+Status: current
 Last verified: 2026-11-27
-Supersedes: — (no older document had PseudoXML as its subject)
+Supersedes: (no older document had PseudoXML as its subject)        Superseded by: -
 Primary elsewhere: `readers/ENGINE-READERS-CATALOG.md` §6.5 and §10 (live, deepseek). This file does not repeat
 those sections; it states where each piece lives and what is still open. Fold the catalogue sections in here
 once its owner agrees.

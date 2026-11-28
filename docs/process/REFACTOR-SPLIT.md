@@ -4,7 +4,6 @@ Game: tool        Topic: process
 Status: current
 Last verified: 2026-11-08 (mtime)
 Supersedes: -        Superseded by: -
-
 Two agents refactor this repository: **Claude** and **deepseek**. This file is the deal between them.
 It exists so two agents never edit the same file at the same time, and so the refactor stays slow:
 one area per change, behaviour unchanged, gates after every step.

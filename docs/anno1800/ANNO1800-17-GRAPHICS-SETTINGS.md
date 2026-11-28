@@ -1,9 +1,9 @@
 # Anno 1800 — Graphics settings
 
-Game: 1800        Topic: graphics settings (menu → config → `CEngineSettings` → apply → renderer)
-Status: current — the ONE Anno 1800 graphics-settings document (merged 2026-11-27, condensed 2026-11-27)
+Game: 1800        Topic: graphics
+Status: current
 Last verified: 2026-11-13
-Supersedes: anno1800/archive/testings/ENGINE-SETTINGS.md, anno1800/engine/ENGINE-GRAPHICS-OPTION-TABLES.md,
+Supersedes: anno1800/archive/testings/ENGINE-SETTINGS.md, anno1800/engine/ENGINE-GRAPHICS-OPTION-TABLES.md,        Superseded by: -
 anno1800/engine/ENGINE-GRAPHICS-SETTINGS.md, anno1800/engine/ENGINE-SETTINGS-APPLY.md,
 anno1800/engine/ENGINE-SETTINGS-BINDINGS.md, anno1800/engine/ENGINE-SETTINGS-DEFAULTS.md,
 anno1800/engine/ENGINE-SETTINGS-GAPS-RE.md, anno1800/engine/ENGINE-SETTINGS-MENU-DATA.md,

@@ -1,9 +1,9 @@
 # Anno 1800 — camera, sequences, window, input, loading screen, launch picker
 
-Game: 1800        Topic: camera / window / input
-Status: current — the ONE Anno 1800 camera + window + input document (merged 2026-11-27, condensed 2026-11-27)
+Game: 1800        Topic: camera
+Status: current
 Last verified: 2026-11-14
-Supersedes: anno1800/engine/ENGINE-CAMERA.md, anno1800/engine/CAMERA-SEQUENCES.md,
+Supersedes: anno1800/engine/ENGINE-CAMERA.md, anno1800/engine/CAMERA-SEQUENCES.md,        Superseded by: -
             anno1800/engine/ENGINE-WINDOW.md, anno1800/engine/ENGINE-INPUT-ACTIONS.md,
             anno1800/engine/ENGINE-LOADING-SCREEN.md, anno1800/engine/VIEWER-GAME-PICKER.md
             (archived under `anno1800/archive/superseded-2026-11-27/engine/`, see `docs/MOVED.md`)

@@ -1,9 +1,9 @@
 # Anno 1800 — island documents (`gamedata.data`, `rd3d.data`, session files)
 
-Game: 1800        Topic: island bundle, island readers, element coverage
-Status: current — the ONE Anno 1800 island-documents document (merged 2026-11-27)
+Game: 1800        Topic: island
+Status: current
 Last verified: 2026-11-26 (newest source: `audit/ANNO1800-PLACEMENT-GATES-2026-11-26.md`)
-Supersedes: `anno1800/archive/DECODED-ISLANDS-STUDY.md`, `anno1800/archive/testings/AUDIT-ISLANDS.md`,
+Supersedes: `anno1800/archive/DECODED-ISLANDS-STUDY.md`, `anno1800/archive/testings/AUDIT-ISLANDS.md`,        Superseded by: -
 `anno1800/archive/testings/ISLANDS-CORPUS.md`, `anno1800/archive/testings/LINKAGE.md`,
 `anno1800/archive/testings/MANAGERS-ALL.md`, `anno1800/archive/testings/NAMES.md`,
 `anno1800/archive/testings/SESSIONS.md`, `anno1800/audit/ANNO1800-PLACEMENT-GATES-2026-11-26.md`,
@@ -4136,12 +4136,12 @@ yet the shipped script `data/script/benchmark/test1.py` calls
 `Anno6.Session.loadSession(5100000)` and `Anno6.GameEvents.onMenuOpened.append(...)`.
 Where do the two names come from?
 
-Machine-readable rows: [`engine-python-names.tsv`](engine-python-names.tsv) — six rows, every
+Machine-readable rows: [`engine-python-names.tsv`](engine/engine-python-names.tsv) — six rows, every
 shipped file that contains either name, with its byte offset.
 
 Binary: `Anno1800.exe` (430,808,600 B, sha256
 `c323fd6be31bef2cfd30a80cc6585818ba01e99799dc48e47862ab5a150da1e7`) — the same binary as
-[`ENGINE-PYTHON-BRIDGE.md`](ENGINE-PYTHON-BRIDGE.md). The archive is the shipped
+[`ENGINE-PYTHON-BRIDGE.md`](archive/superseded-2026-11-27/engine/ENGINE-PYTHON-BRIDGE.md). The archive is the shipped
 `<game>\maindata` read through the project's own reader (`GameFileDatabase` → `RdaFileSystem`).
 
 ---
@@ -4270,7 +4270,7 @@ Every hit, with offset (decimal, from the start of the file):
 - `data/script/benchmark/__pycache__/bench.cpython-35.pyc` · `loadSession` · 830
 - `data/script/benchmark/__pycache__/bench.cpython-35.pyc` · `onMenuOpened` · 2009
 
-All six rows in [`engine-python-names.tsv`](engine-python-names.tsv) are `confirmed`: each is a
+All six rows in [`engine-python-names.tsv`](engine/engine-python-names.tsv) are `confirmed`: each is a
 byte-exact hit at the stated offset, and each `.pyc` hit is additionally a `co_names` entry of a
 code object decoded by the marshal reader (so it is a live identifier, not a substring of
 something else).

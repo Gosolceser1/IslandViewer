@@ -1,9 +1,9 @@
 # Anno 1800 — textures: DDS reader, shipped DDS formats, codec audit, texture upload
 
-Game: 1800        Topic: readers / renderer (textures)
-Status: current — the ONE Anno 1800 texture / DDS document (merged 2026-11-27, condensed 2026-11-27)
+Game: 1800        Topic: readers
+Status: current
 Last verified: 2026-11-10 (newest source)
-Supersedes: `anno1800/audit/DDS-INVENTORY.md`, `anno1800/readers/DDS-READER.md`, `anno1800/readers/READER-DDS.md`,
+Supersedes: `anno1800/audit/DDS-INVENTORY.md`, `anno1800/readers/DDS-READER.md`, `anno1800/readers/READER-DDS.md`,        Superseded by: -
 `anno1800/reference/testings/AGENT-CODEC.md`, `anno1800/reference/testings/RD3D-TEXTURES.md`, `audit/READER-DDS-2026-11-10.md`
 (archived under `anno1800/archive/superseded-2026-11-27/`, see `docs/MOVED.md`)
 Primary elsewhere: `readers/ENGINE-READERS-CATALOG.md` §6.1 (DDS reader `0x141db9090`, live) and §6.4 (PNG sniffer, live) —

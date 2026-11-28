@@ -1,8 +1,9 @@
 # Engine architecture: performance work for both games
 
-Game: 1800 + 117 (kept separate)   Topic: engine: architecture and performance
-Status: current   Last verified: 2026-11-14 (measured this session)
-
+Game: 1800        Topic: engine:
+Status: current
+Last verified: 2026-11-14 (measured this session)
+Supersedes: -        Superseded by: -
 This document is the plan for turning the viewer from "draws everything" into an engine
 that holds a stable frame at island scale. It starts from measurements, not from a rewrite
 wish, and every item names the shipped or decompiled evidence it rests on.

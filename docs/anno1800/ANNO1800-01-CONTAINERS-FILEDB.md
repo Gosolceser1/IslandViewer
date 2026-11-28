@@ -1,9 +1,9 @@
 # Anno 1800 — containers: `file.db`, RDA archives, FileDB documents, maindata map
 
-Game: 1800        Topic: containers / FileDB / archive / maindata
-Status: current — the ONE Anno 1800 container document (merged 2026-11-27)
+Game: 1800        Topic: containers
+Status: current
 Last verified: 2026-11-25 (newest source: `readers/ANNO1800-MAINDATA-MAP-2026-11-24.md`, last edit 2026-11-25)
-Supersedes: anno1800/archive/testings/AGENT-ARCHIVE.md, anno1800/archive/testings/FILEDBREADER-SCHEMAS.md,
+Supersedes: anno1800/archive/testings/AGENT-ARCHIVE.md, anno1800/archive/testings/FILEDBREADER-SCHEMAS.md,        Superseded by: -
   anno1800/ARCHIVE-PATH-CANDIDATES.md, anno1800/audit/ARCHIVE-SCAN-2026-11-07.md,
   anno1800/audit/MODLOADER-SIGNATURES-2026-11-07.md, anno1800/audit/SESSION-MAP-ARCHIVES-2026-11-07.md,
   anno1800/audit/VERIFY-ARCHIVE-SCAN-2026-11-07.md, anno1800/engine/ARCHIVE-ORDER.md,

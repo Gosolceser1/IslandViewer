@@ -4,7 +4,6 @@ Game: 1800        Topic: preview
 Status: current
 Last verified: 2026-11-07 (mtime)
 Supersedes: -        Superseded by: -
-
 Audit of how the reference tool reads an island, what it derives from the bytes, and which of
 its rules a renderer should copy. One file, no source or existing doc was modified.
 

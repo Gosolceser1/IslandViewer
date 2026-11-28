@@ -4,7 +4,6 @@ Game: 1800        Topic: preview
 Status: current
 Last verified: 2026-11-07 (mtime)
 Supersedes: -        Superseded by: -
-
 Audit of the reference tool `Anno1800IslandEditorPreview.exe`, produced from its shipped
 bytecode only. No source of the tool was read, nothing was executed, and no file outside
 `docs/audit/` was touched.

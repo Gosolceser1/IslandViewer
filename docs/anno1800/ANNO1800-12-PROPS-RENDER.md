@@ -1,9 +1,9 @@
 # Anno 1800 — props: placement audit, pixel shading, runtime delivery
 
-Game: 1800        Topic: props (render)
-Status: current — the ONE Anno 1800 prop-render document (merged 2026-11-27)
+Game: 1800        Topic: props
+Status: current
 Last verified: 2026-11-10 (newest source: `audit/DELIVERY-PROPS-2026-11-10.md`)
-Supersedes: anno1800/engine/ENGINE-PROP-SHADING.md, audit/DELIVERY-PROPS-2026-11-10.md,
+Supersedes: anno1800/engine/ENGINE-PROP-SHADING.md, audit/DELIVERY-PROPS-2026-11-10.md,        Superseded by: -
 anno1800/archive/testings/AUDIT-PROPS.md
 Primary elsewhere: vegetation scatter / `cbPropGenerate` / grass → `ANNO1800-11-VEGETATION.md` and
 `scene/GENERATED-PROP-PLACEMENT-2026-11-27.md`; `.prp`/`.cfg` reader field coverage →

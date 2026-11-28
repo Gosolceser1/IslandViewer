@@ -1,9 +1,9 @@
 # Anno 1800 — Renderer core (rd3d engine, device, frame, passes, targets)
 
-Game: 1800        Topic: renderer core
-Status: current — the ONE Anno 1800 renderer-core document (merged 2026-11-27)
+Game: 1800        Topic: renderer
+Status: current
 Last verified: 2026-11-14 (newest source: `engine/ENGINE-RENDER-CONTRACT.md`)
-Supersedes: anno1800/archive/testings/AGENT-ENDFRAME.md, anno1800/archive/testings/AGENT-JOB.md, anno1800/archive/testings/AGENT-PASS0.md,
+Supersedes: anno1800/archive/testings/AGENT-ENDFRAME.md, anno1800/archive/testings/AGENT-JOB.md, anno1800/archive/testings/AGENT-PASS0.md,        Superseded by: -
 anno1800/archive/testings/AGENT-SUBMIT.md, anno1800/archive/testings/CRENDERENGINE.md, anno1800/archive/testings/RD3D-CLASSES.md,
 anno1800/archive/testings/RD3D-CONFIG-KEYS.md, anno1800/archive/testings/RENDER-FEATURE-INVENTORY.md, anno1800/engine/ANNO1800-RENDER-FORMAT-IDS.md,
 anno1800/engine/ENGINE-ARCHITECTURE.md, anno1800/engine/ENGINE-PASS-INVENTORY.md, anno1800/engine/ENGINE-PIPELINE-INVENTORY.md,

@@ -1,9 +1,9 @@
 # Anno 1800 — load sequence, command stream and streaming
 
-Game: 1800        Topic: engine boot → session/island load → render command stream → page streaming
-Status: current — the ONE Anno 1800 load-sequence / streaming document (merged 2026-11-27)
+Game: 1800        Topic: engine
+Status: current
 Last verified: 2026-11-15 (newest source: `audit/TERRAIN-STREAM-2026-11-15.md`; exe facts 2026-11-08)
-Supersedes: `anno1800/engine/ANNO1800-RENDER-MESSAGES.md`, `anno1800/engine/ENGINE-BOOT-ORDER.md`,
+Supersedes: `anno1800/engine/ANNO1800-RENDER-MESSAGES.md`, `anno1800/engine/ENGINE-BOOT-ORDER.md`,        Superseded by: -
 `anno1800/engine/ENGINE-RUNTIME-CHAIN.md`, `anno1800/engine/ENGINE-SEQUENCE-CONFIG.md`,
 `anno1800/engine/ENGINE-SEQUENCE-ISLANDS.md`, `anno1800/engine/ENGINE-SESSION-LOADER-JOB.md`,
 `anno1800/engine/ENGINE-STREAMING.md`, `anno1800/engine/ENGINE-TERRAIN-MESSAGE-MAP.md`,

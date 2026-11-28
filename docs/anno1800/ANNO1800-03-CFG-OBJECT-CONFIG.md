@@ -1,9 +1,9 @@
 # Anno 1800 — `.cfg` object configs, `.prp` material keys, decals
 
-Game: 1800        Topic: readers / island
-Status: current — the ONE Anno 1800 object-config document (merged 2026-11-27)
+Game: 1800        Topic: readers
+Status: current
 Last verified: 2026-11-10 (newest merged source; the live dispatch doc is 2026-11-27)
-Supersedes: `anno1800/engine/ANNO1800-CFG-DECALS.md`, `anno1800/island/CFG-AUDIT.md`,
+Supersedes: `anno1800/engine/ANNO1800-CFG-DECALS.md`, `anno1800/island/CFG-AUDIT.md`,        Superseded by: -
 `anno1800/island/OBJECT-CONFIG.md`, `audit/READER-PRP-2026-11-10.md`
 Primary elsewhere: `engine/ANNO1800-CFG-CONFIG-DISPATCH-2026-11-27.md` (live — the 31-entry ConfigType table
 `0x145f047c0`, the `<Config>` list reader `0x141c98090`, the factory `0x141e5a9f0`, the 28 per-type serializers,

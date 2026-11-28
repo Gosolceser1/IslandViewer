@@ -4,7 +4,6 @@ Game: tool        Topic: tools
 Status: current
 Last verified: 2026-11-07 (mtime)
 Supersedes: -        Superseded by: -
-
 Every script that needs a game install resolves it at run time. No script carries an install path,
 and no script assumes `file.db` when the install ships `file_h.db`.
 

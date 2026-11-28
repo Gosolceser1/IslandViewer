@@ -4,7 +4,6 @@ Game: both        Topic: audit
 Status: current
 Last verified: 2026-11-12 (mtime)
 Supersedes: -        Superseded by: -
-
 **Method: End-to-End Native Data-to-Rendering Pipeline Tracing.**
 
 A resource being in an archive, extracted, or even parsed is not evidence that it renders.

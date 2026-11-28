@@ -4,6 +4,10 @@ Every script here resolves the game at run time and works on Anno 1800 **and** A
 format allows it. The selector, the profile table and the per-script status are documented in
 [`docs/tooling/DUAL-GAME-SCRIPTS.md`](../docs/tooling/DUAL-GAME-SCRIPTS.md).
 
+The .NET tool projects build as one solution: `dotnet build tools/IslandEditor.Tools.slnx` (18 projects; the
+`src/` projects they reference build as dependencies). The scripts that a document or a gate names are **stable
+entry points** and stay where they are; only the unreferenced ones are grouped under `scripts/`.
+
 ## Shared
 
 | file | role |
@@ -25,14 +29,24 @@ import gameroot
 | `FileDbDiff/` | FileDB probes: `file_db_diff.py` (index vs RDA diff), `filedb_layout_probe.py`, `filedb_path_lookup.py`, `format_audit.py` |
 | `annore/` | reverse-engineering workbench: `ghidra.ps1` (PyGhidra), `ghidra_session.py`, `ghidra_cli.py`, `ghidra_power.py`, `pe_inspect.py`, `parse_fileio.py`, `apply_types.py`, `live_read.py`, `live_state.py`, `inventory_view.py` |
 | `shaderprep/` | FX9 → DXC preprocessing, include closure, `.fxo` define parser |
+| `docs/` | doc-system tools (`doc_gate.py` census/build, `doc_move.py`, `p1_drop_stubs.py`, `p2_lifecycle.py`) and `SYMBOLS-117-1800.md` |
 | `HardcodeAudit/`, `DdsAudit/`, `ShaderAudit/`, `SoundAudit/`, `PredefinedTrace/` | project audits |
 | `DdsChainAudit/` | every shipped `.dds`: format, kind (2D/cube/array/volume), mips, and whether the declared mip chain equals the stored bytes; writes a CSV of all 160,374 files (`docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md`) |
 | `DdsDecodeCompare/` | the viewer's CPU block decoder vs the D3D12 hardware decode of the same blocks; `--synth` (BC1/2/3 4-colour proof), `--bc3audit`, `--bc1ref`, `--srgb` |
 | `RDA-Reader-Tools/` | the shipped third-party RDA reader (do not modify) |
 
-## Loose scripts at the root of `tools/`
+## Scripts
 
-One-off analyses and gates. They take a file or a folder, so they are already game-agnostic.
+One-off analyses and gates. They take a file or a folder, so they are already game-agnostic. A script that a
+document or a gate names is a **stable entry point** and stays at the root of `tools/`; the rest are grouped:
+
+| path | input |
+|---|---|
+| `scripts/render/crop-mean.ps1`, `scripts/render/crop-zoom.ps1` | PNG paths |
+| `scripts/render/veg-gallery.ps1`, `scripts/render/veg-region-before-after.ps1` | a vegetation scene / island |
+| `scripts/ghidra/re-corpus.ps1` | a Ghidra project; dumps the corpus for grep |
+
+## Root entry points (named by a doc or a gate)
 
 | script | input |
 |---|---|

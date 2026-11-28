@@ -4,7 +4,6 @@ Game: 1800        Topic: preview
 Status: current
 Last verified: 2026-11-07 (mtime)
 Supersedes: -        Superseded by: -
-
 How the reference tool **`Anno1800IslandEditorPreview.exe`** pulls an Anno 1800 island and
 produces its preview images. Every claim below is tied to a code object and line of the shipped
 bytecode, or to a shipped data file.

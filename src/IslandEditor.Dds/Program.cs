@@ -381,7 +381,7 @@ internal sealed class Report
 		sb.AppendLine();
 	}
 
-	private void SectionRules(StringBuilder sb)
+	private static void SectionRules(StringBuilder sb)
 	{
 		sb.AppendLine("## 2. Where the format name comes from");
 		sb.AppendLine();

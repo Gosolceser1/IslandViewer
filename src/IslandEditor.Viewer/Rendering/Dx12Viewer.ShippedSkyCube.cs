@@ -235,7 +235,7 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>The single local-define set for this device; when several exist, the one without local defines.</summary>
-	private (FxoDocument Document, FxoEffectFile Effect, string Path)? LoadVariantPreferringNoLocals(ArchiveGameDataSource source, string effectName, Func<IReadOnlySet<string>, bool> globalsMatch)
+	private static (FxoDocument Document, FxoEffectFile Effect, string Path)? LoadVariantPreferringNoLocals(ArchiveGameDataSource source, string effectName, Func<IReadOnlySet<string>, bool> globalsMatch)
 	{
 		string fx = $"data/shaders/fx/{effectName}.fx";
 		if (!source.TryFind(fx, out _))

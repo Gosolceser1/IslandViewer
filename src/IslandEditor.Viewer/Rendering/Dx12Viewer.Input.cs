@@ -792,7 +792,7 @@ public sealed partial class Dx12Viewer
 		return $"{island}{preset}{fps:0} fps — {DebugLog.FailureCount} omission(s) — Island Viewer";
 	}
 
-	private void LogAbout()
+	private static void LogAbout()
 	{
 		DebugLog.Engine(
 			LogModule.Rdsdk,
@@ -829,7 +829,7 @@ public sealed partial class Dx12Viewer
 		}
 	}
 
-	private void ToggleFullscreen()
+	private static void ToggleFullscreen()
 	{
 		bool fullscreen = Win32Window.ToggleBorderlessFullscreen();
 		DebugLog.Engine(

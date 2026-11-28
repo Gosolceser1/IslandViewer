@@ -207,7 +207,7 @@ internal sealed class OceanPatchMesh : IDisposable
 	public ID3D12Resource VertexBuffer => _vertices;
 
 	/// <summary>16,641 (<see cref="GridVertices"/> squared).</summary>
-	public int Vertices => (int)VertexCount;
+	public static int Vertices => (int)VertexCount;
 
 	/// <summary>
 	/// This frame's patches, in draw order. Valid until the next <see cref="Update"/> call; the list is
@@ -479,9 +479,9 @@ internal sealed class OceanPatchMesh : IDisposable
 	/// </summary>
 	private const float CellEpsilon = FinestPatchSize / GridCells / 2f;
 
-	private int CellX(float worldX) => (int)MathF.Floor(worldX / FinestPatchSize);
+	private static int CellX(float worldX) => (int)MathF.Floor(worldX / FinestPatchSize);
 
-	private int CellZ(float worldZ) => (int)MathF.Floor(worldZ / FinestPatchSize);
+	private static int CellZ(float worldZ) => (int)MathF.Floor(worldZ / FinestPatchSize);
 
 	/// <summary>The patch across one side of <paramref name="patch"/> is larger than the patch itself.</summary>
 	private bool CoarserAcross(OceanPatch patch, int side)

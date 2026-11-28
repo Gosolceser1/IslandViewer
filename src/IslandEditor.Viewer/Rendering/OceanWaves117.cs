@@ -179,7 +179,7 @@ internal sealed class OceanWaves117 : IDisposable
 			_gpu = new GpuChain(this, _states);
 		}
 		Console.WriteLine(
-			$"water    117 waves: {(CpuForced ? "CPU integration (ISLAND_OCEAN117_CPU=1, diagnostic A/B arm)" : $"compute chain Shaders/Ocean117.hlsl, {_gpu!.Dispatches} dispatch(es) per frame")} - {Size}x{Size} spectrum ({_h0.Length:N0} mode(s)), maps {Size}^2 R16G16B16A16_FLOAT (displacement 1 mip, gradient {GradientMipLevels}), {_patchLength:0} m patch ({_patchLength / Size:0.##} m/texel)");
+			$"water    117 waves: {(CpuForced ? "CPU integration (ISLAND_OCEAN117_CPU=1, diagnostic A/B arm)" : $"compute chain Shaders/Ocean117.hlsl, {GpuChain.Dispatches} dispatch(es) per frame")} - {Size}x{Size} spectrum ({_h0.Length:N0} mode(s)), maps {Size}^2 R16G16B16A16_FLOAT (displacement 1 mip, gradient {GradientMipLevels}), {_patchLength:0} m patch ({_patchLength / Size:0.##} m/texel)");
 		Log.Info("water.fft.117.path",
 			CpuForced
 				? "water fft: ISLAND_OCEAN117_CPU=1 (diagnostic) - the 117 spectrum is integrated on the CPU and uploaded through a staging buffer; this is the A/B arm for the compute chain's equality gate, not a rendering option"
@@ -1313,7 +1313,7 @@ internal sealed class OceanWaves117 : IDisposable
 		}
 
 		/// <summary>Dispatches per integration: H(t), rows, columns, field, gradient, nine mip reductions.</summary>
-		internal int Dispatches => 5 + (GradientMipLevels - 1);
+		internal static int Dispatches => 5 + (GradientMipLevels - 1);
 
 		/// <summary>The three scaled float32 planes (height, dx, dz) the gradient reads.</summary>
 		internal ID3D12Resource[] FloatPlanes => [_realH, _realDx, _realDz];

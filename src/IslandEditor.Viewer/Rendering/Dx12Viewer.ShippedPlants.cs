@@ -1049,7 +1049,7 @@ public sealed partial class Dx12Viewer
 			$"(= direction x strength x t, constants.fxh:108) - direction from {directionSource}, strength from {strengthSource}, so ComputeWind's gust, swing and lean all run (functions.fxh:739-761)");
 	}
 
-	private bool HasVariable(IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers, string buffer, string name) =>
+	private static bool HasVariable(IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers, string buffer, string name) =>
 		buffers.TryGetValue(buffer, out DxbcShader.ConstantBuffer? layout) && layout.Variables?.Any(item => item.Name == name) == true;
 
 	/// <summary>
@@ -1085,7 +1085,7 @@ public sealed partial class Dx12Viewer
 		element[28] = float.MaxValue;
 	}
 
-	private void Set(IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers, string buffer, Span<byte> target, string name, params ReadOnlySpan<float> values)
+	private static void Set(IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers, string buffer, Span<byte> target, string name, params ReadOnlySpan<float> values)
 	{
 		if (buffers.TryGetValue(buffer, out DxbcShader.ConstantBuffer? layout) && layout.Variables?.FirstOrDefault(item => item.Name == name) is { } variable)
 		{
@@ -1114,7 +1114,7 @@ public sealed partial class Dx12Viewer
 		Log.NotFound("NF-SHIPPED-CONSTANT", "shipped.constant." + buffer + "." + name, $"shipped constants: {buffer}.{name} is computed but NOT written - {reason}; every shipped pass reading it sees 0");
 	}
 
-	private void SetMatrix(IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers, string buffer, Span<byte> target, string name, Matrix4x4 matrix)
+	private static void SetMatrix(IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers, string buffer, Span<byte> target, string name, Matrix4x4 matrix)
 	{
 		// The shaders use mul(vector, matrix) with column-major storage (defines.fxh:321), so a row-vector matrix goes in transposed.
 		Matrix4x4 t = Matrix4x4.Transpose(matrix);

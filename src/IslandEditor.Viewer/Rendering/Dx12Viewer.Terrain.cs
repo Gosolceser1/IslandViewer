@@ -1010,7 +1010,7 @@ public sealed partial class Dx12Viewer
 	/// A missing texture is an unbound descriptor, not a fabricated 1x1 colour. The shader's own
 	/// flags decide whether the slot is read, so a null descriptor is never sampled.
 	/// </summary>
-	private void ClearDescriptors(int first, int count)
+	private static void ClearDescriptors(int first, int count)
 	{
 		// No placeholder is created. The shader's presence flags (padding, lightScale bits,
 		// materialParams .x/.z, cliffTilingRec, padding4) guarantee a missing slot is never

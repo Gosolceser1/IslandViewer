@@ -401,7 +401,7 @@ internal sealed class WaterPass : IDisposable
 	/// Each is a fact about this port, not a stand-in value: the log says which selection step is
 	/// missing so a patch count that disagrees with the capture is never mistaken for the engine's.
 	/// </summary>
-	private void ReportPatchOmissions()
+	private static void ReportPatchOmissions()
 	{
 		// The dry-patch cull is wired by SetIslandFootprint, which runs immediately after Load on every
 		// path that creates the cascade: it either installs the cull from the island's own
@@ -1136,7 +1136,7 @@ internal sealed class WaterPass : IDisposable
 	/// cut-out bit is set is not water) and every fragment that passes REPLACEs bit 2
 	/// (<c>StencilWriteMask = WATER_STENCIL_REF</c>). Fail and z-fail KEEP. The reference (5) is per draw.
 	/// </summary>
-	private DepthStencilDescription OceanDepthStencilState(WaterStencil stencil)
+	private static DepthStencilDescription OceanDepthStencilState(WaterStencil stencil)
 	{
 		DepthStencilOperationDescription face = new()
 		{

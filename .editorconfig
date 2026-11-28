@@ -45,3 +45,7 @@ dotnet_diagnostic.CA1068.severity = warning
 dotnet_diagnostic.CA2201.severity = warning
 # Use nameof instead of a string literal that spells a parameter or member name.
 dotnet_diagnostic.CA1507.severity = warning
+# Mark non-public members static when they do not access instance data. The public surface is
+# excluded on purpose: making a public instance API static is a source-breaking change, not a cleanup.
+dotnet_diagnostic.CA1822.severity = warning
+dotnet_code_quality.CA1822.api_surface = private, internal

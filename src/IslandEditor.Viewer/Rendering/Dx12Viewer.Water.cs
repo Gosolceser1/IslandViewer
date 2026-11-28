@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using IslandEditor.Core.Games;
 using IslandEditor.Sequence;
 using IslandEditor.Viewer.Passes;
@@ -692,7 +692,7 @@ public sealed partial class Dx12Viewer
 	/// grid turns those gates into a sweeping contour instead of a coast band - the number this line
 	/// exists to expose. Read-only; it changes no upload.
 	/// </summary>
-	private void ReportGridChannels(string label, WaterGrid grid, string meaning)
+	private static void ReportGridChannels(string label, WaterGrid grid, string meaning)
 	{
 		int cells = (int)Math.Min(int.MaxValue, grid.Cells);
 		if (cells <= 0 || grid.Data.Length < cells * 4)

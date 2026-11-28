@@ -699,7 +699,7 @@ public sealed partial class Dx12Viewer
 	/// position and <c>ENABLE_PROP_SHADOW_CASTING</c> needs a shadow pass that draws props) and is not
 	/// wired by this change.
 	/// </summary>
-	private void ReportGrassFallback(PropScene props, string reason)
+	private static void ReportGrassFallback(PropScene props, string reason)
 	{
 		int grass = props.Models.Count(model => string.Equals(model.Type, "Grass", StringComparison.Ordinal));
 		int pebble = props.Models.Count(model => string.Equals(model.Type, "Pebble", StringComparison.Ordinal));

@@ -312,6 +312,8 @@ repository (data side and rendering). Last update: 2026-11-27.
 | item | state | evidence | owner |
 |---|---|---|---|
 | TMMU budget + accept rule in the viewer | **HAVE** | `engine/PERFORMANCE.md` §Z (`Rendering/TextureMemoryBudget.cs`, `Dx12Viewer.PropTextureBudget.cs`; `TMMU_ComputeBudget 0x141dec590`, §16.3) | VW |
+| engine frame-timing counters (wait-for-GPU and frame time) | **HAVE** (2026-11-28) — wait `+0x6e200/+0x6e204` producer `FUN_141eb3d00` (`0x141eb3d93` ADD / `0x141eb3d99` INC); frame `+0x6e208/+0x6e20c` producer `FUN_141c412f0` (`0x141c417ed` ADD / `0x141c417f3` INC); overlay `FUN_141eb3db0` averages and resets; no D3D12 timestamp query on this path | `ANNO1800-19-PERFORMANCE.md` §8.1 | DS |
+| adaptive quality / dynamic resolution | **NOT FOUND (engine measures only)** (2026-11-28) — no `DynamicResolution`/`AdaptiveQuality` symbol; `FSRUpscaling` is a user setting (`0x1451e9138`); the timing overlay prints the CPU/GPU bound but never acts on it | `ANNO1800-19-PERFORMANCE.md` §8.3 | DS |
 | TMMU accept order / size, eviction / downgrade (`RO-TMMU-ORDER`) | **MISSING** | `engine/PERFORMANCE.md` §Z (sort key `0x141ceeaa0`, size `0x141dba420` not decompiled, O10); `ANNO1800-12-PROPS-RENDER.md` §Z (§14.5 T3) | DS |
 | one texture per terrain material map | **HAVE** | `engine/PERFORMANCE.md` §Z (`Shaders/Terrain.hlsl` `materialMaps[128]`, 301/301 gate 2026-11-10, §16.6) | VW |
 | engine pass → context split (5 contexts, 4 jobs) | **MISSING** in viewer | `engine/PERFORMANCE.md` §Z (`FUN_141c37c30`, `FUN_141c41f80`, §17.4/§17.5) | VW |

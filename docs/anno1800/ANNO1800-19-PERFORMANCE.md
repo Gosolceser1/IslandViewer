@@ -1224,8 +1224,20 @@ otherwise**. One line of that overlay decides it, and the engine prints it as a 
 acting on it.
 
 So the engine does measure GPU wait, and it measures it by *waiting*, not by a timestamp query on
-the frame path: the counter it divides is a wait accumulator. Whether a `D3D12` timestamp query feeds
-it is **UNKNOWN** (§12) — the two `0x6e2xx` counters' producers were not traced.
+the frame path: the counter it divides is a wait accumulator. **Producers CONFIRMED 2026-11-28:**
+
+- **Wait-for-GPU** (`+0x6e200` sum / `+0x6e204` count): `FUN_141eb3d00` derives an elapsed time from
+  `FUN_141fc9370` and the caller's start value, then `0x141eb3d93 ADD dword [RDI+0x6e200],ECX` and
+  `0x141eb3d99 INC dword [RDI+0x6e204]`. Call sites `0x141d219dd` (inside `FUN_141d21980`, after the
+  present/wait vtable call `param_1[0x55]+0x40`) and `0x141d57231` (`FUN_141d57170`).
+- **Frame time** (`+0x6e208` sum / `+0x6e20c` count): `FUN_141c412f0` (render-engine frame end) at
+  `0x141c417ed ADD dword [RBX+0x6e208],ECX` and `0x141c417f3 INC dword [RBX+0x6e20c]`; the same
+  function appends the sample to the history at `+0x6e210` through `FUN_140708a70`.
+- The overlay `FUN_141eb3db0` divides the two sums by their counts, computes the CPU-only row, and
+  then resets both pairs at `0x141eb3e9b`/`0x141eb3ea2`.
+
+The counters are therefore time accumulators measured around the wait, not D3D12 timestamp-query
+results; no timestamp query was found on this path.
 
 ### 8.2 What the engine records
 

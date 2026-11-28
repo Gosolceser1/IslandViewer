@@ -956,9 +956,9 @@ same body: `CurrentSequenceID` tag `0x145144078` at `0x14106a1f1`, `IdleSequence
 `0x145127c20`), count `field+0x28`, each element **4 bytes** (a quest ID); the writer is `0x140e04768`.
 `ObjectWasVisible` has **no valid code site**: the earlier `0x140d94c2e` hit is the **rel32 operand of a
 `JMP`** (`0x140d94c2c E9 …`), a RIP-relative scanner false positive; the string is data-only in the
-examined code. `OverwriteVisualParticipant` has a valid setup `0x140d94c67` (`LEA RDX,[tag]`,
-`MOV RCX,RDI`, target `R12+0x10`, `R9D=-1`) but the following call is a **tail call**, so read-vs-write
-direction is OPEN.
+examined code. `OverwriteVisualParticipant` has a **read site** `0x140d94c67`: it sets `RDX=tag`, `RCX=RDI`, target
+`R12+0x10`, `R9D=-1`, then tail-calls `JMP 0x140238070` — the same generic field reader used for
+`ParticipantID` (`0x14021acf3`). `ObjectWasVisible` remains without a valid code site.
 
 **`ParticipantID` read site (2026-11-28).** `0x14021acf3` in `FUN_14021abe0` calls
 `FUN_140238070(param_2, tag 0x14506ed10, param_1 + 8, 0xffffffff)`: the field is read into the object at

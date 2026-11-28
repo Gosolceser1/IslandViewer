@@ -2581,8 +2581,24 @@ recently used first (`TMMU_Update` keeps the minimum of +0xc0), and upgrade in t
 
 Steady state for a view where every texture is drawn every frame (nothing idle for 150 frames): every streamable
 texture is upgraded to its full level while used + pending + its size ≤ hi; the rest stay downgraded (INFERRED from
-the three rules above). Still open (§O O10): what sets flag bit 1, the set's sort key (`0x141ceeaa0`), and the
-downgrade body `0x141ebd840`.
+the three rules above).
+
+**O10 resolved 2026-11-28 (2 of 3).**
+
+- **The "sort key" is the texture pointer.** `0x141ceeaa0` is an intrusive `std::set`/red-black-tree insert
+  keyed by the value at `param_3`; `FUN_141dbaa60` calls it at `0x141dbab20` with `param_3 = &texture`
+  (`lStackX_8 = param_1`, `FUN_141ceeaa0(..., &lStackX_8)`), so the set's order is **pointer/address order**,
+  not LRU or priority. LRU order is `+0xc0` (last use) / `+0x108` (150-frame idle) in `TMMU_Update`; the
+  upgrade lists are walked in pointer order because of this set.
+- **`0x141ebd840` is the downgrade *request*, not the level change.** It tests the streamable/upgrade flags
+  (`+0xbc` bit 2, `+0xcc` bits 0/1, `+0xb8 & 0x3ff == 1`, `+0x3a`), sets `texture+0xcc |= 8`, and appends
+  `{texture, value}` to the vector at manager `+0x438`; a worker performs the level change.
+- **The size function `0x141dba420` is decoded.** It builds the mip-chain byte size from the packed
+  dimensions (`+0xac` low/high16 = width/height, `+0xb0` high16 = slices, low16 = a second dimension),
+  the format's bytes-per-block table `0x1451ebe70[format]`, a `pow(4, levels)`-scaled first-level size and
+  the sum of its `/4^i` levels (`i = 1..levels`), multiplied by the slice count. The caller passes
+  `2 - level`; the exact exponent direction is INFERRED from the call, the structure is CONFIRMED.
+- Still open: what sets flag bit 1 (the "keep full" exemption).
 
 ### 16.3 Applied to the viewer (2026-11-09)
 
@@ -2595,8 +2611,10 @@ Measured (RTX, DedicatedVideoMemory 22,608 MiB → 0.3 × = 6,782 MiB → **2,68
 lo 1,791 MiB): colony03_3rdparty09_01 96 prop textures all full, 363 MiB; moderate_3rdparty06_01 197 all full,
 509 MiB. Prop stage +3.8 GB → **+1.3 GB**, peak commit 13.4 → **10.0 GB** (Arctic); debug layer clean. Frames change
 by 0.6 % / 3.2 % of pixels: the files' own mips are sharper than the viewer's box-filtered chain.
-Labelled (`RO-TMMU-ORDER`): accept order is load order and the size is the uploaded bytes, because the list sort key
-`0x141ceeaa0` and the size function `0x141dba420` are not decompiled.
+Labelled (`RO-TMMU-ORDER`): the list order is **pointer order** (the set key is the texture pointer:
+`0x141ceeaa0` insert at `0x141dbab20`), and the size function `0x141dba420` is decoded (mip chain from packed
+dimensions, `0x1451ebe70` bytes-per-block, `pow(4, levels)` scaling, slice count). Only the flag-bit-1 setter
+remains open.
 
 ### 16.4 The video memory budget comes from DXGI
 
@@ -3109,7 +3127,7 @@ Carried from `audit/ENGINE-PERFORMANCE-2026-11-13.md` header and `audit/ENGINE-P
 | O7 | the `tiers[i] → settings+0x90` copy | live values prove it happens (C16); static site NOT FOUND, see §6.4(e) |
 | O8 | 1800 header `+0x34/+0x38` → island `+0xd8/+0xdc` copy | `stores 0x141dd6890` negative (§18.1). Next: `refs 0x141c72510` (the header reader's caller chain) and `stores` on the function holding `0x141dd6f8d` |
 | O9 | the `settings+0x90` base from a call site | decompile the caller `0x141c35416`'s function (`0x141c352e0..0x141c35556`) and read `RCX` |
-| O10 | TMMU: what sets texture flag `+0xbc` bit 1; the sort key `0x141ceeaa0`; the downgrade body `0x141ebd840`; the size function `0x141dba420` | ctor and TMMU/manager code scanned for `+0xbc` writes — none (§16.2) |
+| O10 | TMMU: what sets texture flag `+0xbc` bit 1 | **only this remains.** Sort key resolved (texture pointer; `0x141ceeaa0` insert at `0x141dbab20`); downgrade body `0x141ebd840` is the request (queues `+0xcc |= 8` to manager `+0x438`); size function `0x141dba420` decoded (mip chain). `+0xbc` bit 1 setter not found (§16.2) |
 | O11 | the producer of "Deferred Upgrade Requests" (`+0x36520`), and which system reads the DXGI budget at device `+0x268` | displacement scan: only reset/report sites (§16.1); `0x141d4544b`/`0x141d46598` callee unnamed (§16.4) |
 
 ## N. Not carried (on purpose)

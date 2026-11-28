@@ -558,11 +558,20 @@ field list). In the dialect-A walk of `file.db` path-segment names are value chu
 archive list, MD5) are **HAVE** from the shipped data and the viewer's `GameFileDatabase`; the engine's
 per-field decoder function is **not isolated**, but that is a code-path gap, not a format gap.
 
-**Decoder search narrowed (2026-11-28).** `FUN_14007db50` is the section reader (FileTree → ArchiveFiles →
-LastArchiveFile): `stores` lists 13 container/vector writes and no `+0x20/+0x28` entry-field stores.
-`FUN_14007f870` is a tree-walk **read** path (`0x14007f914 MOVSXD R12,[RSI]`, not a store to the entry).
-The 0x38 in-memory entry decoder is not in either; the remaining candidates are the ArchiveFiles section
-parser/leaf reached through the FileDB chunk primitives (`0x14009c350`, `0x14009da60`). Measured content (CONFIRMED data, `GameFileDatabase`, `RdaConsole gameindex`): 442,067 live
+**Decoder CONFIRMED (2026-11-28).** `FUN_14007e480` (`CArchive_ReadDirectory`) builds the 0x38 entry at
+stack base `RBP-8`; the writes match §3.4's "written at" sites exactly:
+
+- `0x14007e806 MOV [RBP-8],EAX` → entry `+0x00` (`ArchiveFileIndex`);
+- `0x14007e809 MOV [RBP],RCX` → `+0x08` (`Position`);
+- `0x14007e80d MOV [RBP+8],RDX` → `+0x10` (`CompressedSize`);
+- `0x14007e811 MOV [RBP+0x10],R8` → `+0x18` (`UncompressedSize`);
+- `0x14007e815 MOV [RBP+0x18],R9` → `+0x20` (`ModificationTime`/auxiliary);
+- `0x14007e819 MOV [RBP+0x20],R10D` → `+0x28` (`Flags`);
+- `0x14007e821 MOV [RBP+0x24],R11D` → `+0x2c`;
+- `0x14007e81d MOV [RBP+0x28],RBX` and `0x14007e82c MOV [RBP+0x30],RBX` → `+0x30`/`+0x38`.
+
+The earlier `0x14007db50` section-reader and `0x14007f870` tree-walk are not the entry builder; the entry
+is this stack record, consumed after `0x14007e82c`. Measured content (CONFIRMED data, `GameFileDatabase`, `RdaConsole gameindex`): 442,067 live
 records, 442,067 distinct paths, **0 duplicates**, 606,849 tombstones (`deleted`), 5,278 memory-resident records in
 4 embedded resident buffers, 38 archives, sorted by path, MD5 `4e72cc883480ea26b719089537dd6981`,
 `LastArchiveFile` = `maindata/ru_ru0.rda`. The 442,067 records (archive file entries) and the footer's 6,650,774

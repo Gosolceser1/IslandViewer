@@ -1509,11 +1509,11 @@ Distilled 2026-11-27 from the source digest (column rules: note above §1).
 | > - `--debug-device` enables the D3D12 debug layer, creates the DXGI factory with the debu… |  | unknown | `ID3D12InfoQueue`; `d3d12:<MessageID>`; `DXGI_ERROR_DEVICE_RESET`; `crash-<session>.log`; 4090 |
 | an engine-format log (console + file + `OutputDebugStringA`) with 8 severity levels,… |  | unknown | `--probe`; `--trace-reader`; `--dump-props`; `--dump-tint`; `--dump-lut`; `--stream-*`; `--failure-markers`; `--bake-edge`; `--software`; `ReaderTrace`; `RenderProvenance`; `DiagnosticsLog`; `StreamingLog` |
 | **1. Inventory** | | | |
-| `DebugLog` — `src/IslandEditor.Viewer/Logging/DebugLog.cs:127` | src/IslandEditor.Viewer/Logging/DebugLog.cs:127 | unknown | `OutputDebugStringA`; `%LOCALAPPDATA%\IslandEditor\log\IslandViewer_LOGFILE_<machine>_<ts>.log`; 2048 |
-| `LogEntry` — `DebugLog.cs:64` | DebugLog.cs:64 | unknown |  |
-| `LogLevel` (viewer) — `DebugLog.cs:21` | DebugLog.cs:21 | unknown | `EMERGENCY..DEBUG`; `0x145e64870` |
-| `LogKind` (viewer) — `DebugLog.cs:42` | DebugLog.cs:42 | unknown | `Info/Ok/Omission/NotFound/Error` |
-| `LogModule` (viewer) — `DebugLog.cs:54` | DebugLog.cs:54 | unknown | `rd3d/rdsdk/rdui/rdgs/rdto/rdgc/rdnet` |
+| `DebugLog` — `src/IslandEditor.Core/Logging/DebugLog.cs:187` | src/IslandEditor.Core/Logging/DebugLog.cs:187 | unknown | `OutputDebugStringA`; `%LOCALAPPDATA%\IslandEditor\log\IslandViewer_LOGFILE_<machine>_<ts>.log`; 2048 |
+| `LogEntry` — `LogEntry.cs:59` | src/IslandEditor.Core/Logging/LogEntry.cs:59 | unknown |  |
+| `LogLevel` (viewer) — `LogEntry.cs:16` | src/IslandEditor.Core/Logging/LogEntry.cs:16 | unknown | `EMERGENCY..DEBUG`; `0x145e64870` |
+| `LogKind` (viewer) — `LogEntry.cs:33` | src/IslandEditor.Core/Logging/LogEntry.cs:33 | unknown | `Info/Ok/Omission/NotFound/Error` |
+| `LogModule` (viewer) — `LogEntry.cs:47` | src/IslandEditor.Core/Logging/LogEntry.cs:47 | unknown | `rd3d/rdsdk/rdui/rdgs/rdto/rdgc/rdnet` |
 | prefix attribution — `DebugLog.cs:510` | DebugLog.cs:510 | unknown | `Console.WriteLine` |
 | kind classification — `DebugLog.cs:536` | DebugLog.cs:536 | open | NOT FOUND — `StartsWith("RenderOmission")`; `"PASS"` |
 | file sink — `DebugLog.cs:355` | DebugLog.cs:355 | unknown |  |

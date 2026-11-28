@@ -252,6 +252,12 @@ The mask value is the pass index (partition 0 → pass 4 … 3 → 7). `cUsedSha
 reader of `+0x4a8..+0x544` found (scan of `named.c` + `renderer.c` for `+ 0x4a8)` / `+ 0x4d0)` / `+ 0x4f8)` /
 `+ 0x520)`). Do not build the viewer on it.
 
+**Reader byte scan 2026-11-28.** `searchbytes` over the whole image for `F3 0F 10 ?? A8 04 00 00`
+(`MOVSS xmm,[reg+0x4a8]`) and `0F 28 ?? A8 04 00 00` (`MOVAPS xmm,[reg+0x4a8]`): **0 hits each**. The fixed
+ladder is write-only in the shipped code, or read through a different base/offset. The writer is
+`141ea2570` (this section); the reader stays **NOT FOUND**, and the 3-partition builder (`141ea82a0`,
+§4.1a) does not use this ladder at all.
+
 ### 3.7 Cull planes (`141e9f5f0`) — CONFIRMED (decompile)
 
 ```

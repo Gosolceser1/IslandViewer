@@ -795,11 +795,16 @@ stride) and `ShippedPlants.cs:190-198` (raw stride).
 | `cWindStrength` | `<WindStrength>` in **89 of 116** extracted ambient documents, 0.6 … 4; this island's `Moderate_01.xml` = **1.111** | parsed into water settings (`AmbientSettings.cs:60-61,194-195`), never written to cbPerFrame |
 | `cWindDirection` | `<WindDirection><x/><y/></>` in **7 of 116** documents, always above `<WindStrength>` (e.g. `moderate_session_2.xml` = (1, 0)); absent from `Moderate_01.xml` | never parsed |
 | `cAccumulatedWind` | not stored; `constants.fxh:29-30`: `cTimer.x * -cWindDirection.xy * cWindStrength` | never written |
-| `cNoiseTex2` (t7) | `constants.fxh:312`; no `.prp`/`.cfg` key names its file | never bound |
+| `cNoiseTex2` (t7) | **`data/graphics/effects/noise/noise01.png`** — `FUN_141e66650` binds it to the `cNoiseTex2` material parameter by name; no `.prp`/`.cfg` key | path **HAVE**; not bound |
+| `cNoiseTex` | **`.../noise_tex_3_16.png`** — same binder (`FUN_141e66650`) | path HAVE; not bound |
+| `cNoiseTex3D` | **`.../noise_3d.dds`** — same binder | path HAVE; not bound |
+| `cBlueNoiseTex` | **`.../blue_noise_32.png`** — same binder | path HAVE; not bound |
 
 Consequence: `ComputeFieldWind` (`functions_prop.fxh:230-301`) scales by `cWindDirection * cWindStrength` = 0, so
 2 `bush_moderate` meshes (302 instances) and the 486 farm props do not sway and `colorBoost = 1 + 0*cWindColorBoost`.
 `ComputeWind` is commented out in `functions_prop.fxh:221-228` per this audit (§C row 3).
+The four noise paths are now known (`FUN_141e66650`); binding `cNoiseTex2` alone does not restore sway until
+`cWindDirection`/`cWindStrength`/`cAccumulatedWind` are written.
 
 ### 14.7 Not defects
 

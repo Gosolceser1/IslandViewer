@@ -834,6 +834,35 @@ before the props (`Dx12Viewer.ShippedDecals.cs`). Decal-only configs with a `Typ
 `PL-DECAL-BAKED`. Census and open decode jobs: `audit/DEEPSEEK-DECODE-JOBS-DECALS-2026-11-27.md` (re-run 2026-11-27 with
 `SequenceCore --decal-census`, same counts as §6.1).
 
+### 6.4b Technique / pass selection (INFERRED, 2026-11-28)
+
+`FUN_141cf1f60(scene, category, viewMask, ctx)` selects a scene category by `entry+8 == category` and
+`entry+4 & viewMask` (`0x141cf1f60`), then calls `FUN_141cce020(ctx, list, batch, category)`. The four
+call sites use category `8` (`Decals (Z Pre-Pass)`, `0x141ccdf00`), `0x10` (its second call when bit 15 is
+clear), `1` (`Decals before Streets`, `0x141ccdd80`) and `2` (`Decals after Streets`, `0x141ccde40`). So
+`8`/`0x10` are **pass categories**, not technique ids, and `1`/`2` are the before/after-streets split of
+the same decals.
+
+`FUN_141cce020` reads the batch flag byte at `+1` (`bVar1`):
+
+- top two bits (`bVar1 >> 6`) select the class: `0` terrain, `1` vehicle, `3` group 0;
+- terrain (`0`): group `0` for every category when `(bVar1 & 0x18) < 8` or quality
+  `*(int*)(settings+0x68) < 2`; otherwise category 1/2 → `4` (TerrainDecalDetailed), category 8 → `3`
+  (TerrainDecalCutoutDetailed), category `0x10` → `1` (TerrainDecalPreZ). The branch is in
+  `FUN_141cce020`; the draw loop is `FUN_141cce430` (`0x141cce4f4`);
+- vehicle (`1`): group `6` when `(bVar1 & 0x18) == 8` and quality >= 2, otherwise group `5`
+  (`FUN_141cce170` at `0x141cce212`).
+
+The group index is passed to `FUN_141cdd150(material, index)` and `FUN_141cdd240(..., 6, 1, 0, ...)`
+(`0x141cce4f4`). The compiled `decal_pbr` technique order is fixed in every `.fxo` variant
+(`SequenceCore --fxo-family`): `0 TerrainDecal`, `1 TerrainDecalPreZ`, `2 TerrainDecalDepth`,
+`3 TerrainDecalCutoutDetailed` (0 passes), `4 TerrainDecalDetailed` (`psDecalParallax`),
+`5 VehicleTrack`, `6 VehicleTrackDetailed` (`psDecalParallax`), `7 VehicleTrackDepth`. **INFERRED:** the
+group index is the effect technique index (the group array is built per technique); the constant `6` in the
+draw call is a pass/draw argument, not the technique. Cross-check: 3,497 Terrain decals reach groups
+0/1/3/4 and 7 Vehicle decals reach 5/6 — the names that match those indices. **OPEN:** which of categories
+1/2 is `OnStreets=1` (the shipped split is 2,387/1,110); the group-to-PSO table itself.
+
 ### 6.5 Decal mesh `FUN_141e6a490` (`DecalMeshVB`, instruction-read)
 
 Caller `FUN_141e6bd10` passes `[RDX]` and `[RDX+8]` as X and Z size (`0x141e6c391..0x141e6c39d`). That this vector is a
@@ -1005,8 +1034,9 @@ under `%TEMP%\opencode\fxsrc` and `%TEMP%\opencode\include`.
    rejected as `no MeshFileName`; no island in the 302-island scan reaches one.
 7. **Decals:** resolved 2026-11-28 — serializer `FUN_141c9f530` (§6.1a, §C row 7); instance-row producer
    `FUN_141cd0a70` and all four lanes (§6.6); `Extents` half-size and y scale (§6.5, §6.6). Still OPEN: exact
-   winding of the 6 indices per cell and the extra 4 per cell; semantics of arguments `8` / `0x10` of
-   `FUN_141cf1f60`; the writer of decal object `+0x70` (row0.a distance); the origin of the packed ARGB word at
+   winding of the 6 indices per cell and the extra 4 per cell; the `OnStreets` → category 1/2 mapping
+   (the pass categories and group/technique selection are decoded in §6.4b; which category is `OnStreets=1`
+   is OPEN); the writer of decal object `+0x70` (row0.a distance); the origin of the packed ARGB word at
    material parameters `+0x24` (row0.r/g); how many placed objects draw decals per island; `Projected`/`Vehicle`
    geometry beyond the branch; DECAL `Transformer` reader (2,154 nodes, not in `FUN_141c9f530`).
 8. **MODEL node count** 20,824 vs 19,603 (§C row 9). Per dispatch doc §3a: a counting-scope difference, not a loss —

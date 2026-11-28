@@ -61,7 +61,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | `.cfg` self-closing tags (`<Name/>`) drop FILE/MODEL nodes | **MISSING** (unless fixed after 2026-11-10) | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.4, 2 files / 63 tags) | VW |
 | `.prp` `cAlignToTerrainNormal` vertex alignment | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.1, 768 files) | VW |
 | `.prp` `DIFFUSE_ENABLED` | **MISSING** — generic material parameter path confirmed (`0x141cd5930` name lookup + `FUN_141cd6000` value from `*param_2`); the `.prp` loader must preserve the `<Material>` name/value table, no dedicated struct field | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.5, §5.6.2 | VW |
-| `.prp` `cGlossinessFactor` assignment | **MISSING** — generic lookup `FUN_141cd6220` hashes the name (`FUN_141ecca20`) and returns 0 when absent (no default in the lookup); the `0x141cda33d` caller default is OPEN, so the 225 `.prp` materials are "absent", not "zero" | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.6.3 | VW |
+| `.prp` `cGlossinessFactor` assignment | **HAVE** (2026-11-28) — `0x141cda33d` calls `FUN_141cd6220`; null / type≠4 → default `XMM8 = [0x14550d868] = 1.0` (`0x141cd9700`, `0x141cda356`); type 4 → `[RAX+0x20]`. The 225 `.prp` materials without the tag get **1.0**, not 0 | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.6.3 | VW |
 | `PROP_TINT_ENABLED` second tint | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.3, 486 files) | VW |
 | `<Colors>` palette → instance colour rule | **OPEN** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§O 1) | DS |
 | Decal mesh `0x141e6a490` grid rule | **HAVE** (exe) / viewer use not checked | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§6.5) | VW |

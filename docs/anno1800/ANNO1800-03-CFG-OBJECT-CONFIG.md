@@ -709,10 +709,16 @@ says must not be sampled.
 (`ObjectConfig.cs:353`), but `PropDescriptor.ReadMaterial` (`PropDescriptor.cs:226-256`) never assigns it: 225 `.prp`
 materials carry `<cGlossinessFactor>`, `GlossinessFactor != null` for **0**. (`cGlossiness`, 125 files, is not read.)
 
-Engine side: `cGlossinessFactor` is a **generic material parameter**. `FUN_141cd6220` hashes the name
-(`FUN_141ecca20`) and indexes the material's parameter table; it returns **0 when absent** — there is no
-default inside the lookup. The `0x141cda33d` caller's default path is not decoded. The 225 `.prp`
-materials are therefore **absent**, not "zero"; a viewer must distinguish the two.
+Engine side (CONFIRMED, 2026-11-28): `cGlossinessFactor` is a **generic material parameter**.
+`0x141cda33d` calls `FUN_141cd6220` (name hash `FUN_141ecca20`); `0x141cda351 TEST RAX,RAX` and
+`0x141cda35c CMP [RAX+0x38],4` select the value:
+- null, or the parameter type is not 4 → `XMM10 = XMM8`, and `XMM8` is loaded from **`0x14550d868` = 1.0**
+  (`0x141cd9700 MOVSS XMM8,[0x14550d868]`, `const` 1.0);
+- type 4 → `XMM10 = [RAX+0x20]`.
+
+So the 225 `.prp` materials **without** the tag get **1.0**, not 0 (and not "unset"). A viewer must use the
+1.0 default when the parameter is absent; the earlier `GlossinessFactor != null` measurement is a viewer
+reader field, not the engine value.
 
 **5.6.4 Self-closing tags silently drop every `FILE` and `MODEL` of two shipped configs (63 tags, 2 files).**
 `PropNode.Parse` treats `<Name/>` as an element **named `Name/`** and pushes it (the tag does not start with `/` and the

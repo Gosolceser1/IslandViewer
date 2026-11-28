@@ -17,6 +17,11 @@ Supersedes: -        Superseded by: -
 | shared base serializer | `0x141c96fc0` | read arm matches `<ConfigType>` to the table; write arm writes `table[vtable[+8]()]`. 28 callers = the per-type serializers below. |
 | data check | `.bfg` | the binary twin stores `ConfigType` as the index: `3rd_party_questobject_lighthouse.bfg` `Config/Models/Config/ConfigType = 2` (MODEL). |
 
+**ROOT children table `0x1451ef7a0`** (11 `char*`, `ptrstr`): `Config`, `Files`, `Models`, `Clothes`,
+`PropContainers`, `Particles`, `Billboards`, `Decals`, `Lights`, `Collisions`, `Sequences`. `CLOTH` and
+`BILLBOARD` are **root list names**, not fields of MODEL; their per-type serializers are still NOT FOUND
+(the containers are confirmed, the serializers are not).
+
 ## 2. Per-type serializer → type (CONFIRMED: vtable slot `+0x38` holds the serializer, slot `+0x8` returns the index)
 
 | serializer | vtable slot (+0x38) | getter → index | type | fields read (reader: s=string 0x140077b40, f=file 0x140077c70, i=int 0x1400903e0, r=float 0x140090960, b=bool 0x140077d90) |

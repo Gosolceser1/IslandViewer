@@ -41,6 +41,7 @@
     <ProjectReference Include="..\IslandEditor.Core\IslandEditor.Core.csproj" />
     <ProjectReference Include="..\IslandEditor.Formats\IslandEditor.Formats.csproj" />
     <ProjectReference Include="..\IslandEditor.Sequence\IslandEditor.Sequence.csproj" />
+    <ProjectReference Include="..\IslandEditor.Rendering\IslandEditor.Rendering.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\third_party\dxcompiler.dll" Link="dxcompiler.dll" CopyToOutputDirectory="PreserveNewest" />
@@ -49,9 +50,6 @@
          "distributable files.txt"), loaded through a device factory by Rendering/AgilityRuntime.cs. -->
     <None Include="..\..\third_party\D3D12AgilitySDK\1.620.1\D3D12Core.dll" Link="D3D12\D3D12Core.dll" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\third_party\D3D12AgilitySDK\1.620.1\d3d12SDKLayers.dll" Link="D3D12\d3d12SDKLayers.dll" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Shaders\*.hlsl" LogicalName="IslandEditor.Viewer.Shaders.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="StbImageSharp" Version="2.30.16" />

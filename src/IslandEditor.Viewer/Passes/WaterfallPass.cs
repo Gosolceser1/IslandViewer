@@ -7,6 +7,8 @@ using Vortice.Dxc;
 using IslandEditor.Sequence;
 using IslandEditor.Viewer.Water;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer.Passes;
 
 /// <summary>

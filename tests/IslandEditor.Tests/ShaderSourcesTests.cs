@@ -1,3 +1,4 @@
+using IslandEditor.Rendering;
 using IslandEditor.Viewer;
 using Xunit;
 

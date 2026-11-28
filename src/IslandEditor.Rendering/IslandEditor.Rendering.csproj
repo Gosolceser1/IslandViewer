@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>x64</Platforms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>IslandEditor.Rendering</AssemblyName>
+    <RootNamespace>IslandEditor.Rendering</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The shader sources travel with the renderer that compiles them. The logical name is the
+         Rendering assembly's own, so ShaderSources.ResourcePrefix matches it. -->
+    <EmbeddedResource Include="Shaders\*.hlsl" LogicalName="IslandEditor.Rendering.Shaders.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Vortice.Direct3D12">
+      <HintPath>..\..\third_party\Vortice.Direct3D12.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.DXGI">
+      <HintPath>..\..\third_party\Vortice.DXGI.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.Dxc">
+      <HintPath>..\..\third_party\Vortice.Dxc.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.DirectX">
+      <HintPath>..\..\third_party\Vortice.DirectX.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.Mathematics">
+      <HintPath>..\..\third_party\Vortice.Mathematics.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpGen.Runtime">
+      <HintPath>..\..\third_party\SharpGen.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpGen.Runtime.COM">
+      <HintPath>..\..\third_party\SharpGen.Runtime.COM.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="IslandViewer" />
+    <InternalsVisibleTo Include="IslandEditor.Tests" />
+  </ItemGroup>
+</Project>

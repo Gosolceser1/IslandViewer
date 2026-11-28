@@ -4,6 +4,7 @@
     <Project Path="src/IslandEditor.Dds/IslandEditor.Dds.csproj" />
     <Project Path="src/IslandEditor.Formats/IslandEditor.Formats.csproj" />
     <Project Path="src/IslandEditor.Sequence/IslandEditor.Sequence.csproj" />
+    <Project Path="src/IslandEditor.Rendering/IslandEditor.Rendering.csproj" />
     <Project Path="src/IslandEditor.Viewer/IslandEditor.Viewer.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Rendering;
 
 /// <summary>
 /// Disk cache for DXC output. The key is a SHA-256 over everything that decides the bytecode: the

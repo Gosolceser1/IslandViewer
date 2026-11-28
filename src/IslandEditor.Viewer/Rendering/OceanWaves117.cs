@@ -4,6 +4,8 @@ using Vortice.Direct3D12;
 using Vortice.DXGI;
 using Vortice.Dxc;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

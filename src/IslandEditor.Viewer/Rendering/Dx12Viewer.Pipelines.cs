@@ -17,6 +17,8 @@ using Vortice.Dxc;
 using Vortice.Mathematics;
 using static Vortice.Direct3D12.D3D12;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>Pipeline state objects, root signature and DXC shader compilation.</summary>

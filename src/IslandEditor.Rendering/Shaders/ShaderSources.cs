@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Rendering;
 
 /// <summary>
 /// Loads the viewer's HLSL sources from the assembly's embedded resources (Shaders\*.hlsl). The text
@@ -10,7 +10,7 @@ namespace IslandEditor.Viewer;
 /// </summary>
 internal static class ShaderSources
 {
-	private const string ResourcePrefix = "IslandEditor.Viewer.Shaders.";
+	private const string ResourcePrefix = "IslandEditor.Rendering.Shaders.";
 
 	public static string Load(string fileName)
 	{

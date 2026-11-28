@@ -1565,7 +1565,7 @@ Formats a 1800 forward renderer needs (RF ids §7.4; RF→DXGI §7.5):
 | `RTT_NORMALS` (3) | `RF_R11G11B10F` (32) → 26 | none | CONFIRMED; created by `FUN_141e86360` |
 | `RTT_SHADOW` (4) | none (slot unwritten → 0) | **`RF_D32FS8` (3)** | `FUN_141ea05d0`: `0x141ea0604 MOV EAX,[R14+0x1e4]` / `0x141ea060b` (size from the shadow object), `0x141ea060e/0x141ea0615` (`+0x1e8`), `0x141ea0618 MOV [RBP-0x49]…,0x2`, `0x141ea061f …,0x1`, `0x141ea0651 MOV [RBP-0x2d],0x3`. CONFIRMED values, INFERRED field mapping (depth-only per `prop_terrain.fx:774-778`) |
 | `RTT_REFLECTION` (5) | `RF_R16G16B16A16F` (27) → DXGI 10, 3 mips, flags 8 (`uStack_1d0 = 0x1b`); low-quality pair `RF_R8G8B8A8_SRGB` (8) → 29 | `RF_D32FS8` (3) → 20 | `ANNO1800-13` A6.1 (`0x141ec3d33`, events 16102-16656); pair from the archived RTT table |
-| `RTT_WATER_REFLECTION` (14) | `RF_R16G16B16A16F` (27) → DXGI 10 — `RT_REFLECTION_MAP_TEMP` uses the same descriptor as the colour slice, name replaced | not separately asserted | `ANNO1800-13` A6.1 (`...:4535-4546`) |
+| `RTT_WATER_REFLECTION` (14) | `RF_R16G16B16A16F` (27) → DXGI 10 — `RT_REFLECTION_MAP_TEMP` uses the same descriptor as the colour slice, name replaced | `RF_D32FS8` (3) → 20 | `ANNO1800-13` A6.1 (`...:4535-4546`); archived RTT table §5 row 14 |
 | `RTT_OVERDRAW` (7), `RTT_FOAM_PARTICLES` (16), `RTT_UNDERWATER_BUILDER` (25), `RTT_EQUIRECTANGULAR_COLOR` (26), `RTT_GI_SAMPLE` (27) | never registered (`SetupRenderTargetFormats → 0`) | — | |
 | `RTT_DEFAULT_DEPTH_COPY` (8) | none | `RF_D32FS8` (3) → 20 | archived RTT table §5 |
 | `RTT_POST_INTERMEDIATE` (9) | `RF_R8G8B8A8_UNORM` (6) → 28 | none | archived RTT table §5; MSAA kind 6 |

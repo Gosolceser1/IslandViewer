@@ -1,0 +1,101 @@
+file	line	literal	category	source	note
+src/IslandEditor.Dds/Program.cs	255	50	code-shape	report sample cap; in-file :253-254 says "a tool output rule, not a game value. The count of failures is always printed; only the per-file lines are sampled"	PREDEFINED-VALUES.md lists it as an UNPROVEN game/render value; it is not one
+src/IslandEditor.Formats/Archive/RdaFileSystemIndexFile.cs	15	1	code-shape	this tool's cache-file layout version; Magic "RDAFSIDX" written at :20-21, compared at :59, mismatch returns null at :61	no shipped file carries the number; PREDEFINED-VALUES.md mislists it as a game value
+src/IslandEditor.Sequence/IslandPlacementAssets.cs	44	64	code-shape	reference-walk guard, in-file :43 "Bounds the reference walk so a malformed document cannot loop"; used at :659	truncation when the cap trips is not reported; see DATA-VS-CODE-VIEWER.md section 6 item 4
+src/IslandEditor.Sequence/IslandDataAudit.cs	20	12	code-shape	audit report cap on the distinct-value list per attribute (class doc :14-16)	tool output rule
+src/IslandEditor.Sequence/IslandScaleAudit.cs	647	6	code-shape	audit histogram bucket count used by Histogram() at :645-648	tool output rule
+src/IslandEditor.Sequence/RdmBounds.cs	27	0x04	code-shape	.rdm binary format: root-record field that points at the meta payload, in-file :6-12 and docs/island/PROP-MODELS.md section 4.1-4.3	format offset, not content
+src/IslandEditor.Viewer/App/PlacementCsv.cs	214	180.0	code-shape	radians-to-degrees conversion; const double deg = 180.0 / Math.PI	trigonometry
+src/IslandEditor.Viewer/App/ViewerApp.cs	226	4	code-shape	process exit code for the software-fallback gate	process constant
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	11	3	code-shape	.rdm vertex-format storage enum u16; the file's own 16-byte descriptor vocabulary (class doc :6-7)	format constant
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	12	5	code-shape	.rdm vertex-format storage enum u32	format constant
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	13	6	code-shape	.rdm vertex-format storage enum f16	format constant
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	14	7	code-shape	.rdm vertex-format storage enum f32	format constant
+src/IslandEditor.Viewer/Assets/RdmMesh.Instances.cs	15	0	code-shape	meshInfo record offset start@+0; in-file :13 cites FUN_144286700:5037-5055	format offset
+src/IslandEditor.Viewer/Assets/RdmMesh.Instances.cs	17	8	code-shape	meshInfo record offset material@+8; in-file :13	cited to FUN_144286700:5037-5055
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	36	0x10	code-shape	meta record offset indices; in-file :30-31 gives the record layout and the 0x2C minimum stride	format offset
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	37	0x14	code-shape	meta record offset meshInfo	format offset
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	38	0x1C	code-shape	meta record offset boundsMin	format offset
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	39	0x28	code-shape	meta record offset boundsMax	format offset
+src/IslandEditor.Viewer/Logging/Log.cs	65	200	code-shape	log template store cap	diagnostics bookkeeping
+src/IslandEditor.Viewer/Logging/Log.cs	66	120	code-shape	code-scan window cap	diagnostics bookkeeping
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	12	0	code-shape	prop root-constant (b0) slot table; block is 56 dwords (:10)	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	13	16	code-shape	prop b0 slot: per-draw world matrix	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	14	32	code-shape	prop b0 slot: cDiffuseColor x instance colour	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	15	35	code-shape	prop b0 slot: alpha reference	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	16	36	code-shape	prop b0 slot: cLgtDirection	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	17	40	code-shape	prop b0 slot: cLgtAmbient	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	19	44	code-shape	prop b0 slot: cLgtDiffuse	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	20	47	code-shape	prop b0 slot: cEmissiveColor.z	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	21	48	code-shape	prop b0 slot: exposure / normal-map gloss encoding	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	23	50	code-shape	prop b0 slot: cTerrainTexRepetition	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	26	53	code-shape	prop b0 slot: instance world y	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	27	54	code-shape	prop b0 slot: cEmissiveColor.x	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/PropConstantLayout.cs	28	55	code-shape	prop b0 slot: cEmissiveColor.y	viewer cbuffer ABI
+src/IslandEditor.Viewer/Passes/WaterPass.cs	29	36	code-shape	WaterFrame cbuffer float count; ConstantBytes 256 at :26	viewer cbuffer ABI
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	241	512	code-shape	D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT, in-file :240 "the API's required offset alignment for texture copies (not a game value)"	device constant
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Diagnostics.cs	99	9	code-shape	GPU pass timer mark count; the 8 named spans are at :101	diagnostics
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Input.cs	192	3	code-shape	viewer input rule, in-file :191 "hand jitter allowed between press and release of a click"	UI rule, not game content
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs	514	5	engine-constant	0x1451f17f0 prop-type pointer table, slot 5 -> "Decal" at 0x1451e8d14 (table read entry by entry; docs/anno1800/engine/ENGINE-VEGETATION.md section 3.2)	index into the engine's 9-entry table, not a typed name mapping
+src/IslandEditor.Viewer/Rendering/ObjectInspector.cs	176	180.0	code-shape	radians-to-degrees conversion	for display only
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	30	2	code-shape	swap-chain buffers = frames in flight; engine CDevice3D12::SetupSwapChain 0x141d461d0 writes 2 at 0x141d4627e (mov dword ptr [rbx+0x23c],2)	frame pacing, not content
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	36	256	code-shape	cbScattering 0x70 B padded to the 256-byte CBV alignment (constants_scattering.fxh:18-33)	device alignment
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	44	80L * 1024 * 1024	engine-constant	0x14f993842 cmp dword ptr [rdi + 0x24], 0x5000000 (jle 0x14f99394f) = 80 MiB residency budget	matches the engine's hard cap
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	102	0f, 0f, 0f, 1f	viewer-rule	render-target clear; the sky pass covers every pixel (SkyPass.cs:173 prints exactly that), and the engine's clear colour is a runtime variable (RENDERENGINE_SET_CLEARCOLOR 0x1451e59b0) whose call site was not found	neutral black, labelled; not a shipped art value
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	386	Vector3.Zero	code-shape	field default, overwritten from the shipped ambient document (TerrainBuilder.Ambient.cs); neutral identity 0	paired with :387 as "ambient 0 / diffuse 1", which :55 of TerrainBuilder.Ambient.cs prints
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	387	Vector3.One	code-shape	field default, overwritten from the shipped ambient document; neutral identity 1	same pair as :386
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	390	2f	code-shape	dead field initialiser; both CreateCliffTexture branches overwrite it (Dx12Viewer.Terrain.cs:1182 0f, :1191 cliff.Slope from FloatLeaf("CliffSlope"))	13x the shipped <CliffSlope>0.150000</> of terra_01.xml:10 (INVENTED-AUDIT.md P1-1); delete the initialiser
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	392	1f	code-shape	exposure default, overwritten from terrain.Exposure (shipped <Exposure>)	multiplicative identity
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	394	1f	code-shape	tone-map white default, overwritten from terrain.ToneMapWhite (shipped <ToneMappingWhite>)	identity
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	401	1f	code-shape	cDarkeningFactor neutral 1; engine value reported in PostEffects.cs:43-47 (0x141ee6030, not re-verified here)	declaration comment :397-400 is stale vs PostEffects.cs:43-53
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	402	1f	code-shape	cGammaAdjust neutral 1; reported at PostEffects.cs:48-53	identity
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs	183	Vector3.One	missing-data	shader wants cLgtAmbient from the shipped <AmbientGraph> (functions_pbr_lighting.fxh:54); the viewer discards it when <LightDirection> is absent, though the colour does not depend on the direction (functions_lighting_base.fxh:1006)	invented white ambient; contradicts RenderOmission at TerrainBuilder.Ambient.cs:55 "ambient 0 / diffuse 1"
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs	184	Vector3.Zero	missing-data	same as :183; the diffuse colour is the shipped <DiffuseGraph> value (functions_pbr_lighting.fxh:54)	diffuse is zeroed by the same coupling
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs	93	1e-8f	code-shape	frustum-plane normalisation epsilon	maths guard
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Terrain.cs	494	1e-6f	code-shape	light-presence test on _lightDirection.LengthSquared()	state guard
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Terrain.cs	782	0f	code-shape	bump intensity off until a shipped HeightFileName map decodes; both paths print (RenderOmission at :801, :806)	neutral identity
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Terrain.cs	796	256f	data	terrain.fxh:907-916 and :1175: normalIntensity = 0.5 * NORMAL_MAP_INTENSITY * (BAKED / 256) * chunkFactor	the 256 is the shipped shader's own divisor
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Terrain.cs	1250	425984	engine-constant	per-slice-set cost of the engine's four bake arrays, FUN_141ebc8b0; docs/anno1800/engine/ENGINE-TERRAIN-BAKE-ARRAYS.md section 1.3 tabulates Diffuse 512^2 x3 mips and Normal 512^2 x3 mips at 0.5 B/texel = 172,032 B each plus Height 256^2 x2 and Spec 256^2 x2 = 40,960 B each	matches that table; not disassembled in this audit
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Terrain.cs	1257	0x270f	engine-constant	0x141da64db mov eax,0x270f with cmovne edx,eax at 0x141da64e0 (settings+0x170 replaced while scene+0x1d8 is set)	9999 bakes per frame on a bypass frame
+src/IslandEditor.Viewer/Passes/SkyPass.cs	46	28	data	constants_scattering.fxh:18-33: seven 16-byte registers = 0x70 B = 28 dwords	cbScattering register count
+src/IslandEditor.Viewer/Passes/SkyPass.cs	53	3	code-shape	frames in flight the per-frame constants buffer holds	comment at :49-52 requires equality with Dx12Viewer.FrameCount, which is 2 (Dx12Viewer.cs:30); mismatch
+src/IslandEditor.Viewer/Passes/SkyPass.cs	59	512	code-shape	per-frame CBV slot padded to the 256-byte alignment; 336 B of constants fits (in-file :55-58)	device alignment
+src/IslandEditor.Viewer/Passes/SkyPass.cs	62	256	code-shape	cbScattering 0x70 B padded to the 256-byte CBV alignment	device alignment
+src/IslandEditor.Viewer/Passes/SkyPass.cs	68	5768	code-shape	d3d12.h D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING = 0x1688 (in-file :65-66)	API constant
+src/IslandEditor.Viewer/Passes/SkySphereMesh.cs	21	48	viewer-rule	sphere tessellation; the engine's generator was not recovered, so the choice is the viewer's and is printed as RenderOmission at SkyPass.cs:492	vertex shader and ComputeSkyAndSunColor normalise, so only interpolation changes
+src/IslandEditor.Viewer/Passes/SkySphereMesh.cs	24	24	viewer-rule	latitude rings, same as :21	reported
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	44	2048	engine-constant	0x141e9dbce mov dword ptr [rbx + 0x1e8], 0x800 (and 0x141e9dbc4 for +0x1e4); descriptor copies both at 0x141ea0604 / 0x141ea060e	the same constructor writes 0x600 at 0x141e9dac0 / 0x141e9daca first
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	54	D32_Float	viewer-rule	engine RT_SHADOW_DEPTH pixel format UNKNOWN (in-file :46-53); the viewer uses its own depth format and prints the omission	device/engine state, not a maindata field
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	57	1.0f	data	shadow.fx:449 const float shadowNearPlane = 1.0;	shipped shader line
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	60	800.0f	data	shadow.fx:450 const float shadowFarPlane = 800.0;	shipped shader line
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	66	10.0f	data	shadow.fx:433 float zOffset = 10.0; used at :439-440	shipped shader line
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	73	0.0004f	data	functions_shadow.fxh:312 zBias = 0.0004 * AbsPow(avgLength, 1/3)	shipped shader line
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	80	500.0f	data	functions_shadow.fxh:12 #define MAX_SHADOW_DISTANCE_WS 500.0	shipped shader line
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	87	1.1f	data	functions_shadow.fxh:23 #define SHADOW_CASCADE_OVERLAP_FACTOR 1.1	shipped shader line
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	98	44	code-shape	viewer terrain vertex stride; IASetVertexBuffers(..., 44) in Dx12Viewer.Frame.cs:50,61	viewer layout
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	101	60	code-shape	viewer prop vertex stride, 14 floats + the Plant foliage mask	comment cites Dx12Viewer.cs:1780-1789, which does not exist (file is 1282 lines)
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	108	38	code-shape	b0 root-constant dwords (16 light VP + 16 world + 1 alpha ref + padding)	well inside D3D12_MAX_ROOT_COST
+src/IslandEditor.Viewer/Passes/TerrainBakeTargets.cs	31	3	engine-constant	engine bake-array level count: descriptor mip field (desc+0x18 low 10 bits) is 3 for the 512^2 arrays; docs/anno1800/engine/ENGINE-TERRAIN-BAKE-ARRAYS.md section 1.3	engine value, capped by the slice edge
+src/IslandEditor.Viewer/Passes/TerrainBakeTargets.cs	62	256	code-shape	D3D12_TEXTURE_DATA_PITCH_ALIGNMENT (in-file :61)	device constant
+src/IslandEditor.Viewer/Passes/TerrainBakeTargets.cs	65	2	code-shape	bytes per indirection cell, R16_UINT	format size
+src/IslandEditor.Viewer/Terrain/TerrainHeightPages.Sampling.cs	30	256f	data	shipped UnpackTerrainHeightSample: world = h * 256 - 128 (functions_terrain_internal.fxh:8; HEIGHT-PAGE.md)	height decode
+src/IslandEditor.Viewer/Terrain/TerrainHeightPages.Sampling.cs	30	128f	data	same shipped decode: 128 = the raw zero of the height texture	height decode
+src/IslandEditor.Viewer/Terrain/TerrainHeightPages.Sampling.cs	42	255f	code-shape	8-bit UNORM store of the normal page	encoding
+src/IslandEditor.Viewer/Terrain/TerrainHeightPages.Sampling.cs	124	0.5f	code-shape	texel-centre offset when inverting OriginX + (i - Border + 0.5) * Spacing	sampling arithmetic
+src/IslandEditor.Viewer/Terrain/TerrainGritMap.cs	62	4	code-shape	BC5 block edge, 4x4 texels; the island's own ratio is read from Terrain/GritMapWidth vs GritMap2/width and rejected unless it equals 4 (in-file :56-61, :221-232)	format constant, not an island value
+src/IslandEditor.Viewer/Terrain/TerrainGritMap.cs	65	16	code-shape	BC5 block bytes: two BC4 blocks of 8 B	format constant
+src/IslandEditor.Viewer/Terrain/TerrainGritMap.cs	289	128	code-shape	embedded DDS header size before the BC5 payload (no DX10 extension header)	file format
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	77	2.2f	engine-constant	0x14550da78 f32 = 2.200000047683716 (0x400ccccd)	pow(rgb, 2.2) in the engine's ambient colour
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	334	0.25f	data	functions_pbr_lighting.fxh:21-36 PrefilteredCubeSelection.Sunrise	shipped shader rule
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	335	0.75f	data	functions_pbr_lighting.fxh:21-36 Sundown	shipped shader rule
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	336	1f / 13f	data	functions_pbr_lighting.fxh:21-36 dip half-width	shipped shader rule
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	345	0.5f	code-shape	non-finite time-of-day guard inside PrefilteredCubeSelection.Select only; the shading path returns null with an omission instead	neutral identity, not a stand-in for <Time>
+src/IslandEditor.Viewer/Window/Win32Window.cs	32	100	code-shape	initial window X when no saved placement (UI)	not game content
+src/IslandEditor.Viewer/Window/Win32Window.cs	33	100	code-shape	initial window Y when no saved placement (UI)	not game content
+src/IslandEditor.Viewer/Window/Win32Window.cs	263	640	code-shape	MINMAXINFO min track width (UI)	not game content
+src/IslandEditor.Viewer/Window/Win32Window.cs	264	360	code-shape	MINMAXINFO min track height (UI)	not game content
+src/IslandEditor.Viewer/Window/Win32Window.cs	220	0	code-shape	WM_LBUTTONDOWN/UP/MOVE button id 0 (1 = middle at :227, 2 = right at :231)	Win32 input
+src/IslandEditor.Viewer/Window/Win32Window.cs	301	0xFFFF	code-shape	LowWord/HighWord extraction of a Win32 lParam	Win32 message decode
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	7	1000	code-shape	menu command ids this tool allocates, 1000..2000+ (:7-25, :40-43)	UI, not game content
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	25	1160	code-shape	last allocated command-id base, + index into AntiAliasChoices (UI)	same range
+src/IslandEditor.Viewer/Terrain/TerrainBuilder.Ambient.cs	49	0.5f	code-shape	log-only fallback in "t={ambient.Time ?? 0.5f}"; unreachable while AmbientSettings.Shade returns null without <Time>, and never uploaded to cbPerFrame	0.5 reads as noon if it ever prints; NOT FOUND would be the honest text

@@ -260,6 +260,12 @@ The `+0x28` value in the older text is a second size, not the C++ allocation siz
 sizes are `0x48`/`0x158`). The descriptor does **not** carry the property grammar; that remains after
 `0x64/0x65`.
 
+**Class-metadata scan (2026-11-28).** The class vtables `0x145F27D10` (TS/FT/IM/BE/…) and `0x145F266F0`
+(SC) contain only constructor/destructor slots — 3 and 7 slots respectively — and the class descriptors
+carry GUID, vtable, class id, size and alignment but **no field table**. There is no property-name/type
+table in the class metadata. The property grammar after `0x64/0x65` is therefore **data-side** (INFERRED),
+not a missing exe table; the viewer parses the record structure only.
+
 UNRESOLVED (same numeric id, different GUID, not in the exe — so the GUID is not redundant with the id; reason NOT
 FOUND, not "editor-only"): `WI` `a11b96b3…` (101 files) and `a82f13ce…` (13), one `IM` `9242880b…`, one `SC`
 `95926d8c…`, one `CP` `6e04229b…`, the odd `TS` `a65789a9…` (id `0xCD6D9D63`).

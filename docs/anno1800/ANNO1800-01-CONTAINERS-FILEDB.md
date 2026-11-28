@@ -1025,7 +1025,9 @@ folder contains an unread family; every archive except `data0.rda` (5,384 files)
 
 - The one UNKNOWN: `data/config/game/2052503.sp` (409 B, `8d 01 00 00 00 00 2f 73 57 2f 84 b1 …`, length prefix
   `0x18d` = 397 = 409 − 12; no `.sp`/`2052503` string among 110,261 raw-scanned exe strings). Stays UNKNOWN by exact path
-  and length.
+  and length. **Compression/format tests (2026-11-28):** zlib, raw deflate, LZMA, bzip2, and raw LZ4 were tried at
+  offsets 0–19; **none decoded**. The header is `0x18d` (397) + `0x0000` + `0x732f`; the payload is high-entropy
+  with a zero tail. It is **not** an unread standard compression and has no traced reader; **NOT FOUND**.
 - Identified: `.rdp` 307 (54.7 MB, `<FrameCount>141</>` `<FrameTime>33.333332</>` …; 304 under
   `graphics/effects/particles/`, 3 `factory_11/excavator_*`; NOT RENDER, no particle pass); `.a6cam` 1 (6,764 B,
   `meta_background_camera.a6cam`, `02 00 01 80 0A "Sequence 2"`); `.g` 1 (1,994 B, `grammar TCD;`, `tcd.g`); `.bin` 17

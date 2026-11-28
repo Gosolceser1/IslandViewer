@@ -701,6 +701,50 @@ y slope threshold), `cTrnIslandSize`, `cTrnCompressTexelSize`, `cTrnUnitScale`, 
 `cTrnDecal*` (node size, world matrix, flags, colour, opacity, gloss, height, icyness, snowness). Decal flags = `TerrainDecalBakeFlags`
 (`TerrainTypes.h`): `TDB_BAKE_NORMAL 0x1`, `TDB_BAKE_HEIGHT 0x2`, `TDB_BAKE_ICE_SNOW 0x4`, `TDB_ARCTIC_SHADING_ENABLED 0x8`.
 
+### 4.3a `TerrainBakeDecal` — material fields, flags and bake order (CONFIRMED, 2026-11-28)
+
+`FUN_141de8470` (`CTerrainGroundMaterial::Bind`) is the `TerrainBakeDecal` material binder: it fills one
+decal material block from the DECAL's MATERIAL. Field stores (all in `FUN_141de8470`, `stores`):
+
+| block offset | value | `.cfg` field / evidence |
+|---|---|---|
+| `+0x08` `+0x10` `+0x18` | texture handles | `cModelDiffTex`, `cModelNormalTex`, `cHeightMap` (`FUN_141de8880`; stores `0x141de8728`/`0x141de873b`/`0x141de874e`) |
+| `+0x20` `+0x24` `+0x28` | colour rgb | `cDiffuseColor.r/g/b`; the code builds the name `cDiffuseColor` on the stack and looks it up (material param kind 8), else `(1,1,1)`; stores `0x141de86aa`/`0x141de86b2` |
+| `+0x2c` | opacity | `cDiffuseOpacity` (`0x145201ba8`; store `0x141de86c4`) |
+| `+0x30` | gloss | `cGlossinessFactor` (`0x1451ec9b0`; store `0x141de86d8`) |
+| `+0x34` | height | `cHeightFactor` (`0x145201b98`; store `0x141de86ec`) |
+| `+0x38` | ice | `cIcyness` (`0x145201b88`; store `0x141de8700`) |
+| `+0x3c` | snow | `cSnowness` (`0x145201bf0`; store `0x141de8714`) |
+| `+0x40` | flag byte | bit0 `NORMAL_ENABLED` (store `0x141de851a`), bit1 `HEIGHT_MAP_ENABLED` (`0x141de8531`), bit2 `ICE_SNOW_ENABLED` (`0x141de8548`), bit3 `ARCTIC_SHADING_ENABLED` (`0x141de855f`) — exactly `TDB_BAKE_NORMAL 0x1`, `TDB_BAKE_HEIGHT 0x2`, `TDB_BAKE_ICE_SNOW 0x4`, `TDB_ARCTIC_SHADING_ENABLED 0x8` |
+| `+0x44` | recognised bit0 | set when the block is filled (`0x141de84f9`) |
+
+The block is the binder's `param_2`; the map entry base is `param_2 - 0x40` (`FUN_141de7e60` calls
+`FUN_141de8470(..., puVar12 + 8, ...)`, `0x141de80a1`).
+
+**Collection (`FUN_141de7e60`).** It queries the spatial index `FUN_141d121e0` with the node box at
+`+0x208/+0x210/+0x214/+0x21c` and mask `8`, keeps objects whose `+0x30` object type is `3`, dedups by the
+`u64` key at object `+0x50`, binds each through `FUN_141de8470`, and appends the recognised entries to the
+node list. The caller `FUN_141de6d00` collects twice, `param_2 = 1` then `0` (`0x141de718e`/`0x141de7198`);
+the two sets select `manager+0x68` vs `+0x70` (two spatial groups — exact meaning OPEN).
+
+**Bake order (`FUN_141de6d00`).** The 0x120-byte material layers are split by `GritEnabled` at `+0xf0`:
+
+1. `GritEnabled == 0` layers: `0x141de6f59 CMP [RBX+0xf0],R12B` → `FUN_141de7470` per layer.
+2. Decals: `FUN_141de7e60(node,1)`, `FUN_141de7e60(node,0)` (`0x141de718e`/`0x141de7198`).
+3. `GritEnabled == 1` layers: `0x141de70be CMP [RBX+0xf0],0x1` → `FUN_141de76a0` per layer.
+4. `Bake` `FUN_141de8100` (`0x141de739b`) uploads the decal state: `+0x124` node size, `+0x128..+0x164`
+   the 16-float world matrix, `+0x168..+0x190` the scalars/flags, and the three textures
+   (`param_2[4..6]`) are bound before the technique call.
+
+So the `TerrainBakeDecal` bake runs **after the base (non-grit) material layers and before the grit
+layers**, not interleaved with them.
+
+Cross-check, shipped bytes: `data/dlc03/graphics/landscape/terrain/decals/ice_cracks/ice_cracks_04.cfg`
+has `NORMAL_ENABLED 1`, `HEIGHT_MAP_ENABLED 1`, `ARCTIC_SHADING_ENABLED 1`, `ICE_SNOW_ENABLED 1`,
+`cDiffuseOpacity 0.0`, `cHeightFactor 0.0`, `cIcyness 0.0`, `cSnowness 0.7`; the binder therefore stores
+flags `0xf` and opacity `0`, and `decal_terrain.fx:71` uses opacity 0 for the normal-only bake described in
+[`ANNO1800-03-CFG-OBJECT-CONFIG.md`](ANNO1800-03-CFG-OBJECT-CONFIG.md) §6.3.
+
 ### 4.4 The exe driver
 
 `DAT_1462bc758` = `gpTerrainScene`, set by `TerrainMaterialSingletonCtor` `0x141eb7040` (vtable `0x145206ce0`). `vt[3]` =
@@ -1610,9 +1654,10 @@ Binders (pattern: search grouped params `+0x108..+0x110`, then flat `+0x138..+0x
   `cMipGenGlossTexture`, `cMipGenNormalTexture`, `cCompressSrcTex`, `cCompressDstTex`, `cMaterialIDTex`, `cMaterialAlphaTex`; `+0x10` all 16 non-null.
 - `CTerrainCompressNode::BindMaterial` `0x141dd4c40`: `cSrc1`, `cSrc2`, `cSrc3`, `cSessionTerrainHeightTex` (= session `+0x80`, the compression source),
   `cDstFloat`, `cDstUnorm`, `cDstNormal`, `cDstCompressedNormal`, `cbTerrainCompress`.
-- `CTerrainGroundMaterial::Bind` `0x141de8470` (decal/ground set; INFERRED to be the `TerrainBakeDecal` material, its names match `cTrnDecal*` and
-  `TDB_*` flags): `NORMAL_ENABLED`, `HEIGHT_MAP_ENABLED`, `ICE_SNOW_ENABLED`, `ARCTIC_SHADING_ENABLED`, `cDiffuseColor`, `Color`, `cDiffuseOpacity`,
-  `cGlossinessFactor`, `cHeightFactor`, `cIcyness`, `cSnowness`, `cModelDiffTex`, `cModelNormalTex`, `cHeightMap`.
+- `CTerrainGroundMaterial::Bind` `0x141de8470` (decal/ground set; **CONFIRMED** 2026-11-28 as the
+  `TerrainBakeDecal` material binder, §4.3a): `NORMAL_ENABLED`, `HEIGHT_MAP_ENABLED`, `ICE_SNOW_ENABLED`,
+  `ARCTIC_SHADING_ENABLED`, `cDiffuseColor`, `Color`, `cDiffuseOpacity`, `cGlossinessFactor`,
+  `cHeightFactor`, `cIcyness`, `cSnowness`, `cModelDiffTex`, `cModelNormalTex`, `cHeightMap`.
 - `Bake` `0x141de8100`: if `desc->flags & 1`: `+0x168 = desc->byte[0xb]`, `+0x16c`, `+0x174`, `+0x180..0x190`, `+0x124 = +0x220`, `+0x178 = +0x1f8`,
   `(*this->+0x20)->vtbl[2](tex, desc->qword[4], 0,0,0xff,0)` (diffuse), `+0x38` `desc->qword[5]` (normal), `+0x28` `desc->qword[6]` (spec); per node
   the 16-float matrix and `FUN_141e0f100(this->+0x18, this->+0x10)`.

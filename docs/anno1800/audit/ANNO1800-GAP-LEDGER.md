@@ -176,7 +176,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | Enbesa vegetate overlay | **MISSING** (session mask source unknown) | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§10) | DS |
 | 4-array BC1/BC4 bake, slice pool 763 | **HAVE** (opt-in shipped path) / **MISSING** (default path) | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§4.6, §8, §10.2) | VW |
 | bake slice count from tier (budget × factor ÷ 425,984) | **HAVE** (rule) | `ANNO1800-20-EXE-MAP-TOOLING.md` §Z (§7.3) | VW |
-| grit-splat + decal bake | **MISSING** | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§4.4, §10.2) | VW |
+| grit-splat + decal bake | **PARTIAL** — `TerrainBakeDecal` material fields/flags/order **HAVE** (2026-11-28, `FUN_141de8470`/`141de7e60`/`141de8100`; §4.3a); grit splat itself still MISSING; viewer wiring pending | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §4.3a, §4.4, §10.2 | VW (wire) / DS (decode done) |
 | tangent-space baked normal + bump (`NORMAL_MAP_INTENSITY` = 20) | **MISSING** in default path | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§5.5) | VW |
 | per-node LOD draw (`RawChunks`) | **MISSING** | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§6.2, §10 T5) | VW |
 | tint decode + page placement + coverage | **HAVE** | `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md` §Z (§7) | VW |

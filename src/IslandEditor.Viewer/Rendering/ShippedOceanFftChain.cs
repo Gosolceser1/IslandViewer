@@ -453,8 +453,7 @@ internal sealed class ShippedOceanFftChain : IDisposable
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		const int InitGlobalSlots = 8 + 28 + 1; // CBV b0 x8, SRV t0 x28, UAV u0 x1 in space 1 (§2.1)
 		int capacity = InitGlobalSlots + 16 + (2 * GradientMipLevels);
-		ID3D12DescriptorHeap heap = device.CreateDescriptorHeap(new DescriptorHeapDescription(
-			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)capacity, DescriptorHeapFlags.ShaderVisible, 0));
+		ID3D12DescriptorHeap heap = DescriptorHeapFactory.Create(device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)capacity, DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle cpu = heap.GetCPUDescriptorHandleForHeapStart();
 		int next = 0;
 		CpuDescriptorHandle Slot() => Handle(cpu, increment, next++);

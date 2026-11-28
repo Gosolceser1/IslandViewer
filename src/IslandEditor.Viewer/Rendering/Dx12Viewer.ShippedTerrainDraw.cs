@@ -181,7 +181,7 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		int tables = ShippedGlobalSlots * FrameCount;
 		_terrainBakedTableSlots = _terrainShadePass.BakedTextureCount;
-		_terrainHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(tables + TerrainNodeTableSlots + _terrainBakedTableSlots + (TerrainWaterTableSlots * FrameCount)), DescriptorHeapFlags.ShaderVisible, 0));
+		_terrainHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(tables + TerrainNodeTableSlots + _terrainBakedTableSlots + (TerrainWaterTableSlots * FrameCount)), DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle cpu = _terrainHeap.GetCPUDescriptorHandleForHeapStart();
 		for (int slot = tables; slot < tables + TerrainNodeTableSlots + _terrainBakedTableSlots; slot++)
 		{

@@ -547,7 +547,7 @@ public sealed partial class Dx12Viewer
 		_vlPixelBase = _vlFrameBase + (3 * FrameCount);
 		_vlStreamBase = _vlPixelBase + (5 * FrameCount);
 		int total = _vlStreamBase + (streams.Count * 5);
-		_vlHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)total, DescriptorHeapFlags.ShaderVisible, 0));
+		_vlHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)total, DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle start = _vlHeap.GetCPUDescriptorHandleForHeapStart();
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		for (int i = _vlFrameBase; i < total; i++)

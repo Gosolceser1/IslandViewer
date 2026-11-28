@@ -13,6 +13,8 @@ using Vortice.DXGI;
 
 using IslandEditor.Core.Logging;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>
@@ -256,7 +258,7 @@ public sealed partial class Dx12Viewer
 		ID3D12Resource blurred = CreateDensityTarget("propgen.density RT_PropDensityMRT_1");
 		owned.Add(density);
 		owned.Add(blurred);
-		using ID3D12DescriptorHeap rtvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, 2, DescriptorHeapFlags.None, 0));
+		using ID3D12DescriptorHeap rtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, 2, DescriptorHeapFlags.None);
 		uint rtvIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
 		CpuDescriptorHandle densityRtv = Handle(rtvHeap.GetCPUDescriptorHandleForHeapStart(), rtvIncrement, 0);
 		CpuDescriptorHandle blurredRtv = Handle(rtvHeap.GetCPUDescriptorHandleForHeapStart(), rtvIncrement, 1);
@@ -286,7 +288,7 @@ public sealed partial class Dx12Viewer
 		}
 
 		// Descriptor heap: one descriptor per table range element, filled by name.
-		ID3D12DescriptorHeap heap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, descriptors.Count), DescriptorHeapFlags.ShaderVisible, 0));
+		ID3D12DescriptorHeap heap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, descriptors.Count), DescriptorHeapFlags.ShaderVisible);
 		disposables.Add(heap);
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle cpu = heap.GetCPUDescriptorHandleForHeapStart();

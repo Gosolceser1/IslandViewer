@@ -3,6 +3,8 @@ using IslandEditor.Formats.Archive;
 using IslandEditor.Sequence;
 using Vortice.Direct3D12;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 public sealed partial class Dx12Viewer
@@ -30,7 +32,7 @@ public sealed partial class Dx12Viewer
 			byte[] bytes = source.Read(resolved);
 			if (RawDds.TryParse(bytes, out RawDds? raw) && raw != null)
 			{
-				using ID3D12DescriptorHeap scratch = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 1, DescriptorHeapFlags.None));
+				using ID3D12DescriptorHeap scratch = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 1, DescriptorHeapFlags.None);
 				texture = UploadRawDdsTexture(raw, bytes, scratch.GetCPUDescriptorHandleForHeapStart());
 				owned.Add(texture);
 				Console.WriteLine($"shipped  {label}: texture {declared} <- {resolved} {raw.Width}x{raw.Height} {raw.Format}");

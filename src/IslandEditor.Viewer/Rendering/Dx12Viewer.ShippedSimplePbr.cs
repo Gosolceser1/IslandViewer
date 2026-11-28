@@ -268,7 +268,7 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 
-		f.Heap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (built.Count * f.TableWidth)), DescriptorHeapFlags.ShaderVisible, 0));
+		f.Heap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (built.Count * f.TableWidth)), DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle heapStart = f.Heap.GetCPUDescriptorHandleForHeapStart();
 		f.Materials = CreateUploadBuffer((ulong)(built.Count * FamilyMaterialBytes));
 		Span<byte> materialData = f.Materials.Map<byte>(0, built.Count * FamilyMaterialBytes);

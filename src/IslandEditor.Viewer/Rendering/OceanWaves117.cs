@@ -1251,8 +1251,7 @@ internal sealed class OceanWaves117 : IDisposable
 			_outer = outer;
 			_device = outer._device;
 			_increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-			_heap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(
-				DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 64, DescriptorHeapFlags.ShaderVisible, 0));
+			_heap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 64, DescriptorHeapFlags.ShaderVisible);
 			_h0Buffer = CreateTable(outer._h0, 8);
 			_omegaBuffer = CreateTable(outer._omega, 8);
 			_normalBuffer = CreateTable(outer._normal, 8);

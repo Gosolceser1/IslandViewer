@@ -8,6 +8,8 @@ using Vortice.DXGI;
 
 using IslandEditor.Core.Logging;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>
@@ -66,7 +68,7 @@ public sealed partial class Dx12Viewer
 		_skyCubePass = CreateInlandPass(sky.Value.Document, sky.Value.Effect, "SkyCubeMap", 0, [SkyCubeFormat], Format.Unknown, 1, buffers, "P3f_T1f");
 		ResourceDescription cube = ResourceDescription.Texture2D(SkyCubeFormat, SkyCubeEdge, SkyCubeEdge, 6, SkyCubeMips, 1, 0, ResourceFlags.AllowRenderTarget | ResourceFlags.AllowUnorderedAccess);
 		_skyCube = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, cube, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource, null);
-		_skyCubeRtvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, 6, DescriptorHeapFlags.None));
+		_skyCubeRtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, 6, DescriptorHeapFlags.None);
 		uint rtvIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
 		for (int face = 0; face < 6; face++)
 		{

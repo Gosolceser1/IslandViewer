@@ -371,7 +371,7 @@ public sealed partial class Dx12Viewer
 		}
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		int materialBase = (ShippedGlobalSlots * FrameCount) + 2;
-		_shippedHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (plants.Count * ShippedMaterialSlots)), DescriptorHeapFlags.ShaderVisible, 0));
+		_shippedHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (plants.Count * ShippedMaterialSlots)), DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle heapStart = _shippedHeap.GetCPUDescriptorHandleForHeapStart();
 		const int MaterialBytes = 256;
 		_shippedMaterials = CreateUploadBuffer((ulong)(plants.Count * MaterialBytes));

@@ -11,6 +11,8 @@ using Vortice.DXGI;
 
 using IslandEditor.Core.Logging;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>
@@ -278,7 +280,7 @@ public sealed partial class Dx12Viewer
 		int textureSlots = variant.PixelTextureNames.Count;
 		int perMaterial = 1 + textureSlots;
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-		ID3D12DescriptorHeap heap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(ShippedGlobalSlots + (ids.Length * perMaterial)), DescriptorHeapFlags.ShaderVisible, 0));
+		ID3D12DescriptorHeap heap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(ShippedGlobalSlots + (ids.Length * perMaterial)), DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle cpu = heap.GetCPUDescriptorHandleForHeapStart();
 		ID3D12Resource perFrame = CreateUploadBuffer(1024);
 		owned.Add(perFrame);
@@ -424,7 +426,7 @@ public sealed partial class Dx12Viewer
 			geometry.Add((vertices, indices));
 		}
 		ID3D12Resource[] targets = new ID3D12Resource[4];
-		using ID3D12DescriptorHeap rtvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, 4, DescriptorHeapFlags.None, 0));
+		using ID3D12DescriptorHeap rtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, 4, DescriptorHeapFlags.None);
 		uint rtvIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
 		CpuDescriptorHandle[] rtvs = new CpuDescriptorHandle[4];
 		PlacedSubresourceFootPrint[] footprints = new PlacedSubresourceFootPrint[4];

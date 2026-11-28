@@ -7,6 +7,8 @@ using Vortice.DXGI;
 
 using IslandEditor.Core.Logging;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>
@@ -84,7 +86,7 @@ public sealed partial class Dx12Viewer
 		FxoEffectFile effect = FxoEffect.Read(bytes);
 		_shippedBakeTargets = new ID3D12Resource[4];
 		_compressTargets = new ID3D12Resource[4, BakeTargetLevels];
-		_bakeTargetRtvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, 4 * BakeTargetLevels, DescriptorHeapFlags.None, 0));
+		_bakeTargetRtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, 4 * BakeTargetLevels, DescriptorHeapFlags.None);
 		uint rtvIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
 		for (int i = 0; i < 4; i++)
 		{
@@ -208,7 +210,7 @@ public sealed partial class Dx12Viewer
 
 		// One descriptor per range element in range order (OffsetInTable 0xffffffff = append); anything unnamed gets a null view.
 		int total = tables.Sum(table => table.Parameter.Ranges.Sum(range => (int)range.Count));
-		_compressHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, total), DescriptorHeapFlags.ShaderVisible, 0));
+		_compressHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, total), DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle cpu = _compressHeap.GetCPUDescriptorHandleForHeapStart();
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		int next = 0;

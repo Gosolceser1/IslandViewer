@@ -202,7 +202,7 @@ public sealed partial class Dx12Viewer
 		// normal + tint); the grass variants in the shipped cache declare two (the log prints the
 		// reflected ranges), and a table only reads as many descriptors as its own range count, so a
 		// wider stride is harmless and a narrower one would corrupt the next mesh's table.
-		_grassHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (grass.Count * ShippedMaterialSlots)), DescriptorHeapFlags.ShaderVisible, 0));
+		_grassHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (grass.Count * ShippedMaterialSlots)), DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle heapStart = _grassHeap.GetCPUDescriptorHandleForHeapStart();
 		_grassMaterials = CreateUploadBuffer((ulong)(grass.Count * GrassMaterialBytes));
 		Span<byte> materialData = _grassMaterials.Map<byte>(0, grass.Count * GrassMaterialBytes);

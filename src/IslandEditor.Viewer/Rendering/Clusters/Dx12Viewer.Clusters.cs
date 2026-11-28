@@ -562,8 +562,7 @@ public sealed partial class Dx12Viewer
 		// past the heap end is an out-of-bounds descriptor write, which the debug layer reports as
 		// "atlas build failed" and release mode turns into silent corruption of whatever follows.
 		const int ClusterDrawSlots = 7;
-		_clusterDrawHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(
-			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, ClusterDrawSlots, DescriptorHeapFlags.ShaderVisible, 0));
+		_clusterDrawHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, ClusterDrawSlots, DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle drawBase = _clusterDrawHeap.GetCPUDescriptorHandleForHeapStart();
 		_device.CreateSrvNoted(_clusterMaterialBuffer, new ShaderResourceViewDescription
 		{
@@ -635,8 +634,7 @@ public sealed partial class Dx12Viewer
 		int uavBase = 0;
 		int sourceBase = ClusterAtlasMips * 2;
 		int packerSlots = sourceBase + (_clusterAtlasKeys.Count * 3);
-		_clusterPackerHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(
-			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)packerSlots, DescriptorHeapFlags.ShaderVisible, 0));
+		_clusterPackerHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)packerSlots, DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle packerBase = _clusterPackerHeap.GetCPUDescriptorHandleForHeapStart();
 		for (int mip = 0; mip < ClusterAtlasMips; mip++)
 		{

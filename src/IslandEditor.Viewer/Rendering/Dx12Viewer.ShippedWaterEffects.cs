@@ -7,6 +7,8 @@ using Vortice.DXGI;
 
 using IslandEditor.Core.Logging;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>
@@ -96,7 +98,7 @@ public sealed partial class Dx12Viewer
 				_wfxMaps[set, map] = target;
 			}
 		}
-		_wfxRtvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.RenderTargetView, 6, DescriptorHeapFlags.None));
+		_wfxRtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, 6, DescriptorHeapFlags.None);
 		uint rtvIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
 		for (int i = 0; i < 6; i++)
 		{

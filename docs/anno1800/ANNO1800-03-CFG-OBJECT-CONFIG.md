@@ -532,6 +532,10 @@ reference (the container carries the type index), but it fixes the enum: `DAMAGE
 `COLOR_TRANSFORM` 12, `BONELINK_TRANSFORM` 13, `OBJECTLINK_TRANSFORM` 14, `ORIENTATION_TRANSFORM` 15,
 `DISTANCESCALE_TRANSFORM` 18, `DAYNIGHT_TRANSFORM` 20, `WATERWAVE_TRANSFORM` 22.
 
+Indices 0–7 name **property blocks** (e.g. the `MATERIAL` serializer `0x141ca8e70` corresponds to index
+4, `ANIMATION` 5, `PROP` 7). This is **not** the ConfigType factory enum in `ANNO1800-31` (there 4 =
+`DECAL`, 2 = `MODEL`); the two enums must stay separate.
+
 ### 4.5 "Is everything inside a `.cfg` read?"
 
 No — the split is §4.1–§4.4. The viewer reader reads the geometry node (`MODEL`/`PROP`/`FILE`), the transform

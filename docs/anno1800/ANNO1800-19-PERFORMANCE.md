@@ -946,6 +946,14 @@ screen-size threshold; because both callers pass `FLT_MAX`, the minimum-object-s
 **dead** — matching the ledger's "`MinimumObjectSizeInPixels` cull — NOT NEEDED (dead in shipped
 callers)".
 
+**LOD floor and override (2026-11-28).** `settings+0x80` is the **LOD-level floor** (tier values
+`2/1/0/0/0`; 0 = full detail, 2 = two levels coarser; consumer `0x141cc204d`/`0x141cc2057`
+`level = max(level, settings+0x80)`, and the level walk stops at it `0x141e7eecd`/`0x141e7ef03`).
+`settings+0x84` is an **explicit level override**: the ctor writes `-1` (`0x141c34dcd`), the
+render-thread drain writes it at `0x141c465be`, `0x141c40f13` also writes it, and
+`CReleaseEngine_EndFrame` resets it. `SelectTerrainLodByDistance` returns the override when it is
+`>= 0`, otherwise clamps the ladder result to the floor; this island has `+0x84 = -1` (no override).
+
 The per-cell instance level is written by `AssignTerrainInstanceLodLevels 0x141da6d90`, which also
 computes the fade (`docs/anno1800/engine/ENGINE-TERRAIN-SCENE-GRAPH.md` §2 states the same three
 lines):

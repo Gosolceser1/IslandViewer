@@ -154,9 +154,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// <summary>Enable GPU-based validation; very slow, implies <see cref="DebugDevice"/>.</summary>
 	public static bool GpuValidation { get; set; }
 
-	private ID3D12InfoQueue? _validationQueueObject;
-	private IntPtr _validationQueuePointer;
-	private int _validationErrors;
+	private readonly ValidationLog _validation = new();
 	private ID3D12CommandQueue _queue => _deviceContext.Queue;
 
 	private IDXGISwapChain3 _swapChain = null!;
@@ -1190,18 +1188,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		}
 		if (debugLayerEnabled)
 		{
-			try
-			{
-				_validationQueueObject = _device.QueryInterface<ID3D12InfoQueue>();
-				_validationQueuePointer = _validationQueueObject.NativePointer;
-				Console.WriteLine("device   ID3D12InfoQueue attached; validation messages are logged as d3d12:<id>");
-			}
-			catch (SharpGen.Runtime.SharpGenException exception)
-			{
-				Console.WriteLine($"RenderOmission  device: ID3D12InfoQueue unavailable ({exception.Message}); validation messages will not be captured");
-				_validationQueueObject = null;
-				_validationQueuePointer = IntPtr.Zero;
-			}
+			_validation.Attach(_device);
 		}
 	}
 

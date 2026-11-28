@@ -25,71 +25,11 @@ namespace IslandEditor.Viewer;
 /// <summary>Debug-device validation drain, GPU timers, exposure readback, tint dump and BakeTest.</summary>
 public sealed partial class Dx12Viewer
 {
-	/// <summary>
-	/// Drains the D3D12 InfoQueue when --debug-device is on. Severity maps to the engine levels:
-	/// CORRUPTION is EMERGENCY, ERROR is ERROR, WARNING is WARNING, INFO is INFO, MESSAGE is DEBUG.
-	/// Each line carries <c>d3d12:&lt;MessageID&gt;</c> so validation messages count per key.
-	/// <para>
-	/// The vtable is called directly because this Vortice build does not expose
-	/// <c>GetNumStoredMessages</c>/<c>GetMessage</c> on the bound interface: IUnknown is slots 0-2,
-	/// <c>ClearStoredMessages</c> is 4, <c>GetMessage</c> is 5 and <c>GetNumStoredMessages</c> is 8
-	/// (d3d12sdklayers.h order).
-	/// </para>
-	/// </summary>
-	private void DrainValidation()
-	{
-		IntPtr queue = _validationQueuePointer;
-		if (queue == IntPtr.Zero)
-		{
-			return;
-		}
-		IntPtr vtable = Marshal.ReadIntPtr(queue);
-		GetNumStoredMessagesFn countFn = Marshal.GetDelegateForFunctionPointer<GetNumStoredMessagesFn>(Marshal.ReadIntPtr(vtable, 8 * 8));
-		GetMessageFn messageFn = Marshal.GetDelegateForFunctionPointer<GetMessageFn>(Marshal.ReadIntPtr(vtable, 8 * 5));
-		ClearStoredMessagesFn clearFn = Marshal.GetDelegateForFunctionPointer<ClearStoredMessagesFn>(Marshal.ReadIntPtr(vtable, 8 * 4));
-		ulong count = countFn(queue);
-		for (ulong i = 0; i < count; i++)
-		{
-			nuint length = 0;
-			messageFn(queue, i, IntPtr.Zero, ref length);
-			if (length == 0)
-			{
-				continue;
-			}
-			IntPtr buffer = Marshal.AllocHGlobal((int)length);
-			try
-			{
-				messageFn(queue, i, buffer, ref length);
-				int severity = Marshal.ReadInt32(buffer, 4);
-				int id = Marshal.ReadInt32(buffer, 8);
-				IntPtr description = Marshal.ReadIntPtr(buffer, 16);
-				string text = Marshal.PtrToStringAnsi(description) ?? "";
-				LogLevel level = ValidationSeverity.ToLogLevel(severity);
-				if (ValidationSeverity.FailsValidation(severity))
-				{
-					_validationErrors++;
-				}
-				DebugLog.Engine(LogModule.Rd3d, "CDevice3D12", level, $"d3d12:{id} {text}");
-			}
-			finally
-			{
-				Marshal.FreeHGlobal(buffer);
-			}
-		}
-		clearFn(queue);
-	}
-
-	[UnmanagedFunctionPointer(CallingConvention.StdCall)]
-	private delegate ulong GetNumStoredMessagesFn(IntPtr self);
-
-	[UnmanagedFunctionPointer(CallingConvention.StdCall)]
-	private delegate int GetMessageFn(IntPtr self, ulong index, IntPtr message, ref nuint length);
-
-	[UnmanagedFunctionPointer(CallingConvention.StdCall)]
-	private delegate void ClearStoredMessagesFn(IntPtr self);
+	/// <summary>Drains the D3D12 InfoQueue when --debug-device is on (ValidationLog owns it).</summary>
+	private void DrainValidation() => _validation.Drain();
 
 	/// <summary>Validation errors seen when --debug-device is on; the process exits non-zero if any.</summary>
-	public int ValidationErrors => _validationErrors;
+	public int ValidationErrors => _validation.Errors;
 
 	/// <summary>Reads the uploaded tint texture back to a PNG (diagnostic for the tint pass).</summary>
 	public void SaveTint(string path)

@@ -479,6 +479,14 @@ spec at `0x145f2e410` (pairs `(9,1)`, `(4,6)`, …; refs `0x144287c2c`, `0x14428
 §8.8 had the 84 B joint stride as "per earlier notes, not established" and the skin swap spec `0x145f2e410` covering
 only 28 of 32 bytes; §C row 6.)
 
+**Feature status (2026-11-28).** The `ANIMATION_TRANSFORM` rotation has **no CPU integrator**: slot 18 of
+the class vtable (`0x1451f0498` → `FUN_141c889c0`) builds the 32-byte block from the instance fields
+(`Rotation` xyz, `RotationSpeed` at `+0x2c`), and `FUN_141d89360` submits it through `FUN_141e68d40`/
+`FUN_141dfbd70`; the rotation over time is the shader's. The viewer's `RenderOmission` for rotating parts is
+therefore **correct**, and the remaining lookup is the exact GPU technique/vertex shader (not a missing CPU
+rule). To deliver it, the viewer must implement the shader rotation from the same data fields; the block and
+its submission are mapped.
+
 ### 7.5 Bone matrix evaluation (`FUN_142399ea0`)
 
 ```

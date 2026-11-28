@@ -115,7 +115,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | `prop_grass` effect | **HAVE** (39/47 meshes on 12 islands) | `ANNO1800-11-VEGETATION.md` §Z (§10.2) | VW |
 | `cGrassViewDistance` | **NOT A GAP (filled but unconsumed)** (2026-11-28) — filled at `0x1462bc758+0x150` by `141e68416`; its only consumer `GetDistanceAlpha` is commented out, so no pixel effect; viewer omission correct | `ANNO1800-11-VEGETATION.md` §10.2 | — |
 | `Type=Pebble` effect | **NOT A GAP** (2026-11-28) — 0 configs use it | `ANNO1800-11-VEGETATION.md` §Z (§10.2) | VW |
-| plant meshes without `.fxo` variant (`NF-SHIPPED-VARIANT`) | **MISSING** | `ANNO1800-11-VEGETATION.md` §Z (§9 R4) | VW |
+| plant meshes without `.fxo` variant (`NF-SHIPPED-VARIANT`) | **NOT A GAP (no shipped variant; single-pass fallback)** (2026-11-28) — plant meshes without a NormalsDepth technique keep the single-pass colour state (`Dx12Viewer.ShippedPlants.cs:143`); the viewer prints `NF-SHIPPED-VARIANT` as information, not a missing feature | `ANNO1800-11-VEGETATION.md` §9 R4 | VW |
 | packed-normal divisor 255 | **HAVE** | `ANNO1800-11-VEGETATION.md` §Z (§7.1) | VW |
 | `TerrainVegetateMask` producer | **MISSING** | `ANNO1800-11-VEGETATION.md` §Z (O1) | DS |
 

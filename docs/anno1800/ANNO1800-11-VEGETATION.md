@@ -358,7 +358,8 @@ candidates pass only at exact-zero density (`prop_generate.fx:341-345`) — ship
 
 `FUN_141e93760(manager, desc)` creates the texture named **`RT_PROP_VISIBILITY_MAP_BLURRED`** (`0x14520be48`)
 with width/height from `desc+8/+0xc`, calls `FUN_141ebe620(manager, name, 0, 0x14)`, and clears UAV slot
-`0x15` through `vtable+0x178` (`0x141e93760` decompile; the object is stored at `param_1+0x1c8`).
+`0x15` through `vtable+0x178` (`0x141e93760` decompile; the object is stored at `param_1+0x1c8`). Its
+format is **`R8G8B8A8_UNORM`** (EFormat 6 → DXGI 28), depth none, kind 2 (archived RTT table §5 idx 20).
 
 Caller `FUN_141dbe800` (prop render-manager init) calls it at `0x141dbe9fa` after
 `FUN_141d18d70`/`FUN_141d19b30`; then:

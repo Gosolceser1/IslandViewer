@@ -483,6 +483,15 @@ the ConfigType index is not resolved, but the field map is instruction-level.
 2,400 shipped blocks. The vtable slot is still in `.text1`, so the ConfigType index is unresolved; the
 field map and the squared precompute are instruction-level.
 
+#### 4.4g `BONELINK_TRANSFORM` reader (CONFIRMED fields, 2026-11-28)
+
+`FUN_14f914ad0` reads the block:
+- `+0x18` `Conditions` (int, `FUN_1400903e0`);
+- `+0x20` `ModelID`, `+0x24` `SkeletonID`, `+0x28` `BoneID` (ints, `FUN_1400903e0`).
+
+4,972 shipped blocks. There is **no mirror/reflection field** in the block; the `BONELINK` mirror gap is
+therefore not a config flag — it is in the bone/skeleton data or the quaternion, and stays OPEN.
+
 ### 4.5 "Is everything inside a `.cfg` read?"
 
 No — the split is §4.1–§4.4. The viewer reader reads the geometry node (`MODEL`/`PROP`/`FILE`), the transform

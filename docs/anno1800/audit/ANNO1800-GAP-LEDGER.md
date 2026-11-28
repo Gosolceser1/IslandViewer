@@ -265,7 +265,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | loader graph reaches ambient document | **MISSING** | `water/ANNO1800-WATER.md` §EZ (`references.tsv` 0 ambientsettings rows) | DS |
 | non-`waterfall` configs with waterfall `.rdp` (45) | **MISSING** | `water/ANNO1800-WATER.md` §EZ (RA §3) | VW |
 | `cWaterQuality` producer | **NOT FOUND** | `water/ANNO1800-WATER.md` §EZ (XR §7.1) | VW |
-| `cWaterInfoCoord` unit (grid dim vs world extent) | **OPEN** | `water/ANNO1800-WATER.md` §EZ (`141dab142`) | VW |
+| `cWaterInfoCoord` unit (grid dim vs world extent) | **HAVE** — `cWaterInfoCoord = 1/session world size` (1/2368; m01 1/2048), captured 9/9 and written at `141dab142`; the GPU map is session-wide RGBA8 at 2 m/cell, every island block placed at its session cell | `ANNO1800-13-WATER.md` §A13.1/§20 | VW |
 | perlin manager slot `+0x98` → bind `0x141d1bfbe` link | **OPEN** | `water/ANNO1800-WATER.md` §EZ (DW §9.1) | DS |
 | writer of ambient → water manager `+0x13c` block | **MISSING** | `water/ANNO1800-WATER.md` §EZ (CT §4b live check) | VW |
 | weather ambient selection | **MISSING** | `water/ANNO1800-WATER.md` §EZ (WP §1 NOT FOUND) | DS |

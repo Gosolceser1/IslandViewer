@@ -570,21 +570,16 @@ stencil plane needed.
 id → `DXGI_FORMAT` dword table `0x1451f5920`: `[1]=0x37(55), [2]=0x2d(45), [3]=0x14(20), [4]=0x28(40), [5]=0x58(88),
 [6]=0x1c(28), [7]=0x1f(31), [8]=0x1d(29), … [27]=0x0a(10), [29]=2`; the two tables agree entry for entry.
 
-- **Reading A** — `+0x34` is the format → EFormat 2 = `D24_UNORM_S8_UINT`; explains `cShadowStencil`. Against:
-  `RT_DEFAULT` and `RT_DEFAULT_DEPTH` both receive `+0x34 = 2 or 6` from the same device query
-  (`renderer.c:422470-422482`, `renderer.c:422518-422522`).
-- **Reading B** — `+0x38` is the format → 0 = fallback to device depth format `device+0x14 = 3` = `RF_D32FS8` =
-  `D32_FLOAT_S8X24_UINT`. For: `RT_SKY_CUBEMAP` sets `+0x38 = 0x1b` (`renderer.c:446210`, `uStack_d0 = 0x1b`) and that
-  cube is `R16G16B16A16_FLOAT` (water doc). Against: leaves `+0x34` unexplained.
-
-**Scan 2026-11-28 (still NOT RESOLVED).** The ordinary texture creation path uses a *different* descriptor:
-`0x141d67d10` (`CTexture12::CreateResource`) reads the format id at `desc+0x14` and indexes the
-EFormat→DXGI table `0x1451f5920` (`auStackX_18[0] = (&UNK_1451f5920)[*(int*)(desc+0x14)]`), and
-`0x141db9cf0` copies `desc+0xc..+0x2c` into the texture object. The `RT_SHADOW_DEPTH` descriptor written by
-`141ea05d0` uses `+0x34/+0x38/+0x3c/+0x40`, so it is **not** a `CTextureDesc`; the conversion/normalisation
-between the two descriptors is not found. Reading A (`+0x34` = format) and Reading B (`+0x38` = format,
-fallback to device depth) therefore both remain possible; the viewer keeps `D32_FLOAT` and prints the
-render omission.
+- **CONFIRMED 2026-11-28 — depth format is `D32_FLOAT_S8X24_UINT` (`RF_D32FS8`, EFormat 3).** The
+  `RT_SHADOW_DEPTH` descriptor is the **per-slice RTT descriptor** in `RD3D-RTT-DEFINITIONS.md` §3:
+  `+0x34` = **kind** (`2` = plain 2D, `5` = cube, `6` = MSAA), `+0x38` = **colour EFormat** (`0` = none),
+  `+0x3c` = **depth EFormat** (`3` = D32FS8), `+0x40` = flags. `0x141d4c010` reads `desc+0x3c` as the depth
+  EFormat (`iVar2 = *(int*)(desc+0x3c)`), and `0x1451f5920[3] = 0x14` (`D32_FLOAT_S8X24_UINT`). Therefore
+  Reading A (`+0x34` = D24S8) is **wrong** — `+0x34` is the 2D kind; Reading B's conclusion (D32FS8) is
+  right, but the field is `+0x3c`, not `+0x38`.
+- The ordinary `CTexture12::CreateResource` path still uses `desc+0x14` (`0x141d67d10`), so the two
+  descriptors are different; the **format** is resolved even though the slot-3 conversion is not needed
+  to name it. The viewer keeps `D32_FLOAT` (not the exact `D32FS8`) and prints the render omission.
 
 **Call-chain refinement 2026-11-28.** `0x141ea0658 MOV RSI,[0x1462bc750]` is the texture manager;
 `0x141ea0682 CALL [RAX+0xb0]` (`tm->vtable[22]`) returns a texture object; `0x141ea068f MOV RCX,[RAX]`,

@@ -456,8 +456,9 @@ EFormat → DXGI: `0x1b` = 27 = `R16G16B16A16_FLOAT` (DXGI 10), `3` = `D32_FLOAT
 **Water resource binder `FUN_141d1bc80` (2026-11-28).** For the water object `[0x1462bc658+0x30]` it
 binds by name: `cWaterFlowMap` → `+0x18` (`0x141d1bccc`), `cUnderwaterHeightMap` → `+0x20`,
 `cReflectionColorMap` → `+0x28`, `cReflectionDepthMap` → `+0x30`, `cPerlinNoiseTex` → `+0x38`,
-`cWaveHeightsFFT` → `+0x40`, `cFFTLargeWavesStaging` next. The `WaterFlow` bind is therefore present; only
-the viewer's flow-map build/sampling remains.
+`cWaveHeightsFFT` → `+0x40`, `cFFTLargeWavesStaging` next. The `WaterFlow` resource is **delivered**: the
+engine binds it, the viewer parses the island grid (`IslandWater.cs` `Flow`) and binds `cWaterFlowMap`
+(`Dx12Viewer.ShippedTerrainDraw.cs:257` → `WaterPass.FlowSrvSlot`), and the water shader samples it.
 | `cTerrainHeightTex` | `constants.fxh:318` | 2D | **`register(t11)`**, 2 texels/world unit | terrain bake |
 | `cWaterRippleBumpMap` | `constants.fxh:323` | 3D | **`register(t16)`** | global |
 | `cPhysicalWavesMap0/1` | `constants.fxh:292-293` | 2D | `RT_PHYSICAL_WAVES_0/1` | physical-wave compute |

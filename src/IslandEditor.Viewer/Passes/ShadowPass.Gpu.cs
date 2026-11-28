@@ -92,14 +92,10 @@ public sealed partial class ShadowPass
 		};
 		device.CreateDepthStencilView(_map, dsv, _dsvHeap.GetCPUDescriptorHandleForHeapStart());
 
-		_srvHeap = device.CreateDescriptorHeap(new DescriptorHeapDescription(
-			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView,
-			1,
-			// CPU-only staging heap: the descriptor is never bound from here. The viewer creates its
-			// own R32_Float view from Map in its shader-visible heap instead of copying (a
-			// CopyDescriptorsSimple source must not be a non-shader-visible heap, d3d12:654).
-			DescriptorHeapFlags.None,
-			0));
+		// CPU-only staging heap: the descriptor is never bound from here. The viewer creates its own
+		// R32_Float view from Map in its shader-visible heap instead of copying (a CopyDescriptorsSimple
+		// source must not be a non-shader-visible heap, d3d12:654).
+		_srvHeap = DescriptorHeapFactory.Create(device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 1, DescriptorHeapFlags.None);
 		// The typeless depth resource is read through an R32_Float view; the comparison sampler does the
 		// depth test itself (cLinearClampCmpSampler, constants.fxh:362).
 		ShaderResourceViewDescription srv = new()

@@ -513,15 +513,16 @@ The present call is:
 141c41620  XOR EDX,EDX
 141c41622  CALL qword ptr [RAX + 0xb0]            ; device->vtable[0x16] = Present(this, 0, 0, !loading)
 ```
-`CRenderEngine_EndFrame 0x141c412f0`. The two zeroed args are the same two that
-`IDXGISwapChain::Present` takes first (`SyncInterval`, `Flags`) — but this is the engine's **own**
-wrapper slot, not the DXGI call, so **the SyncInterval actually handed to DXGI is not visible at this
-site**. `CRenderInterface::ApplyFrameParams 0x141c42600` is where the frame parameters (vsync /
-quality / dirty flags) are collected (`docs/anno1800/engine/ENGINE-ARCHITECTURE.md` §"The render
-loop"), and the `engine.ini` record carries a `VSync`/`SetVSync` pair
-(`docs/anno1800/engine/ENGINE-GRAPHICS-SETTINGS.md:41`). The 0/0 arguments at `0x141c41620` are
-therefore **INFERRED** to mean "present without waiting, pacing applied elsewhere"; the DXGI
-`PresenterParameters` were not read.
+`CRenderEngine_EndFrame 0x141c412f0`. The wrapper is called with `EDX=0` (the SyncInterval argument)
+and `R8D=0`; this is the engine's **own** wrapper slot, not the DXGI call, so the SyncInterval actually
+handed to DXGI is still **UNKNOWN**. **Correction 2026-11-28:** `CRenderInterface::ApplyFrameParams
+0x141c42600` is **not** the frame-params collector. Decompilation shows it copies a 0x40-byte
+**quality record**, calls `FUN_141c35770` (writes quality fields `+0x4c..+0x7c` and flags `+0x1b0`) and
+`FUN_141d0dd30` (device quality); it contains no viewport/VSync/frame parameters. The earlier
+attribution is withdrawn. The `engine.ini` `VSync`/`SetVSync` pair
+(`docs/anno1800/engine/ENGINE-GRAPHICS-SETTINGS.md:41`) is still the only pacing-related configuration;
+where it reaches the swap chain is **NOT FOUND**, and no engine frame limiter or adaptive quality exists
+(§8.3).
 
 **There is no frame cap in the code examined**: nothing in `BeginFrame`/`EndFrame` sleeps or
 blocks on a timer. The only time-related waits are the job-system condition variables of §2.6.
@@ -1280,8 +1281,9 @@ The honest summary: **the engine measures and reports; it does not auto-tune.** 
 from keeping per-frame work small (§3.7, §5, §6), not from scaling down when it is slow.
 
 `Present` is issued **every frame**, unconditionally: `CRenderEngine_EndFrame` calls the device's
-present slot at `0x141c41622` with no surrounding gate, and the swap chain's `SyncInterval` is a
-`CRenderInterface::ApplyFrameParams 0x141c42600` parameter (§3.3).
+present wrapper at `0x141c41622` with `EDX=0`/`R8D=0` and no surrounding gate. The actual DXGI
+`SyncInterval` is behind that wrapper and remains **UNKNOWN**; `0x141c42600` is the **quality applier**,
+not `ApplyFrameParams` (§3.3 correction).
 
 ---
 
@@ -1476,7 +1478,7 @@ Not classified here (a further 140 functions of this dump): the container/templa
 | `0x141c412f0` | `CRenderEngine_EndFrame` | 2,006 | **`EndFrame`**: manager/renderer finalisers, then the present `CALL [RAX+0xb0]` on `[0x1462bc820]` with `RDX=0,R8=0,R9B=(loads-in-flight==0)` |
 | `0x141c41f80` | — | 19 | 19-byte thunk into the pass-graph entry; submits through `FUN_1400ca070` and executes the pass list |
 | `0x141c42170` | — | 91 | **the pass-list executor**: iterates `ctx+0x10..+0x18`, `pass->vtable[0x248]` binds, `pass->vtable[0x28]` executes |
-| `0x141c42600` | — | 13 | 13-byte thunk: `ApplyFrameParams` (frame params / viewport / vsync collection) |
+| `0x141c42600` | — | 13 | **quality applier**, not `ApplyFrameParams` — copies a 0x40-byte quality record, `FUN_141c35770` writes `+0x4c..+0x7c`/flags `+0x1b0`, `FUN_141d0dd30` applies device quality |
 | `0x141c44880` | — | 852 | **commit one queue slot** (the `0x1400e8506`/`0x1400e8522` target): write buffer → read buffer |
 | `0x141c44be0` | — | 15 | 15-byte thunk: the render tick that walks the per-thread queues |
 | `0x141c45f30` | `DrainRenderMessageQueue` | 9 | 9-byte thunk into the drain loop: `FUN_141c36aa0` per record, then dispatch |

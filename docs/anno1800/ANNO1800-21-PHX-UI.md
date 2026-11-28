@@ -243,6 +243,23 @@ FOUND.
 | EC | 1 | `0xBD64A1B1` | `0x145F2ACC8` | `0x145F27D10` | `0x01` | `0x030` |
 | PA | 1 | `0x6AF47F78` | `0x145F27618` | `0x145F27D10` | `0x01` | `0x040` |
 
+**Class descriptor layout (CONFIRMED 2026-11-28).** Each row above is a 0x28-byte descriptor:
+
+```c
+struct PhxClassDesc {          // e.g. 0x145F265D8 (TS@0x65), 0x145F2AAB8 (FT@0x65), 0x145F26A08 (SC)
+    uint8_t  guid[16];         // +0x00  class GUID (32-byte pair at 0x11/0x65)
+    void    *vtable;           // +0x10  class vtable (0x145F27D10 for TS/FT/IM/BE/…; 0x145F266F0 for SC)
+    uint32_t classId;          // +0x18  numeric class id (0xC697C96C, 0xD90A3EEF, 0x1795CB2B)
+    uint32_t size;             // +0x1C  serialized/schema size (0x58, 0x38, 0x168)
+    uint32_t align;            // +0x20  alignment (8)
+    uint32_t pad;              // +0x24  0
+};
+```
+
+The `+0x28` value in the older text is a second size, not the C++ allocation size (WI/SC allocation
+sizes are `0x48`/`0x158`). The descriptor does **not** carry the property grammar; that remains after
+`0x64/0x65`.
+
 UNRESOLVED (same numeric id, different GUID, not in the exe — so the GUID is not redundant with the id; reason NOT
 FOUND, not "editor-only"): `WI` `a11b96b3…` (101 files) and `a82f13ce…` (13), one `IM` `9242880b…`, one `SC`
 `95926d8c…`, one `CP` `6e04229b…`, the odd `TS` `a65789a9…` (id `0xCD6D9D63`).

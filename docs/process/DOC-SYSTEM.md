@@ -31,7 +31,7 @@ the corpus this plan has to keep. Current state after P1: 471 files, 316 violati
 | Broken relative links | **24** | 18 of them inside `archive/` (dead `.tsv`/`src` targets) |
 | Files whose only job is to list other files | **12** | four of them call themselves "the single index" |
 | Distinct target structures proposed since 2026-11-07 | **3** | see §2 |
-| Markdown files on disk that **git does not track** | **30** | `.gitignore:11` `reference/` also matches `docs/anno1800/reference/` — see §6 P1 finding |
+| Markdown files on disk that **git does not track** | **1** | was 30: `.gitignore`'s unanchored `reference/` hid 26 archived sources — see §6 P2 |
 
 Two measurements that explain the last two years of churn:
 
@@ -228,12 +228,20 @@ Two corrections made during execution, both recorded rather than hidden:
 2. **The archive did not move.** All 297 archived sources are Anno 1800 and `MOVED.tsv` addresses them at
    their current paths, so they stay at `anno1800/archive/`; see the correction in §3.
 
-**P1 finding, resolved differently than planned.** `.gitignore:11` (`reference/`, unanchored) does
-still match `docs/anno1800/reference/` at every depth. The concrete harm is fixed by moving the three
-documents out of that directory; anchoring the rule is *not* done, because it would also expose 3.7 MB
-of decompiled `.txt` dumps and screenshots to version control, which is a policy decision for the
-repository owner. Until it is taken, **do not put a document under a directory named `reference/`,
-`work/`, `dist/`, `external/`, `workspace/` or `docs-backup/`** — git will silently ignore it.
+**P1 finding, resolved.** `.gitignore`'s scratch rules were unanchored, so `reference/` also matched
+`docs/anno1800/archive/superseded-2026-11-27/reference/` and silently hid **26 archived source
+documents** — on disk, absent from every clone, one `git clean -xfd` from being lost, while `MOVED.tsv`
+claimed those originals were preserved. Measuring first settled it: there is **no root-level
+`reference/` directory** in this checkout, so anchoring cost nothing. The rules are now `/reference/`,
+`/work/`, `/dist/`, `/external/`, `/workspace/`, `/docs-backup/`, and under `docs/` only the large
+decompiler dumps stay ignored (`docs/**/reference/**/*.txt`, `*.png`). The 26 documents and
+`VisualTest.ps1` are now tracked; 4.6 MB of `RD3D-*-DECOMPILED.txt` and 2.2 MB of captures remain
+ignored. Version control now covers **498 of 499** Markdown files, the exception being a vendored
+`.opencode` skill.
+
+The rule still stands as advice: **do not put a document under a directory named `reference/`, `work/`,
+`dist/`, `external/`, `workspace/` or `docs-backup/` anywhere except the repository root**, and if you
+do, re-check `git check-ignore -v <path>` before assuming it was committed.
 
 *Measured result: `DG-LAYOUT` **28 → 0**; violations 316 → 227; every living file has one kind
 (`evidence` 37, `generated` 5, `journal` 1, `archive` 307). **No violation code's count grew** — that is

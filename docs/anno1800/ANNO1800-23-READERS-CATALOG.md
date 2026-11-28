@@ -3377,6 +3377,23 @@ Cell storage (`FUN_141dc5cb0`): a chunk holds a **32 x 32 grid** at `chunk+0xb0`
 (overlay/animation bits), `0x8000000` (a "keep bits" marker) and the `0xf00000ff` mask; the exact bit
 meanings and the tile-to-UV/geometry step (in `FUN_141ceeaa0`/`FUN_141dcc610`) are still **OPEN**.
 
+### 49.7 Neighbor graph and tile-id buckets (PARTIAL, 2026-11-28)
+
+The cell graph is maintained before the draw:
+- `FUN_141dc7b80(cell)` counts the eight neighbor pointers at `cell+0x18` (qword slots) and calls
+  `FUN_141d114c0` when fewer than two neighbors remain, otherwise `FUN_141d11b30`.
+- `FUN_141d11b30` queues the cell into `manager + (tileId + 5) * 0x18` when `tileId < 10`; the tile id is
+  `cell[0]`. This is the bucket the draw consumes.
+- `FUN_141d114c0` rewrites the eight neighbor links (removes the cell from the old neighbor's slot and
+  inserts it into the new one) and calls `FUN_141d11840`/`FUN_141d0f6b0` for recursive cleanup and
+  reset (bounds/neighbors/mesh list).
+- `FUN_141d0f6b0` frees the per-cell mesh list (`+0x78..+0x80` vector, `0x50`-byte elements) and resets
+  the cell to the empty state.
+
+Still **OPEN:** the actual vertex/UV builder that turns a tile id plus these eight neighbor slots into
+`StreetVertex`/`StreetTangentVertex` data; the present decode is the CPU cell graph and bucket assignment
+that builder reads.
+
 ### 49.2 The ids on campaign_colony01_prosperity_01
 
 | StreetID | cells | asset (GUID, name) | cfg | DecalMapping | DecalVariation |

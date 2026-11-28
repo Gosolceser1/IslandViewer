@@ -496,17 +496,8 @@ public sealed partial class Dx12Viewer
 
 	private void DisposeShippedDecals()
 	{
-		foreach (ShippedModelWaterVariant variant in _decalVariants.Values)
-		{
-			variant.Pipeline.Dispose();
-			variant.Root.Dispose();
-		}
-		_decalVariants.Clear();
-		foreach (ID3D12Resource texture in _decalTextures)
-		{
-			texture.Dispose();
-		}
-		_decalTextures.Clear();
+		DisposeShippedVariants(_decalVariants);
+		DisposeShippedTextures(_decalTextures);
 		_decalHeap?.Dispose();
 		_decalMaterials?.Dispose();
 		_decalInstances?.Dispose();

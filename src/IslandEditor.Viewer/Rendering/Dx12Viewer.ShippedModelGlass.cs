@@ -315,32 +315,8 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>The per-frame inputs (space 0 table) of the glass pass, by RDEF name.</summary>
-	private void WriteModelGlassPixelDescriptor(CpuDescriptorHandle handle, string? name)
-	{
-		switch (name)
-		{
-			case null:
-				WriteNullTexture2DSrv(handle);
-				return;
-			case "cColorBufferCopy" when _water != null && _water.RecreateSrv(WaterPass.SceneColourSrvSlot, handle):
-				return;
-			case "cDepthBufferCopy" when _depthCopy != null:
-				_device.CreateShaderResourceView(_depthCopy, new ShaderResourceViewDescription
-				{
-					Format = FrameDepthSrvFormat,
-					ViewDimension = ShaderResourceViewDimension.Texture2D,
-					Shader4ComponentMapping = 5768,
-					Texture2D = new Texture2DShaderResourceView { MostDetailedMip = 0, MipLevels = 1, PlaneSlice = 0 },
-				}, handle);
-				return;
-		}
-		if (WriteSsrDescriptor(handle, name))
-		{
-			return;
-		}
-		ReportModelGlassUnbound(name, "no viewer resource is wired to this name");
-		WriteNullTexture2DSrv(handle);
-	}
+	private void WriteModelGlassPixelDescriptor(CpuDescriptorHandle handle, string? name) =>
+		WriteShippedModelPixelDescriptor(handle, name, ReportModelGlassUnbound);
 
 	private void DrawShippedModelGlass(float aspect, Matrix4x4 viewProjection, CpuDescriptorHandle rtv, CpuDescriptorHandle dsv)
 	{
@@ -458,17 +434,8 @@ public sealed partial class Dx12Viewer
 
 	private void DisposeShippedModelGlass()
 	{
-		foreach (ShippedModelWaterVariant variant in _modelGlassVariants.Values)
-		{
-			variant.Pipeline.Dispose();
-			variant.Root.Dispose();
-		}
-		_modelGlassVariants.Clear();
-		foreach (ID3D12Resource texture in _modelGlassTextures)
-		{
-			texture.Dispose();
-		}
-		_modelGlassTextures.Clear();
+		DisposeShippedVariants(_modelGlassVariants);
+		DisposeShippedTextures(_modelGlassTextures);
 		_modelGlassHeap?.Dispose();
 		_modelGlassMaterials?.Dispose();
 		_modelGlassInstances?.Dispose();

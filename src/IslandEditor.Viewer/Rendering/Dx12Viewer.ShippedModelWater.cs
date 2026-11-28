@@ -673,17 +673,8 @@ public sealed partial class Dx12Viewer
 
 	private void DisposeShippedModelWater()
 	{
-		foreach (ShippedModelWaterVariant variant in _modelWaterVariants.Values)
-		{
-			variant.Pipeline.Dispose();
-			variant.Root.Dispose();
-		}
-		_modelWaterVariants.Clear();
-		foreach (ID3D12Resource texture in _modelWaterTextures)
-		{
-			texture.Dispose();
-		}
-		_modelWaterTextures.Clear();
+		DisposeShippedVariants(_modelWaterVariants);
+		DisposeShippedTextures(_modelWaterTextures);
 		_modelWaterHeap?.Dispose();
 		_modelWaterMaterials?.Dispose();
 		_modelWaterInstances?.Dispose();

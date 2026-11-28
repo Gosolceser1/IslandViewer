@@ -43,7 +43,7 @@ same check was run on `002_moderate_battlesite_01.gamedata.data`: the decoded tr
 `describe-file` line for line (§1).
 
 **Deviation from the brief, stated:** `RdaConsole read "<game>" "<path>|gamedata.data"` cannot work —
-its `read` resolves the path against the *top-level* entry table only (`tools\projects\RdaConsole\Program.cs`,
+its `read` resolves the path against the *top-level* entry table only (`tools\RdaConsole\Program.cs`,
 `Read`), and `gamedata.data` is a member of an inner `RdaArchive` (the `.a7m`/`.a7t` bundle), not a
 top-level entry. The measured result is `not found: …a7m|gamedata.data`. The extraction therefore used
 the scratch `IslProbe batch` that `04-ISLANDS.md` §0 already used for the 35-island sample; it calls

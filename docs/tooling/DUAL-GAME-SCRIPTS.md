@@ -83,7 +83,7 @@ What the 117 project can already do, and the first data→exe references it prod
 
 | script | game selection | on Anno 1800 | on Anno 117 |
 |---|---|---|---|
-| `tools/projects/RdaConsole` | `gameindex`/`info`/`read` take the install folder | unchanged output | `gameindex` reads the index: `file_h.db v3 live=429,641 deleted=22,836 archives=42`; `info`/`read`/`inspect` work on all 42 archives |
+| `tools/RdaConsole` | `gameindex`/`info`/`read` take the install folder | unchanged output | `gameindex` reads the index: `file_h.db v3 live=429,641 deleted=22,836 archives=42`; `info`/`read`/`inspect` work on all 42 archives |
 | `tools/FileDbDiff/file_db_diff.py` | `--game`, `--maindata`, `--profile` | unchanged output | fails loudly: structure ids are not the 1800 tree; names the 117 layout |
 | `tools/FileDbDiff/filedb_path_lookup.py` | `--file`, `--profile` | unchanged | works — binds attributes by name |
 | `tools/FileDbDiff/filedb_layout_probe.py` | `--file`, `--profile` | unchanged | works — reports 452,477 `FileName` records |

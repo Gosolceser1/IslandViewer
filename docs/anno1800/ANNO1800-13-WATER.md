@@ -6318,7 +6318,7 @@ Still not produced (printed, null views): `cScreenReflectMap` / `cScreenReflectN
 lake vertex merge (index sharing only). The capture draws 5 sky faces; the viewer draws 6.
 
 Frame check, `colony01_c_01` 1280x800, `--target 306.42,22.78,491.91 --distance 70 --pitch 30`, debug layer on,
-no validation message: `docs/anno1800/audit/screens-2026-11-25/inland-colony01_c_01-viewer-vs-shipped.png`
+no validation message: `docs/evidence/1800/screens-2026-11-25/inland-colony01_c_01-viewer-vs-shipped.png`
 (left viewer port, right shipped). All-island gate: not run yet.
 
 ---
@@ -6345,7 +6345,7 @@ input is bound by the name the shader reflects, and every state comes from the c
   the half-size viewport.
 - **Check:** grazing view of the colony01_c_01 gorge (`--target 306.42,22.78,491.91 --distance 60 --pitch 10
   --warmup 4`), A/B in one build with `ISLAND_SHIPPED_INLAND_SSR=0`. 65,300 px differ by more than 24. With SSR the
-  pool shows a smooth reflection of the cliff and bank (`docs/anno1800/audit/screens-2026-11-25/ssr-colony01_c_01-off-on.png`,
+  pool shows a smooth reflection of the cliff and bank (`docs/evidence/1800/screens-2026-11-25/ssr-colony01_c_01-off-on.png`,
   `...-port-off-on.png`). Debug layer clean.
 - **Open:** with the SSR chain skipped (diagnostic arm), psRiver shows hard-edged bands. Clearing both SSR maps does
   not change one pixel, so the bands come from other state the skipped chain leaves; this is not traced. The default

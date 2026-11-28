@@ -1555,4 +1555,3 @@ Kinds: **coalesce fallback** (`?? value`), **ternary default** (`cond ? x : lite
 | `src/IslandEditor.Viewer/Window/LoadingScreen.cs:254` | clamp bound | shape | `int sourceY = Math.Clamp(y * band.Height / bandHeight, 0, band.Height - 1);` |
 | `src/IslandEditor.Viewer/Window/LoadingScreen.cs:257` | clamp bound | shape | `int sourceX = Math.Clamp(x * band.Width / width, 0, band.Width - 1);` |
 | `src/IslandEditor.Viewer/Window/LoadingScreen.cs:596` | clamp bound | shape | `graphics.FillRectangle(fill, barLeft, barTop, (float)(barWidth * Math.Clamp(percent / 100.0, 0, 1)), barHeight);` |
-

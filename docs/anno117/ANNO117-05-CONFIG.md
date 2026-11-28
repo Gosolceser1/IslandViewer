@@ -24,7 +24,7 @@ was written, moved or renamed. Scratch is `%TEMP%\opencode\anno117\config\`.
 | extraction | `RdaConsole extract <game> <path> <dir>` | every extracted size equals the census size |
 | XML structure | `xml.etree.ElementTree.iterparse` (both games' export documents are well-formed) and a comment-stripping tag scanner for the `</>` dialect, which is not XML | element multisets recomputed two ways; both agree |
 
-`RdaConsole survey` was **not** used: `tools/projects/RdaConsole/FileInspector.cs` (`SurveyCommand`) groups by
+`RdaConsole survey` was **not** used: `tools/RdaConsole/FileInspector.cs` (`SurveyCommand`) groups by
 extension and decodes a sample per extension — it emits `extension,files,checked,decoded,kinds,…`,
 not paths. Path enumeration had to come from the directory entries.
 

@@ -262,7 +262,7 @@ change at all (§5).
 
 ## 4. Step 3 — encode: the CLI cannot do it, the library can
 
-**`RdaConsole filedb-roundtrip` cannot consume an edited XML.** `tools/projects/RdaConsole/Program.cs:518`
+**`RdaConsole filedb-roundtrip` cannot consume an edited XML.** `tools/RdaConsole/Program.cs:518`
 decodes to an in-memory string and immediately feeds that same string back to
 `FileDbIslandCodec.Encode`; there is no file argument and no `--from-xml` mode. The prototype is
 therefore **blocked at the encode step for the CLI route** — recorded as such in `results.csv`.

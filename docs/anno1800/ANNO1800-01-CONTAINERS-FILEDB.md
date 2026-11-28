@@ -1346,7 +1346,7 @@ corroboration only): `GritMapWidth/Height` 256, `PageSize` 512, `MinMeshLevel` 2
 - Waterfall emitters (→ water / `ANNO1800-11`): `WaterfallScene` now `position + R * (offset * scale)`; offsets up to
   (0.27, 7.28, 0) (`waterfall_01.cfg`); `colony01_c_01` 230 objects (GUID 100961), tilt 44.6°; error median 0.97 m, p90
   4.0 m, max 20.1 m (object at (306.4, 22.8, 491.9), scale 3.63); knots within 7.1 m (median 1.45 m);
-  `docs/anno1800/audit/screens-2026-11-25/waterfall-worst-before-after.png`.
+  `docs/evidence/1800/screens-2026-11-25/waterfall-worst-before-after.png`.
 
 ### 11.7 Prop tasks and gates from VERIFY-ARCHIVE-SCAN (→ `ANNO1800-12-PROPS-RENDER.md`)
 

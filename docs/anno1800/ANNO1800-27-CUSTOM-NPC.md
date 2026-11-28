@@ -513,7 +513,7 @@ removed; the hint bubble points at the lighthouse and her portrait.
 
 `validate.py` result: **150/150 checks passed**. The gate reads the game's own files
 (`assets.xml`, `datasets.xml`, `properties.xml`, `templates.xml`, `texts_english.xml`,
-`Anno1800.exe`), extracts them through `tools/projects/RdaConsole`, and writes them to a scratch
+`Anno1800.exe`), extracts them through `tools/RdaConsole`, and writes them to a scratch
 folder — no shipped data is stored in the repository.
 
 ### 5.2 Verification status — what is proven, and what is not
@@ -654,7 +654,7 @@ fast-forward 10–15 minutes to see a second island or a war, save and reload.
 | `0x1409b9840` | `CParticipantManager::CreateParticipant_IfNecessary`; call to the lookup at `0x1409b9ae8` | decompile + `refs` |
 | `0x145077878` / `0x145144508` | `CPropertyConstructionAI` / `rdgs::CPropertyMilitaryAI::OnGameTick` (class + first method strings) | defined strings + `ENGINE-TREE` |
 
-**Shipped data (`<game>\maindata`, read with `tools/projects/RdaConsole`)**
+**Shipped data (`<game>\maindata`, read with `tools/RdaConsole`)**
 
 | path | fact |
 |---|---|

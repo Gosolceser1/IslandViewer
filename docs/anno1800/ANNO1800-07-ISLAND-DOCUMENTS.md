@@ -943,7 +943,7 @@ Ranked unused (impact × population) — all engine read sites **NOT FOUND** unl
 ## 9. Bundle partial-read audit (2026-11-10) and reader reach (2026-11-11)
 
 Source: `audit/READER-BUNDLE-2026-11-10.md` (Anno 1800 retail `maindata`, 301 bundles; measuring tool
-`tools/projects/BundleCensus/` — `Program.cs`, `BezierDetail.cs`, `Rd3dCensus.cs`, `MinInfoCensus.cs`, `MemberCensus.cs`, decoding
+`tools/BundleCensus/` — `Program.cs`, `BezierDetail.cs`, `Rd3dCensus.cs`, `MinInfoCensus.cs`, `MemberCensus.cs`, decoding
 with the project's `FileDbDocument` + `FileDbXmlConverter` and reading the reader's view through
 `GameDataTree.StaticPlacements` / `IslandWater` / `IslandCatalog`). Viewer line numbers are as of 2026-11-10; several
 gaps were closed later (§8).
@@ -1197,7 +1197,7 @@ Population: `--particle-population` 20,463 PARTICLE entries, **drawn 14,616 on 1
 held back VISIBILITY 2,195, OBJECTLINK 1,281, SEQUENCE 870, DAMAGE 510, BONELINK 478, COLOR 412, one-shot 59, ANIMATION 39,
 ORIENTATION 3. `--placed-models` 277,706 entries, **8,581 held back on 45 islands** (PROP BONELINK 7,397, MODEL VISIBILITY
 493, MODEL BONELINK 220, PROP VISIBILITY 198, CLOTH VISIBILITY 109, FILE VISIBILITY 59, COLOR 92, others 13). Renders
-(`screens-2026-11-26/thirdparty/*`, debug layer, 0 messages): `moderate_3rdparty02_01` ambassador ship
+(`docs/evidence/1800/screens-2026-11-26/thirdparty/*`, debug layer, 0 messages): `moderate_3rdparty02_01` ambassador ship
 (`ambassador_ship.cfg`, mask 134217728, sequence 1000) not drawn — hull asks bit 64; `moderate_3rdparty06_01` chimney
 smoke plays; `moderate_3rdparty03_01` identical. Open: DAYNIGHT not applied; `AdaptTerrainHeight`/`UNEVENTERRAIN_TRANSFORM`
 not applied on particles; particle pass is hand-ported `Waterfall.hlsl`, not `particle.fxo`; ORIENTATION composition
@@ -4819,7 +4819,7 @@ Tokens the coverage gate flags that are dropped on purpose, grouped by source an
 | source | reason | tokens |
 |---|---|---|
 | `ANNO1800-ISLAND-DATA-COVERAGE-2026-11-24.md` | spelling/formatting variant of a fact carried in the section named in §0 (sub-path, offset list, quoted call text), or a tooling/doc path that the section links under its new name | `.rdp/.brp/.bfg/.ifo/.sp` `docs/anno1800/readers/reader-gamedata.md` `docs/anno1800/readers/reader-island-xpaths.md` `docs/audit/reader-reach-2026-11-11.md` `docs/audit/reader-unread-2026-11-10.md` `instances/none/{index,position,rotation,scale,color,adaptterrainheight}` `objects/birdflock` `objects/feedbackcontroller/*` `objects/mesh/dyecolor` `objects/mesh/flags/flags` `objects/mesh/sequencedata/currentsequenceid` `objects/participantid/id` `objects/questobject/objectwasvisible` `terrain/gritmapwidth/height` `tintmaplevels/allnormalmaplevels` |
-| `ANNO1800-PLACEMENT-GATES-2026-11-26.md` | spelling/formatting variant of a fact carried in the section named in §0 (sub-path, offset list, quoted call text), or a tooling/doc path that the section links under its new name | `3rd_party_05_fountain_01` `animation_transform` `colony02_3rdparty10_01-userview-*` `color_transform` `distancescale_transform` `r8=[comp+0x10]` `r9=[comp+0x14]` `screens-2026-11-26/thirdparty/*-close-{before,after-state}.png` `startinvisible` `visibility_transform` |
+| `ANNO1800-PLACEMENT-GATES-2026-11-26.md` | spelling/formatting variant of a fact carried in the section named in §0 (sub-path, offset list, quoted call text), or a tooling/doc path that the section links under its new name | `3rd_party_05_fountain_01` `animation_transform` `colony02_3rdparty10_01-userview-*` `color_transform` `distancescale_transform` `r8=[comp+0x10]` `r9=[comp+0x14]` `docs/evidence/1800/screens-2026-11-26/thirdparty/*-close-{before,after-state}.png` `startinvisible` `visibility_transform` |
 | `CONTENT-LAYERS.md` | path spellings and script API names (`session.*` etc.); the facts are in §10.2 in condensed spelling | `<island>.a7m\\|_gamedata/<island>/*.ctt` `<island>.a7m\\|_gamedata/<island>/*.tmc` `<island>.a7m\\|gamedata.data` `<island>.a7m\\|rd3d.data` `@action` `@condition` `@delay(ms)` `camera.xml` `data\graphics\**\*.cfg` `data\shaders\**` `delay` `export\main\asset\assets.xml` `export\main\asset\properties.xml` `flow/*` `game.*` `meta_background_camera.a6cam` `render.*` `session.*` `site-packages` `sys.stdout` `system.*` `system/*` `tick()` `ts.*` |
 | `DECODED-ISLANDS-STUDY.md` | spelling/formatting variant of a fact carried in the section named in §0 (sub-path, offset list, quoted call text), or a tooling/doc path that the section links under its new name | `centre` `filedbreader-3.0.3/filedbreader/filedbreader.exe` `filedbreader-3.0.3/filedbreader/fileformats/*.xml` `islandformats-46.182/*.xml` `meshes/0/*` `meshes/0/0x0.xml` `meshes/1/*` `meshes/3/0x0.xml` `meshes/4/0x0.xml` `meshes/5/0x0.xml` `meshes/6/0x0.xml` `meshes/7/0x0.xml` `rdaconsole-1.2/build/rdaconsole.exe` `reference/decoded/native-islands/data/` `tintatlas.build` `viewerapp` `zipfile` |
 | `ENGINE-IMPLICIT-LOADS-2026-11-24.md` | spelling/formatting variant of a fact carried in the section named in §0 (sub-path, offset list, quoted call text), or a tooling/doc path that the section links under its new name | `0x141177b00` `0x141ddc8f0` `0x141dde030` `docs/anno1800/readers/anno1800-engine-file-loaders-2026-11-24.md` |

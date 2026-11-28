@@ -302,16 +302,18 @@ The twelve competing indexes are gone. Five are derived from the tree by
 | `generated/INDEX.md` | 5 machine listings |
 
 The old `docs/INDEX.md` and `docs/INVENTORY.md` were stale generated output (748 and 390 documents
-against a real 465) and were deleted rather than regenerated: a generated list nobody reads is a file
-that lies slowly. `ANNO1800-00-INDEX.md` lost its "not merged yet" notes because those documents now
+against a real 464) and were deleted rather than regenerated: a generated list nobody reads is a file
+that lies slowly. Their producers `tools/docs_index.py`, `tools/docs_inventory.py` and
+`tools/docs_headers.py` went with them — a second, stale toolchain that emits wrong counts is worse
+than no toolchain. `doc_index_write.py` and `doc_headers_fix.py` replace all three. `ANNO1800-00-INDEX.md` lost its "not merged yet" notes because those documents now
 have numbers.
 
 *Measured: `DG-ORPHAN` 68 → 0, `DG-DUP` 3 → 0, `DG-LINK` 5 → 0.*
 
 ### P6 — Close the loop — **DONE 2026-11-27**
 
-`python -I tools/docs/doc_gate.py check` passes against an **empty baseline**: 0 violations, 465 files,
-155 living, 0 stubs, 0 orphans. Two warning classes remain and are deliberate:
+`python -I tools/docs/doc_gate.py check` passes against an **empty baseline**: 0 violations, 464 files,
+154 living, 0 stubs, 0 orphans. Two warning classes remain and are deliberate:
 
 - `DG-LINK` × 19 — dead links **inside `archive/`**. Archived documents are immutable snapshots of a
   past tree; repairing them would be editing the record, so the gate reports them and does not fail.
@@ -323,8 +325,8 @@ have numbers.
 
 | | before | after |
 |---|---:|---:|
-| Markdown files under `docs/` | 768 | **465** |
-| Living documents | 434 | **155** |
+| Markdown files under `docs/` | 768 | **464** |
+| Living documents | 434 | **154** |
 | Pointer stubs | 297 | **0** |
 | Unreachable living documents | 83 | **0** |
 | Violations | 1,167 | **0** |
@@ -332,7 +334,10 @@ have numbers.
 | Markdown files outside version control | 30 | **0** |
 
 The tree is now four layers deep at most, every living document has one kind and one name, every one is
-reachable from `docs/README.md`, and every rename is in `docs/MOVED.tsv` (460 rows).
+reachable from `docs/README.md`, and every rename is in `docs/MOVED.tsv` (867 rows). Non-Markdown
+assets are grouped rather than scattered: `anno117/{data,decompiled,scripts}/`, `anno1800/data/`,
+`anno1800/decompiled/`, `anno1800/preview/`, and 273 dated screenshots under `evidence/1800/` instead
+of inside the ledger directory.
 
 ## 7. Governance — what goes into AGENTS.md
 

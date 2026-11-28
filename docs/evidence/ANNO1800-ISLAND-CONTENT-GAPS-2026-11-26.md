@@ -75,7 +75,7 @@ The rest of the 198 unnamed paths are gameplay managers with no visual output (A
   `cTerrainVegetateMask` at **t11 space 0** (the per-draw table), not among the space-1 globals although constants.fxh:281
   declares it `shared`. The viewer now binds it there by name; the `null textures` line no longer lists t11.
 - **Not visible yet:** the shipped terrain draw is opt-in (`ISLAND_SHIPPED_TERRAIN=1`) and still renders its baked nodes
-  black (`screens-2026-11-26/irrigation/river-shipped.png`, `bank-shipped.png`: 28/40 nodes drawn, all dark). The default
+  black (`docs/evidence/1800/screens-2026-11-26/irrigation/river-shipped.png`, `bank-shipped.png`: 28/40 nodes drawn, all dark). The default
   hand terrain shader has no vegetate term, so the default frame is unchanged (`decals/river-before.png` vs
   `river-after.png`: identical). The log now says so (`terrain.africa` omission) instead of claiming the overlay applies.
   Delivery of the green banks depends on the shipped terrain path working.
@@ -102,7 +102,7 @@ The rest of the 198 unnamed paths are gameplay managers with no visual output (A
 configs are kept by `ResolveInstances` (sibling `.fc`) instead of being dropped as not drawable. 99 feedback objects,
 41 files, 0 read errors, **171 actors** drawn (kontor workers/carriers, impala and wildebeest herds, fishers, residents),
 0 actor GUIDs unresolved, 6 with no loop for the `Default` sequence, 507 further `GuidVariationList` choices and 61
-multi-model `-1` variations drawn with the first (pick NOT FOUND). Frames: `screens-2026-11-26/feedback/`
+multi-model `-1` variations drawn with the first (pick NOT FOUND). Frames: `docs/evidence/1800/screens-2026-11-26/feedback/`
 (`impala-after.png`, `kontor-after.png`, `market-*`, `userview-*`; the market diff marks 2,595 changed px, all actors).
 Still frame only: bind pose, no walk/timeline, no `UnitScaleFactor`/clip distance/`NightBehavior`, no scale element;
 `DummyId 0` actors stand at the object's origin (INFERRED — the DefaultState applier is not decoded).
@@ -186,7 +186,7 @@ and texture reads at one river pixel each (`tools/rdc/anno1800/rd_river_probe.py
   `TERRAIN.md:978`); night frames bind (0, 1, 0, 1) (`FRAME.md:624`). Fixed in `SkyAtmosphere.Loading.cs` and
   `PhysicalAtmosphere.Document.cs`. The viewer's ocean shader (`Water.hlsl:682`, `clamp(x², 0.2, 1)`) was darkened by
   the same value. Night is still not modelled (the day/night decomposition's inputs, CBPERFRAME-FILL §8a).
-- Result: `screens-2026-11-26/daynight/daynight-after*.png` — the river is muddy brown like the game.
+- Result: `docs/evidence/1800/screens-2026-11-26/daynight/daynight-after*.png` — the river is muddy brown like the game.
 - Also measured on this frame: `cDepthBufferCopy`/`cColorBufferCopy` are plain `Texture2D` in the game (the viewer binds
   a multisampled depth under MSAA — open), `cInlandWaterFlags` 0 where the river stores `<RenderFlags>0`.
 

@@ -32,7 +32,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | `checksum.db` layout | **HAVE layout / target OPEN** (2026-11-28) — 32 ASCII hex chars = digest text, no header/newline (`5c95022cd1c0dc28055f03187bc14774`); not `MD5(data0.rda)` (`a1f5a8a7…`), and not raw `file.db` MD5 (`4e72cc88…`) or SHA-256 prefix (`dad32eab…`) — the 589,185,296-byte loose `file.db` was hashed. Boot labels it `sha256:5c95022c…` and `(Verified)`, so it covers a normalized/live-index representation; which one and the validation order OPEN | `ANNO1800-01-CONTAINERS-FILEDB.md` §8 | DS |
 | imageinfos.dat key names | **HAVE** (2026-11-28) — key = **FNV-1a64(full shipped path, forward slashes, extension preserved)**; all 442,067 shipped paths × 10 spellings matched **422 of 9,558 IDs** exactly (e.g. `.../_gamedata/.../mapimage.png`, `data/ui/credits/logo_bink.png`) | `ANNO1800-01-CONTAINERS-FILEDB.md` §8.5 | DS |
 | `2052503.sp` | **NOT FOUND** (unknown) | `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§8.2) | DS |
-| per-extension loader for `.dds`/`.rdp`/`.ifo` | **MISSING** | `ANNO1800-01-CONTAINERS-FILEDB.md` §Z (§9.3) | DS |
+| per-extension loader for `.dds`/`.rdp`/`.ifo` | **HAVE readers** — `.dds` `0x141db9090` (DDS path); `.ifo`/`.rdp` are PseudoXML families parsed by the shared reader (24,262/24,643 = 98.5 %, `.ifo`/`.cfg`/`.prp` 21,538/21,538; 381 failures are binary/HTML); remaining gaps are downstream consumers, not the extensions | `ANNO1800-05-TEXTURES-DDS-PNG.md` §6.5; `ANNO1800-02-PSEUDOXML.md` §0 | DS |
 
 ## 2. `.cfg` object configs
 

@@ -480,7 +480,7 @@ public sealed partial class Dx12Viewer
 		if (_props.SrvHeap != null && _props.LutDescriptor >= 0)
 		{
 			CpuDescriptorHandle propHandle = _props.SrvHeap.GetCPUDescriptorHandleForHeapStart();
-			propHandle.Ptr = UIntPtr.Add(propHandle.Ptr, (int)(increment * (uint)_props.LutDescriptor));
+			propHandle = DescriptorTable.At(propHandle, increment, (uint)_props.LutDescriptor);
 			_device.CreateSrvNoted(_colorGradingLut, null, propHandle);
 		}
 
@@ -565,7 +565,7 @@ public sealed partial class Dx12Viewer
 		if (_props.SrvHeap != null && _props.NoiseDescriptor >= 0)
 		{
 			CpuDescriptorHandle propHandle = _props.SrvHeap.GetCPUDescriptorHandleForHeapStart();
-			propHandle.Ptr = UIntPtr.Add(propHandle.Ptr, (int)(increment * (uint)_props.NoiseDescriptor));
+			propHandle = DescriptorTable.At(propHandle, increment, (uint)_props.NoiseDescriptor);
 			_device.CreateSrvNoted(_blueNoise, null, propHandle);
 		}
 		_blueNoiseEnabled = 1f;
@@ -665,7 +665,7 @@ public sealed partial class Dx12Viewer
 					ResourceDescription.Texture2D(Format.R16G16B16A16_Float, (uint)_width, (uint)_height, 1, 1, (uint)_msaaSamples, 0, ResourceFlags.AllowRenderTarget),
 					ResourceStates.RenderTarget, new ClearValue(Format.R16G16B16A16_Float, ClearColor));
 				CpuDescriptorHandle msaaRtv = rtv;
-				msaaRtv.Ptr = UIntPtr.Add(rtv.Ptr, (int)(4 * rtvIncrement));
+				msaaRtv = DescriptorTable.At(rtv, rtvIncrement, 4);
 				_device.CreateRenderTargetView(_msaaColor, null, msaaRtv);
 			}
 			_post.CreateTargetViews(_device, rtv, rtvIncrement);

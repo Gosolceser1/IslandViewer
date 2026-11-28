@@ -127,7 +127,7 @@ internal sealed class AerialPerspectivePass : IDisposable
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap!.GetCPUDescriptorHandleForHeapStart();
 		device.CreateSrvNoted(sceneColourCopy, null, handle);
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)increment);
+		DescriptorTable.Advance(ref handle, increment);
 		ShaderResourceViewDescription depthView = new()
 		{
 			// The frame depth is R32G8X24_Typeless, so the only float cast D3D12 allows from it is
@@ -254,7 +254,7 @@ internal sealed class AerialPerspectivePass : IDisposable
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * 2u));
 		device.CreateSrvNoted(_transmittanceLut, null, handle);
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)increment);
+		DescriptorTable.Advance(ref handle, increment);
 		device.CreateSrvNoted(_multiscatLut, null, handle);
 	}
 

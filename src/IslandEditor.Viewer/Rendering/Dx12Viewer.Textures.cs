@@ -199,7 +199,7 @@ public sealed partial class Dx12Viewer
 	{
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = heapStart;
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)slot));
+		DescriptorTable.Advance(ref handle, increment, (uint)slot);
 		ShaderResourceViewDescription view = new()
 		{
 			Format = format,
@@ -274,7 +274,7 @@ public sealed partial class Dx12Viewer
 	{
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = heapStart;
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)slot));
+		DescriptorTable.Advance(ref handle, increment, (uint)slot);
 		ShaderResourceViewDescription view = new()
 		{
 			Format = format,

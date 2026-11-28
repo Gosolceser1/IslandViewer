@@ -564,7 +564,7 @@ public sealed partial class Dx12Viewer
 
 	private static CpuDescriptorHandle Handle(CpuDescriptorHandle start, uint increment, int slot)
 	{
-		start.Ptr = UIntPtr.Add(start.Ptr, (int)(increment * (uint)slot));
+		DescriptorTable.Advance(ref start, increment, (uint)slot);
 		return start;
 	}
 

@@ -351,19 +351,19 @@ internal sealed class EyeAdaptationPass : IDisposable
 		CpuDescriptorHandle at = _heap.GetCPUDescriptorHandleForHeapStart();
 		device.CreateConstantBufferView(new ConstantBufferViewDescription(
 			_constantsBuffer.GPUVirtualAddress, 256), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateSrvNoted(sceneColor, null, at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateSrvNoted(_perTileHistogramBuffer, StructuredView(tilesX * tilesY * 64), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateSrvNoted(_mergedHistogramBuffer, StructuredView(64), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateSrvNoted(ExposureBuffer, StructuredView(ExposureBufferBytes / sizeof(float)), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateUnorderedAccessView(_perTileHistogramBuffer, null, StructuredUav(tilesX * tilesY * 64), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateUnorderedAccessView(_mergedHistogramBuffer, null, StructuredUav(64), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateUnorderedAccessView(ExposureBuffer, null, StructuredUav(ExposureBufferBytes / sizeof(float)), at);
 
 		ExposureReadback = device.CreateCommittedResource(
@@ -409,19 +409,19 @@ internal sealed class EyeAdaptationPass : IDisposable
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle at = _heap.GetCPUDescriptorHandleForHeapStart();
 		device.CreateConstantBufferView(new ConstantBufferViewDescription(_constantsBuffer.GPUVirtualAddress, 256), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateSrvNoted(sceneColor, null, at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateSrvNoted(_perTileHistogramBuffer, StructuredView(tilesX * tilesY * 64), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateSrvNoted(_mergedHistogramBuffer, StructuredView(64), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateSrvNoted(ExposureBuffer, StructuredView(ExposureBufferBytes / sizeof(float)), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateUnorderedAccessView(_perTileHistogramBuffer, null, StructuredUav(tilesX * tilesY * 64), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateUnorderedAccessView(_mergedHistogramBuffer, null, StructuredUav(64), at);
-		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
+		DescriptorTable.Advance(ref at, increment);
 		device.CreateUnorderedAccessView(ExposureBuffer, null, StructuredUav(ExposureBufferBytes / sizeof(float)), at);
 		Console.WriteLine($"eye      resized to {width}x{height}: per-tile histogram {tilesX}x{tilesY} tiles, cbHistogram and all 8 eye descriptors rebuilt");
 	}

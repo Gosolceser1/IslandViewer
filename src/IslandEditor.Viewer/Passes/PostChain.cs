@@ -276,13 +276,13 @@ internal sealed class PostChain : IDisposable
 	public void CreateTargetViews(ID3D12Device device, CpuDescriptorHandle rtv, uint rtvIncrement)
 	{
 		CpuDescriptorHandle bright0Rtv = rtv;
-		bright0Rtv.Ptr = UIntPtr.Add(rtv.Ptr, (int)rtvIncrement);
+		bright0Rtv = DescriptorTable.At(rtv, rtvIncrement, 1);
 		device.CreateRenderTargetView(_bright0, null, bright0Rtv);
 		CpuDescriptorHandle bright1Rtv = rtv;
-		bright1Rtv.Ptr = UIntPtr.Add(rtv.Ptr, (int)(2 * rtvIncrement));
+		bright1Rtv = DescriptorTable.At(rtv, rtvIncrement, 2);
 		device.CreateRenderTargetView(_bright1, null, bright1Rtv);
 		CpuDescriptorHandle bright2Rtv = rtv;
-		bright2Rtv.Ptr = UIntPtr.Add(rtv.Ptr, (int)(3 * rtvIncrement));
+		bright2Rtv = DescriptorTable.At(rtv, rtvIncrement, 3);
 		device.CreateRenderTargetView(_bright2, null, bright2Rtv);
 	}
 
@@ -308,7 +308,7 @@ internal sealed class PostChain : IDisposable
 		for (int i = 0; i < PostSrvDescriptorCount; i++)
 		{
 			CpuDescriptorHandle handle = srvBase;
-			handle.Ptr = UIntPtr.Add(srvBase.Ptr, (int)(increment * (uint)i));
+			handle = DescriptorTable.At(srvBase, increment, (uint)i);
 			device.CreateSrvNoted(sceneColor, null, handle);
 		}
 		CreatePostSrv(device, PostPassSrvWindow.BlurHorizontal, 0, _bright0!);

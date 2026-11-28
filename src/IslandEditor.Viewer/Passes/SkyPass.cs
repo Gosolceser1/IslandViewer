@@ -543,7 +543,7 @@ public sealed class SkyPass : IDisposable
 	{
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap!.GetCPUDescriptorHandleForHeapStart();
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)slot));
+		DescriptorTable.Advance(ref handle, increment, (uint)slot);
 		ShaderResourceViewDescription view = new()
 		{
 			Format = Format.BC3_UNorm,

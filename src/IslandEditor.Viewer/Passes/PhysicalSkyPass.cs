@@ -213,7 +213,7 @@ internal sealed class PhysicalSkyPass : IDisposable
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		device.CreateSrvNoted(_transmittanceLut, null, handle);
-		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)increment);
+		DescriptorTable.Advance(ref handle, increment);
 		device.CreateSrvNoted(_multiscatLut, null, handle);
 	}
 

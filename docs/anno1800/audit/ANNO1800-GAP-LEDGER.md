@@ -62,7 +62,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | `.prp` `cAlignToTerrainNormal` vertex alignment | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.1, 768 files) | VW |
 | `.prp` `DIFFUSE_ENABLED` | **MISSING** — generic material parameter path confirmed (`0x141cd5930` name lookup + `FUN_141cd6000` value from `*param_2`); the `.prp` loader must preserve the `<Material>` name/value table, no dedicated struct field | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.5, §5.6.2 | VW |
 | `.prp` `cGlossinessFactor` assignment | **HAVE** (2026-11-28) — `0x141cda33d` calls `FUN_141cd6220`; null / type≠4 → default `XMM8 = [0x14550d868] = 1.0` (`0x141cd9700`, `0x141cda356`); type 4 → `[RAX+0x20]`. The 225 `.prp` materials without the tag get **1.0**, not 0. `cGlossiness` (125 tags) is **not in the exe** — dead data | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.6.3 | VW |
-| `PROP_TINT_ENABLED` second tint | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.3, 486 files) | VW |
+| `PROP_TINT_ENABLED` second tint | **MISSING** — not a name-based exe parameter: raw string scan finds no `PROP_TINT_ENABLED`; it is a shader define carried by the effect path (`prop_plant.fx:165-171`) that the `.prp` loader maps to a material flag. Viewer should apply the second tint from the data tag | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.3 | VW |
 | `<Colors>` palette → instance colour rule | **OPEN** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§O 1) | DS |
 | Decal mesh `0x141e6a490` grid rule | **HAVE** (exe) / viewer use not checked | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§6.5) | VW |
 | `Terrain` decal pass (`decal_pbr.fx`) | **MISSING** in viewer (DECAL = non-drawable placement) | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§4.4, §6.2) | VW |

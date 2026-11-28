@@ -636,6 +636,12 @@ same as invented).
 | **`WATER_CUTOUT_ENABLED`** | 0 | 20,016 / **5,254** | FX | `model_materials.fxh:209-216` ("This mesh can't be covered by ocean water", default false) → `model_footer.fxh:473-482` writes `WATER_CUTOUT_STENCIL_REF` into the stencil; distinct from the geometry volume `CUT_OUT_WATER`/`CUT_OUT_TERRAIN` (§3.4) |
 | `cAdjustToTerrainHeight` | 0 | 574 / 473 | FX | `ADJUST_TO_TERRAIN_HEIGHT`/`AdaptTerrainHeight` is read by the **icon** path only, never the placement path |
 
+**`PROP_TINT_ENABLED` is not a name-based exe parameter (2026-11-28).** A raw string scan of the
+executable finds **no** `PROP_TINT_ENABLED`; the tag is a **shader define carried by the effect path**
+(`prop_plant.fx:165-171`, default false) that the `.prp` loader must map to a material flag/define. There
+is no string lookup to find, so the viewer should apply the second tint from the data tag, not look for an
+exe binding.
+
 **Applied 2026-11-28:** `WATER_CUTOUT_ENABLED` is now read into
 `ObjectMaterial.WaterCutout` and `PropMaterial.WaterCutout`. A `MODEL` material that draws on the
 `model_pbr` path keeps the compiled variant's `sbModelNormalsDepth` stencil state when that variant

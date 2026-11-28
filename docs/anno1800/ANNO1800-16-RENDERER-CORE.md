@@ -1576,6 +1576,11 @@ Formats a 1800 forward renderer needs (RF ids §7.4; RF→DXGI §7.5):
 | `RTT_PROP_DENSITY_MAP` (21) / `_BLURRED` (22) | `RF_R8G8_UNORM` (12) → DXGI 49, 128×128, two RG targets | none | `0x141e8f9df` format word `0xc`, `R9D 0x15/0x16`; `ANNO1800-11` §4.4 |
 | `RTT_WATER_PARTICLES` (15) | **INFERRED** `RF_R16G16B16A16F` (27) → 10 — the creation site copies a template (no static dword), but the water-effects capture draws are R16G16B16A16_FLOAT | — | `ANNO1800-13` B8/D8.6, events 7287-7291 |
 
+**Table re-read 2026-11-28** (`0x1451f5920` dwords): `[3] = 0x14` (`D32FS8`), `[6] = 0x1c`
+(`R8G8B8A8_UNORM`), `[8] = 0x1d` (`R8G8B8A8_SRGB`), `[12] = 0x31` (`R8G8_UNORM`), `[27] = 0x0a`
+(`R16G16B16A16F`), `[29] = 0x02` (`R32G32B32A32F`), `[32] = 0x1a` (`R11G11B10F`). These are the exact
+entries the rows above cite.
+
 **1800 is forward-shaded**: no G-buffer; nearest is `RTT_NORMALS` (depth+normal prepass by `TerrainNormalsDepth` /
 `PropNormalsDepth`, consumed by SSAO). `RTT_SHADOW` is a single depth-only target —
 `prop_terrain.fx:774-778 renderstateblock sbPropShadow { ColorWriteEnable = 0x0; }`. Multi-target passes declare

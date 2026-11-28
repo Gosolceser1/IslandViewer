@@ -421,7 +421,8 @@ visibility textures → compute fill → blur → consumer shaders → viewer de
 | stage | mechanism | evidence |
 |---|---|---|
 | 1. Test flag | per-prop vertex attribute bit `PRPF_NO_VISIBILITY_CHECK` (`0x8`); set → no clip | `functions_prop.fxh:85-89` |
-| 2. CPU command list | 12-byte records `{uint2 Position; uint Action}` in `manager+0x1e0..+0x1e8`; **builder OPEN**; `FUN_141efd6b0` flushes the list at `0x141efd713` (`lVar21/0xc`, max 1000/batch) | `FUN_141efd6b0`, `FUN_141e939a0` |
+| 2. CPU command list | 12-byte `{uint2 Position; uint Action}` records; **builder `FUN_141f01310`** takes rect `{x0,y0,x1,y1}`, optional mask bitset and action 0–7; per-channel bitset/width/height: R `+0x148/+0x14c/+0x158/+0x150`, G `+0x168/+0x16c/+0x178/+0x170`, B `+0x188/+0x18c/+0x198/+0x190`, A `+0x1a8/+0x1ac/+0x1b8/+0x1b0`; dedups set/clear and appends to `+0x1e0..+0x1e8`; wrapper `FUN_141efed20` | `FUN_141f01310` |
+| 2b. Rect/action source | caller of wrapper `FUN_141efed20` **not found** — only `.pdata` refs (indirect/ICF); per-prop rect/action selection OPEN | `refs 141efed20` |
 | 3. Upload | `cbPropVisibility { uint Height; uint Count }` at `+0x168`; `cPropVisibilityObjects` `+0x1b0` map/copy/unmap; `+0x1a0` = texture height, `+0x1a4` = count | `FUN_141e939a0`: `+0x1a0/+0x1a4`, `FUN_1443d82b0`, `vtable+0xa0/+0xa8` |
 | 4. Compute fill | `csPropVisibilityUpdate`: for each object, flip Y (`height-y-1`), switch `Action` 0–7 = set/clear R/G/B/A; `[numthreads(1,1,1)]` | `prop_visibility.fx:30-54`; `FUN_141e939a0` technique 0, renderer `vtable+0xC8` |
 | 5. Blur | `PropVisibilityBlur`: 9-tap 3×3 weights 0.05/0.11/0.22, samples R/G/B/A, writes RGBA to `RTT_PROP_VISIBILITY_MAP_BLURRED`; quad draw 6 | `prop_visibility.fx:121-158,171-185`; `FUN_141e90410`→`FUN_141e93e50` |
@@ -434,11 +435,13 @@ manager (name lookups, not created in `FUN_141e8ee40`) → **R8_UNORM INFERRED**
 visibility-map size (`cPropVisibilityTexHeight`, `cTerrainSize`); the exact create width/height come from
 `desc+8/+0xc` at `FUN_141e93760`.
 
-**Open stage.** The only missing link is the **CPU builder of the 12-byte command list** (which prop
-footprint emits which `Position`/`Action`); everything downstream (upload, compute, blur, consumers) is
-confirmed. The list lives in `manager+0x1e0..+0x1e8` and is consumed/flushed by `FUN_141e939a0` from
-`FUN_141efd6b0` at `0x141efd713`. Next: isolate the appender of those 12-byte records (vector push at
-`+0x1e0/+0x1e8`) and map its prop input.
+**Builder decoded; caller OPEN.** `FUN_141f01310` is the appender: it rasterizes the rectangle, checks the
+optional mask bitset, dedups through the four per-channel bitsets and appends `{x,y,action}`. Observed
+appended actions: 0/1 set/clear R, 2/3 set/clear G, case 4 appends 3 (same as clear G), 5 appends 4 (set B),
+6/7 set/clear A; the shader's action 5 (clear B) is not emitted by these cases — recorded as observed, not
+interpreted. The wrapper is `FUN_141efed20` (builder + `FUN_141f00d60`); **no direct caller** was found
+(only `.pdata` refs), so the per-prop rect/action selection is the remaining OPEN link. Everything
+downstream (upload, compute, blur, consumers) is confirmed.
 
 ### 4.4 Density MRT: 128 × 128, two RG targets (CONFIRMED)
 

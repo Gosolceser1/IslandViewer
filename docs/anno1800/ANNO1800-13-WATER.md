@@ -459,6 +459,14 @@ binds by name: `cWaterFlowMap` → `+0x18` (`0x141d1bccc`), `cUnderwaterHeightMa
 `cWaveHeightsFFT` → `+0x40`, `cFFTLargeWavesStaging` next. The `WaterFlow` resource is **delivered**: the
 engine binds it, the viewer parses the island grid (`IslandWater.cs` `Flow`) and binds `cWaterFlowMap`
 (`Dx12Viewer.ShippedTerrainDraw.cs:257` → `WaterPass.FlowSrvSlot`), and the water shader samples it.
+
+**`cUnderwaterHeightMap` builder effect (2026-11-28).** `FUN_141ded750` loads
+`data/shaders/fx/underwater_builder.fx` (`0x1452026a0`) through `FUN_141e9b9b0` with the defines
+`UNDERWATER_MIN_HEIGHT` (`0x145200270`), `UNDERWATER_CHUNK_SIZE` (`0x145200288`),
+`NUM_UNDERWATER_NODE_CONSTANTS` (`0x1452002a0`) and `UNDERWATER_MAX_HEIGHT` (`0x145200320`);
+`FUN_141dedaa0` is the builder run (950-line function; its technique/dispatch calls are not isolated yet).
+`RTT_UNDERWATER_BUILDER` is only a name-table entry (never registered). The builder's data source is the
+island height/chunk mask, and the target is `cUnderwaterHeightMap` (bound at `+0x20`).
 | `cTerrainHeightTex` | `constants.fxh:318` | 2D | **`register(t11)`**, 2 texels/world unit | terrain bake |
 | `cWaterRippleBumpMap` | `constants.fxh:323` | 3D | **`register(t16)`** | global |
 | `cPhysicalWavesMap0/1` | `constants.fxh:292-293` | 2D | `RT_PHYSICAL_WAVES_0/1` | physical-wave compute |

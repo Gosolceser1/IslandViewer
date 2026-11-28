@@ -100,14 +100,7 @@ public sealed partial class Dx12Viewer
 
 	private void CreateShippedModelWater(PropScene props, IReadOnlyDictionary<string, ID3D12Resource> textures, IReadOnlyDictionary<string, ID3D12Resource> normals)
 	{
-		List<(int Index, PropModel Model, PropGpuMesh Mesh)> parts = [];
-		foreach ((int modelIndex, PropGpuMesh mesh) in _propMeshByModel)
-		{
-			if (props.Models[modelIndex].ModelWaterMaterial != null)
-			{
-				parts.Add((modelIndex, props.Models[modelIndex], mesh));
-			}
-		}
+		List<(int Index, PropModel Model, PropGpuMesh Mesh)> parts = CollectShippedModelParts(props, model => model.ModelWaterMaterial != null);
 		if (parts.Count == 0)
 		{
 			return;

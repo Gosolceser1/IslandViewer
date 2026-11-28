@@ -26,6 +26,19 @@ public sealed partial class Dx12Viewer
 		return (bytes, FxoDocument.Read(bytes, GameProfiles.Anno1800.FileDb, path), FxoEffect.Read(bytes));
 	}
 
+	/// <summary>Parts of the scene whose model carries the family's material, in model order.</summary>
+	private List<(int Index, PropModel Model, PropGpuMesh Mesh)> CollectShippedModelParts(PropScene props, Func<PropModel, bool> hasMaterial)
+	{
+		List<(int Index, PropModel Model, PropGpuMesh Mesh)> parts = [];
+		foreach ((int modelIndex, PropGpuMesh mesh) in _propMeshByModel)
+		{
+			if (hasMaterial(props.Models[modelIndex]))
+			{
+				parts.Add((modelIndex, props.Models[modelIndex], mesh));
+			}
+		}
+		return parts;
+	}
 	/// <summary>One ShaderVisible CBV/SRV/UAV heap of at least one slot: the shipped families' heap rule.</summary>
 	private ID3D12DescriptorHeap CreateShaderVisibleSrvHeap(int slots) =>
 		DescriptorHeapFactory.CreateShaderVisibleSrv(_device, (uint)Math.Max(1, slots));

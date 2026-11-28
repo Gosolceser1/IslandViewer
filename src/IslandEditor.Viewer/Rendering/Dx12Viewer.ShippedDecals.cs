@@ -64,14 +64,7 @@ public sealed partial class Dx12Viewer
 
 	private void CreateShippedDecals(PropScene props, IReadOnlyDictionary<string, ID3D12Resource> textures, IReadOnlyDictionary<string, ID3D12Resource> normals)
 	{
-		List<(PropModel Model, PropGpuMesh Mesh)> parts = [];
-		foreach ((int modelIndex, PropGpuMesh mesh) in _propMeshByModel)
-		{
-			if (props.Models[modelIndex].DecalMaterial != null)
-			{
-				parts.Add((props.Models[modelIndex], mesh));
-			}
-		}
+		List<(int Index, PropModel Model, PropGpuMesh Mesh)> parts = CollectShippedModelParts(props, model => model.DecalMaterial != null);
 		if (parts.Count == 0)
 		{
 			Log.Info("decal.none", "shipped  decal_pbr: this scene places no .cfg DECAL of Type Terrain");
@@ -90,7 +83,7 @@ public sealed partial class Dx12Viewer
 		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelVariant1800 Variant)> drawn = [];
 		Dictionary<string, int> refused = new(StringComparer.Ordinal);
 		string? firstRefused = null;
-		foreach ((PropModel model, PropGpuMesh mesh) in parts)
+		foreach ((_, PropModel model, PropGpuMesh mesh) in parts)
 		{
 			IReadOnlyDictionary<string, string> fields = model.DecalMaterial!.DecalFields!;
 			string? reason = null;

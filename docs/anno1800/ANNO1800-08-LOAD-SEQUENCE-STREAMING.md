@@ -480,7 +480,12 @@ Slot 13 (`+0x68`, `0x1450bcfe8`) is `FUN_140709480`: if byte `+0x250` is set, it
 list** at `+0x30..+0x38`, calls each serializer's `vtable[0x10]` with the stream, then restores the TLS
 current object and handles `param_3+0x208`. This is the session callback that drives the island document
 serializers (`ANNO1800-07` §O1). The vector `+0x30..+0x38` is the **per-manager serializer list**
-(ledger row 78); the entries are not enumerated yet.
+(ledger row 79); the entries are not enumerated yet.
+
+**Status (2026-11-28): the list is dynamic.** `FUN_140709f20` iterates the runtime vector
+`+0x30..+0x38` and calls each entry's `vtable+0x10`; no static serializer table was found (the known
+`TreeMap`/`HerdAreas` methods have no data refs), and the entries are session-registered manager
+serializers. The list is therefore **not statically enumerable**; the viewer does not implement it.
 
 The constructor is `FUN_140360460` (vtable store at `0x1403605ec`): it initializes vectors at `+0x2a8`,
 `+0x320`, `+0x408` and registers managers through `FUN_1401fe170`; it does **not** fill the `+0x30`

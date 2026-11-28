@@ -1637,6 +1637,11 @@ code per creating function, not in the `.fxo` schema (schema RT slot = 40 bytes,
 descriptor's depth EFormat is `3` = `RF_D32FS8`, colour unwritten (`0`); the archived doc's `+0x38/+0x3c`
 ambiguity was the decompiler's stack-slot coalescing, cleared by `0x141ea0604..0x141ea0651`.
 
+**Superseded (2026-11-28) — `RTT_REFLECTION`:** colour `RT_REFLECTION_MAP_COLOR` is R16G16B16A16F
+(`0x1b` = 27 → DXGI 10), 3 mips, flags 8; depth `3` = D32FS8 (DXGI 20); `RT_REFLECTION_MAP_TEMP` (14)
+uses the same descriptor. The row above claiming only the depth slice is unambiguous is superseded by
+`ANNO1800-13` A6.1 (`uStack_1d0 = 0x1b`, `uStack_1d8 = 3`, events 16102-16656).
+
 ### 7.E2 Evidence — render-target manager and descriptors (source `anno1800/reference/testings/RD3D-TARGETS.md`)
 
 | topic | fact / evidence | label |

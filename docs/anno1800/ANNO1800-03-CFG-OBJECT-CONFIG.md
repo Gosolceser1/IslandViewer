@@ -500,6 +500,23 @@ therefore not a config flag — it is in the bone/skeleton data or the quaternio
 
 452 shipped blocks. The vtable slot is still in `.text1`, so the ConfigType index is unresolved.
 
+#### 4.4i Transform type name table (CONFIRMED, 2026-11-28)
+
+`0x145f04880` is a 7-entry `char*` table of inline names in `.rdata`:
+
+| index | name |
+|---:|---|
+| 0 | `PHYSICS_TRANSFORM` |
+| 1 | `VISIBILITY_TRANSFORM` |
+| 2 | `DISTANCESCALE_TRANSFORM` |
+| 3 | `RENDERFLAG_TRANSFORM` |
+| 4 | `DAYNIGHT_TRANSFORM` |
+| 5 | `UNEVENTERRAIN_TRANSFORM` |
+| 6 | `WATERWAVE_TRANSFORM` |
+
+The table has no direct code reference (the transform container carries the type index), but it fixes the
+enum order for the `.cfg` transformer families, including `DAYNIGHT_TRANSFORM` = 4.
+
 ### 4.5 "Is everything inside a `.cfg` read?"
 
 No — the split is §4.1–§4.4. The viewer reader reads the geometry node (`MODEL`/`PROP`/`FILE`), the transform

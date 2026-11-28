@@ -466,6 +466,12 @@ engine.ini
 `maindata/benchmark.rda` (`0x1450552e0`, site `0x1400e0f1d`); it opens `assets.xml`, `properties.xml` and
 `templates.xml` at `0x1400e0ea8` / `0x1400e0ecf` / `0x1400e0ef6`. Full chain decompile: catalogue §3a (primary).
 
+**`checksum.db` layout (CONFIRMED, 2026-11-28).** The shipped `maindata/checksum.db` is **32 ASCII hex
+characters** — an MD5 digest in text, no header and no newline: `5c95022cd1c0dc28055f03187bc14774` on this
+install. It is **not** `MD5(data0.rda)` (`a1f5a8a7a7f294cf47f7c19a2269aab6`), so the verified object is
+`file.db` per the boot chain. Layout closed; which exact bytes of `file.db` are hashed and the validation
+order are still OPEN.
+
 ### 3.2 The document: sections, name tables, footer
 
 `file.db` is a dialect-A FileDB document (§5). **CONFIRMED (bytes, byte walk §5.5).**

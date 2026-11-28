@@ -975,7 +975,7 @@ per-format decode. Level-3 map (type → engine opener → our reader):
 
 ### 8.2 Archive scan (2026-11-07, CONFIRMED data)
 
-Commands: `SequenceCore --archive-files` (`docs/anno1800/audit/ARCHIVE-FILES-2026-11-07.csv`), `--island-files`
+Commands: `SequenceCore --archive-files` (`docs/evidence/1800/audit/ARCHIVE-FILES-2026-11-07.csv`), `--island-files`
 (`ISLAND-FILES-2026-11-07.csv`), `--xml-audit` (`XML-AUDIT-ALL-2026-11-07.csv`), `--verify-all`. Headline: 117
 extensions, 121 families (`(none)` split by directory), READ 15, NOT RENDER 105, UNKNOWN 1, sample failures 0; no island
 folder contains an unread family; every archive except `data0.rda` (5,384 files) has no unclassified family. Gates exit

@@ -2651,7 +2651,7 @@ Omission codes, newest run per island vs the earlier 301/301 gate of the same da
 islands whose newest run in the earlier window was a different kind of run (shipped-bake diag runs:
 `RO-SHIPPED-BAKE-*` on 3; a partial run on `colony02_3rdparty10_01`; `NF-LOADING-ART` vs `CLAMP-exposure` on
 `scenario03_d_07`) — INFERRED from the run mix, not a renderer change. Against the older checked-in baseline
-`docs/anno1800/audit/OMISSION-BASELINE-2026-11-07-b.json` the compare fails (1,723 new codes), because that baseline
+`docs/evidence/1800/audit/OMISSION-BASELINE-2026-11-07-b.json` the compare fails (1,723 new codes), because that baseline
 predates the shipped-terrain and TMMU work; it needs rebuilding from this run. The RAM throttle paused the run 6 times
 (549 s); peak commit 16.8 GB.
 

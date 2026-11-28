@@ -1130,7 +1130,7 @@ and `"data/shaders/include"` into `%TEMP%\opencode\propre-src`; `hex 1451f4f30 8
   `data/config/engine/ambientsettings/**`; `enginesettings/default.xml`, `material_sets/*.xml` and ambient documents carry
   no grass view distance; supersedes the R5 row of `docs/audit/DELIVERY-VEGETATION-2026-11-12.md`.
 - **Scatter gates extras**: omission comparison of `summary.json` `codes` against
-  `docs/anno1800/audit/OMISSION-BASELINE-2026-11-07-b.json`; frames via `tools\framehash.ps1` vs stored
+  `docs/evidence/1800/audit/OMISSION-BASELINE-2026-11-07-b.json`; frames via `tools\framehash.ps1` vs stored
   `work\veg-diagnostics\cloud-<region>-after.png`. CBPROPGENERATE answered the question left open by
   `docs/anno1800/scene/VEGETATION-SCATTER-2026-11-12.md` §6.1/§6.2 and `docs/audit/ISLAND-DRESSING-AND-WATER-GAPS-2026-11-12.md` §1.
 - **Shading extras**: `UnpackVertexInput` (`prop_terrain.fx`), `UploadRdmMesh`, `RasterizerDescription.CullNone`

@@ -61,7 +61,7 @@ modified. Ghidra, the game and the viewer were not run; the only executable used
 | game | islands | how counted | source |
 |---|---:|---|---|
 | Anno 117 | **145** | 145 `.a7m`, 145 `.a7minfo`, 145 `rd3d.data` (1:1) | `docs/anno117/islands-117.csv`, 04-ISLANDS §1.1 |
-| Anno 1800 | **301 live** | 301 `.a7m` with `flags=0` in `maindata\file.db`; 3 further `.a7m` records carry `flags=8` (tombstones) = 304 index records | this pass, `index1800.tsv`; agrees with `SequenceCore --island-audit` ("islands 301 audited 301") and with `docs/anno1800/audit/SCALE-CROSSREF-2026-11-07.csv` (301 rows) |
+| Anno 1800 | **301 live** | 301 `.a7m` with `flags=0` in `maindata\file.db`; 3 further `.a7m` records carry `flags=8` (tombstones) = 304 index records | this pass, `index1800.tsv`; agrees with `SequenceCore --island-audit` ("islands 301 audited 301") and with `docs/evidence/1800/audit/SCALE-CROSSREF-2026-11-07.csv` (301 rows) |
 
 **The 1800 count does not match 04-ISLANDS §5.** That document states "1800 ships 860 `.a7m` against
 301 `.a7minfo`". The index walk cannot reproduce 860: it finds 304 `.a7m` records, 3 of them deleted,

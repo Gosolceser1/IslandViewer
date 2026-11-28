@@ -39,7 +39,7 @@ editor).
 | RO-WATERFALL | 6 | RO-TERRAIN | 3 | RO-CLUSTER-DEFAULT, RO-CFG-RENDERFLAGS, RO-PLACEMENT | 1 each |
 | RO-NONDRAWABLE | 5 | RO-ALPHAREF / RO-CLIFF | 2 each | RO-ISLAND-DATA | 1 |
 
-Population baseline: `docs/anno1800/audit/OMISSION-BASELINE-2026-11-27.json`. `RO-CFG-ELEMENT` dominates. It is the
+Population baseline: `docs/evidence/1800/audit/OMISSION-BASELINE-2026-11-27.json`. `RO-CFG-ELEMENT` dominates. It is the
 `.cfg` elements that are read but not drawn: MODEL/DECAL/CLOTH/BILLBOARD serializers and the MATERIAL parameter block
 (GL §2).
 

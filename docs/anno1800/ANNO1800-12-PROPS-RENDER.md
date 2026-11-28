@@ -21,7 +21,7 @@ Viewer `src/…:line` cites are the state on the source date and are leads, not 
 **Sample caveat (applies to every "local" `.prp` tally below, written once here).** The tallies
 124 Plant / 25 Grass / 37 SimplePBR / 76 Terrain and every count derived from them are over the
 **262-descriptor reference-preview extraction** (a `packages\` folder not in this repository) — 7.7 % of the
-3,405 `.prp` the shipped archives hold (`docs/anno1800/audit/ISLAND-FILES-2026-11-07.csv`). They describe that
+3,405 `.prp` the shipped archives hold (`docs/evidence/1800/audit/ISLAND-FILES-2026-11-07.csv`). They describe that
 sample, not the shipped population. Population counts (3,405 `.prp`, 7,927 `.cfg`, 23,790 `.rdm`) are marked as such.
 
 ## 0. Section map

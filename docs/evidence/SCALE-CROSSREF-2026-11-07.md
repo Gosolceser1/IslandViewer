@@ -23,7 +23,7 @@ Run:
 Result: **301/301 islands audited, 0 failed** — 300 playable islands plus the
 `data/sessions/_benchmark/islands/benchmark_island` fixture, which is audited and reported
 (`ws` 320, 13,547 prop instances, scales 0.171–4.194, no absent field). CSV:
-`docs/anno1800/audit/SCALE-CROSSREF-2026-11-07.csv` (301 rows). Full generated report with every
+`docs/evidence/1800/audit/SCALE-CROSSREF-2026-11-07.csv` (301 rows). Full generated report with every
 per-island row: `%TEMP%\opencode\scaleaudit\SCALE-CROSSREF-2026-11-07.md`.
 
 Every number below comes from a shipped field:

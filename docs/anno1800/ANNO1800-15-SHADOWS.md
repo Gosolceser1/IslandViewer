@@ -258,6 +258,14 @@ ladder is write-only in the shipped code, or read through a different base/offse
 `141ea2570` (this section); the reader stays **NOT FOUND**, and the 3-partition builder (`141ea82a0`,
 §4.1a) does not use this ladder at all.
 
+**Feature conclusion (2026-11-28).** The fixed ladder is **write-only/dead**. The live split source is the
+**shader formula** `shadow.fx:225-230`: `splitDistanceVS = minZ * pow(maxZ/minZ, (partition+1) /
+cUsedShadowPartitions)`, with the `0.6667` correction for partition 1 when `cUsedShadowPartitions == 3`,
+then `lerp(..., cShadowInfoLastFrame[partition].SplitDistance, cLastFrameBlend)`. It is built by the
+3-partition builder `141ea82a0`, not by reading `+0x4a8`. The viewer only sets `cUsedShadowPartitions` to
+`1`/`0` (`Dx12Viewer.ShippedPlants.cs:954`) and does not implement the formula, so the split feature is
+decoded on the engine side and **viewer delivery is OPEN**. Do not build on the 16/40/96/196 ladder.
+
 ### 3.7 Cull planes (`141e9f5f0`) — CONFIRMED (decompile)
 
 ```

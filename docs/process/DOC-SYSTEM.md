@@ -14,8 +14,9 @@ Read this before creating, moving, renaming or deleting any Markdown file.
 
 ## 1. What the numbers say
 
-Measured with `python -I tools/docs/doc_gate.py census` over `docs/` (not the whole repo). "Survivor"
-means a living document that is not a pointer stub — the corpus this plan has to keep:
+Measured with `python -I tools/docs/doc_gate.py census` over `docs/`, **before P1** (so it counts the
+stubs the plan was written to remove). "Survivor" means a living document that is not a pointer stub —
+the corpus this plan has to keep. Current state after P1: 471 files, 316 violations (§6).
 
 | fact | value | why it matters |
 |---|---:|---|
@@ -166,22 +167,24 @@ comparison. Phases must not overlap: two people cannot both be rewriting `docs/R
 
 *Exit criterion: clean `git status`; baseline committed; gate passes.*
 
-### P1 — Delete the 297 pointer stubs
+### P1 — Delete the 297 pointer stubs — **DONE 2026-11-27**
 
-The stubs carry no knowledge and almost nothing points at them: 265 of 297 have zero inbound links, and
-the 297 have 18 inbound links in total.
+The stubs carry no knowledge and almost nothing points at them: 265 of 297 have zero inbound links,
+and the 297 had 29 inbound links in total, spread over 4 files.
 
-1. Rewrite `docs/README.md` as the new single entry point, pointing at **final** targets, not stubs
-   (it currently has 183 links, most of them already redirected).
-2. Fix the 18 inbound links; the 2 in `docs/anno1800/audit/AGENT-WORK-LEDGER-2026-11-27.md` point at
-   `src/` files and move to the journal in P2 anyway.
-3. Convert the 2026-11-27 table in `MOVED.md` (297 rows, verified complete) to `MOVED.tsv`; delete the
-   stubs and `MOVED.md`.
-4. Delete the two extra legacy pointers only if their target absorbs them
-   (`anno117/cheat-notifications/NOTIFICATIONS.md`, `anno1800/decompiled/MANIFEST.md`).
+1. Rewrote those 29 links to the document each stub's ledger row names as its merge target (or to the
+   archived original for the 24 archived-only rows). The full `docs/README.md` rewrite waits for P5,
+   when the layout is final — rewriting it twice would be churn.
+2. Converted the 2026-11-27 table in `MOVED.md` to `docs/MOVED.tsv` (297 rows: old, new, kind, event).
+   The tool `tools/docs/p1_drop_stubs.py` refuses to delete a file that is not still a stub, and
+   refuses a row whose redirect target is missing.
+3. Deleted the 297 stubs and 3 empty directories. `docs/MOVED.md` itself is **kept** (17 documents cite
+   it, and it is the human record); it is archived in P2 rather than deleted here.
+4. Left the 2 legacy pointers in place (`anno117/cheat-notifications/NOTIFICATIONS.md`,
+   `anno1800/decompiled/MANIFEST.md`); they are deliberate pointers, not move residue.
 
-*Expected: 768 → 471 files; `DG-STUB` 299 → 2. Orphans will rise in this phase because
-`docs/README.md` currently reaches the corpus **through** the stubs; step 1 is what keeps that fall.*
+*Measured result: **768 → 471 files** (predicted 471); living 434 → 172; `DG-STUB` 299 → 2;
+violations 1,167 → 316 with **new = 0** against the pre-phase baseline (851 fixed). Orphans held at 83.*
 
 ### P2 — Split by lifecycle
 

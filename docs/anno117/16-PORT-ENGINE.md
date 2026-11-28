@@ -61,7 +61,7 @@ get that path string from an explicit record.
   tree is the flat `ArchiveMap > FileMap`", lines 660-662). There is no directory tree to walk.
 - **1800**: `maindata\file.db` does carry a real `FileTree` (459 MB, **1,048,916** file entries,
   **0** duplicate paths) but it is a path trie that is *looked up*, not enumerated
-  ([ENGINE-BOOT-ORDER.md](../anno1800/engine/ENGINE-BOOT-ORDER.md) §3 lines 200, 290, §5.4).
+  ([ENGINE-BOOT-ORDER.md](../anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md) §3 lines 200, 290, §5.4).
 - **1800 also has a mod overlay**: `vfs+0x198`, enabled by `vfs+0x252`, is checked **before** the
   archive trie by `VFS_Exists` `0x140080500`, `VFS_Stat` `0x140080910`, `VFS_Size` `0x140080e20` and
   `VFS_Open` `0x140080740`; a plain filesystem `stat` fallback follows the trie
@@ -120,7 +120,7 @@ Three consequences, each checkable in the data:
    carry `MapFilePath`, **21 of 51** carry `RandomIslandConfig`; values are full paths
    (`data/base/provinces/celtic/islands/pool/celtic_island_small_06/celtic_island_small_06.a7m`).
    1800 is documented at 26 shape-A templates with `MapFilePath` and 67 shape-B/C without
-   ([SESSION-MAP-ARCHIVES-2026-11-07.md](../anno1800/audit/SESSION-MAP-ARCHIVES-2026-11-07.md) §4).
+   ([SESSION-MAP-ARCHIVES-2026-11-07.md](../anno1800/ANNO1800-01-CONTAINERS-FILEDB.md) §4).
 
 **How much of the shipped population is actually registered** (117, measured against
 `islands-117.csv`, all 145):
@@ -160,9 +160,9 @@ running *in addition* to the list cannot be excluded from the data alone.
 |---|---|---|
 | the pool folder name | no | §1.1: no enumeration; folder is where the path points |
 | the `.a7minfo` | no for loading | 1800's runtime island path is `…a7m\|rd3d.data` (§4.1); 1800 ships 860 `.a7m` against 301 `.a7minfo` ([04-ISLANDS.md](04-ISLANDS.md) §5), so 559 shipped `.a7m` have no `.a7minfo` at all |
-| `MapSource/SourceMap` | no | it names the island's own `.a7me`, not a map ([SESSION-MAP-ARCHIVES](../anno1800/audit/SESSION-MAP-ARCHIVES-2026-11-07.md) §5); 117 ships **56/145** islands whose `SourceMap` points at an `.a7me` that is not in the index ([04-ISLANDS.md](04-ISLANDS.md) §1.3) and the game still ships and plays them, so a dangling `SourceMap` is tolerated by construction |
+| `MapSource/SourceMap` | no | it names the island's own `.a7me`, not a map ([SESSION-MAP-ARCHIVES](../anno1800/ANNO1800-01-CONTAINERS-FILEDB.md) §5); 117 ships **56/145** islands whose `SourceMap` points at an `.a7me` that is not in the index ([04-ISLANDS.md](04-ISLANDS.md) §1.3) and the game still ships and plays them, so a dangling `SourceMap` is tolerated by construction |
 | a GUID | only as a key | the GUID keys the asset record; it is not written into the `.a7m` |
-| `.a8s` | no | 117's `.a8s` are **3 benchmark script bundles** (`data/script/benchmark/*.a8s`) holding 12 zlib `.a7s` members; 1800 ships **no** `.a8s` at all ([03-FORMATS.md](03-FORMATS.md) lines 189, 193, 242-243, 330). `.a7s` is a save-game bundle member in 1800 ([FILEIO-TRACE.md](../anno1800/reference/testings/FILEIO-TRACE.md) line 235). Neither is a session or island record |
+| `.a8s` | no | 117's `.a8s` are **3 benchmark script bundles** (`data/script/benchmark/*.a8s`) holding 12 zlib `.a7s` members; 1800 ships **no** `.a8s` at all ([03-FORMATS.md](03-FORMATS.md) lines 189, 193, 242-243, 330). `.a7s` is a save-game bundle member in 1800 ([FILEIO-TRACE.md](../anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md) line 235). Neither is a session or island record |
 
 One naming point, because the question lists both spellings: the **tag** is `MapSource`, its
 **attribute** is `SourceMap` ([04-ISLANDS.md](04-ISLANDS.md) §2.2), and the 117 executable contains
@@ -444,7 +444,7 @@ Three facts fall out of those lines alone:
 
 The engine-side order is `gamedata.data` first, then `rd3d.data`, then terrain, then one
 `LoadIsland` per island, then `.ctt` chunks streamed at finalize
-([ENGINE-SEQUENCE-ISLANDS.md](../anno1800/engine/ENGINE-SEQUENCE-ISLANDS.md) §2-§3, steps 4-14).
+([ENGINE-SEQUENCE-ISLANDS.md](../anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md) §2-§3, steps 4-14).
 
 ### 4.2 The one proven rejection: `Terrain/Version`
 
@@ -456,14 +456,14 @@ aborts the whole header read when a *present* value differs:
 0x141dd6f7d  JNZ 0x141dd7c2b      ; read & Version != 2 -> return without reading
 ```
 
-([READER-RD3D-HEADER.md](../anno1800/readers/READER-RD3D-HEADER.md) §4, lines 276-290.) Both games
+([READER-RD3D-HEADER.md](../anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md) §4, lines 276-290.) Both games
 ship `Version = 2` — 117 on **145/145** ([04-ISLANDS.md](04-ISLANDS.md) §3.2) and 1800 on the decoded
 `moderate_l_01` ([RDA-DATA-00-11.md](../anno1800/audit/RDA-DATA-00-11.md) line 660) — so this gate
 passes for a port in either direction, but it is the one field a port must not touch.
 
 ### 4.3 Everything else is read with a default, and the sizes are *derived*
 
-The header block ([READER-RD3D-HEADER.md](../anno1800/readers/READER-RD3D-HEADER.md) §2, field table A)
+The header block ([READER-RD3D-HEADER.md](../anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md) §2, field table A)
 reads 19 fields; a missing name or a non-int node leaves the field at its default
 (`0x1400997d4 MOV EDI,R9D`, line 120). Then the engine **derives** array sizes from those fields:
 
@@ -503,7 +503,7 @@ still read it, and that was not traced.
   (769² for `GridWidth` 12288) — the same rule.
 - **`TerrainManager`** is in the *other* document: `gamedata.data` carries
   `GameSessionManager/TerrainManager/WorldSize` as 8 bytes (two u32) — `2048<<32|2048` and
-  `384<<32|384` in the 1800 samples ([SESSION-MAP-ARCHIVES](../anno1800/audit/SESSION-MAP-ARCHIVES-2026-11-07.md) §2), and it equals `.a7minfo`
+  `384<<32|384` in the 1800 samples ([SESSION-MAP-ARCHIVES](../anno1800/ANNO1800-01-CONTAINERS-FILEDB.md) §2), and it equals `.a7minfo`
   `MapSize` on **35/35** 117 islands ([04-ISLANDS.md](04-ISLANDS.md) §3.3). 1800 also puts
   `TerrainManager/HeightMap` (769²) there. So the three-way agreement is
   `.a7minfo MapSize` = `gamedata TerrainManager/WorldSize` = `rd3d GridWidth·UnitScale`. Nothing was
@@ -610,8 +610,8 @@ put in front of the engine.
 | `GritMapWidth/Height` | `GridWidth / 16` | `GridWidth / 16` (768) | same rule |
 | **`TintMapWidth`/`TintMapHeight`** | **absent 145/145** | **present** (1536 = `GridWidth / 8`) | 1800 reader gets the int32 default; 117 binary has no lookup for the names at all |
 | **`TintsMap`** | **absent 145/145** | present (384×384, 4 int16/texel) | 1800 has no island-wide tint raster from a 117 island |
-| **`SlushMap`** | **absent 145/145** | present (192×192) | 1800 declares it but `BlendTerrainSlush` has no caller, so it is not drawn anyway ([ENGINE-TERRAIN-SURFACE.md](../anno1800/engine/ENGINE-TERRAIN-SURFACE.md) §5.4 line 515) |
-| `MaterialSetFileName` | present 145/145 (a 117 path) | **203 of 301** declare a 1800 path; 98 have the attribute absent ([AUDIT-MATERIALS.md](../anno1800/audit/AUDIT-MATERIALS.md) §3) | a 117 material set does not exist in 1800 and vice versa |
+| **`SlushMap`** | **absent 145/145** | present (192×192) | 1800 declares it but `BlendTerrainSlush` has no caller, so it is not drawn anyway ([ENGINE-TERRAIN-SURFACE.md](../anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md) §5.4 line 515) |
+| `MaterialSetFileName` | present 145/145 (a 117 path) | **203 of 301** declare a 1800 path; 98 have the attribute absent ([AUDIT-MATERIALS.md](../anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md) §3) | a 117 material set does not exist in 1800 and vice versa |
 | `NumMaterialCoverageLevels` | 4 (144) / 3 (1) | absent | 117-only |
 | `CoarseDisplacementMap` | present 145/145 | absent | 117-only |
 | `Fog` (root attribute) | present (8,192 B) | absent | 117-only |
@@ -630,7 +630,7 @@ misread.
 land on int32 fields at defaults; `TintsMap` and `SlushMap` are 2-D map children read by
 `FUN_141e0e820` into `CTerrainIsland+0x1f8`/`+0x248`, and the island-wide tint texture
 `cTerrainTintTex` has a **1×1 fallback** created once by `CreateTerrainMaterialGlobalBindings`
-`0x141eb7590` ([TINT-COMPOSITION.md](../anno1800/island/TINT-COMPOSITION.md) line 318). So the island
+`0x141eb7590` ([TINT-COMPOSITION.md](../anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md) line 318). So the island
 still renders, with a constant island-wide tint instead of a baked one. The per-node tint pages
 (`TintMapLevels` + `tintmaps/*.dds`) are present in 117 and are what the shader actually samples per
 node, so most of the tint survives.
@@ -735,7 +735,7 @@ cross-check. Those are absences in the paths examined, not proofs.
 | claim | source |
 |---|---|
 | 117 index flat, `FileTree`/`PathMap` empty | [02-INDEX.md](02-INDEX.md) lines 660-662 |
-| 1800 `FileTree` 1,048,916 entries, 0 duplicates | [ENGINE-BOOT-ORDER.md](../anno1800/engine/ENGINE-BOOT-ORDER.md) §3 |
+| 1800 `FileTree` 1,048,916 entries, 0 duplicates | [ENGINE-BOOT-ORDER.md](../anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md) §3 |
 | 1800 mod overlay before trie | ENGINE-BOOT-ORDER §6 lines 513-526 |
 | 117 mods = per-path overlay, `maindata` only | [08-MODS.md](08-MODS.md) §1 lines 89-91 |
 | 117: 74 `RandomIsland`, 38 `MapTemplate` (16 enlarged), 65 `Island`, 12+12 `IslandFilename` | regex over all 42,359 assets of the extracted `assets.xml` (`island_reg.py`, `island_assets.py`) |
@@ -752,13 +752,13 @@ cross-check. Those are absences in the paths examined, not proofs.
 | mod `assets.xml` re-declares an existing GUID with the same values | regex on both the mod's and the vanilla `assets.xml` |
 | Kingsgrove: 47 files / 80,083,306 B, `MapTemplate` 2121101, `SessionModerate` 2121100, 20 island elements / 15 distinct vanilla paths | directory walk + `modinfo.json` + `assets.xml` + UTF-16 scan of `kingsgrove.a7tinfo` |
 | 117 `.lnk`: 2 plain-text redirects `amb_*_01.xml.lnk` → `…noxml` | file read of both, 58/59 B, under `…\TESTS MODS\-[Misc] AmbientClearView (Ixam97)\data\base\config\engine\ambientsettings\` |
-| `Version != 2` aborts the header | [READER-RD3D-HEADER.md](../anno1800/readers/READER-RD3D-HEADER.md) §4 |
+| `Version != 2` aborts the header | [READER-RD3D-HEADER.md](../anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md) §4 |
 | derived array sizes and level count | READER-RD3D-HEADER §4.1 lines 292-302 |
 | 117: 145/145 field presence, `TintsMap`/`SlushMap`/`TintMap*` absent | [04-ISLANDS.md](04-ISLANDS.md) §3.2 |
 | 1800 `moderate_l_01` header values (768/1536/384²/192²/769²) | [RDA-DATA-00-11.md](../anno1800/audit/RDA-DATA-00-11.md) lines 660-672 |
 | 117 binary has no lookup for the four tint names | [10-GHIDRA.md](10-GHIDRA.md) §4.2 |
-| `SlushMap` not drawn | [ENGINE-TERRAIN-SURFACE.md](../anno1800/engine/ENGINE-TERRAIN-SURFACE.md) §5.4 |
-| 1×1 fallback for `cTerrainTintTex` | [TINT-COMPOSITION.md](../anno1800/island/TINT-COMPOSITION.md) line 318 |
+| `SlushMap` not drawn | [ENGINE-TERRAIN-SURFACE.md](../anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md) §5.4 |
+| 1×1 fallback for `cTerrainTintTex` | [TINT-COMPOSITION.md](../anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md) line 318 |
 | writer round-trips both schemas byte-identically | [17-PORT-TOOLING.md](17-PORT-TOOLING.md) |
 | loader rules (Anno 8/7, `.lnk`, zip, `.cfg`, GUID range) | [20-MODLOADER-RULES.md](20-MODLOADER-RULES.md) |
 
@@ -786,7 +786,7 @@ cross-check. Those are absences in the paths examined, not proofs.
 8. **Whether 1800's `MaterialMapWidth` ratio is a rule or a choice.** 117 is `GridWidth/4` on 145/145;
    1800 is `GridWidth/16` on the one island decoded here. The 1800 population was not swept.
 9. **`.a7minfo` read sites.** The 1800 string `.a7minfo` has no xref in the analysed image
-   ([ENGINE-SEQUENCE-ISLANDS.md](../anno1800/engine/ENGINE-SEQUENCE-ISLANDS.md) §0); 117's does exist as
+   ([ENGINE-SEQUENCE-ISLANDS.md](../anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md) §0); 117's does exist as
    a literal (`0x1457c2e60`) but was not xref-scanned. Who reads `.a7minfo`, and when, is UNKNOWN in
    both games.
 10. **`data/*.a7m`, `data/*.a7t`, `data/*.ifo` glob literals** in 117 at `0x14637be50`-`0x14637be80`,

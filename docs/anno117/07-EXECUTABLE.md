@@ -609,7 +609,7 @@ per-domain set (`RT_TERRAIN`, `RT_WATER`, `RT_MODEL`, `RT_PROP`, `RT_SKY`, `RT_C
 ```
 
 Anno 1800 has `cbTerrainNode` exactly (see
-[READER-CBTERRAINNODE.md](../anno1800/readers/READER-CBTERRAINNODE.md), b1 of the terrain pass);
+[READER-CBTERRAINNODE.md](../anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md), b1 of the terrain pass);
 **117 has no exact `cbTerrainNode`** — its nearest name is `cbTerrainNodeShadowCulled`, plus a
 separate `cbTerrainShadowCull`. Whether that is the same 60-byte b1 block under a new name, or a
 new block, cannot be answered from strings.

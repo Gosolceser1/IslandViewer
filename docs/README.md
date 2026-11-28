@@ -46,7 +46,7 @@ decision in [`anno117/GAPS.md`](anno117/GAPS.md) is taken.
 [clean-code.md](process/clean-code.md) — clean-code rules for this codebase — current
 [MOVED.md](MOVED.md) — every document move, 2026-11-07 and 2026-11-14 (old path → new path) — current
 [SEQUENCE-FIRST.md](anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md) — decision: game data is read only through the engine's own sequence — current
-[CURSOR-TROUBLESHOOT.md](anno1800/archive/CURSOR-TROUBLESHOOT.md) — working method plus current evidence for troubleshooting the editor — snapshot
+[CURSOR-TROUBLESHOOT.md](anno1800/archive/superseded-2026-11-27/archive/CURSOR-TROUBLESHOOT.md) — working method plus current evidence for troubleshooting the editor — snapshot
 
 ## 2. Engine (binary + runtime)
 
@@ -111,7 +111,7 @@ decision in [`anno117/GAPS.md`](anno117/GAPS.md) is taken.
 [READER-TMC-MESH.md](anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md) — the `.tmc` mesh chunk decode path, vertex/index layout, page framing — current
 [READER-TMC-DIRECTION.md](anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md) — `.tmc` direction gating and the `GroundObjects` record — current
 [READER-UNREAD-FORMATS.md](anno1800/ANNO1800-22-UNREAD-FORMATS-SOUND.md) — the nine shipped formats the viewer does not read — current
-[PROMPT-SEQUENCER-READER.md](anno1800/archive/PROMPT-SEQUENCER-READER.md) — one-off brief: how to find the engine's real island sequencer — historical
+[PROMPT-SEQUENCER-READER.md](anno1800/archive/superseded-2026-11-27/archive/PROMPT-SEQUENCER-READER.md) — one-off brief: how to find the engine's real island sequencer — historical
 
 ## 5. Island and props
 
@@ -163,11 +163,11 @@ decision in [`anno117/GAPS.md`](anno117/GAPS.md) is taken.
 [ARCHIVE-SCAN-2026-11-07.md](anno1800/ANNO1800-01-CONTAINERS-FILEDB.md) — every file family, archive by archive, and which this build reads — snapshot
 [DDS-INVENTORY.md](anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md) — DDS formats actually shipped — superseded
 [DEBUGGER-AUDIT.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — the viewer's logging and debugging surface as it stood — snapshot
-[DOC-AUDIT-FACTS.md](audit/DOC-AUDIT-FACTS.md) — verified facts used as the base of the documentation audit — snapshot
-[DOC-AUDIT-REPORT.md](audit/DOC-AUDIT-REPORT.md) — documentation audit over every project Markdown file — snapshot
-[DOCS-REFACTOR-REPORT-2026-11-07.md](audit/DOCS-REFACTOR-REPORT-2026-11-07.md) — the documentation refactor: moves, evidence counts, duplicate decisions, code-reference changes — snapshot
-[HANDOFF-DEEPSEEK-DOCS-2026-11-07.md](audit/HANDOFF-DEEPSEEK-DOCS-2026-11-07.md) — the documentation refactor brief (structure, evidence gate, move rules) — historical
-[HANDOFF-DEEPSEEK-2026-11-07.md](anno1800/audit/HANDOFF-DEEPSEEK-2026-11-07.md) — the four prop data-path defects (all fixed) — superseded
+[DOC-AUDIT-FACTS.md](anno1800/archive/superseded-2026-11-27/docs-audit/DOC-AUDIT-FACTS.md) — verified facts used as the base of the documentation audit — snapshot
+[DOC-AUDIT-REPORT.md](anno1800/archive/superseded-2026-11-27/docs-audit/DOC-AUDIT-REPORT.md) — documentation audit over every project Markdown file — snapshot
+[DOCS-REFACTOR-REPORT-2026-11-07.md](anno1800/archive/superseded-2026-11-27/docs-audit/DOCS-REFACTOR-REPORT-2026-11-07.md) — the documentation refactor: moves, evidence counts, duplicate decisions, code-reference changes — snapshot
+[HANDOFF-DEEPSEEK-DOCS-2026-11-07.md](anno1800/archive/superseded-2026-11-27/docs-audit/HANDOFF-DEEPSEEK-DOCS-2026-11-07.md) — the documentation refactor brief (structure, evidence gate, move rules) — historical
+[HANDOFF-DEEPSEEK-2026-11-07.md](anno1800/archive/superseded-2026-11-27/audit/HANDOFF-DEEPSEEK-2026-11-07.md) — the four prop data-path defects (all fixed) — superseded
 [HARDCODE-AUDIT-2026-11-07.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — hardcoded/predefined values audit and fixes — snapshot
 [HARDCODE-CORE.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — literal audit of `IslandEditor.Core` — snapshot
 [HARDCODE-FORMATS.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — literal audit of `IslandEditor.Formats` and `IslandEditor.Dds` — snapshot
@@ -205,11 +205,11 @@ decision in [`anno117/GAPS.md`](anno117/GAPS.md) is taken.
 [BINJA-KEYBINDINGS.md](tooling/BINJA-KEYBINDINGS.md) — Binary Ninja keybindings and what each action is for — current
 [RENDERDOC-CAPTURE.md](anno1800/ANNO1800-20-EXE-MAP-TOOLING.md) — capturing a real game frame with RenderDoc — current
 [SHADER-DECODE.md](anno1800/ANNO1800-06-SHADERS-FXO.md) — decoding the compiled effects — current
-[PROMPT-GHIDRA-TOOLING-REVIEW.md](anno1800/archive/PROMPT-GHIDRA-TOOLING-REVIEW.md) — one-off review brief for the Ghidra RE tooling — historical
+[PROMPT-GHIDRA-TOOLING-REVIEW.md](anno1800/archive/superseded-2026-11-27/archive/PROMPT-GHIDRA-TOOLING-REVIEW.md) — one-off review brief for the Ghidra RE tooling — historical
 
 ## 10. Archive
 
-[archive/testings/README.md](anno1800/archive/testings/README.md) — provenance for the 30 archived 2026-11-02…06 investigation reports — historical
+[archive/testings/README.md](anno1800/archive/superseded-2026-11-27/archive/testings/README.md) — provenance for the 30 archived 2026-11-02…06 investigation reports — historical
 [archive/testings/AGENT-ARCHIVE.md](anno1800/ANNO1800-01-CONTAINERS-FILEDB.md) — Anno 1800 container readers/writers — engine reference — historical
 [archive/testings/AGENT-ENDFRAME.md](anno1800/ANNO1800-16-RENDERER-CORE.md) — Anno 1800 RD3D — EndFrame chain, 0x141c56340, and the real GPU submit path — historical
 [archive/testings/AGENT-JOB.md](anno1800/ANNO1800-16-RENDERER-CORE.md) — Anno 1800 / RD3D — what the job worker threads actually run — historical
@@ -235,8 +235,8 @@ decision in [`anno117/GAPS.md`](anno117/GAPS.md) is taken.
 [archive/testings/RD3D-CONFIG-KEYS.md](anno1800/ANNO1800-16-RENDERER-CORE.md) — `engine.ini` → code: every render key, its reader and the field it fills — historical
 [archive/testings/RD3D-TERRAIN-BAKE.md](anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md) — RD3D terrain **bake** pipeline — `Anno1800.exe` — historical
 [archive/testings/RENDER-FEATURE-INVENTORY.md](anno1800/ANNO1800-16-RENDERER-CORE.md) — Render feature inventory — Anno 1800 (`rd3d`) — historical
-[archive/testings/ROUND10.md](anno1800/archive/testings/ROUND10.md) — Round 10 — props, camera, window, culling — historical
+[archive/testings/ROUND10.md](anno1800/archive/superseded-2026-11-27/archive/testings/ROUND10.md) — Round 10 — props, camera, window, culling — historical
 [archive/testings/SESSIONS.md](anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md) — Session templates — historical
 [archive/testings/TEXT1-COVERAGE.md](anno1800/archive/testings/TEXT1-COVERAGE.md) — `.text1` — 320 MB of code, only 10 % analyzed — historical
 [archive/testings/VIEWER-SUPPORT.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — Viewer support — verified island features vs. the editor — historical
-[archive/testings/index-verify.md](anno1800/archive/testings/index-verify.md) — Index audit — historical
+[archive/testings/index-verify.md](anno1800/archive/superseded-2026-11-27/archive/testings/index-verify.md) — Index audit — historical

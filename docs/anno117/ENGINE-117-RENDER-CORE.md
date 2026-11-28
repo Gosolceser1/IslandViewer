@@ -24,7 +24,7 @@ it always does when a processor module is used.) No game was launched, no debugg
 table, the decoded thunk list) are in `%TEMP%\re117\`.
 
 This document is the 117 counterpart of
-[ENGINE-PERFORMANCE-2026-11-13.md](../audit/ENGINE-PERFORMANCE-2026-11-13.md) (1800). It does **not**
+[ENGINE-PERFORMANCE-2026-11-13.md](../anno1800/engine/PERFORMANCE.md) (1800). It does **not**
 re-derive anything about 1800; every 1800 address below is quoted from that document and marked
 *ADOPTED*.
 

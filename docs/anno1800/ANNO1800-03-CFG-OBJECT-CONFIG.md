@@ -451,6 +451,17 @@ occurrences). The runtime application — when it flips the material/visibility 
 `cTimeOfDay`/`cDayNight` — is still **not decoded**; the viewer has no animation-sequence pass, so these
 blocks stay reported as `no animation sequence pass`.
 
+#### 4.4d `PortraitType` reader — `Mirrored` is a portrait flag (CONFIRMED, 2026-11-28)
+
+`FUN_142124680` reads the `PortraitType` block:
+- two 0xc-byte records at `+0x00` (`Portrait`) and `+0x0c` (`Audio`); each has an int at `+0`, an int at
+  `+4` and a `Mirrored` bool at `+8` (`FUN_140077d90`);
+- a `Timing` type string at `+0x18` selected from the 3-entry table `0x1452c25c0` (`[NONE]` = `0xffff`);
+- a `Time` int at `+0x20`.
+
+The `Mirrored` string `0x1452bb878` therefore belongs to **portraits**, not to `BONELINK_TRANSFORM`; do not
+use it as the bone-mirror lead.
+
 ### 4.5 "Is everything inside a `.cfg` read?"
 
 No — the split is §4.1–§4.4. The viewer reader reads the geometry node (`MODEL`/`PROP`/`FILE`), the transform

@@ -1038,7 +1038,8 @@ sets not dumped). Gates: `cSSAOTex` `register(t10)` (`constants.fxh:316`), `cSSA
 `prop_simple_pbr.fx:19`; stencil `APPLY_SSAO_STENCIL_REF 0xFFFF` (`defines.fxh:83`; stale comment `defines.fxh:75`).
 Normals input: `TerrainNormalsDepth` (`terrain.fxh:2238-2258`), `psTerrainNormalsDepth` (`terrain.fxh:1736-1766`,
 `terrain.fxh:1760-1764` face normal from derivatives ×0.5+0.5; state `terrain.fxh:2072-2082`); `cSceneNormalsBuffer`
-(`constants_ssao.fxh:50`), `RTT_NORMALS` DXGI format OPEN.
+(`constants_ssao.fxh:50`); `RTT_NORMALS` is EFormat **32** → DXGI **26** (`R11G11B10_FLOAT`), depth none,
+backbuffer-sized, kind 2/6 (creation `0x141e86360`; `RD3D-RTT-DEFINITIONS.md` §5).
 
 **SCAO does not exist**: 0 hits (bytes, strings, corpus, shaders, `SCAO_ENABLED`). `SCAOMinAmbient`/`SCAOFadeStart`/`SCAOFadeEnd`
 (`fpp_storm_test.xml:126-128`, 24 docs) are dead tags (siblings `PostBlur` `0x1451e8e90`, `BloomBias` `0x1451e8f18`,

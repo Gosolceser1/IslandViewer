@@ -81,9 +81,16 @@ public sealed class SourceStyleTests
 	[Fact]
 	public void NoSourceFileSuppressesAWarning()
 	{
-		List<string> offenders = ScanSources("src", line =>
+		List<string> offenders = [];
+		Func<string, bool> suppress = line =>
 			line.Contains("#pragma warning disable", StringComparison.Ordinal)
-			|| line.Contains("SuppressMessage", StringComparison.Ordinal));
+			|| line.Contains("SuppressMessage", StringComparison.Ordinal);
+		offenders.AddRange(ScanSources("src", suppress));
+		// The ratchet covers the tool sources too: a suppression there hides the same warning from the
+		// build and the analyzer, and the review found the old scan stopped at src/.
+		offenders.AddRange(ScanSources("tools", suppress));
+		offenders.AddRange(ScanProjectFiles("*.csproj", line => line.Contains("<NoWarn>", StringComparison.Ordinal)));
+		offenders.AddRange(ScanProjectFiles(".editorconfig", line => Regex.IsMatch(line, @"severity\s*=\s*none", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)));
 		Assert.True(offenders.Count == 0,
 			"a warning must be fixed, not silenced (the build is warning-free):" + Environment.NewLine
 			+ string.Join(Environment.NewLine, offenders.Take(20)));
@@ -96,6 +103,29 @@ public sealed class SourceStyleTests
 		Assert.True(offenders.Count == 0,
 			"no placeholder implementations: print NOT FOUND + RenderOmission instead:" + Environment.NewLine
 			+ string.Join(Environment.NewLine, offenders.Take(20)));
+	}
+
+	private static List<string> ScanProjectFiles(string pattern, Func<string, bool> isOffender)
+	{
+		string root = RepositoryRoot();
+		List<string> offenders = [];
+		foreach (string file in Directory.EnumerateFiles(root, pattern, SearchOption.AllDirectories))
+		{
+			if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+				|| file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+			{
+				continue;
+			}
+			string[] lines = File.ReadAllLines(file);
+			for (int i = 0; i < lines.Length; i++)
+			{
+				if (isOffender(lines[i]))
+				{
+					offenders.Add($"{file}:{i + 1}: {lines[i].Trim()}");
+				}
+			}
+		}
+		return offenders;
 	}
 
 	private static List<string> ScanSources(string folder, Func<string, bool> isOffender)

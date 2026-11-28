@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using IslandEditor.Core;
 using IslandEditor.Core.Logging;
 using IslandEditor.Core.Performance;
 
@@ -368,7 +369,7 @@ internal static class ViewerSwitches
 		}
 		foreach ((string name, string purpose) in ExternalKnobs)
 		{
-			if (Environment.GetEnvironmentVariable(name) is { Length: > 0 } value)
+			if (EnvironmentSwitch.Get(name) is { Length: > 0 } value)
 			{
 				Log.Info("switch." + name.ToLowerInvariant(), $"{name}={value} (Diagnostic) - {purpose}");
 			}

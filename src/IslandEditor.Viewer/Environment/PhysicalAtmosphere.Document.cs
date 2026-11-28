@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using IslandEditor.Sequence;
 
 using IslandEditor.Core.Logging;
+using IslandEditor.Rendering;
 
 namespace IslandEditor.Viewer;
 
@@ -140,7 +141,7 @@ internal sealed partial class PhysicalAtmosphere
 
 	private static float? ParseOverride(string variable, float current)
 	{
-		string? text = Environment.GetEnvironmentVariable(variable);
+		string? text = ViewerSwitches.RawText(variable);
 		if (string.IsNullOrWhiteSpace(text))
 		{
 			return null;

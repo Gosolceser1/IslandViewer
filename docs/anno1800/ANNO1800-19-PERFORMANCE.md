@@ -2572,7 +2572,7 @@ is deferred — the "Deferred Upgrade Requests" count in the report.
 | piece | answer | evidence |
 |---|---|---|
 | idle threshold TMMU+0x108 | **150 frames**, a constant | `TextureManagerBaseCtor`: `0x141ebb0d6 mov qword ptr [rsi+0x108], 0x96`, with `rsi` = the TMMU (the same run zeroes +0xe0 used, +0xf0/+0xf8 marks, +0x100 pending at `0x141ebb0e1..0x141ebb0fd`); no other writer in the TMMU/manager code (`0x141dedcab` is a stack slot) |
-| streamable flag texture+0xbc | bit 0 **on for every texture** by default, bits 1–3 cleared | texture ctor `0x141db8f8a..0x141db8f95`: `movzx eax,[rbx+0xbc]; and al,0xf1; or al,1; mov [rbx+0xbc],al`. What sets bit 1 (the "keep full" exemption) is NOT FOUND: no other write to +0xbc in the texture, manager or TMMU code |
+| streamable flag texture+0xbc | bit 0 **on for every texture** by default, bits 1–3 cleared | texture ctor `0x141db8f8a..0x141db8f95`: `movzx eax,[rbx+0xbc]; and al,0xf1; or al,1; mov [rbx+0xbc],al`. **Bit 1 is never set**: no writer to `[reg+0xbc]` with bit 1 was found in the image (the only `MOV byte [reg+0xbc],2` hit, `0x140d8ddc3`, is an unrelated gameplay object). Bit 1 stays 0, so every texture is streamable; the "keep full" exemption is dead (INFERRED from the image-wide pattern scan) |
 | list index | texture +0x94 low byte, **0 for every texture** (ctor `0x141db8ee4 xor ecx,ecx` … `0x141db8f29 mov [rbx+0x94],cl`); tracked while +0xb4 < 4, also 0 from the ctor (`0x141db8f70`) | register step `0x141dbaa80..0x141dbab20`: guard bit 0 (and bit 1 when one mip and not downgraded), `cmp byte [rbx+0xb4],4`, used += current size (`0x141dba310`), peak +0xe8 = max, list = TMMU + ((+0x94) + 2)·16 for full-level, ((+0x94) + 6)·16 for downgraded textures, insert `0x141ceeaa0` |
 
 So: the four "full" lists are TMMU+0x20..+0x50 (downgrade candidates), the four "downgraded" lists +0x60..+0x90
@@ -2598,7 +2598,10 @@ the three rules above).
   the format's bytes-per-block table `0x1451ebe70[format]`, a `pow(4, levels)`-scaled first-level size and
   the sum of its `/4^i` levels (`i = 1..levels`), multiplied by the slice count. The caller passes
   `2 - level`; the exact exponent direction is INFERRED from the call, the structure is CONFIRMED.
-- Still open: what sets flag bit 1 (the "keep full" exemption).
+- **O10 closed:** no writer sets flag bit 1 anywhere in the image; the only `MOV byte [reg+0xbc],2` hit
+  (`0x140d8ddc3`) belongs to an unrelated gameplay object. Bit 1 stays 0, so every texture is streamable
+  and the "keep full" exemption is dead (INFERRED from the image-wide scan; the texture/manager/TMMU
+  code has no writer).
 
 ### 16.3 Applied to the viewer (2026-11-09)
 
@@ -3127,7 +3130,7 @@ Carried from `audit/ENGINE-PERFORMANCE-2026-11-13.md` header and `audit/ENGINE-P
 | O7 | the `tiers[i] → settings+0x90` copy | live values prove it happens (C16); static site NOT FOUND, see §6.4(e) |
 | O8 | 1800 header `+0x34/+0x38` → island `+0xd8/+0xdc` copy | `stores 0x141dd6890` negative (§18.1). Next: `refs 0x141c72510` (the header reader's caller chain) and `stores` on the function holding `0x141dd6f8d` |
 | O9 | the `settings+0x90` base from a call site | decompile the caller `0x141c35416`'s function (`0x141c352e0..0x141c35556`) and read `RCX` |
-| O10 | TMMU: what sets texture flag `+0xbc` bit 1 | **only this remains.** Sort key resolved (texture pointer; `0x141ceeaa0` insert at `0x141dbab20`); downgrade body `0x141ebd840` is the request (queues `+0xcc |= 8` to manager `+0x438`); size function `0x141dba420` decoded (mip chain). `+0xbc` bit 1 setter not found (§16.2) |
+| O10 | TMMU: what sets texture flag `+0xbc` bit 1 | **CLOSED 2026-11-28** — no writer sets bit 1 anywhere in the image; the only `MOV byte [reg+0xbc],2` hit (`0x140d8ddc3`) is an unrelated gameplay object. Bit 1 stays 0, all textures streamable; the "keep full" exemption is dead. Sort key = texture pointer (`0x141ceeaa0` at `0x141dbab20`); size function `0x141dba420` decoded; downgrade body `0x141ebd840` is the request (§16.2) |
 | O11 | the producer of "Deferred Upgrade Requests" (`+0x36520`), and which system reads the DXGI budget at device `+0x268` | displacement scan: only reset/report sites (§16.1); `0x141d4544b`/`0x141d46598` callee unnamed (§16.4) |
 
 ## N. Not carried (on purpose)

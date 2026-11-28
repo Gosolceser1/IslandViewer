@@ -67,13 +67,13 @@ internal sealed class OceanWaves117 : IDisposable
 	/// compute chain. It is the A/B arm for the equality gate, not a rendering option, and it says so
 	/// in the log.
 	/// </summary>
-	private static readonly bool CpuForced = Environment.GetEnvironmentVariable("ISLAND_OCEAN117_CPU") == "1";
+	private static readonly bool CpuForced = ViewerSwitches.Ocean117Cpu;
 
 	/// <summary>
 	/// Diagnostic (<c>ISLAND_OCEAN117_COMPARE=1</c>): copy both maps to a readback buffer and, after
 	/// the frame's fence, print the max |delta| against the CPU field at the same <c>cWaveTime</c>.
 	/// </summary>
-	private static readonly bool CompareEnabled = Environment.GetEnvironmentVariable("ISLAND_OCEAN117_COMPARE") == "1";
+	private static readonly bool CompareEnabled = ViewerSwitches.Ocean117Compare;
 
 	/// <summary>
 	/// Integrations between field-peak reports: the same cadence FrameStats prints on (120 frames), so

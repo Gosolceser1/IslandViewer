@@ -76,7 +76,7 @@ internal sealed class PhysicalWavesPass : IDisposable
 	/// <see cref="DumpReadback"/> after the frame's fence. It changes no dispatch, constant or
 	/// binding; it costs one 64 MiB buffer.
 	/// </summary>
-	private static readonly bool CaptureEnabled = Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_READBACK") == "1";
+	private static readonly bool CaptureEnabled = ViewerSwitches.WaterSurfReadback;
 
 	/// <summary>
 	/// Diagnostic source-term switches, carried in the shipped-unused <c>cTerrain.w</c>:
@@ -93,11 +93,7 @@ internal sealed class PhysicalWavesPass : IDisposable
 	/// constant <c>0.025*borderPS*foam*coastalMask</c> on <b>every</b> step wherever <c>delta &lt; 1</c>
 	/// - so the delta region is the prime suspect for the measured saturation.
 	/// </summary>
-	private static readonly float SourceTermMask =
-		Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_NO_SPAWN") == "1" ? 3f
-		: Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_NO_COAST") == "1" ? 2f
-		: Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_NO_CONTACT") == "1" ? 1f
-		: 0f;
+	private static readonly float SourceTermMask = ViewerSwitches.SurfFlags;
 
 	private int MapBytes => _map.MapBytes;
 	private int CaptureBytes => _map.MapBytes * 2;
@@ -228,7 +224,7 @@ internal sealed class PhysicalWavesPass : IDisposable
 				// Diagnostic (ISLAND_WATER_SURF_DUMP=<path>): writes the height channel as a 16-bit PGM
 				// (P5), -1..+1 mapped to 0..65535, so the state's own pattern (the coast-wave contours the
 				// spawn traces) can be looked at instead of only its min/max. PGM keeps this dependency-free.
-				if (Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_DUMP") is { Length: > 0 } dumpPath)
+				if (ViewerSwitches.SurfDumpPath is { Length: > 0 } dumpPath)
 				{
 					using FileStream stream = File.Create(dumpPath);
 					byte[] header = System.Text.Encoding.ASCII.GetBytes($"P5\n{MapSize} {MapSize}\n65535\n");
@@ -326,7 +322,7 @@ internal sealed class PhysicalWavesPass : IDisposable
 	private const double ThrottlePeriodSeconds = 1.0 / 16.0;
 
 	/// <summary>Diagnostic <c>ISLAND_WATER_SURF_THROTTLE=1</c>; the default is the shipped one step per frame.</summary>
-	private static readonly bool Throttled = Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_THROTTLE") == "1";
+	private static readonly bool Throttled = ViewerSwitches.WaterSurfThrottle;
 
 	private double _lastStepSeconds = double.NegativeInfinity;
 

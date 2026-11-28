@@ -273,7 +273,7 @@ internal sealed class ShippedOceanFftChain : IDisposable
 	/// <see cref="DumpReadback"/> once the frame's fence has completed. It is a diagnostic, not a
 	/// rendering option: it changes no dispatch, constant or binding, and costs one 16 MiB buffer.
 	/// </summary>
-	private static readonly bool CaptureEnabled = Environment.GetEnvironmentVariable("ISLAND_WATER_FFT_READBACK") == "1";
+	private static readonly bool CaptureEnabled = ViewerSwitches.WaterFftReadback;
 
 	/// <summary>Capture slots: H(t) after the spectrum pass, then after each of the six radix stages.</summary>
 	private static readonly int CaptureStageSlots = RadixStages.Length + 1;

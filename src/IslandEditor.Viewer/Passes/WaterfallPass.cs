@@ -445,14 +445,14 @@ internal sealed class WaterfallPass : IDisposable
 	private static DepthStencilDescription DepthStencilState()
 	{
 		DepthStencilDescription description = DepthStencilDescription.Default;
-		description.DepthEnable = Environment.GetEnvironmentVariable("ISLAND_WATERFALL_NODEPTH") != "1";
+		description.DepthEnable = ViewerSwitches.WaterfallDepth;
 		description.DepthWriteMask = DepthWriteMask.Zero;
 		description.DepthFunc = ComparisonFunction.LessEqual;
 		return description;
 	}
 
 	/// <summary>Diagnostic ISLAND_WATERFALL_OLD_SCALE=1: the pre-fix view-aligned scale, round(w*255) material index and no edge-on fade.</summary>
-	private static readonly bool OldScale = Environment.GetEnvironmentVariable("ISLAND_WATERFALL_OLD_SCALE") == "1";
+	private static readonly bool OldScale = ViewerSwitches.WaterfallOldScale;
 
 	private static ID3D12RootSignature CreateRootSignature(ID3D12Device device)
 	{

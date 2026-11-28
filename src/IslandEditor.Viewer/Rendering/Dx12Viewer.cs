@@ -871,6 +871,7 @@ public sealed partial class Dx12Viewer : IDisposable
 
 	private Dx12Viewer(nint hwnd, int width, int height, bool headless, GameProfile profile, OrbitCamera camera, System.Windows.Interop.D3DImage? wpfImage)
 	{
+		ViewerSwitches.ReportNonDefaults();
 		_hwnd = hwnd;
 		_width = width;
 		_height = height;

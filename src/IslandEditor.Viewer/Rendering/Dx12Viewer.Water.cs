@@ -316,7 +316,7 @@ public sealed partial class Dx12Viewer
 		{
 			flowTexture = Upload2D(flow.Data, flow.Width, flow.Height, 1, Format.R8G8B8A8_UNorm, 0, false, 4, ResourceStates.AllShaderResource);
 			Console.WriteLine($"water    cWaterFlowMap <- WaterFlow {flow.Width}x{flow.Height} RF_R8G8B8A8 (functions_water.fxh:56-63)");
-			if (Environment.GetEnvironmentVariable("ISLAND_WATER_GRID_STATS") == "1")
+			if (ViewerSwitches.WaterGridStats)
 			{
 				ReportGridChannels("WaterFlow", flow, "r flow dir x, g flow dir z, b distance from the coast, a unused");
 			}
@@ -350,7 +350,7 @@ public sealed partial class Dx12Viewer
 	/// without the breaking crests and the coastal foam - the A/B arm for a with/without frame diff.
 	/// It is a diagnostic, not a rendering option, and it says so in the log.
 	/// </summary>
-	private static readonly bool SurfDisabled = Environment.GetEnvironmentVariable("ISLAND_NO_WATER_SURF") == "1";
+	private static readonly bool SurfDisabled = ViewerSwitches.NoWaterSurf;
 
 	/// <summary>
 	/// Creates the surf step (<c>csPhysicalWaves</c>, water_physical_waves.fx) and binds the two inputs
@@ -679,7 +679,7 @@ public sealed partial class Dx12Viewer
 		}
 		Console.WriteLine($"water    cWaterInfoMap <- WaterInfos {grid.Width}x{grid.Height} RF_R8G8B8A8 (0x141d19000); view-depth range = <ViewDepth> * (1 - 0.85 * r) (water_ocean.fx:454)");
 		Console.WriteLine($"water    WaterInfos painted foam: {foamCells:N0} cell(s) with .a != 0 of {grid.Cells:N0} (gates the foam at water_ocean.fx:586)");
-		if (Environment.GetEnvironmentVariable("ISLAND_WATER_GRID_STATS") == "1")
+		if (ViewerSwitches.WaterGridStats)
 		{
 			ReportGridChannels("WaterInfos", grid, "r depth/wave-set, g coast waves, b beach-vs-cliff, a static foam");
 		}

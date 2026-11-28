@@ -31,7 +31,7 @@ public sealed partial class Dx12Viewer
 	/// no blur, and the water keeps the sky-scattering reflection it had before this pass existed.
 	/// It is the A/B arm for a with/without frame diff, not a rendering option, and it says so.
 	/// </summary>
-	private static readonly bool ReflectionDisabled = Environment.GetEnvironmentVariable("ISLAND_NO_WATER_REFLECTION") == "1";
+	private static readonly bool ReflectionDisabled = ViewerSwitches.NoWaterReflection;
 
 	private ReflectionPass? _reflection;
 
@@ -211,7 +211,7 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private void DumpReflectionColor()
 	{
-		string? path = Environment.GetEnvironmentVariable("ISLAND_WATER_REFLECTION_DUMP");
+		string? path = ViewerSwitches.ReflectionDumpPath;
 		if (string.IsNullOrEmpty(path) || _reflection?.Color == null)
 		{
 			return;

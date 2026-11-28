@@ -398,7 +398,7 @@ internal sealed class WaterPass : IDisposable
 	/// before the patch cascade, so a with/without frame diff isolates the tessellation. It is the A/B
 	/// arm, not a rendering option.
 	/// </summary>
-	private static readonly bool QuadArm = Environment.GetEnvironmentVariable("ISLAND_WATER_QUAD") == "1";
+	private static readonly bool QuadArm = ViewerSwitches.WaterQuad;
 
 	/// <summary>
 	/// The parts of the engine's per-patch ocean the viewer cannot reproduce, printed once at load.
@@ -433,7 +433,7 @@ internal sealed class WaterPass : IDisposable
 		// land bit also covers shallow, non-navigable sea, so culling by it removed wet patches over the
 		// shallow seabed (straight patch-edge cuts on campaign_colony01_prosperity_01). Off by default;
 		// ISLAND_WATER_DRYCULL=1 re-enables the mask test as a diagnostic only.
-		bool dryCullDiagnostic = System.Environment.GetEnvironmentVariable("ISLAND_WATER_DRYCULL") == "1";
+		bool dryCullDiagnostic = ViewerSwitches.WaterDryCull;
 		if (!dryCullDiagnostic && _patches != null)
 		{
 			_patches.DryCull = null;
@@ -1049,18 +1049,18 @@ internal sealed class WaterPass : IDisposable
 		_constants.Unmap(0);
 	}
 
-	private static readonly bool _noWaterShadow = Environment.GetEnvironmentVariable("ISLAND_NO_WATER_SHADOW") == "1";
+	private static readonly bool _noWaterShadow = ViewerSwitches.NoWaterShadow;
 
 	/// <summary>
 	/// Diagnostic (<c>ISLAND_NO_WATER_CAUSTICS=1</c>): zeroes <c>cCausticsIntensity</c> so the caustics
 	/// term is off - the A/B arm for a with/without frame diff. A diagnostic, printed by the CPU side.
 	/// </summary>
-	private static readonly bool _noCaustics = Environment.GetEnvironmentVariable("ISLAND_NO_WATER_CAUSTICS") == "1";
+	private static readonly bool _noCaustics = ViewerSwitches.NoWaterCaustics;
 
 	/// <summary>Diagnostic (<c>ISLAND_WATER_CAUSTIC_VIEW=1</c>): the surface outputs the caustic intensity as grey.</summary>
-	private static readonly bool _causticView = Environment.GetEnvironmentVariable("ISLAND_WATER_CAUSTIC_VIEW") == "1";
+	private static readonly bool _causticView = ViewerSwitches.WaterCausticView;
 
-	private static readonly bool _surfView = Environment.GetEnvironmentVariable("ISLAND_WATER_SURF_VIEW") == "1";
+	private static readonly bool _surfView = ViewerSwitches.WaterSurfView;
 
 	private Vector2 _physicalOrigin;
 	private int _physicalParity;

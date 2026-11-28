@@ -36,7 +36,7 @@ public sealed partial class Dx12Viewer
 	{
 		// Diagnostic (ISLAND_NO_WATERFALLS=1): skip the pass entirely, so a frame diff against a
 		// normal run measures exactly what the waterfall draw contributes.
-		if (Environment.GetEnvironmentVariable("ISLAND_NO_WATERFALLS") == "1")
+		if (ViewerSwitches.NoWaterfalls)
 		{
 			Console.WriteLine("water    waterfall draw: skipped (ISLAND_NO_WATERFALLS=1 diagnostic)");
 			return;
@@ -87,7 +87,7 @@ public sealed partial class Dx12Viewer
 			// Diagnostic (ISLAND_NO_WATERFALL_MOVIES=1): treat a movie stream as unresolved, which is
 			// exactly what the pass did before the movie branch existed, so a frame diff against a
 			// normal run measures what the filmstrip draw adds.
-			if (form == WaterfallForm.Movie && Environment.GetEnvironmentVariable("ISLAND_NO_WATERFALL_MOVIES") == "1")
+			if (form == WaterfallForm.Movie && ViewerSwitches.NoWaterfallMovies)
 			{
 				unresolved.Add($"{emitter.System.Path}: movie stream skipped (ISLAND_NO_WATERFALL_MOVIES=1 diagnostic)");
 				continue;
@@ -309,10 +309,10 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>Diagnostic `ISLAND_WATERFALL_NO_SOFT=1`: the A/B arm without the soft-particle fade.</summary>
-	private static readonly bool WaterfallSoftOff = Environment.GetEnvironmentVariable("ISLAND_WATERFALL_NO_SOFT") == "1";
+	private static readonly bool WaterfallSoftOff = ViewerSwitches.WaterfallNoSoft;
 
 	/// <summary>Diagnostic ISLAND_WATERFALL_NO_LIGHTING=1: the A/B arm with the pre-port shading (night factor x ColorBoost).</summary>
-	private static readonly bool WaterfallLightingOff = Environment.GetEnvironmentVariable("ISLAND_WATERFALL_NO_LIGHTING") == "1";
+	private static readonly bool WaterfallLightingOff = ViewerSwitches.WaterfallNoLighting;
 
 	/// <summary>Records the waterfall draws; the caller has the scene colour and depth targets bound.</summary>
 	private void DrawWaterfalls(ID3D12GraphicsCommandList commandList, Matrix4x4 viewProjection, int frameIndex)

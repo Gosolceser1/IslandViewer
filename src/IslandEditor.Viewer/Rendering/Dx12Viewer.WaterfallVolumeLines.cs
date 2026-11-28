@@ -39,7 +39,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>ParticleFlags bits, functions_particle.fxh:9-58.</summary>
 	private const uint VlFlagEmitterBound = 1u << 1, VlFlagSorting = 1u << 2, VlFlagDepthBias = 1u << 3, VlFlagSoft = 1u << 4, VlFlagDarken = 1u << 5, VlFlagVeryHighBias = 1u << 6;
 
-	private static readonly bool VolumeLineOff = Environment.GetEnvironmentVariable("ISLAND_WATERFALL_NO_VOLUMELINE") == "1";
+	private static readonly bool VolumeLineOff = ViewerSwitches.WaterfallNoVolumeLine;
 
 	private sealed class VlVariant
 	{

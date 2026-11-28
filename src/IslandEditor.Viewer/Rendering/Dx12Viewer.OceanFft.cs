@@ -39,7 +39,7 @@ public sealed partial class Dx12Viewer
 	/// small-wave volumes as a direct per-pixel sample and a flat wave normal — the A/B arm for a
 	/// with/without frame diff. It is a diagnostic, not a rendering option, and it says so in the log.
 	/// </summary>
-	private static readonly bool OceanFftDisabled = Environment.GetEnvironmentVariable("ISLAND_NO_WATER_FFT") == "1";
+	private static readonly bool OceanFftDisabled = ViewerSwitches.NoWaterFft;
 
 	private ShippedOceanFftChain? _oceanFft;
 	private OceanWaves117? _oceanWaves117;
@@ -110,8 +110,8 @@ public sealed partial class Dx12Viewer
 				_oceanWaves117 = new OceanWaves117(_device, spectrum117, constants);
 				// Diagnostic A/B arms (2026-11-16): bind the neutral fallback for one map while the other
 				// stays the 117 field, to tell a displaced-geometry artifact from a shading one.
-				bool noDisplacement = Environment.GetEnvironmentVariable("ISLAND_WATER_NO_DISPLACEMENT") == "1";
-				bool noGradients = Environment.GetEnvironmentVariable("ISLAND_WATER_NO_GRADIENTS") == "1";
+				bool noDisplacement = ViewerSwitches.WaterNoDisplacement;
+				bool noGradients = ViewerSwitches.WaterNoGradients;
 				if (!noDisplacement)
 				{
 					_water?.WriteSrv(_srvHeap, WaterPass.LargeWaveDisplacementSrvSlot, _oceanWaves117.Displacement, Format.R16G16B16A16_Float, false);
@@ -124,7 +124,7 @@ public sealed partial class Dx12Viewer
 				// Band 2 of the 117 cascade: a second spectrum integration with the same chain geometry,
 				// limited to k = 0.2 .. Nyquist. Its gradient map is the small-wave normal the surface
 				// blends near shallow water (t50); without it the sea is a smooth mirror with no ripples.
-				if (!noGradients && Environment.GetEnvironmentVariable("ISLAND_WATER_117_NO_SMALL") != "1")
+				if (!noGradients && !ViewerSwitches.Water117NoSmall)
 				{
 					float nyquistK = MathF.PI * ShippedOceanFftChain.FftMapSize / (2f * constants.PatchLength);
 					OceanFftConstants smallBand = constants with { BandMinK = 0.2f, BandMaxK = nyquistK };
@@ -136,7 +136,7 @@ public sealed partial class Dx12Viewer
 				}
 				else
 				{
-					Console.WriteLine($"water    fft bound (117): cLargeWaveDisplacementMap t{48} and cLargeWaveGradientMap t{49} from the 117 spectrum; cSmallWaveGradientMap t{50} is the neutral block ({(Environment.GetEnvironmentVariable("ISLAND_WATER_117_NO_SMALL") == "1" ? "ISLAND_WATER_117_NO_SMALL=1" : "no 117 gradient path")})");
+					Console.WriteLine($"water    fft bound (117): cLargeWaveDisplacementMap t{48} and cLargeWaveGradientMap t{49} from the 117 spectrum; cSmallWaveGradientMap t{50} is the neutral block ({(ViewerSwitches.Water117NoSmall ? "ISLAND_WATER_117_NO_SMALL=1" : "no 117 gradient path")})");
 				}
 				return;
 			}

@@ -29,6 +29,7 @@ foreach ($r in $regions) {
 		if ($mode -eq "before") { $env:ISLAND_CLOUD_SHADOW_OFF = "1" } else { Remove-Item Env:\ISLAND_CLOUD_SHADOW_OFF -ErrorAction SilentlyContinue }
 		$file = Join-Path $Out "cloud-$name-$mode.png"
 		& dotnet $Viewer $Game $r[1] --screenshot $file --size 320x180 --scene-time 1 --target $target --distance 55 --pitch 38 --no-event-log *> (Join-Path $Out "cloud-$name-$mode.log")
+		if ($LASTEXITCODE -ne 0) { Write-Host "FAIL  exit $LASTEXITCODE for $file (exit 4 = DX12 UNAVAILABLE, no screenshot)"; $script:failed++ }
 		if (-not (Test-Path $file)) { Write-Output "FAILED $name $mode" }
 	}
 	Write-Output ("{0,-11} {1}" -f $name, $r[1])

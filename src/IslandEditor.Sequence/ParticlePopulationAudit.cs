@@ -116,7 +116,7 @@ public static class ParticlePopulationAudit
 		HashSet<string> islandsFormerly = new(StringComparer.OrdinalIgnoreCase);
 		Dictionary<string, int> gateKinds = new(StringComparer.Ordinal);
 		StringBuilder tsv = new();
-		tsv.AppendLine("config\tplacements\tislands\ttemplates\tdocument\tfileChain\tindex\trdp\tdecodes\tformerFilterDraws\tgate\tfirstPlacement\tislandNames");
+		tsv.AppendLine("config\tplacements\tislands\ttemplates\tdocument\tfileChain\tindex\trdp\tdecodes\tformerFilterDraws\tadditive\tgate\tfirstPlacement\tislandNames");
 		foreach ((string config, var usage) in use.OrderByDescending(pair => pair.Value.Placements).ThenBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
 		{
 			foreach (PlacedParticle entry in trees[config])
@@ -143,7 +143,7 @@ public static class ParticlePopulationAudit
 				tsv.Append(config).Append('\t').Append(usage.Placements).Append('\t').Append(usage.Islands.Count).Append('\t')
 					.Append(string.Join(",", usage.Templates)).Append('\t').Append(entry.Document).Append('\t').Append(entry.FileChain).Append('\t')
 					.Append(entry.Emitter.Index).Append('\t').Append(entry.Emitter.ParticlePath ?? "(no FileName)").Append('\t')
-					.Append(decodes ? 1 : 0).Append('\t').Append(former ? 1 : 0).Append('\t').Append(entry.Gate ?? "").Append('\t').Append(firstPlacement[config]).Append('\t').AppendLine(string.Join(",", usage.Islands.Order(StringComparer.OrdinalIgnoreCase)));
+					.Append(decodes ? 1 : 0).Append('\t').Append(former ? 1 : 0).Append('\t').Append(entry.Emitter.Particle?.Materials.Any(m => (m.Additive ?? 0) != 0) == true ? 1 : 0).Append('\t').Append(entry.Gate ?? "").Append('\t').Append(firstPlacement[config]).Append('\t').AppendLine(string.Join(",", usage.Islands.Order(StringComparer.OrdinalIgnoreCase)));
 			}
 		}
 		Console.WriteLine($"placements {noConfig:N0} resolve to no config (counted, not walked)");

@@ -53,6 +53,7 @@ public sealed partial class Dx12Viewer
 		{
 			throw new InvalidOperationException("RunWpf requires the viewer to be created with a D3DImage");
 		}
+		LogFpsCapDefault();
 		Stopwatch timer = Stopwatch.StartNew();
 		double last = timer.Elapsed.TotalSeconds;
 		int frame = _frameIndex;
@@ -70,6 +71,7 @@ public sealed partial class Dx12Viewer
 			float deltaSeconds = (float)Math.Clamp(now - last, 0.0, 0.1);
 			last = now;
 			DrainHostInput();
+			DrainInspectorRequests();
 			_camera.Update(deltaSeconds);
 			WaitForFenceValue(_frameFenceValues[frame]);
 			_frameIndex = frame;
@@ -88,6 +90,7 @@ public sealed partial class Dx12Viewer
 			pendingSlot = _presentSlot;
 			pendingFence = value;
 			frame = (frame + 1) % FrameCount;
+			PaceFrame();
 			double after = timer.Elapsed.TotalSeconds;
 			_fpsFrames++;
 			if (after - _fpsStart >= 0.5)
@@ -101,10 +104,107 @@ public sealed partial class Dx12Viewer
 	}
 
 	public void RunInteractive()
-	{		Stopwatch timer = Stopwatch.StartNew();
+	{
+		try
+		{
+			RunInteractiveLoop();
+		}
+		catch (SharpGenException exception) when (IsDeviceLostCode(exception.HResult) || CheckDeviceRemoved("frame loop"))
+		{
+			// Viewer rule (D3D12 API contract; the engine has no recovery path to copy): report, stop
+			// touching the device, and let the caller exit non-zero. No recreate.
+			CheckDeviceRemoved($"frame loop: {exception.Message.Split('\n')[0].Trim()}");
+			if (!DeviceLost)
+			{
+				throw;
+			}
+		}
+	}
+
+	/// <summary>--menu-script: ';'-separated WM_COMMAND ids, "palette" (every palette row that neither relaunches nor opens a modal), "remove-device".</summary>
+	public static string? MenuScript { get; set; }
+
+	/// <summary>Viewer test rule: frames between two scripted commands, so each one renders before the next.</summary>
+	private const int MenuScriptFrameGap = 30;
+
+	private List<string>? _menuSteps;
+	private int _menuStep;
+	private int _menuFrame;
+
+	private static bool ScriptSafe(int id) =>
+		id != Win32Window.IdExit && id < Win32Window.IdIslandBase
+		&& !(id >= Win32Window.IdQualityBase && id < Win32Window.IdQualityBase + 10)
+		&& !(id >= Win32Window.IdTextureBase && id < Win32Window.IdShaderBase + 10)
+		&& id is not (Win32Window.IdOpenLog or Win32Window.IdAbout or Win32Window.IdOpenGameFolder or Win32Window.IdShowSettings);
+
+	private void StepMenuScript()
+	{
+		if (MenuScript == null)
+		{
+			return;
+		}
+		if (_menuSteps == null)
+		{
+			_menuSteps = [];
+			foreach (string token in MenuScript.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+			{
+				if (token == "palette")
+				{
+					foreach (Win32Window.PaletteCommand command in Win32Window.PaletteCommands())
+					{
+						if (ScriptSafe(command.Id))
+						{
+							_menuSteps.Add(command.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + command.Path);
+						}
+						else
+						{
+							Console.WriteLine($"menu     script: skipped {command.Id} {command.Path} (relaunches, exits or opens a modal)");
+						}
+					}
+				}
+				else
+				{
+					_menuSteps.Add(token);
+				}
+			}
+			Console.WriteLine($"menu     script: {_menuSteps.Count} step(s), one every {MenuScriptFrameGap} frame(s)");
+		}
+		if (++_menuFrame < MenuScriptFrameGap)
+		{
+			return;
+		}
+		_menuFrame = 0;
+		if (_menuStep >= _menuSteps.Count)
+		{
+			Console.WriteLine($"PASS  menu script: {_menuSteps.Count} step(s) ran; closing");
+			MenuScript = null;
+			_running = false;
+			return;
+		}
+		string step = _menuSteps[_menuStep++];
+		if (step == "remove-device")
+		{
+			ForceRemoveDevice();
+			return;
+		}
+		string[] parts = step.Split('|', 2);
+		int id = int.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture);
+		Console.WriteLine($"menu     script step {_menuStep}/{_menuSteps.Count}: WM_COMMAND {id} {(parts.Length > 1 ? parts[1] : "")}");
+		Win32Window.PostCommand(id);
+	}
+
+	private void RunInteractiveLoop()
+	{
+		LogFpsCapDefault();
+		Stopwatch timer = Stopwatch.StartNew();
 		double last = timer.Elapsed.TotalSeconds;
 		while (_running)
 		{
+			StepMenuScript();
+			if (!_running)
+			{
+				break;
+			}
 			// Input first, then the camera, so this frame shows this frame's mouse/keys (the camera
 			// used to update before the pump and showed input one frame late).
 			while (PeekMessage(out MSG message, nint.Zero, 0, 0, 1))
@@ -124,6 +224,7 @@ public sealed partial class Dx12Viewer
 			double now = timer.Elapsed.TotalSeconds;
 			float deltaSeconds = (float)Math.Clamp(now - last, 0.0, 0.1);
 			last = now;
+			DrainInspectorRequests();
 			_camera.Update(deltaSeconds);
 			// The window is the authority on size, not the swapchain. A WM_SIZE that arrives before
 			// Attach (or a DPI/maximise change during the load) leaves the two out of step, and a
@@ -144,6 +245,7 @@ public sealed partial class Dx12Viewer
 			ulong value = SubmitFrame();
 			_frameFenceValues[frame] = value;
 			_swapChain.Present(_vsync ? 1u : 0u, PresentFlags.None);
+			PaceFrame();
 			double after = timer.Elapsed.TotalSeconds;
 			_fpsFrames++;
 			if (after - _fpsStart >= 0.5)
@@ -153,7 +255,7 @@ public sealed partial class Dx12Viewer
 				_frameMs = 1000.0 / Math.Max(fps, 0.001);
 				_fpsFrames = 0;
 				_fpsStart = after;
-				Win32Window.SetTitle($"Island Viewer — {fps:0} fps — dist {_camera.Distance:0} — {_propScene?.Instances.Count ?? 0:N0} props — {DebugLog.FailureCount} omission(s)");
+				Win32Window.SetTitle(WindowTitle(fps));
 			}
 			// No Thread.Sleep(1) here: at the default 15.6 ms timer resolution it slept up to a whole
 			// frame at random, which was the stutter. Present (v-sync) and the fence wait pace the loop.
@@ -179,6 +281,17 @@ public sealed partial class Dx12Viewer
 			_pressX = x;
 			_pressY = y;
 			_pressMoved = true;
+			return;
+		}
+		if (button == 0 && y >= _statusBarTop && _statusBarTop > 0f)
+		{
+			// Status bar click opens the log panel (same as F1 when it is closed).
+			_logVisible = true;
+			_logVersion = -1;
+			return;
+		}
+		if (button == 0 && OnLogPanelClick(x, y))
+		{
 			return;
 		}
 		_drag = true;
@@ -217,9 +330,105 @@ public sealed partial class Dx12Viewer
 	private const int ClickSlopPixels = 3;
 
 	/// <summary>Raised on the render thread with the full text for whatever was clicked.</summary>
-	public event Action<string>? SelectionChanged;
+	public event Action<IReadOnlyList<InfoEntry>>? SelectionChanged;
 
 	/// <summary>Picks what is under the cursor, nearest first, and publishes everything known about it.</summary>
+	/// <summary>Describes and publishes one prop instance (a click, or a jump requested from the Object Info window).</summary>
+	private void SelectInstance(int index, float distance)
+	{
+		if (_propScene == null || (uint)index >= (uint)_propScene.Instances.Count)
+		{
+			return;
+		}
+		IslandPropInstance instance = _propScene.Instances[index];
+		_statusSelection = Path.GetFileNameWithoutExtension(_propScene.Models[instance.FileIndex].DeclaredPath);
+		Console.WriteLine($"select   instance {index} {_propScene.Models[instance.FileIndex].DeclaredPath} at ({instance.Position.X:0.##}, {instance.Position.Y:0.##}, {instance.Position.Z:0.##})");
+		IReadOnlyList<InfoEntry> described = ObjectInspector.DescribeEntries(_propScene, index, path => _textureReader?.Invoke(path) != null, distance, InspectorDefines(index));
+		if (_textureReader is { } reader)
+		{
+			described = ObjectConfigInspector.Append(described, _propScene.Models[instance.FileIndex].DescriptorPath, reader);
+		}
+		described = AppendRenderState(described, index);
+		described = AppendGround(described, instance);
+		PublishSelection(ObjectInspector.WithLog(described, _propScene, index, DebugLog.Snapshot()));
+	}
+
+	/// <summary>
+	/// Runs the Object Info window's queued requests on the frame thread (the window lives on its own STA thread,
+	/// so it never touches the scene, camera or data source itself).
+	/// </summary>
+	private void DrainInspectorRequests()
+	{
+		while (ObjectInfoWindow.Requests.TryDequeue(out ObjectInfoWindow.Request request))
+		{
+			if (_propScene == null || (uint)request.Instance >= (uint)_propScene.Instances.Count)
+			{
+				continue;
+			}
+			IslandPropInstance instance = _propScene.Instances[request.Instance];
+			switch (request.Action)
+			{
+				case ObjectInfoWindow.RequestAction.Focus:
+					_camera.Focus(new Vector3(instance.Position.X, instance.Position.Y, instance.Position.Z));
+					break;
+				case ObjectInfoWindow.RequestAction.Isolate:
+					_isolatedInstance = _isolatedInstance == request.Instance ? -1 : request.Instance;
+					Console.WriteLine(_isolatedInstance < 0 ? "isolate  off: every instance draws" : $"isolate  instance {_isolatedInstance}: every other prop instance is skipped (viewer debug view)");
+					break;
+				case ObjectInfoWindow.RequestAction.Extract when request.Path is { Length: > 0 } path:
+					ExtractForInspector(path);
+					break;
+			}
+			if (request.Action is ObjectInfoWindow.RequestAction.Select or ObjectInfoWindow.RequestAction.Focus)
+			{
+				SelectInstance(request.Instance, 0f);
+			}
+		}
+	}
+
+	/// <summary>
+	/// GROUND: the terrain the viewer built under the object (a vertical ray through the same terrain mesh a click
+	/// picks), the object's height above it and the instance's AdaptTerrainHeight flag. The ray starts at the higher of
+	/// the object and the camera (viewer rule: no typed height). Tint/material at the point: NOT FOUND here.
+	/// </summary>
+	private IReadOnlyList<InfoEntry> AppendGround(IReadOnlyList<InfoEntry> entries, IslandPropInstance instance)
+	{
+		List<InfoEntry> result = new(entries) { InfoEntry.Section("GROUND") };
+		Vector3 at = new(instance.Position.X, instance.Position.Y, instance.Position.Z);
+		Vector3 origin = at with { Y = MathF.Max(at.Y, _camera.Position.Y) };
+		if (TryPickTerrain(origin, -Vector3.UnitY, out float distance))
+		{
+			float ground = origin.Y - distance;
+			result.Add(InfoEntry.Field("terrain height", FormattableString.Invariant($"{ground:0.###}   object {at.Y:0.###}   above ground {at.Y - ground:0.###}")));
+		}
+		else
+		{
+			result.Add(new InfoEntry(InfoLineKind.Note, "terrain height", "no built terrain under the object (ray from above missed)", "frame"));
+		}
+		result.Add(InfoEntry.Field("adapt terrain height", instance.AdaptTerrainHeight ? "yes" : "no"));
+		result.Add(new InfoEntry(InfoLineKind.Note, "tint / material", "NOT FOUND: the inspector does not sample the material map or tint at this point", "reader"));
+		return result;
+	}
+
+	/// <summary>Instance the Isolate action keeps (viewer debug view); -1 draws everything.</summary>
+	private int _isolatedInstance = -1;
+
+	/// <summary>Writes one archive file to %TEMP%\IslandEditor\inspect\ and opens its folder (Open in archive).</summary>
+	private void ExtractForInspector(string path)
+	{
+		byte[]? bytes = _textureReader?.Invoke(path);
+		if (bytes == null)
+		{
+			Console.WriteLine($"NOT FOUND extract: {path} is not in the data source");
+			return;
+		}
+		string target = Path.Combine(Path.GetTempPath(), "IslandEditor", "inspect", path.Replace('\\', '/').TrimStart('/'));
+		Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+		File.WriteAllBytes(target, bytes);
+		Console.WriteLine($"extract  {path} ({bytes.Length:N0} B) -> {target}");
+		System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{target}\"") { UseShellExecute = true });
+	}
+
 	private void SelectAt(int x, int y)
 	{
 		if (!TryCursorRay(x, y, out Vector3 origin, out Vector3 direction))
@@ -228,22 +437,27 @@ public sealed partial class Dx12Viewer
 		}
 		bool onTerrain = TryPickTerrain(origin, direction, out float terrainDistance);
 		ObjectInspector.Hit? hit = _propScene == null ? null : ObjectInspector.Pick(_propScene, origin, direction, onTerrain ? terrainDistance : float.MaxValue);
+		// Water first when it is nearer (Rendering/Dx12Viewer.WaterInspect.cs).
+		if (TrySelectWater(origin, direction, (hit?.Distance + 1e-3f) ?? (onTerrain ? terrainDistance : float.MaxValue), hit?.Distance))
+		{
+			return;
+		}
 		if (hit is { } picked)
 		{
-			IslandPropInstance instance = _propScene!.Instances[picked.InstanceIndex];
-			Console.WriteLine($"select   instance {picked.InstanceIndex} {_propScene.Models[instance.FileIndex].DeclaredPath} at ({instance.Position.X:0.##}, {instance.Position.Y:0.##}, {instance.Position.Z:0.##})");
-			SelectionChanged?.Invoke(ObjectInspector.Describe(_propScene, picked.InstanceIndex));
+			SelectInstance(picked.InstanceIndex, picked.Distance);
 		}
 		else if (onTerrain)
 		{
 			Vector3 point = origin + direction * terrainDistance;
+			_statusSelection = $"terrain {point.X:0}, {point.Z:0}";
 			Console.WriteLine($"select   terrain ({point.X:0.##}, {point.Y:0.##}, {point.Z:0.##})");
-			SelectionChanged?.Invoke(ObjectInspector.DescribeTerrain(point));
+			PublishSelection(ObjectInspector.DescribeTerrainEntries(point));
 		}
 	}
 
 	public void OnMouseMove(int x, int y)
 	{
+		UpdateLogHover(x, y);
 		if (_logResizing)
 		{
 			_logPanelWidth = Math.Max(200f, x - _logPanelLeft);
@@ -275,13 +489,31 @@ public sealed partial class Dx12Viewer
 	/// not, otherwise holding F1/F11/V flips the state on every repeat and the panel flickers.</param>
 	public void OnKeyDown(int key, bool repeat = false)
 	{
-		bool isToggle = key is 0x7A or 0x56 or 0x70 or 0x71 or 0x72 or 0x73 or 0x74 or 0x20 or 0x43 or 0x52;
+		bool isToggle = key is 0x7A or 0x56 or 0x70 or 0x71 or 0x72 or 0x73 or 0x74 or 0x75 or 0x76 or 0x77 or 0x20 or 0x43 or 0x52 or 0x4C or 0x4F or 0xBF or (>= 0x31 and <= 0x36);
 		if (repeat && isToggle)
 		{
 			return;
 		}
+		if (_paletteOpen && HandlePaletteKey(key))
+		{
+			return;
+		}
+		if (_shortcutsVisible && key == 0x1B)
+		{
+			_shortcutsVisible = false;
+			_logVersion = -1;
+			return;
+		}
+		if (_logVisible && HandleLogKey(key))
+		{
+			_logVersion = -1;
+			return;
+		}
 		switch (key)
 		{
+			case 0xBF: // '?' / '/' - list every key in the log
+				LogShortcuts();
+				break;
 			case 0x52: // R
 				_camera.Reset();
 				break;
@@ -312,13 +544,14 @@ public sealed partial class Dx12Viewer
 				break;
 			case 0x56: // V
 				_vsync = !_vsync;
+				ShowToastQuiet(_vsync ? "V-sync on  (V)" : "V-sync off  (V)", ToastKind.Info);
 				break;
 			case 0x70: // F1 (same as View > Log panel)
 				_logVisible = !_logVisible;
 				_logVersion = -1;
 				break;
-			case 0x71: // F2
-				_logShowAll = !_logShowAll;
+			case 0x71: // F2 - failures only / all severities
+				_logPanel.ToggleFailuresOnly();
 				_logVersion = -1;
 				break;
 			case 0x72: // F3 - cycle the module filter: all, rd3d, rdsdk, ... rdnet
@@ -328,12 +561,12 @@ public sealed partial class Dx12Viewer
 					int next = DebugLog.ModuleFilter is { } current ? Array.IndexOf(modules, current) + 1 : 0;
 					DebugLog.ModuleFilter = next < modules.Length ? modules[next] : null;
 				}
-				_logScroll = 0;
+				_logPanel.Filter.Module = DebugLog.ModuleFilter;
+				_logPanel.JumpToLatest();
 				_logVersion = -1;
 				break;
 			case 0x74: // F5 - grouped-by-subsystem view of the log panel
-				_logGrouped = !_logGrouped;
-				_logScroll = 0;
+				_logPanel.CycleMode(LogPanelMode.Grouped);
 				_logVersion = -1;
 				break;
 			case 0x73: // F4 - failure highlighting (FailureMarkers.cs), off by default
@@ -342,6 +575,7 @@ public sealed partial class Dx12Viewer
 				Console.WriteLine(FailureMarkers.Enabled
 					? "failure  markers on: the shipped failure_mesh.rdm box is drawn where the prop loader reported a missing asset"
 					: "failure  markers off");
+				ShowToastQuiet(FailureMarkers.Enabled ? "Failure markers on  (F4)" : "Failure markers off  (F4)", ToastKind.Info);
 				DebugLog.Engine(
 					LogModule.Rd3d,
 					"CRenderInterface::SetFailureHighlighting",
@@ -354,25 +588,16 @@ public sealed partial class Dx12Viewer
 				break;
 			case 0x43: // C - clear the panel history
 				DebugLog.Clear();
-				_logScroll = 0;
+				_logPanel.ClearSelection();
+				_logPanel.JumpToLatest();
 				_logVersion = -1;
 				break;
-			case 0x21: // PageUp - hold the panel at the current tail, then scroll back
-			{
-				int count = DebugLog.Snapshot().Count;
-				int tailStart = Math.Max(0, count - 8);
-				_logScroll = _logFollow ? Math.Max(0, tailStart - 5) : Math.Max(0, _logScroll - 5);
-				_logFollow = false;
+			case 0x21: // PageUp - stop following and scroll back one page
+				_logPanel.ScrollBy(-LogPage(), _logFrame?.Total ?? 0, LogPage());
 				_logVersion = -1;
 				break;
-			}
-			case 0x22: // PageDown
-				_logScroll += 5;
-				if (_logScroll >= DebugLog.Snapshot().Count)
-				{
-					_logFollow = true;
-					_logScroll = 0;
-				}
+			case 0x22: // PageDown - past the end resumes following
+				_logPanel.ScrollBy(LogPage(), _logFrame?.Total ?? 0, LogPage());
 				_logVersion = -1;
 				break;
 		}
@@ -382,9 +607,12 @@ public sealed partial class Dx12Viewer
 	public bool LogPanelVisible => _logVisible;
 
 	/// <summary>True when the panel is filtered to failures only.</summary>
-	public bool ShowFailuresOnly => !_logShowAll;
+	public bool ShowFailuresOnly => _logPanel.FailuresOnly;
 
-	public bool ShowGrouped => _logGrouped;
+	public bool ShowGrouped => _logPanel.Mode == LogPanelMode.Grouped;
+
+	/// <summary>Esc belongs to the log panel while its search box is open or rows are selected.</summary>
+	public bool ConsumesEscape => _paletteOpen || _shortcutsVisible || _logVisible && (_logPanel.SearchEditing || _logPanel.SelectionAnchor != null);
 
 	/// <summary>Vertical sync state, so the menu can show a check mark.</summary>
 	public bool VSync => _vsync;
@@ -412,21 +640,6 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>
-	/// Selects a shipped quality tier by name. The prop cull follows immediately; the terrain LOD
-	/// start level was chosen at build time and is not rebuilt.
-	/// </summary>
-	public void SetQualityTier(string tier)
-	{
-		TerrainBuilder.QualityTier = tier;
-		_cullParametersLogged = false;
-		DebugLog.Engine(
-			LogModule.Rd3d,
-			"CIslandViewer::Configure",
-			LogLevel.Notice,
-			$"quality preset {tier} selected: prop view distance and screen-size culling use it from this frame; the terrain LOD level was chosen at startup and is not rebuilt");
-	}
-
-	/// <summary>
 	/// The enginesettings QualityLevel the prop cull uses (Rendering &gt; View Distance). Starts at the
 	/// preset's tier; the menu can change it live.
 	/// </summary>
@@ -450,12 +663,11 @@ public sealed partial class Dx12Viewer
 				_logVersion = -1;
 				break;
 			case Win32Window.IdFailuresOnly:
-				_logShowAll = !_logShowAll;
+				_logPanel.ToggleFailuresOnly();
 				_logVersion = -1;
 				break;
 			case Win32Window.IdLogGrouped:
-				_logGrouped = !_logGrouped;
-				_logScroll = 0;
+				_logPanel.CycleMode(LogPanelMode.Grouped);
 				_logVersion = -1;
 				break;
 			case Win32Window.IdFullscreen:
@@ -464,6 +676,9 @@ public sealed partial class Dx12Viewer
 			case Win32Window.IdVsync:
 				SetVSync(!VSync);
 				break;
+			case >= Win32Window.IdFpsCapBase when id < Win32Window.IdFpsCapBase + 5:
+				SetFpsCap(FpsCapChoices[id - Win32Window.IdFpsCapBase]);
+				break;
 			case Win32Window.IdFailureMarkers:
 				// Same path as F4: the menu used to flip the flag only, without the log line and
 				// without resetting the drawn-marker count.
@@ -471,11 +686,15 @@ public sealed partial class Dx12Viewer
 				break;
 			case Win32Window.IdModuleAll:
 				DebugLog.ModuleFilter = null;
-				_logScroll = 0;
+				_logPanel.Filter.Module = DebugLog.ModuleFilter;
+				_logPanel.JumpToLatest();
 				_logVersion = -1;
 				break;
 			case Win32Window.IdOpenLog:
 				OpenLogFile();
+				break;
+			case Win32Window.IdShortcuts:
+				LogShortcuts();
 				break;
 			case Win32Window.IdAbout:
 				LogAbout();
@@ -487,7 +706,8 @@ public sealed partial class Dx12Viewer
 				if (id >= Win32Window.IdModuleBase && id < Win32Window.IdModuleBase + Enum.GetValues<LogModule>().Length)
 				{
 					DebugLog.ModuleFilter = (LogModule)(id - Win32Window.IdModuleBase);
-					_logScroll = 0;
+					_logPanel.Filter.Module = DebugLog.ModuleFilter;
+				_logPanel.JumpToLatest();
 					_logVersion = -1;
 				}
 				else if (id >= Win32Window.IdLevelBase && id < Win32Window.IdLevelBase + Enum.GetValues<LogLevel>().Length)
@@ -499,20 +719,19 @@ public sealed partial class Dx12Viewer
 				{
 					SetViewDistanceTier(id - Win32Window.IdViewDistanceBase);
 				}
-				else if (id >= Win32Window.IdQualityBase && id < Win32Window.IdQualityBase + EngineQualitySettings.TierOrder.Length)
-				{
-					SetQualityTier(EngineQualitySettings.TierOrder[id - Win32Window.IdQualityBase]);
-				}
+				// Graphics Quality ids never reach here: Win32Window.HandleWindowCommand consumes them and
+				// relaunches with the whole engine.ini preset (the branch that used to be here was unreachable).
 				break;
 		}
 	}
 
-	private static void OpenLogFile()
+	private void OpenLogFile()
 	{
 		if (DebugLog.LogFilePath is not { Length: > 0 } path || !File.Exists(path))
 		{
 			// Say so instead of a click that appears to do nothing.
 			Console.WriteLine($"NOT FOUND  log file: {DebugLog.LogFilePath ?? "(no file sink in this run)"}");
+			ShowToastQuiet("Log file not found: " + (DebugLog.LogFilePath ?? "no file sink in this run"), ToastKind.Error);
 			return;
 		}
 		try
@@ -523,6 +742,54 @@ public sealed partial class Dx12Viewer
 		{
 			Console.WriteLine($"NOT FOUND  no program is associated with .log files ({exc.Message}); the log is at {path}");
 		}
+	}
+
+	/// <summary>Every key OnKeyDown and HandleLogKey act on, as one list (Help &gt; Keyboard shortcuts, ?).</summary>
+	private static readonly (string Keys, string Action)[] Shortcuts =
+	{
+		("W A S D / arrows", "pan the camera"),
+		("Q / E", "zoom out / in"),
+		("R", "reset the camera framing"),
+		("F1", "log panel"),
+		("F2", "failures only / all severities"),
+		("F3", "cycle the log module filter"),
+		("F4", "failure markers"),
+		("F5", "log grouped by subsystem"),
+		("F11", "borderless full screen"),
+		("V", "v-sync"),
+		("Space", "freeze the log panel"),
+		("C", "clear the log panel"),
+		("PageUp / PageDown", "scroll the log panel"),
+		("Ctrl+K / Ctrl+P", "command palette: every menu command, island and setting"),
+		("Ctrl+I", "open another island (palette)"),
+		("Ctrl+O", "open game folder"),
+		("?", "show or hide this overlay"),
+		("Esc", "exit"),
+	};
+
+	/// <summary>Set by <c>--shortcuts</c>: the overlay is open on the first frame (screenshots).</summary>
+	public static bool ShortcutsAtStart;
+
+	/// <summary>Set by <c>--overlay-in-screenshot</c>: the 2D overlay is drawn into --screenshot images too.</summary>
+	public static bool OverlayInScreenshot;
+
+	/// <summary>What the last click selected, for the status bar ("" = nothing).</summary>
+	private string _statusSelection = "";
+
+	private bool _shortcutsVisible = ShortcutsAtStart;
+
+	private void LogShortcuts()
+	{
+		_shortcutsVisible = !_shortcutsVisible;
+		_logVersion = -1;
+	}
+
+	/// <summary>Title bar: island first (what the window is), then preset and the live numbers.</summary>
+	private static string WindowTitle(double fps)
+	{
+		string island = Win32Window.CurrentIsland is { Length: > 0 } name ? name + " — " : "";
+		string preset = GameQualityPreset.Current?.Name is { Length: > 0 } p ? $"{p} — " : "";
+		return $"{island}{preset}{fps:0} fps — {DebugLog.FailureCount} omission(s) — Island Viewer";
 	}
 
 	private void LogAbout()
@@ -581,6 +848,10 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	public void OnDoubleClick(int x, int y)
 	{
+		if (OnLogPanelDoubleClick(x, y))
+		{
+			return;
+		}
 		if (TryCursorRay(x, y, out Vector3 origin, out Vector3 direction) && TryPickTerrain(origin, direction, out float distance))
 		{
 			Vector3 hit = origin + direction * distance;
@@ -659,8 +930,15 @@ public sealed partial class Dx12Viewer
 		return t > 1e-4f;
 	}
 
-	public void OnWheel(int delta)
+	public void OnWheel(int delta, int x = -1, int y = -1)
 	{
+		// Over the log panel the wheel scrolls the log (3 rows a notch); elsewhere it zooms.
+		if (x >= 0 && _logVisible && x >= _logPanelLeft && x <= _logPanelRight && y >= _logPanelTop && y <= _logPanelBottom)
+		{
+			_logPanel.ScrollBy(-delta / 120 * 3, _logFrame?.Total ?? 0, LogPage());
+			_logVersion = -1;
+			return;
+		}
 		_camera.Zoom(delta / 120f);
 	}
 

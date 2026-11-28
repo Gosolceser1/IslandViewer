@@ -165,7 +165,7 @@ public sealed partial class Dx12Viewer
 
 	private void WriteOcclusionSrv(CpuDescriptorHandle handle)
 	{
-		_device.CreateShaderResourceView(_occlusionVolume, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(_occlusionVolume, new ShaderResourceViewDescription
 		{
 			Format = Format.R8G8B8A8_SNorm,
 			ViewDimension = ShaderResourceViewDimension.Texture3D,

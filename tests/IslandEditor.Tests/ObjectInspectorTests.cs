@@ -49,7 +49,7 @@ public class ObjectInspectorTests
 		Assert.StartsWith("house", text);
 		Assert.Contains("Guid: 100439", text);
 		Assert.Contains("ConfigPath: data/graphics/x/house.cfg", text);
-		Assert.Contains("Meshes: [a.rdm]", text);
+		Assert.Contains("Meshes: a.rdm", text);
 	}
 
 	[Fact]

@@ -112,6 +112,17 @@ public class OptionsParseTests
 	}
 
 	[Fact]
+	public void Dx12UnavailableExitsNonZeroAndLeavesNoScreenshot()
+	{
+		string png = Path.Combine(Path.GetTempPath(), $"dx12-unavailable-{Guid.NewGuid():N}.png");
+		File.WriteAllBytes(png, [1, 2, 3]); // a stale frame from an earlier run
+		int exit = ViewerApp.DeviceUnavailableExit(png);
+		Assert.NotEqual(0, exit);
+		Assert.False(File.Exists(png));
+		Assert.NotEqual(0, ViewerApp.DeviceUnavailableExit(null));
+	}
+
+	[Fact]
 	public void UnknownFlagIsRefusedInsteadOfBecomingTheGameFolder()
 	{
 		InvalidDataException error = Assert.Throws<InvalidDataException>(() => Options.Parse(["--isalnd", "moderate_l_01"]));

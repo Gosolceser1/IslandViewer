@@ -30,6 +30,7 @@ foreach ($r in $regions) {
 	$file = Join-Path $Out "region-$name.png"
 	$target = "{0},{1},{2}" -f $r[3], ($r[4] + 8), $r[5]
 	& dotnet $Viewer $Game $island --screenshot $file --size 480x270 --scene-time 1 --target $target --distance 55 --pitch 38 --no-event-log *> (Join-Path $Out "region-$name.log")
+	if ($LASTEXITCODE -ne 0) { Write-Host "FAIL  exit $LASTEXITCODE for $file (exit 4 = DX12 UNAVAILABLE, no screenshot)"; $script:failed++ }
 	if (-not (Test-Path $file)) { Write-Output "FAILED $name" }
 	else { Write-Output ("{0,-11} {1,-26} {2}" -f $name, $island, $file) }
 }
@@ -40,5 +41,6 @@ $modes = @("full", "unlit", "diffuse", "material", "no-tint", "ambient", "direct
 foreach ($mode in $modes) {
 	$file = Join-Path $Out "stage-fir-$mode.png"
 	& dotnet $Viewer $Game moderate_l_01_river_01 --screenshot $file --size 480x270 --scene-time 1 --target "229.7696,9.195053,79.84769" --distance 55 --pitch 38 --debug-veg $mode --no-event-log *> (Join-Path $Out "stage-fir-$mode.log")
+	if ($LASTEXITCODE -ne 0) { Write-Host "FAIL  exit $LASTEXITCODE for $file (exit 4 = DX12 UNAVAILABLE, no screenshot)"; $script:failed++ }
 	if (-not (Test-Path $file)) { Write-Output "FAILED stage $mode" } else { Write-Output "stage $mode" }
 }

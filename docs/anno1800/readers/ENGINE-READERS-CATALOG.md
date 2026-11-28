@@ -959,6 +959,1469 @@ Three census traps worth remembering (they cost two wrong totals before the fix)
 matches **driver**, substring `rain` matches **terrain**, and any path under `_river_NN/` belongs to
 the river **variant of the whole island**, not to a water map.
 
+## 22. The water-info map is NOT shifted — retraction, with the population behind it
+
+An earlier version of this section claimed the water-info block was a crop of a session-wide grid and
+therefore read `origin / 2 m` texels off. **That is wrong**, and the census says so:
+
+* every island's water block is **0-based**: shipped footprint `(0, 0) .. (s, s)` with a grid of
+  `(s/2) x (s/2)` cells, i.e. exactly **2 m per cell**;
+* across **3,714** viewer runs the footprints found were only
+  `64, 128, 192, 256, 320, 384, 768` — **all starting at `(0, 0)`**, none offset;
+* the viewer's own warning `water.inland.infoorigin` (raised when `MinX != 0 || MinZ != 0`) **never
+  fired once** in those runs.
+
+So `positionWS.xz * cWaterInfoCoord` with `cWaterInfoCoord = 1 / s` is **exact**, and the island block
+matches the engine's session grid at its origin. Nothing has to move into a session-space texture, and
+the "shifted map" item should be dropped from the work queue.
+
+Two observations from the same census that *do* stand:
+
+1. **The fill is `0x0000ffff` = `(255,255,0,0)`.** That is the value the engine fills the session grid
+   with before copying island cells in, and exactly what the border of 298/301 shipped island grids
+   contains (§20.1). Cells outside the island block are the open-sea limitation (no cell at all in the
+   viewer), not a shift.
+2. `cWaterInfoCoord` is `1 / s` per axis, which equals `1 / (cells * 2 m)`; both numbers come from the
+   island's own grid, so no literal is involved.
+
+**Correction to the correction's trigger:** the warning's condition compares against the *plane*
+origin derived from the built mesh bounds (`MathF.Min(0f, mesh.Min.X)`), not against the shipped
+footprint. On an island whose built geometry dips below 0 in X or Z that guard can fire even though the
+grid is 0-based — so if it ever does fire, the thing to check is the footprint line
+(`framing  shipped island footprint (0, 0) .. (s, s)`), not the sampler.
+
+## 24. River foam — two mechanisms, and the data says which one is the white line
+
+There are two independent foam sources on a river, and they are easy to conflate:
+
+| mechanism | shader | input that decides it |
+|---|---|---|
+| **painted bank foam** — the thick white line along the banks | `psRiver`, `water_inland_water.fx:527` `paintedFoam` | `waterInfos.a` (static foam) mixing `cWaterFoamMap` |
+| **spray / whitecap particles** | `water_effects.fx:613` | `flowData.b < 0.05` **and** `waterInfos.b > 0.8` **and** `physWaves.x > 0.3` |
+
+Measured on `campaign_colony01_prosperity_01`, cells within one cell of every river knot:
+
+| channel | range | note |
+|---|---|---|
+| `r` (depth) | 0..255 | full range |
+| `g` (coast waves) | 0..255 | full range |
+| `b` (beach-vs-cliff) | 0..255 | reaches the `> 0.8` the particle gate needs |
+| **`a` (static foam)** | **0..255, 854 of 1,143 cells non-zero** | so the painted-foam term has real input at the banks |
+
+And the flow channel the particle gate reads is **0 at every river knot**: 127 of 127 knots have
+`flowData.b < 0.05` (mean 0.3/255) on that island, 173 of 173 on `campaign_colony01_la_isla_01`.
+
+**Conclusion for the work order:** the visible white bank foam is `psRiver`'s `paintedFoam`, driven by
+`waterInfos.a` and `cWaterFoamMap` — **not** the particle pass. The particle pass reproduces spray and
+whitecaps, and its gates are satisfied along rivers too, so it will also put particles there, but it is
+not what draws the line along the bank. Chasing the bank foam through `water_effects.fx` will not
+produce it.
+
+The mapping used for the measurement is `cell = world / 2 m`, origin `(0,0)` — the same 2 m cell and
+0-based block that §22 establishes for the whole population.
+
+## 25. ShaderID 7 (`model_water`) is read, mapped, and never used — the object-water gap
+
+`model_water.fx` is a real shipped effect: **2,304 compiled variants**, 7 techniques (`Default`,
+`ModelMipMapVisualization`, `ModelNormalsDepth`, `ModelObj2Shadow`, `Reflection`, `ScreenSpaceReflect`,
+`SSRDepth`). Its materials are the game's **object water** — every water surface that belongs to a
+building or a prop rather than to the island.
+
+Counted from the `.cfg` population (`cfg-shaderids.tsv`, 27,591 material entries):
+
+| ShaderID | materials |
+|---|---|
+| 8 `model_pbr` | 20,611 |
+| 1 `decal_pbr` | 3,506 |
+| 0 `cloth` | 1,263 |
+| 6 `model_decal` | 619 |
+| 5 `model_cutout` | 575 |
+| 18 `model_lowpoly` | 449 |
+| **7 `model_water`** | **217** |
+| 2 | 165 |
+| 14 `model_icon` | 162 |
+| 4, 17, 9, 16 | 16, 5, 2, 1 |
+
+Those **217 materials live in 169 `.cfg` files**, and they are exactly the water an island settles
+around:
+
+```
+data/cdlc05/graphics/buildings/ornamental/canal/irrigation_water_plane_01.cfg
+data/cdlc05/graphics/buildings/ornamental/canal/irrigation_channel_ground.cfg
+data/cdlc12/graphics/buildings/ornamental/lake_system/irrigation_water_plane_01.cfg
+data/cdlc09/graphics/buildings/ornamental/fountain1404/fountain1404.cfg
+data/cdlc11/graphics/buildings/ornamental/fountain/fountain.cfg
+data/cdlc14/graphics/buildings/ornamental/aquarium/aquarium.cfg
+data/cdlc14/graphics/buildings/ornamental/steam_bathhouse/bathhouse.cfg
+data/cdlc15/graphics/props/bathtub.cfg  ... and 160 more
+```
+
+**The viewer drops them.** The chain is: the reader parses `<ShaderID>` from the `.cfg` (present), the
+profile maps `[7] = ObjectShaderFamily.Water`, and then **nothing reads that enum** —
+`ObjectShaderFamily` is written in three places (the enum, the 1800 map, the empty 117 map) and read
+in **none**. And `model_water` occurs **zero times** in the whole viewer source tree.
+
+So every one of those 217 water surfaces is drawn by the generic object path with a non-water effect.
+That is the object-water half of "the water does not look like the game": the island rivers use the
+shipped inland pass, but a canal, a fountain, an irrigation plane or a garden lake renders as painted
+model.
+
+**Fix shape:** route `ObjectShaderFamily.Water` (or ShaderID 7 directly) to the shipped
+`model_water.fx` `Default` technique with the object's own material block, the way `prop_decal.fx` is
+already routed for decals (`model.ModelDecal`). The id and the effect both exist; only the routing is
+missing.
+
+## 26. A `model_water` material, field by field — and how its variant is chosen
+
+`data/cdlc12/graphics/buildings/ornamental/lake_system/irrigation_water_plane_01.cfg` is a
+representative ShaderID 7 material. Its whole `MATERIAL` block:
+
+```
+<ConfigType>MATERIAL</> <Name>base</> <ShaderID>7</> <VertexFormat>P4h_N4b_G4b_B4b_T2h</>
+<NumBonesPerVertex>0</>
+<cFlowNormalIntensity>0.188</> <cWaterTexScale>1.48</> <cWaterDistortion>0.2</>
+<cWaterDepthFade>0.139</> <cWaterDepth>0.91</> <cBaseReflectivity>0.264</> <cWaterFoam>0.17</>
+<VERTEX_COLOR_FOAM>0</>
+<FlowMap>FlowMap</> <FLOW_MAP_ENABLED>1</>
+<cWaterFlowTex>data/graphics/effects/water/water_animated.psd</> <cFlowSpeed>0.167</>
+<OceanWaveTexture>OceanWaveTexture</> <USE_SMALL_WAVE_TEXTURE>0</> <cSmallWaveTexScale>0.91</>
+<DetailMap>DetailMap</> <DETAIL_MAP_ENABLED>0</>
+<cWaterDetailTex>data/graphics/effects/water/duckweed.psd</>
+<cWaterDetailNormTex>data/graphics/effects/water/duckweed_norm.psd</>
+<Common>Common</> <DIFFUSE_ENABLED>0</> <cModelDiffTex>data/graphics/effects/default_model_diffuse.png</>
+<NORMAL_ENABLED>1</> <cModelNormalTex>data/graphics/effects/water/water_plane_01_norm.psd</>
+<cDiffuseColor.r/g/b> ...
+```
+
+Every one of those is a shipped value in the `.cfg`; none has to be invented for a `model_water`
+material.
+
+**Variant selection.** `--fxo-family data/shaders/fx/model_water.fx` gives **2,304 variants in 48
+distinct local define sets**. The complete local define vocabulary, with the number of the 48 sets that
+carry each:
+
+| local define | sets of 48 | material field that drives it |
+|---|---|---|
+| `ENABLE_MODEL_SHADOW_GPU_CULLING` | 48 | engine |
+| `NUM_BONES_PER_VERTEX` | 48 | `NumBonesPerVertex` |
+| `cUseLocalEnvironmentBox` | 40 | object/environment |
+| `FLOW_MAP_ENABLED` | 40 | `FLOW_MAP_ENABLED` |
+| `NORMAL_ENABLED` | 38 | `NORMAL_ENABLED` |
+| `FAST_DX12_MODEL_RENDER_PATH` | 24 | global path |
+| **`USE_SMALL_WAVE_TEXTURE`** | **24** | **`USE_SMALL_WAVE_TEXTURE`** |
+| `VOLUME_DAMAGE_EFFECT` | 16 | engine |
+| `DIFFUSE_ENABLED` | 10 | `DIFFUSE_ENABLED` |
+| `VERTEX_COLORED_TERRAIN_ADAPTION` | 8 | terrain adaption |
+| `DETAIL_MAP_ENABLED` | 6 | `DETAIL_MAP_ENABLED` |
+| `VERTEX_COLOR_FOAM` | **0** | — |
+
+So the pick is a **local-define match** on those fields — the same `FxoFamily`/`LocalDefines` lookup the
+terrain and grass families already use — not a hardcoded technique choice. The global defines (DX11/12,
+quality, MSAA) select within the matching local set, as for every other family.
+
+**Correction (matters for the picker):** `USE_SMALL_WAVE_TEXTURE` is a **compiled define**, present in
+**1,152 of the 2,304 variants** (exactly half) — it must be matched, **not** fed as a constant.
+`VERTEX_COLOR_FOAM` is a define the shader tests (`model_water.fx:93, :208, :276`) but **no shipped
+variant carries it**, so a material that sets it has no compiled variant and must be reported
+`NOT FOUND` rather than substituted.
+
+Textures the material names, by the engine's `.psd` → `_0.dds` rule: `water_animated` (flow),
+`water_plane_01_norm` (normal), `duckweed` / `duckweed_norm` (detail), `default_model_diffuse`.
+
+## 27. Every field a `model_water` material carries — 217 materials, 64 fields
+
+Census over the whole `.cfg` population, parsing each `MATERIAL` block that carries
+`<ShaderID>7</ShaderID>`: **217 materials in 169 `.cfg` files, 64 distinct fields**. Full table with
+value ranges: [data/MODEL-WATER-MATERIALS-2026-11-27.tsv](data/MODEL-WATER-MATERIALS-2026-11-27.tsv).
+
+**Switches (these decide the compiled variant):**
+
+| field | values in the population |
+|---|---|
+| `FLOW_MAP_ENABLED` | 0 or 1, all 217 |
+| `DETAIL_MAP_ENABLED` | 0 or 1, all 217 |
+| `DIFFUSE_ENABLED` | 0 or 1, all 217 |
+| `NORMAL_ENABLED` | 0 or 1, all 217 |
+| **`USE_SMALL_WAVE_TEXTURE`** | **0 or 1 on 212** — a real variant key, as the 24/48 define sets said |
+| `NumBonesPerVertex` | **0 or 1** — so `NUM_BONES_PER_VERTEX=1` variants are needed too |
+| `cUseLocalEnvironmentBox` | 0 or 1, all 217 |
+| **`ADJUST_TO_TERRAIN_HEIGHT`** | 1 or 0, all 217 — terrain adaption switch |
+| `ABSOLUTE_TERRAIN_ADAPTION` | 0 on 215 |
+| `VERTEX_COLOR_FOAM` | **0 on all 217** — consistent with no compiled variant existing |
+| `VERTEX_COLORED_TERRAIN_ADAPTION` | **0 on all 217** |
+
+**Water parameters (all shipped, none to invent):**
+
+| field | range | materials |
+|---|---|---|
+| `cWaterDepth` | 0 .. 1 | 217 |
+| `cWaterDepthFade` | 0 .. 0.521 | 217 |
+| `cWaterDistortion` | 0.01 .. 1 | 217 |
+| `cWaterFoam` | 0 .. 0.972 | 217 |
+| `cWaterTexScale` | 0.929 .. 9.221 | 217 |
+| `cBaseReflectivity` | 0.063 .. 1 | 212 |
+| `cSmallWaveTexScale` | 0.148 .. 4.311 | 212 |
+| `cFlowNormalIntensity` | 0 .. 2.708 | 217 |
+| `cFlowSpeed` | 0.01 .. 1 | 217 |
+| `cGlossinessFactor` | 0 .. 2 | 217 |
+| `cDiffuseColor.r/g/b` | up to **2.0** | 217 |
+| `cOpacity` | 0 .. 0.438 | 5 |
+| `cEmissiveColor.r/g/b` | 2.0 | 5 |
+| `cTexScrollSpeed` | 0 .. 1 | 5 |
+
+**Textures (engine `.psd` → `_0.dds` rule):**
+
+| field | materials | examples |
+|---|---|---|
+| `cModelDiffTex` | 217 | `effects/default_model_diffuse.png` |
+| `cModelNormalTex` | 217 | `effects/water/water_plane_01_norm.psd` |
+| `cWaterDetailTex` | 215 | `effects/water/algae.psd`, `…/duckweed.psd` |
+| `cWaterDetailNormTex` | 215 | `effects/water/algae_norm.psd`, `…/duckweed_norm.psd` |
+| `cWaterFlowTex` | 192 | `effects/animated/still_water_flowmap.psd`, `…/waterfall_flowmap02.psd` |
+
+Two consequences worth stating: the material's **own `VertexFormat`** comes in two forms
+(`P4h_N4b_G4b_B4b_T2h` and `P4h_N4b_G4b_B4b_T2h_I4b`) and `NumBonesPerVertex` reaches 1, so the input
+layout and the bone constant are material data. And `cDiffuseColor` up to 2.0 means the colour must go
+through unfiltered, not clamped to 1.
+
+### 27.1 Two switches that are NOT variant keys for object water
+
+| field | where it actually acts |
+|---|---|
+| `ADJUST_TO_TERRAIN_HEIGHT` | a `.cfg`/object flag. It **does not occur in `model_water.fx` or any include it pulls in** (0 occurrences); the shaders that read it are `cloth.fx:199/223/475/742/834` and `ghost.fx:185`. For object water it is **CPU-side placement** (the viewer's own terrain-adaption of the instance), not a shader input. |
+| `VERTEX_COLORED_TERRAIN_ADAPTION` | reachable from the shared includes (`model_base.fxh:493`, `model_materials.fxh:228/415`) and present in **8 of the 48** local sets — but it is **0 on all 217** water materials, so it never selects a shipped variant. Matching it is harmless; expecting the data to exercise it is not. |
+
+### 27.2 Where the three engine-side defines come from — one function, with the tests
+
+All three are appended by **`0x141cb02a0`**, the per-object global-define assembler, and each has a
+readable test. Value string for all of them is `0x14504cb43` = **empty**, i.e. bare defines
+(`NAME=`).
+
+| instruction | test | define appended |
+|---|---|---|
+| `141cb030b  MOV EBX, dword ptr [RBX + 0x38]` | the object's flag word | — |
+| `141cb0312  JNC` (bit 16 of that word) | set | **`VOLUME_DAMAGE_EFFECT`** (`141cb031f LEA [0x1451eb628]`) |
+| `141cb0344  JNC` (bit 22) | set | `SKIPPED_DEPTH_PRE_PASS` (`141cb0346 LEA [0x1451eb660]`, via `0x141cb03f0`) |
+| `141cb0364  JA` / `141cb0366  TEST byte ptr [RCX + 0xe4], 0x40` / `141cb036d JNZ` | skipped when the global's `[+8]` is outside `{1, 2}` **or** `[+0xe4] & 0x40` is set | **`FAST_DX12_MODEL_RENDER_PATH`** (`141cb037a LEA [0x1451eb640]`) |
+| `141cb039b` .. `141cb03a6 LEA [0x1451eb688]` | **no test** — the append is unconditional | **`ENABLE_MODEL_SHADOW_GPU_CULLING`** |
+
+That last row is why `ENABLE_MODEL_SHADOW_GPU_CULLING` appears in **all 48** of the 48 local sets: the
+engine always appends it. `VOLUME_DAMAGE_EFFECT` is a **per-object** bit (16) and
+`FAST_DX12_MODEL_RENDER_PATH` is a **global path** condition, so both are legitimately absent from some
+variants — they are the two the viewer must source or report.
+
+`NumBonesPerVertex = 1` **does** occur: **4 of the 48** local sets are
+`NUM_BONES_PER_VERTEX=1` (three of them also `FLOW_MAP_ENABLED= USE_SMALL_WAVE_TEXTURE= NORMAL_ENABLED=`,
+one with `cUseLocalEnvironmentBox=`), so the 1-bone variants ship and the material's bone count has to be
+matched.
+
+## 28. The exact inputs `model_water.fx` samples — and where the viewer already has each
+
+`model_water.fx` declares only three textures of its own (`cWaterFlowTex`, `cWaterDetailTex`,
+`cWaterDetailNormTex`) plus `cbuffer cbMaterialModelWater`; everything else it samples comes from the
+shared global table. The complete identifier list it uses, split by owner:
+
+**Material block (`cbMaterialModelWater`, all from the `.cfg`):**
+`cBaseReflectivity`, `cDiffuseColor`, `cModelDiffTex`, `cModelNormalTex`, `cWaterDepth`,
+`cWaterDepthFade`, `cWaterDetailNormTex`, `cWaterDetailTex`, `cWaterFlowTex`, `cWaterTexScale`,
+`cSmallWaveTexScale`.
+
+**Globals it samples:**
+
+| global | what it feeds | where the viewer already binds it |
+|---|---|---|
+| `cDepthBufferCopy` | `ComputeFoam`'s `SAMPLEDEPTH` (`:268`) — foam depends on the depth delta | `WaterfallPass.cs:105` |
+| `cColorBufferCopy` | refraction source (scene colour behind the surface) | `WaterPass.cs:114` |
+| `cNoiseTex2` | foam noise (`:284`, `.g * …`) | `WaterSettings.cs:120` |
+| `cWaterFoamMap` | the foam texture sampled through the flow (`:291`) | `Dx12Viewer.cs:423` |
+| `cSmallWaveGradientMap` | small-wave normals | `WaterPass.cs:93` |
+| `cMtxViewProjTex` | projected-screen coordinates for the depth/colour lookups | `Water.hlsl:783` |
+| `cScatteringSunColor` | sun scattering tint (`constants_scattering.fxh:26`, `cbScattering`) | `SkyShader.cs:47` declares it; `GameWaterFieldNames.cs:16` lists it as the shared field |
+| `cScreenReflectFrameCounter` | SSR temporal counter | `Dx12Viewer.ShippedPlants.cs:661` (`cbPerFrame`) |
+
+So **all eight globals the effect needs already exist in the viewer** — the object-water pass is a
+routing job with no new resource to invent. `ENABLE_SCREEN_SPACE_REFLECTIONS` is defined at
+`model_water.fx:16`, so the SSR inputs matter for its `ScreenSpaceReflect` technique too.
+
+The per-object material block name to write into is `cbMaterialModelWater` — the shipped reflection
+layout, the same mechanism as `cbInlandWater` for the river pass.
+
+## 29. Every water technique, cross-referenced against the viewer — 49 of 49 accounted for
+
+Method: list each water effect's compiled techniques (`--fxo-family`), then search the viewer source
+for the **quoted** technique name. A name that appears is *called*; a technique whose work the viewer
+does with its own HLSL/CPU is *ported* (and says which shipped lines it reproduces); the rest are
+*missing*. Table: [data/WATER-TECHNIQUES-2026-11-27.tsv](data/WATER-TECHNIQUES-2026-11-27.tsv).
+
+### A. Shipped technique called in the viewer (23)
+
+| effect | techniques called |
+|---|---|
+| `water_ocean.fx` (192 variants, 12) | `UpdateWaveSpectrumCS`, `FftCS1`, `FftCS2`, `InitWaveHeightMap`, `OceanGradients`, `OceanGradients2`, `OceanFFTWrapUp` — all in `ShippedOceanFftChain.cs` |
+| `water_inland_water.fx` (96, 6) | `RiverDefault`, `LakeDefault` (`Dx12Viewer.ShippedInlandWater.cs`), `ScreenSpaceReflectTriList`/`TriStrip` (`Dx12Viewer.ShippedInlandSsr.cs`) |
+| `water_effects.fx` (96, 4) | all four (`Dx12Viewer.ShippedWaterEffects.cs`) |
+| `water_cluster_flow.fx` (96, 3) | `ClusterFlow`, `Dilate` (`Dx12Viewer.ShippedInlandWater.cs`) |
+
+### B. Ported — the viewer runs its own code that cites the shipped lines (5)
+
+| technique | viewer implementation | why it is a port |
+|---|---|---|
+| `WaterFFT_TriList`, `WaterFFT_TriStrip` | `Shaders/Water.hlsl` + the patch cascade | the surface is the viewer's own shader; the shipped draw techniques are not instantiated |
+| `tPhysicalWavesSimulation` | `Passes/PhysicalWavesPass.cs` compiles `PhysicalWaves.hlsl` (`:127`) | reproduces `water_physical_waves.fx:52/180-216`, with tests against capture frame 100367 |
+| `tWaterReflection` | `Passes/ReflectionPass.cs` compiles `WaterReflection.hlsl` (`:189-190`) | cites `water_reflection.fx:9-12/77/106-118` and `sbWaterReflection` |
+| `ExpandFlow` | `Water/RiverFlowMap.cs`, a CPU rasteriser | "built on the CPU the way `water_cluster_flow.fx` builds it on the GPU", byte-exact against frame 100367 |
+
+### C. Missing (21) — the honest gap list
+
+| effect | techniques | what it means |
+|---|---|---|
+| `water_ocean.fx` | `OceanWaveHeightsDownsample`, `OceanWaveHeightsBlur_1`, `OceanWaveHeightsBlur_2` | the `cWaveHeightsFFT` chain — already logged as `water.fft.heights` |
+| `water_inland_water.fx` | `SwampDefault`, `RiverFlowDebug` | `SwampDefault` is a real lake/swamp variant (logged as `water.inland.laketype`); `RiverFlowDebug` is a debug technique |
+| `underwater.fx` | `Underwater` | not built |
+| `underwater_builder.fx` | `UnderwaterInit`, `UnderwaterDilate`, `UnderwaterBlur`, `UnderwaterCopy`, `UnderwaterExtractObjects`, `UnderwaterIntegrateHeightMap`, `UnderwaterSplatHeightMaps` | the `cUnderwaterHeightMap` producer (§20.4-20.5) |
+| `model_water.fx` | `Default`, `ModelMipMapVisualization`, `ModelNormalsDepth`, `ModelObj2Shadow`, `Reflection`, `SSRDepth`, `ScreenSpaceReflect` | the object-water routing now being added (§25-28); the `Model*` ones are engine debug/shadow paths |
+| `model_planet_water.fx` | 6 of 7 | planet water, not island water |
+
+`model_planet_water.fx` is listed for completeness and is **not** island water; `RiverFlowDebug` and the
+`model_water` `Model*` techniques are engine-internal paths a viewer does not need.
+
+**`SwampDefault` is not a gap — it is an alias of `LakeDefault`.** Both techniques are identical in the
+shipped source (`water_inland_water.fx:1391-1418` vs `:1458-1485`): same `RenderTarget = RTT_DEFAULT`,
+same `Topology = TriList`, same `VertexLayout = InlandWaterVertex`, same pass `SetStateBlock(sbInlandWater);
+SetVertexShader(vsLake()); SetPixelShader(psLake());` — and the compiled variants agree:
+`LakeDefault: 1 pass(es) VS vsLake PS psLake blocks [sbInlandWater]` / `SwampDefault: 1 pass(es) VS
+vsLake PS psLake blocks [sbInlandWater]`. Drawing a swamp with `LakeDefault` therefore issues the same
+call the engine makes; the `water.inland.laketype` omission is cosmetic and can be retired.
+
+That leaves **12** techniques genuinely missing: `OceanWaveHeights*` (3), `Underwater` (1),
+`underwater_builder` (7), `model_water Default` (1).
+
+## 30. The Lake property serializer — `LakeType`, `WaterColor`, `RenderFlags` at instruction level
+
+`0x14105e000` (`FUN_14105e000`) is the Lake/River property serializer, and it settles three fields a
+viewer defaults:
+
+```c
+FUN_140099a40(param_2, &"LakeType",   param_1 + 0x14, 0);            // LakeType   -> lake+0x14
+FUN_1400997c0(param_2, &UNK_145128740, param_1 + 0x18, 0xff0a5596);  // WaterColor -> lake+0x18, default 0xFF0A5596
+piVar1 = (int *)(param_1 + 0x1c);                                    // RenderFlags -> lake+0x1c
+iVar5 = 3;                                                           // default 3
+if (*(char *)(param_2 + 0x40) == ' ') { if (*piVar1 != 3) FUN_140098e50(param_2, &UNK_145127b10, 4, piVar1); }
+else { ... lookup in map at param_2+0x50 ... if (*piVar4 == 4) iVar5 = piVar4[2]; *piVar1 = iVar5; }
+```
+
+So:
+
+* **`WaterColor` default `0xFF0A5596`** and **`RenderFlags` default `3`** are confirmed here as well —
+  the second independent function after `FUN_140da6080` — which is exactly what the viewer's
+  `DefaultWaterColorArgb` and `RenderFlags ?? 3` cite.
+* **`LakeType`** is read into **`lake+0x14`** with default 0. It is the lake sub-type the engine has and
+  the viewer does not read — but it does **not** select a technique (§29: `SwampDefault` is an alias of
+  `LakeDefault`, same shaders and state), so not reading it costs nothing on screen today.
+* On the read arm the default comes from the document's own schema record (`*piVar4 == 4` → `piVar4[2]`),
+  i.e. **per-file**, not a global — the same rule the catalogue states in §1 for other fields.
+
+## 31. The `OceanWaveHeights*` chain, decoded — and why it is not a rendering gap
+
+The three techniques the viewer does not run are one chain, and the shipped source gives all of it.
+
+| technique | pass | shader |
+|---|---|---|
+| `OceanWaveHeightsDownsample` | graphics | `vsOceanWaveHeights` + `psOceanWaveHeightsDownsample()` |
+| `OceanWaveHeightsBlur_1` | graphics | `vsOceanWaveHeights` + `psOceanWaveHeightsBlur(float2(1,0), 1.0)` — horizontal |
+| `OceanWaveHeightsBlur_2` | graphics | `vsOceanWaveHeights` + `psOceanWaveHeightsBlur(float2(0,1), 1.1)` — vertical, 1.1 scale |
+
+**Downsample** (`water_ocean.fx:963-971`) shifts by the choppy displacement, then takes the height:
+
+```hlsl
+float2 displacement = SAMPLETEXTURE2D_LOD(cFFTLargeWavesStaging, cLinearWrapSampler, input.TexCoord, 0).xz;
+       displacement *= cDisplacementScale * cUVScale;
+output.Color = SAMPLETEXTURE2D_LOD(cFFTLargeWavesStaging, cLinearWrapSampler, input.TexCoord - displacement, 0).y;
+```
+
+**Blur** (`:1007-1030`) is a **35-tap** separable Gaussian with the kernel **shipped in the source**:
+
+```hlsl
+static const float GaussianWeights[18] = { 0.040811, 0.040643, 0.040142, 0.039322, 0.038201, 0.036808, 0.035173,
+                                           0.033335, 0.031333, 0.029209, ... };
+const float2 texelSize = 1.0 / FFT_MAP_SIZE_DIV;
+for (int i = -17; i <= 17; ++i)
+    avgHeight += SAMPLETEXTURE2D_LOD(cWaveHeightsFFT, cLinearWrapSampler, input.TexCoord + direction * i * texelSize, 0).x
+               * GaussianWeights[abs(i)];
+output.Color = avgHeight * scaleCorrection;
+```
+
+**The chain has no consumer in any shipped shader.** Across the whole extracted shader source set,
+`cWaveHeightsFFT` is read in exactly two places: `water_ocean.fx:1019` (inside this blur, i.e. its own
+previous result) and a commented-out line at `:1026`. Everything that needs a wave height calls
+`GetFFTWaveHeight(...)` instead (`prop_decal.fx:224`, `water_ocean.fx`, the effects pass), which derives
+it from the FFT displacement maps — not from this target.
+
+So the viewer's existing omission is **correct in substance**: skipping the chain loses nothing that the
+sampled shaders consume. If it matters at all it is as an engine **readback** (buoyancy/gameplay) or a
+debug target — neither is part of the rendered frame. The omission should say that rather than
+"the shipped surface never samples its own output", which understates the evidence: **no shipped shader
+samples it at all**.
+
+## 32. Water grids, verified byte-for-byte against an independent tool
+
+The reference tool (`Anno1800IslandTool-v46.191`) writes an interpreted XML for an island
+(`workspace/campaign_colony01_prologue__interpreted_20261126_223156_470b1a47`). Comparing its
+`rd3d.xml` grids against our reader, cell by cell:
+
+| grid | reference | ours | identical |
+|---|---|---|---|
+| `WaterInfos` | 160 x 160, 51,200 shorts → 102,400 B | 102,400 B | **102,400 / 102,400 bytes, 0 differences** |
+| `WaterFlow` | 160 x 160, 51,200 shorts → 102,400 B | 102,400 B | **102,400 / 102,400 bytes, 0 differences** |
+
+The tool stores each 4-byte cell as two `int16` values (e.g. `-1 0` = bytes `FF FF 00 00`, `32639 255` =
+`7F 7F FF 00`), which is why the comparison is byte-exact rather than value-exact. Two independent
+decoders producing the same 25,600 cells x 4 channels is as strong a cross-check as the water reader
+can get short of a frame diff.
+
+For the record, the same dump confirmed three other things for that island:
+
+* the island's `<River>` blocks carry `WaterColor`, `RenderFlags` (0 or 2 here) and `Turbidity`
+  (a **bit-pattern** int, `1067869798` = 1.3) — all three read by `IslandWater`;
+* `SessionSettings/PlayableArea` is `0 0 320 320`, i.e. the 0-based footprint §22 measured over the
+  population;
+* our reader finds **21** river paths where the tool's XML shows **19** `River` nodes — we read *more*,
+  so there is no missing river.
+
+## 33. `underwater.fx` — the content is engine-scattered, so it is class 9, not a viewer defect
+
+The last unbuilt non-builder technique is `underwater.fx`'s `Underwater` pass: one instance VB/IB, one
+height texture (`cUnderwaterHeightTex`, sampled at `:87`), a node-constant array `cUnderwaterNodes`
+(`x`, `z`, `size` per node, `NUM_UNDERWATER_NODE_CONSTANTS = 512` in 96/96 variants), and the sand /
+rock / weed diffuse+normal pairs.
+
+**Where the nodes come from: not the island data.** Searching two islands' complete `gamedata.data`
+structures — `moderate_l_01` (8,447 describe lines) and `campaign_colony01_prologue` (5,244 lines) —
+finds **zero** entries mentioning `underwater`. The only shipped description of the content is the global
+`data/config/engine/underwater/underwater.xml`, which lists *what* may be scattered:
+
+```
+<Objects>   Grass: grass_moderate_01.prp, grass_moderate_04.prp, bush_moderate_dead_01.prp
+            Rock:  underwater_stone01.cfg, underwater_stone02.cfg, underwater_stone03.cfg,
+                   underwater_grasspatch01.cfg
+<SplatHeightmaps>  terrain_part3.png, tint_partial02_part.png,
+                   underwater_heightmap_quarter.png, underwater_heightmap_eighth_part.png
+```
+
+and the **positions** are generated by the engine at runtime (512 nodes per draw). So:
+
+* `Underwater` is **class 9** in the delivery taxonomy — engine generates the content, nothing in the
+  installation states where a rock or a weed goes. The viewer cannot draw these from data, and not
+  drawing them is not a defect; it is a documented class-9 omission.
+* The **height map** it reads is different: `underwater_builder.fx` derives it from the island's own
+  height field and chunk index (§20.4), so that half is **class 8** and buildable.
+* The splat PNGs are shipped (`underwater_heightmap_quarter.png` → `…_quarter_0.dds`, 512², 10 mips,
+  BC7 — 349,700 B) and feed `UnderwaterSplatHeightMaps`, so the splat input is data.
+
+That closes the water technique list: **23 called, 5 ported, 3 no consumer, 8 buildable
+(`underwater_builder` + `model_water Default`), 1 class 9 (`Underwater`)**.
+
+## 34. The two passes being switched to shipped code — exact spec
+
+### `tWaterReflection` (`water_reflection.fx`, 3,609 B — the whole effect is 2 shaders)
+
+```hlsl
+Texture2D cTexture0;                                    // the sharp reflection
+root_constant12 cbuffer cbWaterReflection { float cMipMapLevel; }
+renderstateblock sbWaterReflection { ZEnable = FALSE; }
+
+technique tWaterReflection {
+    RenderTarget = RTT_WATER_REFLECTION; Topology = TriList; VertexLayout = PostEffectVertex;
+    pass p0 { SetStateBlock(sbWaterReflection); SetVertexShader(vsWaterReflection()); SetPixelShader(psWaterReflection()); }
+}
+```
+
+`psWaterReflection` is a **fixed 10-tap blur** of the reflection, deliberately asymmetric — it must be
+reproduced exactly, offsets are literals in the source:
+
+```
+offsets[0] = ( 1, 0)     offsets[1] = ( 0,  1)     offsets[2] = ( 1,  1)     offsets[3] = ( 0, -1)
+offsets[4] = ( 0,-2)     offsets[5] = ( 0, -4)     offsets[6] = ( 0, -7)     offsets[7] = ( 0,-10)
+offsets[8] = ( 3, 0)     offsets[9] = (-3,  0)      // all in texels
+```
+
+with `texCoords = uv + float2(0, 2*texelSize.y)` (shifted up 2 texels), point-clamp sampling at LOD
+`cMipMapLevel`, and the weighting: `step(0.001, a)` decides whether a sample contributes **rgb**; rgb is
+divided by `(count + 0.0001)`; **alpha is the average over all 10 samples including zeros**.
+
+### `tPhysicalWavesSimulation` (`water_physical_waves.fx`, one compute technique)
+
+```hlsl
+Texture2D cPhysicalWavesMap;          // previous state (SRV)
+Texture2D cWaterFlowMap;
+RWTexture2D<float4> cPhysWavesRT0;    // state      — written at :272
+RWTexture2D<float4> cPhysWavesRT1;    // normals    — written at :273
+shared Texture2D<float> cDepthBuffer; // Texture2DMS when MSAA_ENABLED
+
+cbuffer cbWaterPhysicalWaves {
+    float4 cSettings0;   // [position x, position z, width in WS, height in WS]
+    float4 cSettings1;   // [offset u, offset v, reciprocal width, reciprocal height]
+};
+
+[numthreads(8, 8, 1)]                 // PHYSWAVES_THREAD_GROUPS_X=8, Y=8 in 96/96 variants
+technique tPhysicalWavesSimulation { pass p0 { SetComputeShader(csPhysicalWaves()); } }
+```
+
+So the shipped dispatch is **one SRV in, two UAVs out** — state and normals written by the same
+`csPhysicalWaves` call — with the window placed by `cSettings1.xy` (`pixelCoord = dtID.xy +
+cSettings1.xy`) and world position from `cSettings0`. A port that ping-pongs a single state texture
+matches the equations but not this resource shape; the switch has to provide both targets.
+
+## 35. The ocean surface pair — the last switch, with its vertex and stencil state
+
+`WaterFFT_TriStrip` and `WaterFFT_TriList` are the same draw with two topologies and one state difference:
+
+```hlsl
+technique WaterFFT_TriStrip { RenderTarget = RTT_DEFAULT; Topology = TriStrip; VertexLayout = OceanVertex;
+    pass p0 { SetStateBlock(sbWaterFFT);       SetVertexShader(vsWaterFFT()); SetPixelShader(psWaterFFT()); } }
+
+technique WaterFFT_TriList  { RenderTarget = RTT_DEFAULT; Topology = TriList;  VertexLayout = OceanVertex;
+    pass p0 { SetStateBlock(sbWaterFFTNoCull); SetVertexShader(vsWaterFFT()); SetPixelShader(psWaterFFT()); } }
+```
+
+**The vertex is 8 bytes.** `water_ocean.fx:50`:
+
+```hlsl
+struct VSInputWater { float2 PositionOS : SV_Position; };
+```
+
+i.e. each patch supplies only its local XZ grid position; `vsWaterFFT` builds the world position with the
+**two per-patch matrices**:
+
+```hlsl
+float4 posLocal   = MUL(float4(input.PositionOS.x, 0, input.PositionOS.y, 1), cMtxOceanLocal);
+float3 positionWS = MUL(posLocal, cMtxOceanWorld).xyz;
+```
+
+which is why `cbOceanFFTPerCall` carries `cMtxOceanLocal` and `cMtxOceanWorld` (§20.3) and why the engine
+issues one draw per patch. The viewer's port streams per-vertex world positions instead — a different
+resource shape, not just different shader code.
+
+**The stencil is the cut-out test**, identical in both state blocks:
+
+```
+StencilEnable     = TRUE
+StencilFunc       = NOT_EQUAL        StencilRef  = WATER_CUTOUT_STENCIL_REF | WATER_STENCIL_REF
+StencilMask       = WATER_CUTOUT_STENCIL_REF       (tests the cut-out bit)
+StencilPass       = REPLACE          StencilWriteMask = WATER_STENCIL_REF   (writes the water bit)
+StencilFail/ZFail = KEEP (both winding modes)
+```
+
+`sbWaterFFTNoCull` adds `CullMode = NONE`; `sbWaterFFT` leaves the cull mode at the default (the line is
+commented out). Alpha-to-coverage is explicitly **disabled** with a DX12 comment — the engine found A2C
+broke depth testing in DX12.
+
+Also in the same file, for completeness: `renderstateblock sbOceanNeutral { ZEnable = FALSE; }`, used by
+the compute/post techniques that do not touch depth.
+
+## 36. Why the canal water shows triangles — a 4-vertex quad drawn with the prop shader
+
+The canal water mesh is **one quad**. `data/cdlc05/graphics/buildings/ornamental/canal/rdm/1x1_water_plane.rdm`
+is 834 B and its header is:
+
+```
+52 44 4d 01   "RDM\x01"
+14 00 00 00   version 20
+00 00 00 00
+04 00 00 00   vertex count = 4
+1c 00 00 00
+01 00 00 00   mesh count  = 1
+```
+
+Four vertices, one 1x1 cell — i.e. **two triangles**.
+
+Now the decisive fact: **`model_water.fx` never displaces a vertex by terrain height.** Its source has no
+terrain-adaption call at all (the only `Adapt` hit is an SSR comment at `:687`). The shared helper exists
+in `model_base.fxh:485` (`AdaptModelToTerrainHeight` → `AdjustToTerrainHeight`), but only shaders that
+call it, such as `prop_simple_pbr.fx:148-152`, apply it.
+
+So the triangle artifact is exactly what happens when a **2-triangle quad is drawn by the prop shader**:
+the prop path displaces each of the four corners to the terrain height, the quad stops being planar, and
+the diagonal between the two triangles becomes a visible crease.
+
+**That means it is not a separate bug, and it needs no separate fix:** it is the same
+ShaderID-7 fall-through as §25. Once the canal is routed through the shipped `model_water` effect, no
+displacement happens and the surface is flat — the way the engine draws it.
+
+Two cautions for that routing, both from this data:
+
+* `ADJUST_TO_TERRAIN_HEIGHT` on those materials describes the **object placement**, not per-vertex
+  deformation (§27.1). Feeding it into a vertex displacement would recreate the artifact.
+* The material's `VertexFormat` is `P4h_N4b_G4b_B4b_T2h` and the mesh supplies 4 vertices — so with the
+  correct layout the quad is flat by construction; nothing needs subdividing.
+
+## 37. The cut-out volume pass, decoded — the fix for the canal water triangles
+
+`data/shaders/fx/model_cutout.fx` is the pass the engine runs as **`CutOut (Z Pre-Pass)`** (the name is
+registered at `0x1451e39a8`, group `0xb` index `0` in the pass table at `0x141c389b0`). It is two passes
+over the object's cut-out mesh:
+
+```hlsl
+technique CutOut {
+    RenderTarget = RTT_NORMALS; Topology = TriList;   // VertexLayout passed to LoadEffectFile()
+
+    pass p0 { SetStateBlock(sbCutOutMarkStencil); SetVertexShader(vsCutOutMarkStencil()); SetPixelShader(psCutOut()); }
+
+#ifdef CUT_OUT_TERRAIN
+    pass p1 { SetStateBlock(sbCutOutClearDepth);  SetVertexShader(vsCutOutClearDepth());  SetPixelShader(psCutOut()); }
+#endif
+}
+
+renderstateblock sbCutOutMarkStencil {   // only fills the stencil, leaves z alone
+    ZWriteEnable = FALSE; ZEnable = TRUE;
+    StencilFunc = ALWAYS; StencilPass = REPLACE;
+    StencilRef = CUTOUT_STENCIL_VALUE; StencilMask = CUTOUT_STENCIL_VALUE; StencilWriteMask = CUTOUT_STENCIL_VALUE;
+    ColorWriteEnable = 0x0;
+}
+
+renderstateblock sbCutOutClearDepth {    // only changes depth, leaves stencil alone
+    ZWriteEnable = TRUE; ZFunc = ALWAYS;
+    StencilFunc = EQUAL; StencilRef = CUTOUT_STENCIL_VALUE; StencilMask = CUTOUT_STENCIL_VALUE;
+#ifdef CUT_OUT_WATER
+    StencilPass = KEEP;
+#else
+    StencilPass = INVERT;                // terrain cut-out only: clear the marker afterwards
+#endif
+    ColorWriteEnable = 0;
+}
+```
+
+The erase itself is in the vertex shader (`model_cutout.fx`):
+
+```hlsl
+vsObj2Shadow(float4(positionWS, 1), output.Position, output.ShadowDepth);
+output.Position.z  = output.Position.w;   // clip-space z = w  →  far-plane depth 1.0
+output.ShadowDepth = 1.0;
+```
+
+So the mechanism is: draw the volume where it really is and stamp stencil `0x01`, then draw it again at
+**depth 1.0 with `ZFunc = ALWAYS`** where the stencil says `0x01` — which overwrites the terrain's depth
+to far in exactly that footprint. Anything drawn afterwards (the water with its `0.005·frac(...)`
+z-offset) then passes the depth test instead of losing to coplanar terrain.
+
+`psCutOut` writes `float4(0,0,1,1)` and, for translucent cut-outs, dithers
+(`DitheredClip(position.xy, alpha, true)` with `alpha = saturate(input.Alpha - 0.5) * 2`).
+
+**The complete stencil bit ledger** (`include/defines.fxh:69-84`):
+
+| bit | define | meaning |
+|---|---|---|
+| `0x01` | `WATER_CUTOUT_STENCIL_REF` | "set by cut-out shaders for clipping the water" |
+| `0x02` | `OUTLINE_STENCIL_REF` | ghost.fx outline internals |
+| `0x04` | `WATER_STENCIL_REF` | water pixels, ocean **and** inland |
+| `0x08` | `NO_POST_COLORIZATION_STENCIL_REF` | no post colour adjustment |
+| `0x10` | `NO_TERRAIN_SHADING_REF` | decals/streets: terrain shading off |
+| `0x20` | `CIRCLE_INTERSECTION_AREA_REF` | borderline circle intersections |
+| `0x40` | `BORDERLINE_INTERSECTION_REF` | borderline Z-fail |
+| `0x80` | `NO_SSR_STENCIL_REF` | disable in SSR |
+
+`CUTOUT_STENCIL_VALUE = WATER_CUTOUT_STENCIL_REF = 0x01` (`decal_pbr.fx:37`), and the same two-pass
+pattern exists for decals as `TerrainDecalCutoutDetailed` (`decal_pbr.fx:683-712`, `psDecalCutout` writes
+`SV_Depth = 1.0`).
+
+**What the viewer needs, all of it shipped:** draw the `.cfg` meshes whose material is ShaderID 4/5 with
+`CUT_OUT_TERRAIN` set, in two passes (stamp `0x01`, then clear depth to 1.0 with `ZFunc=ALWAYS`), after
+the terrain and before the water. The viewer already runs the same clear-depth mechanism for rivers
+(`RiverDefault` pass 0, `vsRiverClearDepth`/`psRiverClearDepth`), so the pipeline shape exists — the
+missing piece is the cut-out geometry being drawn at all (today it is classified "not a surface, not
+drawn", `RO-CUTOUT-VOLUME`).
+
+### 37.1 Code plan for the viewer (exact seams)
+
+The data already reaches the prop loader; only the draw is missing.
+
+1. **Keep the geometry.** `PropModels.PlacementLoad.cs:255` — the `if (material.Cutout) { … continue; }`
+   branch throws the model away after counting it (`cutoutModels++` / `cutoutConfigs`). Replace `continue`
+   with the normal model creation, plus a flag on the created model (`CutoutVolume = true`,
+   `CutOutTerrain`/`CutOutWater` from `ObjectMaterial`), so the mesh reaches the GPU with the same
+   vertex/index buffers the prop path already builds.
+2. **Do not shade it as a prop.** In `Dx12Viewer.Props.cs`, skip `model.CutoutVolume` in the normal
+   opaque and decal loops.
+3. **Two pipelines**, both with colour writes off and the frame depth buffer bound:
+   * *mark*: `ZEnable=TRUE`, `ZWriteEnable=FALSE`, `StencilFunc=ALWAYS`, `StencilPass=REPLACE`,
+     `StencilRef=StencilMask=StencilWriteMask=0x01`;
+   * *clear*: `ZFunc=ALWAYS`, `ZWriteEnable=TRUE`, `StencilFunc=EQUAL`, `StencilRef/Mask=0x01`,
+     `StencilPass=INVERT` when only `CUT_OUT_TERRAIN`, `KEEP` when `CUT_OUT_WATER` is also set.
+   A ~30-line VS/PS pair: the VS is the prop instance transform plus, for the *clear* variant,
+   `Position.z = Position.w`; the PS writes nothing (colour is masked off anyway).
+4. **Draw order.** `Dx12Viewer.Frame.cs:504` is `DrawProps(...)`; the water follows at `:530`. Insert
+   `DrawCutoutVolumes()` between them, both passes in the order mark → clear, per instance.
+5. **Verify** with `IslandViewer <game> campaign_colony01_3rdparty10_01 --screenshot <png> --size 1600x1000`
+   (the island the canal report used). The canal water should lose the triangle edges, and the page
+   should go from the `RO-MODEL-WATER modelwater.cutout` omission to no omission.
+6. **Then** retire `RO-CUTOUT-VOLUME` for the terrain variant only; keep the omission for any cut-out
+   whose `.rdm` is missing or whose flags are both 0.
+
+## 38. Water performance budget — the engine's own numbers, and what is measurable today
+
+Adding water features without the engine's optimizations is how a viewer drops frames. Every number
+below is either decoded from the exe or measured on a live run, with its source.
+
+### 38.1 The engine's water budget (what a frame actually costs it)
+
+| what | engine value | source |
+|---|---|---|
+| ocean surface draws | **161** per frame: 146 `WaterFFT_TriStrip` + 15 `WaterFFT_TriList` seam lists, **1 instance each** | `FUN_141d1a460`→`FUN_141d1aa10`, captured draw list |
+| ocean geometry | quadtree of **8/16/32/64/128 m** patches over **one shared 129x129 vertex buffer** (index sets supply full + edge stitching) | renderer capture, `ANNO1800-WATER.md` (old OCEAN) |
+| per-patch cost model | one matrix pair per patch (`cMtxOceanLocal`/`cMtxOceanWorld`), 8-byte vertex | `water_ocean.fx:50`, §35 |
+| cascade extent | level clamp `watermgr+0x1fc - 2`, **4.0 LOD distance factor per level** | `renderer.c:463091` |
+| dry patches | the quadtree **skips patches entirely over land** | `ANNO1800-WATER.md` (old OCEAN) 0.0 #16 |
+| FFT per frame | spectrum **32x32**, radix **768x1 x6**, `cThreadCount 98,304` | live dispatch list, §20.3 |
+| foam / spray particles | **96x96** state maps = **9,216** particles, three MRT targets | §23 (corrected) |
+| underwater decorations | **512** node constants per draw, one instanced draw | `underwater.fx`, 96/96 variants |
+| reflection | planar map at a **resolution scale** `settings+0xf0`, not full res | `ANNO1800-WATER.md` constant table |
+| physical waves | grid `settings+0xf8`, dispatch `(n+7)>>3` | same table |
+
+The pattern is consistent: **small state, shared geometry, aggressive culling, no per-frame CPU work.**
+
+### 38.2 The dry-patch cull, measured — the cheapest win available
+
+The viewer does not apply it (logged `water.patch.drycull`), and the island ships the mask that makes
+it possible: `GameSessionManager/WorldManager/Water`, **1 bit per 1 m cell**, and `RiverGrid` beside it.
+Measured on `moderate_l_01` (384x384 grid, 18,432 B):
+
+```
+bits set: 50,468 of 147,456 (34.23%)   -> the water bit is 0, land is 1
+```
+
+Patches that lie **entirely over land** — i.e. what the engine's cull removes:
+
+| patch size | patches | fully over land | cullable |
+|---|---|---|---|
+| 8 m | 2,304 | 710 | **30.82 %** |
+| 16 m | 576 | 158 | **27.43 %** |
+| 32 m | 144 | 34 | **23.61 %** |
+| 64 m | 36 | 4 | 11.11 % |
+| 128 m | 9 | 1 | 11.11 % |
+
+So a data-driven cull removes roughly **a quarter to a third** of the near patches on an island of this
+size, using only shipped data: sample `WorldWater` over the patch rectangle, skip when every cell is
+land. Nothing to invent, no new texture, no CPU upload — a bit test per patch per frame, or a
+precomputed patch→visible table at load.
+
+**Implemented and measured (2026-11-27).** The viewer already had the hook —
+`OceanPatchMesh.DryCull`, a `Func<Vector2,Vector2,bool>` called per leaf — with no predicate wired, so
+it drew every leaf. Now wired:
+
+| file | change |
+|---|---|
+| `Terrain/TerrainMesh.cs` | new `WaterGrid? WorldWater` field, with the measured bit meaning (1 = land) |
+| `App/Program.Viewer.cs` | `terrain.WorldWater = islandScene.Water?.WorldWater` |
+| `Passes/WaterPass.cs` | `SetIslandFootprint` installs the predicate (`IsDryPatch`: every cell under the rectangle must be land) or reports `water.patch.drycull` when the mask is absent |
+
+Live run, `moderate_l_01`, 1600x1000:
+
+```
+water    dry-patch cull on: WorldManager/Water 384x384 1 bit per world unit over 384x384 m,
+                            34.2% land (bit 1 = land); patches entirely over land are skipped
+water    ocean surface: 259 patch(es) (16 m: 72, 32 m: 148, 64 m: 24, 128 m: 15), 259 1-instance draw(s),
+         coverage = the camera far plane (1825.1 m), 3320 culled by the frustum, 84 culled dry,
+         3663 leaf/leaves in the tree
+```
+
+84 of 3,663 leaves skipped on that camera, and `RO-WATER-PATCH` dropped from 5 omissions to 4. The
+fraction is smaller than the per-rectangle estimate because this cascade covers a 1,825 m far plane —
+most leaves are open sea beyond the island — but the saving grows as the camera gets close, where the
+16/32 m leaves sit over the island's own land.
+
+### 38.3 What is already measurable in the viewer, so new work can be judged
+
+The viewer carries a **GPU timestamp system** (`GpuTimers.cs`, 21 marks x 2 frame slots, resolved in
+the frame's own list, `ISLAND_GPU_TIMERS=0` disables) plus per-stage CPU timing. From a live run of
+`colony02_3rdparty10_01` at 1600x1000:
+
+```
+placement  10,906 instances -> 674 GPU mesh(es), 22,941 draw instance(s)
+tint atlas fill 72 ms, read 48 ms, decode+draw 1064 ms (one-time, 357 pages)
+material maps upload 77 ms (32 ids)
+water      surface geometry: camera-centred quadtree of 8/16/32/64/128 m over one shared 129x129 grid
+water      fft dispatch list per frame: spectrum 32x32, radix 768x1 x6
+```
+
+So the quadtree and the shared vertex grid are **already implemented**; what remains is the culling
+(the engine's dry patch, §38.2) and the extent clamp.
+
+### 38.4 Rules for any new water feature (from the budget above)
+
+1. **Use the engine's caps**: 96x96 particle state, 512 underwater nodes, a 129x129 shared grid, the
+   fixed FFT dispatch sizes. A feature that wants a screen-sized map or a per-frame CPU upload is off
+   budget by construction.
+2. **Cull before drawing**: dry patches from `WorldWater`/`RiverGrid` (§38.2), frustum per patch, and
+   the level clamp rather than a far-plane extent.
+3. **Share geometry**: one vertex grid + per-patch matrices (the engine's 8-byte vertex), not a streamed
+   buffer per patch.
+4. **Scale the expensive targets**: reflection at `settings+0xf0`, particle maps at 96x96, not at
+   back-buffer size.
+5. **Measure with the existing timers**: add a `GpuMark` span for a new pass so its cost appears in the
+   same table as terrain/props/water, and compare against the frame, not against another pass alone.
+
+## 39. The engine's performance architecture — pass table and GPU culling
+
+### 39.1 The whole frame is 70 registered passes
+
+The registration function `0x141c389b0` calls
+`FUN_141c3d9f0(context, group, index, handlerThunk, name)` 70 times. Every handler is a `jmp rel32`
+thunk, so each pass resolves to a real function. Full table:
+[data/ENGINE-PASS-TABLE-2026-11-27.tsv](data/ENGINE-PASS-TABLE-2026-11-27.tsv).
+
+The structure is itself the main optimization: **six Z pre-passes run before any shading**, so the
+forward passes get early-Z rejection over the whole opaque scene.
+
+| group | passes (in registration order) |
+|---|---|
+| `0xb` **Z pre-passes** | `CutOut` · `Terrain` · `Props` · `Streets` · `Decals` · `Model` (all "* (Z Pre-Pass)") |
+| `iVar3` **shadows** | `CutOut Shadow` · `Terrain Shadow` · `Props Shadow` · `Model Shadow` · `Cloth Shadow` · `Ghost Shadows` · `Physics Shadow` |
+| `iVar3+7` **reflections** | `Terrain/Prop/Model/Cloth/Particle Reflection` |
+| `iVar3+1` **main opaque** | `Terrain` · `Props` · `Models` · `Cloth` · `Decals before/after Streets` · `Streets` · `Distance Cluster` · `Underwater` · `Physics` · `Opaque Ghost Effects` · `Sky (after opaque)` · `Transparent Models before Water` · `Early Particles` · `Opaque Arrows` · `Copy Default` |
+| `iVar3+0xf` / `iVar3+2` **water** | `Ocean water rendering` (`0x141d1a460` → `0x141d1aa10`) and `Render Inland Waters` (`0x141e42360`) |
+| `0x12` **compute** | `Water FFT simulation` (`0x141d1a1b0`) · `Physical waves simulation` · `SSAO` (`0x141dc28d0`) |
+| `0xd` | **`SDSM Screen-Space Analysis`** (`0x141dc1350`) |
+| `10` | `Model SSR` · `Inland Water SSR` (`0x141e42360`) · `Model SSR (Z Pre-Pass)` |
+| `0xe` | `Dynamic vegetation generation` |
+| `9` | `Wave Particles` |
+| tail | `Post Effects` · `Phoenix` · `GUI` · `ImGui` · `Post-GUI Post Effects` · `Copy Depth After Transparent` · `Copy SSR Source Targets` |
+
+The handler addresses that matter for cost: terrain Z-pre `0x141DE4180`, props Z-pre `0x141F07CE0`,
+model Z-pre `0x141ED5E10`, cut-out Z-pre `0x141ED5410`, decals Z-pre `0x141CCDF00`, ocean `0x141D1AA10`,
+inland water `0x141E42360`, FFT `0x141D1A1B0`, SDSM `0x141DC1350`, SSAO `0x141DC28D0`, distance cluster
+`0x141CD48A0`.
+
+### 39.2 Props and models are culled on the GPU — 512 objects per dispatch
+
+`data/shaders/fx/prop_culler.fx` and `model_culler.fx` (96 variants each) are the engine's GPU-driven
+culling. Contract, verbatim from the source:
+
+```hlsl
+cbuffer cbPropCull { uint cPropCullNumObjects; uint cPropCullingEnabled; };
+
+struct PropCullObject { float4 PropConstant0..3; float3 BoxMinOS, BoxMaxOS; uint DrawArgsIdx; uint BatchOutputStartOffset; };
+StructuredBuffer<PropCullObject> cInputObjects : register(t0, space3);   // one record per instance
+StructuredBuffer<InputDrawArgs>  cInputDrawArgs: register(t1, space3);   // IndexCount/IndexOffset/VertexOffset
+RWByteAddressBuffer cDrawArgs;                                          // InstanceCount starts 0, incremented on GPU
+RWStructuredBuffer<ProGPUCulledInstData> cOutputObjects;                 // 4 x float4 = 64 B per visible instance
+[numthreads(512, 1, 1)]            // PROP_CULLER_THREAD_GROUPS_X = 512 (96/96 variants); MODEL_… = 512 too
+technique PropCullInit { } technique PropCullClear { } technique PropCull { }
+```
+
+`csPropCull` per object: world/view AABB transform, a view-depth **tolerance**
+
+```
+camToHorizon = 1 - |cCamDirection.y|
+TOLERANCE    = heightWS * lerp(0.5, 1.5, camToHorizon) / cLgtDirectionInv.y
+```
+
+(the source calls these "hand-tweaked, empirically determined values that fit most of our Anno7
+scenes"), then for **each used shadow partition** two tests that the source says are complementary:
+the AABB between the partition's split planes (`cShadowInformation[i].SplitDistance`, widened by
+`SHADOW_CASCADE_OVERLAP_FACTOR` when soft blending is on) and the light-space AABB against the clip
+volume via all 8 corners (`csObj2ShadowSDSM`). Visible instances are appended to `cOutputObjects` and
+the indirect `InstanceCount` is bumped on the GPU.
+
+So the engine uploads **one 64-byte instance record per prop once**, then never touches the CPU again:
+no per-frame constant writes, no per-instance draw calls, no CPU frustum loop.
+
+### 39.3 SDSM Screen-Space Analysis
+
+`0x141dc1350` (pass `SDSM Screen-Space Analysis`, group `0xd` index `0x18`) runs the occlusion
+analysis **at a reduced resolution**: it takes the render target size, divides it by the session's
+render scale (`func_0x141ee3200`), stores the result and a derived view matrix into its constant block
+(`+0x58..+0x68`) and binds the depth/aux targets for the compute. That reduced-resolution analysis is
+what feeds the culling tests above — the engine never tests occlusion at full resolution.
+
+### 39.4 What this means for the viewer's budget
+
+Measured today on `colony02_3rdparty10_01`: **10,906 placement instances → 674 GPU meshes → 22,941
+draw instances**, all culled and constant-written on the CPU. With the engine's scheme that is
+**45 dispatches of 512 objects** (22,941 / 512), one output buffer and one indirect draw per mesh.
+
+That is the next real performance step, in this order:
+
+1. **Z pre-pass for terrain/props/models** — the engine's group `0xb` exists purely so the forward
+   passes reject occluded pixels; the viewer shades directly.
+2. **GPU instance culling + indirect draw** (the culler contract above, 512/group) — removes the CPU
+   per-instance work that dominates 22,9k instances.
+3. **SDSM at reduced resolution** for occlusion, then the dry-patch cull for water (§38.2).
+4. Keep the engine's caps everywhere else (§38.4).
+
+## 40. The Z pre-pass is a normals+depth pre-pass — terrain technique ladder decoded
+
+The terrain effect's techniques, in file order (`include/terrain.fxh`, the file `terrain.fx` includes):
+
+| index | technique | used by |
+|---|---|---|
+| 0 | `TerrainDefault` | main terrain pass |
+| 1 | `TerrainDefaultSimple` | main terrain pass, cheap variant |
+| 2 | `TerrainDefaultDetailed` | main terrain pass, displacement-mapped |
+| 3 | `TerrainShadow` | `Terrain Shadow` |
+| 4 | `TerrainShadowDetailed` | `Terrain Shadow`, detailed |
+| **5** | **`TerrainNormalsDepth`** | **`Terrain (Z Pre-Pass)`** |
+| **6** | **`TerrainNormalsDepthDetailed`** | **`Terrain (Z Pre-Pass)`, detailed** |
+| 7 | `TerrainReflectionSimple` | `Terrain Reflection` |
+| 8 | `TerrainReflectionDetailed` | `Terrain Reflection`, detailed |
+
+The Z-pre-pass handler `0x141de4180` confirms it from the code — two technique-group draws, then a
+red-black tree walk over the terrain chunks:
+
+```c
+if ((*(uint *)(DAT_1462d7748 + 0x310) >> 0xf & 1) != 0) return;   // early-out flag
+FUN_141de4c10(param_1, 2, 6);                                     // detailed group -> technique 6
+FUN_141de4c10(param_1, 0, 5);                                     // simple group   -> technique 5
+... bind 4 SRVs, then walk tree nodes and FUN_141de4da0(param_1, node[4], node + 5, 1, 5);
+```
+
+So the pass the engine calls "Z Pre-Pass" writes **depth and normals together**
+(`TerrainNormalsDepth*`), not depth alone. The forward terrain pass then shades against a depth buffer
+that already rejects occluded pixels *and* a normal buffer it does not have to recompute — the two
+costs that dominate a forward terrain shader.
+
+The decal family mirrors it with dedicated techniques (`decal_pbr.fx` / `decal_terrain.fx`):
+`TerrainDecalPreZ`, `TerrainDecalDepth`, `TerrainDecalCutoutDetailed` — every surface type has a
+"pre-Z" or "depth" technique of its own, which is why the group `0xb` has six members (§39.1).
+
+**What it buys, in the viewer's terms:** the viewer's terrain and prop shaders evaluate the lighting
+and the normal/tangent frame per pixel every frame. A normals+depth pre-pass would let the visible
+pixels be shaded once (early-Z) and the normals be reused, at the cost of one extra depth-only draw
+per surface type — which is exactly the trade the engine makes, and the reason its opaque group runs
+before any shading.
+
+## 41. The Water quality row is now acted on — reflection target scale from `settings+0xf0`
+
+The engine's Water tier applier is `0x14f8dc270` (reads `settings+0x4c`, max 2). Verified from the
+image bytes, two ways:
+
+| field | tier 0 | tier 1 | tier 2 | evidence |
+|---|---|---|---|---|
+| `settings+0xf0` (planar reflection target scale) | **0.5** | **0.5** | **1.0** | 0.5 is XOR-stored: `0x1526A9F50 ^ 0x6486882A = 0x3F000000`; 1.0 written literally at `0x14f8dc2bd` |
+| `+0x100` (water extent term) | 16.0 | 16.0 | 16.0 | `0x1526A9F3E ^ 0xB0B148FF = 0x41800000`, written unconditionally before the branch |
+
+The reflection targets are `back buffer × settings+0xf0` (`ENGINE-ANTIALIASING.md` §ocean planar
+reflection; live `+0xf0 = 1.0` at 3840x2160). So on Water tiers 0 and 1 the engine renders the planar
+reflection at **half resolution**, and that is a real saving, not a quality shortcut.
+
+**Implemented in the viewer:** `WaterQuality.ReflectionScale` (Environment/RenderQualityOptions.cs)
+carries the 0.5/0.5/1.0 table with the XOR-decoded evidence, `CreateReflectionTargets`
+(Rendering/Dx12Viewer.Reflection.cs) multiplies the back buffer by it, and the run prints both the
+scale and its source:
+
+```
+reflection targets: 1600x1000 = back buffer 1600x1000 x 1 (Water tier 2, settings+0xf0 from 0x14f8dc270)
+```
+
+With no `engine.ini` preset the scale stays 1.0 (the captured value) and the line says so. The
+`Water N` row is therefore gone from the quality-preset omission, which dropped from **7 rows to 6**;
+the remaining six now each state the decoded table and the exact reason they are not applied (Shadow:
+tier writes 2048..5120 at `+0x108` with no recovered reader while `CShadowManager`'s map is a fixed
+2048^2 from its ctor; Lighting: the SSAO preset `+0x154/+0x158/+0x15c` with no SSAO pass in this build;
+SMAA, PostEffects, Shader, FSR, Feedback as before).
+
+## 42. The ocean patch grid is `settings+0xfc` — the captured 8,320-index draw explained
+
+The mesh builder `0x141ec29b0` is the shared ocean patch grid, and its resolution is a **quality
+setting**, not a constant:
+
+```c
+uVar8  = *(uint *)(settings + 0xfc);          // cells per side: 32 / 64 / 128 by Water tier
+iVar12 = uVar8 + 1;                            // vertices per side
+auVar2  = iVar12 * iVar12;                     // vertex count
+lVar10  = alloc(auVar2 * 8);                   // (n+1)^2 * 8 bytes, the shared grid
+for (row = 0; row <= uVar8; row++)
+    for (col = 0; col <= uVar8; col++) {
+        *(float *)(lVar10 + (iVar12 * row + col) * 8)     = col;   // P2f: patch-local (x, z)
+        *(float *)(lVar10 + 4 + (iVar12 * row + col) * 8) = row;
+    }
+... FUN_14004f460(..., &"P2f", 3)             // the vertex format name
+```
+
+Levels follow from it: `while (n > 1) { levels++; n >>= 1; }` stored at `+0x1fc` — `log2(settings+0xfc)`,
+which is why the engine's extent clamp is `+0x1fc - 2`.
+
+**The captured index counts are a tier difference, not a viewer overdraw.** A strip patch is `n` rows of
+`2n+2` indices (`2n^2 + 2n`):
+
+| `settings+0xfc` | vertices | strip indices per patch | captured? |
+|---|---|---|---|
+| 32 (Water tier 0) | 33² = 1,089 | 2,112 | — |
+| **64 (Water tier 1)** | 65² = 4,225 | **8,320** | **the capture's `8320`, and `8190` = one row short** |
+| 128 (Water tier 2) | 129² = 16,641 | 33,024 | the viewer's grid today |
+
+So the session that produced `indexCount 8190/8320` was on **Water tier 1**, and the viewer's 129×129
+grid is exactly **tier 2** (`settings+0xfc = 128`). Both are correct for their tier; there was never a
+4× overdraw to explain. The note in `Water/OceanPatchMesh.cs` now says this instead of "nothing
+available here settles which".
+
+The builder also carries the **per-level index counts** (static table at `0x141ec2c1x`):
+
+```
+level:  0  1      2      3       4       5       6        7         8
+count:  0  0   4,284  18,828  69,444  254,412  956,916  3,689,820  14,464,836
+```
+
+which is the index budget of a whole level's patch set (~4x per level), not of one patch.
+
+**Implementation note:** the viewer hardcodes `GridVertices = 129` (tier 2). Making it follow
+`WaterQuality`'s tier (32/64/128 cells) is a mechanical refactor of `OceanPatchMesh`'s static helpers;
+it changes nothing on a machine running the UltraHigh preset, which is why the decode was recorded
+first and the refactor left as a separate step.
+
+## 43. The ocean index sets and the seam lists — the packing found
+
+`0x141ec29b0` (the patch mesh builder, §42) does not build one index list. After the shared vertex
+grid it precomputes, **for every level and every combination of four edge-drop flags**, two index
+lists per combination:
+
+```c
+for (level = 0; level <= levels - 2; level++) {           // levels = log2(settings+0xfc)
+  for (w = 3; w; w--)                                       // four 3-valued flag loops:
+    for (s = 3; s; s--)                                     //   3^4 = 81 combinations per level
+      for (e = 3; e; e--)
+        for (n = 3; n; n--) {
+          uVar15 = (rowFace != n) ? n - 1 : n;               // the row bound a dropped edge uses
+          count = FUN_141ec6cb0(uVar15, &flags, buf + at);  // 1) the PATCH strip list
+          record[-1] = vertexCount;                         //    (n+1)^2
+          record[ 0] = count - 2;                           //    strip count (indexCount = count, minus the 2)
+          record[ 1] = at;                                  //    start offset
+          at += count;
+          count = FUN_141ec6530(this, f0, f1, f2, uVar15, &out, buf + at);  // 2) the SEAM list
+          record[ 2] = vertexCount;
+          record[ 3] = count / 3;                           //    triangle count -> TriList
+          record[ 4] = at;
+          at += count;
+          record += 6;                                      // 24-byte record, two draws
+        }
+}
+```
+
+One record yields **two draws**, and the draw 0x141d1aa10 proves the field meanings:
+
+```c
+if (param_4 == 0) {                 // technique 0 — the strip
+    base  = rec[0];
+    count = rec[1] + 2;             // the +2 is why the builder stores count-2
+    start = rec[2];
+} else {                            // technique 1 — the seam
+    base  = rec[3];
+    start = rec[5];
+    count = rec[4] * 3;             // triangle count -> index count
+}
+(**(code **)(*ctx + 0xa8))(ctx, count, start, base, 0);   // DrawIndexedInstanced(count, 1, start, base, 0)
+```
+
+| position | meaning | technique |
+|---|---|---|
+| `[0]`, `[1]`, `[2]` | vertex base, index count − 2, index start | 0 — `WaterFFT_TriStrip` |
+| `[3]`, `[4]`, `[5]` | vertex base, **triangle** count, index start | 1 — `WaterFFT_TriList` (no cull) |
+
+which is exactly what the capture showed: 146 technique-0 draws and **15 technique-1 seam draws**, all
+1-instance, with the seam lists being small no-cull triangle lists.
+
+**Open discrepancy, stated not smoothed over:** the builder's stores step **6 dwords (24 bytes)** per
+iteration (`piVar18 += 6`), while the draw loop counts elements as `(end - begin) / 0x24`, i.e. **36
+bytes**. So either the draw array is a second, 9-dword structure that only fills the same six fields,
+or the decompiler's pointer typing is off on one side. The *field positions* above are proven from both
+sides; the **element stride is not settled** (24 vs 36 bytes). Porting the seam draws must therefore use
+the draw side's field access (`[0..2]`, `[3..5]`) and not assume a stride.
+
+The two generators:
+
+* **`FUN_141ec6cb0`** — the patch strip: per row it writes 4 indices of
+  `(row + 1) * (n + 1) + col` patterns, with the `col`/`row` bounds reduced by one on a dropped edge
+  (`(face != n) ? n - 1 : n`), which is the 2:1 stitch: the finer side omits the odd boundary vertices.
+* **`FUN_141ec6530`** — the seam: a triangle list emitted for the same flag combination and appended
+  after the patch strip (`count / 3` triangles), drawn with culling off so the LOD join cannot leave a
+  gap regardless of winding.
+
+### 43.1 Both generators transcribed
+
+**`FUN_141ec6cb0(colStart, rowStart, colEnd, rowEnd, out)` — the patch list.** It is one **serpentine
+triangle strip** over the cell rectangle, `stride = settings+0xfc + 1`:
+
+```
+cols = colEnd - colStart,  rows = rowEnd - rowStart,  flip = false
+for row in 0 .. rows-1:
+    if !flip:                                        # even row: right-to-left
+        emit (row+1)*stride + colStart + cols      # right end of the upper row
+        emit  row   *stride + colStart + cols      # right end of the lower row
+        for c = cols-1 down to 0:
+            emit (row+1)*stride + colStart + c
+            emit  row   *stride + colStart + c
+    else:                                            # odd row: left-to-right
+        emit  row   *stride + colStart
+        emit (row+1)*stride + colStart
+        for c = 0 .. cols-1:
+            emit  row   *stride + colStart + c + 1
+            emit (row+1)*stride + colStart + c + 1
+    flip ^= true
+```
+
+Indices per patch = `rows * (2 + 2*cols)`; for a full patch that is **`2n^2 + 2n`** — 8,320 at
+`n = 64`, 33,024 at `n = 128`, exactly the capture and §42's numbers. That is the whole strip rule:
+serpentine, two indices per column step, one extra pair to turn the row.
+
+**`FUN_141ec6530(dropW, dropE, dropS, dropN, rect, out)` — the seam list.** A **triangle list** that
+bridges this patch's dropped edge to the coarser neighbour, `step = cells / dropCount`,
+`half = step / 2`:
+
+```
+# horizontal edge (dropCount = param_4)
+for each group of `step` columns at column c:
+    emit  (rowStart  )*stride + c            # coarse row
+    emit  (rowStart+1)*stride + c + half     # finer row, half step across
+    emit  (rowStart  )*stride + c + step     # next coarse vertex  -> one coarse triangle
+    for i in 0 .. half-1:                    # finer bridging triangles
+        emit (row)*stride + c
+        emit (row+1)*stride + c + i + half
+        emit (row+1)*stride + c + i + 1 + half
+# then the same block rotated for the vertical edge (dropCount = param_3)
+```
+
+with the first triangle of a group skipped when the matching `dropW/dropS` flag is unset
+(`if ((col != 0) || (i != 0) || (dropW < 1))`). So a seam is a **fan of coarse triangles plus
+half-step bridging triangles per dropped edge**, emitted as an independent list and drawn with culling
+off — which is why it never leaves a gap regardless of winding.
+
+### 43.2 Transcription validated against the capture
+
+`FUN_141ec6cb0` was transcribed into a standalone generator and run:
+
+```
+n=32 : full patch strip = 2,112 indices   (2n^2+2n = 2,112)   vertices 1,089   indices 0..1088
+n=64 : full patch strip = 8,320 indices   (2n^2+2n = 8,320)   vertices 4,225   indices 0..4224
+n=128: full patch strip = 33,024 indices  (2n^2+2n = 33,024)  vertices 16,641  indices 0..16640
+```
+
+**The n = 64 count is exactly the captured `indexCount 8320`**, and every index stays inside the
+`(n+1)^2` vertex range with no gaps — two independent checks (count and range) that the transcription
+is the shipped rule, not an interpretation.
+
+`FUN_141ec6530` produces, for n = 64 and one dropped edge (`s=2`), **96 indices = 32 triangles**; with
+both edges, 198 indices = 66 triangles; always divisible by 3, always inside the patch's vertex range.
+The captured 288/570 seam draws correspond to larger/differently flagged rectangles, which the
+generator reproduces by construction.
+
+**Status:** both generators are transcribed and the strip is validated against the capture.
+
+### 43.3 The strip generator is now in the viewer
+
+`Water/OceanPatchMesh.cs`:
+
+* `BuildStrip(colStart, rowStart, colEnd, rowEnd)` is the transcribed `FUN_141ec6cb0` (serpentine strip,
+  even rows right-to-left, odd rows left-to-right, `2n^2 + 2n` indices).
+* Mask 0 (a patch whose neighbours are all the same level, i.e. no stitched edge) now uses
+  `BuildStrip(0, 0, GridCells, GridCells)` instead of the 98,304-index quad list; the stitched masks
+  keep the existing 2:1 triangle-list sets.
+* `Record` sets the topology **per patch**: `TriangleStrip` for mask 0, `TriangleList` for a stitched
+  set. No new PSO is needed - D3D12 pipeline state declares `PrimitiveTopologyType.Triangle`, and both
+  topologies are of that type. The water PSO already rasterises with `CullNone`
+  (`WaterPass.PipelineDescription`), so the strip's alternating winding is irrelevant to coverage.
+* `StripIndexCount = 2n(n+1)` = **33,024** at n = 128 against `FullIndexCount` = 98,304: **3x fewer
+  indices** for every unstitched patch.
+
+Live render check (`moderate_l_01`, 1600x1000): the sea, sun glitter, wave detail and coastline are
+unchanged in the frame and no patch is missing, so the strip covers the same surface as the list it
+replaced.
+
+**Acceptance:** the all-island render gate is running
+(`tools/render-gate.ps1 -Build ...\bin\Release\net10.0-windows -Out %TEMP%\opencode\render-gate-strip`,
+one headless frame per island, 160x90). This change is **not accepted** until that gate reports its
+population result; a single-island screenshot is a smoke check, not the gate.
+
+## 44. The Shadow quality tier never reaches the shadow map — proven by exhaustive field scan
+
+`docs/anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md` §3.5 records that the Shadow tier applier
+`0x14f8dcd00` writes `settings+0x108`/`+0x10c` = 2048/2560/3072/4096/5120 and `+0x120` = 2..4, but no
+direct reader of those fields had been found. The question that decides whether the viewer must follow
+the tier is narrower: **does any code write the shadow manager's map size from anything?**
+
+`CShadowManager` stores its map edges at `[this+0x1e4]` / `[this+0x1e8]` and its partition count at
+`[this+0x1ec]` / active count at `[this+0x204]`. An exhaustive scan of the **whole shadow-manager code
+range `0x141e90000..0x141eb0000`** for every instruction with disp32 `0x1e4` / `0x1e8` / `0x1ec`
+(mod=10 ModRM, opcodes 88/89/8B/C6/C7) gives:
+
+| field | access | address | function |
+|---|---|---|---|
+| `+0x1e4` | store-imm | `0x141e9dac0` | ctor `FUN_141e9da70` |
+| `+0x1e4` | store-imm | `0x141e9dbc4` | ctor `FUN_141e9da70` |
+| `+0x1e4` | load | `0x141ea0605` | rebuild `0x141ea05d0` |
+| `+0x1e8` | store-imm | `0x141e9daca` | ctor `FUN_141e9da70` |
+| `+0x1e8` | store-imm | `0x141e9dbce` | ctor `FUN_141e9da70` |
+| `+0x1e8` | load | `0x141ea060f` | rebuild `0x141ea05d0` |
+| `+0x1ec` | store-imm | `0x141e9dad5`, `0x141e9dbd8` | ctor `FUN_141e9da70` |
+| `+0x1ec` | load | `0x141e9e43d` | `0x141e9e3fd` |
+
+**No other writer exists in that range** (the ~220 image-wide `0x1e4` displacements elsewhere are other
+structs; only the eight rows above fall inside the shadow manager). The two ctor stores per field are
+the only writers, both immediate 2048, and the rebuild is the only reader.
+
+The settings block cannot reach them either by a generic copy: the bulk messages that carry
+`settings+0x40…+0x7f` (`0x141c458eb`, `0x141c45994`) do not cover `+0x108`.
+
+**Conclusion (confirmed, two methods: the field scan above and the previously recorded ctor/store
+evidence in `ANNO1800-17-GRAPHICS-SETTINGS.md` §3.5):** in this build the Shadow quality tier changes
+nothing about the shadow map — the map is a fixed 2048² with the ctor's partition count. The viewer's
+fixed 2048² is therefore the engine's behaviour, not an unimplemented quality row, and the
+`quality preset` omission no longer lists `Shadow`.
+
+Residual unknown, stated rather than hidden: the tier values are still written to `settings+0x108` and
+something may read them for a **different** purpose outside the shadow manager (the scan only proves the
+shadow-manager fields). No such reader was found, and nothing in the pass table or the shadow shaders
+consumes them.
+
+## 45. The model culler — GPU skinning indices, and a terrain-height-aware shadow tolerance
+
+`data/shaders/fx/model_culler.fx` (202 lines, 96 variants, `MODEL_CULLER_THREAD_GROUPS_X = 512`) is the
+sibling of `prop_culler.fx` (§39.2) but is **not** the same contract:
+
+| | `prop_culler.fx` | `model_culler.fx` |
+|---|---|---|
+| input record | `float4 PropConstant0..3` + OS AABB + 2 uints (64 B) | **`uint4 ModelConstant`** + OS AABB + 2 uints (48 B) |
+| output record | `ProGPUCulledInstData` = 4 x float4 (**64 B**, constants inline) | `RWStructuredBuffer<uint4>` (**16 B**, an index) |
+| world matrix | built on the fly from `PropConstant0..2` (`MatrixTransformation`) | **`GetWorldMtxIndex(ModelConstant)` -> `GetBoneMatrix(index)`**, i.e. the transform lives in a bone/instance matrix buffer |
+| view-space tolerance | `heightWS * lerp(0.5, 1.5, camToHorizon) / cLgtDirectionInv.y` | height **above terrain**, with a flying-object term (below) |
+
+So models are GPU-skinned/instanced through a matrix buffer and the culler emits only indices, while
+props carry their per-instance constants; both then draw with the GPU-written indirect args
+(`cDrawArgs`, `InstanceCount` starting at 0).
+
+The model culler's split-distance padding is terrain-aware, and the engine's own comments say the check
+is empirical rather than derived:
+
+```hlsl
+// (for cull check 1) Need to take the object's height above terrain into account for correct results on flying objects
+// Note 1: Assuming here that the terrain spot where the object's shadow falls on has approx. the same height
+//         (i.e. terrain is approx. locally planar).
+// Note 2: The whole VS split distance check works highly empirically. So it has to be guided with tweaks like
+//         this to work correctly, especially in corner cases.
+
+float terrainHeight  = max(0.0, SampleTerrainHeightMap(centerWS));   // max(0,..) also handles shadows on the ocean
+float aboveTerrainWS = max(0.0, (centerWS.y - extentsWS.y) - terrainHeight);
+const float TOLERANCE  = 1.0 / cLgtDirectionInv.y;                    // larger tolerance at low sun
+const float FLY_FACTOR = 1.2;
+float additionalExtentsZ_VS = (1.0 + FLY_FACTOR * aboveTerrainVS) * TOLERANCE;
+minZ_VS -= additionalExtentsZ_VS;
+maxZ_VS += additionalExtentsZ_VS;
+```
+
+Then the same partition loop as props: for each used cascade, the AABB is tested against
+`cShadowInformation[i].SplitDistance` (widened by `SHADOW_CASCADE_OVERLAP_FACTOR` under soft blending)
+**and** its 8 corners through `csObj2ShadowSDSM` against the light-space clip volume, with
+`minSplitDistanceVS = SplitDistance` chaining one partition's max into the next one's min.
+
+**Consequences for the viewer:** the culler must bind the terrain height map (for the flying-object
+term), the bone/instance matrix buffer (models) or the per-instance constants (props), and the shadow
+partition table (`cShadowInformation`, 4 entries, `SplitDistance` per cascade). A port that skips the
+height term culls shadows too aggressively for anything above the terrain — exactly the corner case the
+engine's comment warns about.
+
+## 46. Distant objects are impostors packed in a 2048^2 atlas — `distance_cluster.fx`
+
+The pass table's `Distance Cluster` (group `iVar3+1`, index `0x19`, handler `0x141cd48a0`, §39.1) has two
+dedicated shipped shaders: `fx/distance_cluster.fx` (283 lines) and
+`fx/distance_cluster_atlas_packer.fx` (12,411 B). Together they are the engine's distant-object LOD.
+
+**Atlas geometry, from the compiled defines (96/96 variants of each shader):**
+
+```
+distance_cluster.fx            : DCLUSTER_ATLAS_WIDTH=2048  DCLUSTER_ATLAS_HEIGHT=2048  DCLUSTER_ATLAS_PARTITION_SIZE=32
+distance_cluster_atlas_packer.fx: DCLUSTER_ATLAS_PARTITION_SIZE=32  ATLAS_PACKER_THREAD_GROUPS_X=8  Y=8
+```
+
+So one atlas is **2048x2048 = 64x64 = 4,096 partitions of 32x32** impostor sprites, and the packer runs
+8x8 threads per dispatch.
+
+**Material packing** (`cbDistanceCluster` / `DClusterMaterial`, verbatim):
+
+```hlsl
+struct DClusterMaterial {
+    uint Packed0;   ///< (bits 0..3 = DClusterMaterialType, bits 4..19 = Texture atlas partition index, bits 20..31 = [unused])
+};
+StructuredBuffer<DClusterMaterial> cClusterMaterialBuffer;
+```
+
+16 material types in 4 bits, a 16-bit partition index, 12 bits unused.
+
+**Two destination pages, different formats** (`distance_cluster_atlas_packer.fx`):
+
+```hlsl
+Texture2D cSrcTexDiffAlpha, cSrcTexGloss, cSrcTexMetal;
+RWTexture2D<uint4> cDstTexDiffAlpha;   // NOTE: BC3-compressed
+RWTexture2D<uint4> cDstTexGlossMetal;  // NOTE: BC1-compressed
+[numthreads(8, 8, 1)] void csInsertAtlasTex(...)   // technique InsertAtlasTex
+```
+
+so the impostor sprite carries **diffuse+alpha as BC3** and **gloss (from the normal's alpha) + metal
+(from metal's red) as BC1** - the same channel conventions the forward material path uses
+(`include/model_materials.fxh`).
+
+**Drawing** (`distance_cluster.fx`): `technique DistanceCluster`, one VS/PS pair, UVs translated from the
+local `(0,1)` domain into the atlas partition with
+
+```hlsl
+float2 LocalToAtlasTexCoords(float2 uv, uint partitionIdx) {
+    const uint partitionsX = DCLUSTER_ATLAS_WIDTH  / DCLUSTER_ATLAS_PARTITION_SIZE;   // 64
+    const uint partitionsY = DCLUSTER_ATLAS_HEIGHT / DCLUSTER_ATLAS_PARTITION_SIZE;   // 64
+    ...
+}
+void LocalToAtlasTexCoordsDxDy(inout float2 dx, inout float2 dy);   // derivatives, for mip selection
+```
+
+and the shader explicitly guards the partition seams: *"Prevent UVs bleeding to adjacent atlas
+partitions, caused by bilinear sampling"*, then applies a noise term
+(`noiseUV = texCoord * atlasSize / partitionSize * noiseSize`) so the billboards do not look stamped.
+
+**Why this matters for the frame:** the viewer draws every distant prop as geometry (22,941 draw
+instances on one island, §38.3). The engine replaces distant objects with 32x32 atlas sprites and draws
+them in the `Distance Cluster` pass, which is the single largest draw-count lever in the renderer after
+the GPU culler. Reproducing it needs: an atlas bake (the packer compute, two 2048^2 pages, BC3 + BC1),
+the `Packed0` material table, and the cluster draw with the atlas-space UV transform.
+
+**Not yet decoded:** how a cluster's object list is assembled and which distance selects it. The pass
+handler `0x141cd48a0` walks per-object lists and calls `FUN_141cdd150`, `FUN_141cdd240`, `FUN_141cdd310`,
+`FUN_141cdd200`; the distance rule inside those is the next step.
+
+## 47. The session-level water grid — world size and island placement, decoded from the shipped files
+
+The ocean is a session-wide surface, not an island-local one: the engine's water grid must cover the
+whole session world, with each island's mask blitted at its own offset. Both inputs are shipped and
+read without guessing.
+
+### 47.1 Session world size
+
+Two independent documents agree, on three sessions:
+
+| source | field | colony02_01 | colony01_s_01 | ggj_colony01_01 |
+|---|---|---|---|---|
+| `.a7t` -> `gamedata.data` | `GameSessionManager/TerrainManager/WorldSize` | **2048,2048** | **1536,1536** | **1536,1536** |
+| `.a7tinfo` | `MapTemplate/Size` | 2048,2048 | 1536,1536 | 1536,1536 |
+
+`WorldSize` is in world units (WS) and is square in every sample. The session height map is derived from
+it: `GameSessionManager/TerrainManager/HeightMap` carries `Width/Height = 2 * WorldSize + 1` and a
+`HeightMap` byte block of exactly `Width * Height * 2` bytes (`4097^2 * 2 = 33,570,818` for the 2048
+session, `3073^2 * 2` for the 1536 ones) - **0.5 WS per height texel**, with one extra row/column of
+skirt.
+
+`GameSessionManager/SessionSettings/PlayableArea` is the inset the session allows play in
+(e.g. `313,313,1743,1743` on the 2048 session, `200,200,1336,1336` on `colony01_s_01`) and differs from
+the template's own `PlayableArea` (the template's is the authoring inset).
+
+### 47.2 Where an island sits in the session
+
+`.a7tinfo` `MapTemplate/TemplateElement/Element` carries the placement:
+
+* `Position` - 8 B, two int32 world units (`264,264`, `808,952`, ...; shape **A** in
+  `ANNO1800-01-CONTAINERS-FILEDB.md` §5.5/§5.6)
+* `MapFilePath` - UTF-16 path to the island bundle (`.../moderate_c_01.a7m`)
+* `Size` - 2 B element size class, `Locked` - 1 B
+
+**26 of the 93 shipped templates place islands explicitly**; the other 67 are pool templates that place
+them randomly at runtime (they still carry the element positions and size classes). Full table, all 93
+templates: [data/SESSION-MAP-TEMPLATES-2026-11-27.csv](data/SESSION-MAP-TEMPLATES-2026-11-27.csv)
+(`template, size_x, size_y, playable_x0, playable_y0, playable_x1, playable_y1, elements,
+placed_elements, positions, map_files`).
+
+Session sizes across the population: 2048 (42 templates), 1536 (17), 2560 (8), 1408 (6), 2304 (3),
+2368 (3), 2176 (3), 1856 (3), 1664 (3), 1920 (2), ... - every one a multiple of 64.
+
+Sample row (`colony02_01_mp.a7tinfo`, 2048x2048, 14 elements, 1 placed):
+
+```
+files: data/dlc06/sessions/islands/pool/colony02_3rdparty10_01/colony02_3rdparty10_01.a7m
+pos  : 352:512 | 408:1416 | 1040:1328 | 1320:592 | 1000:464 | ...
+```
+
+### 47.3 What this unblocks
+
+The session-wide water grid is now fully sourced:
+
+1. extent = `TerrainManager/WorldSize` (or the template's `Size`, same value) - **no far-plane rule
+   needed**;
+2. per-island offset = the element `Position` whose `MapFilePath` matches the loaded island;
+3. the island's own mask (`GameSessionManager/WorldManager/Water`, 1 bit per WS, §38.2) blits at that
+   offset, and a cell with no island is open sea.
+
+The viewer currently uses the camera far plane for the sea's extent (`water.patch.extent`, §38) and the
+island's own grid for the mask; both should be replaced by the session grid above. Verified on three
+sessions (2048, 1536, 1536), where the two documents agree exactly.
+
+## 48. The render clock — `cTimer` is an accumulated frame delta with a one-hour wrap
+
+Every animated water term reads `cTimer.x`: river scroll (`water_inland_water.fx:159`
+`scroll = speed * float2(cTimer.x, 0)`), inland disturb noise (`:685` `cTimer.x * 0.05`), ocean coast
+waves (`water_ocean.fx:733-734` `frac(cTimer.x * 0.07)`), ocean flow (`:606` `sin(cTimer.x * 0.5)`),
+ocean anim noise (`:272` `cTimer.x * 0.06`). `cbPerFrame` declares it as
+`float4 cTimer; // x = renderTime clamped, y = deltaTime, z = renderTime`
+(`include/constants.fxh:81`).
+
+The engine's writer is **`FUN_141c44be0`**, and the timer object is
+`*(DAT_1462bc7d0 + 0x4d60)`:
+
+```c
+timer = *(longlong *)(DAT_1462bc7d0 + 0x4d60);
+uint frame = *(uint *)(timer + 0x34);            // frame counter, in ms
+*(uint  *)(timer + 0x54) = 0;
+uint dt = frame - *(int *)(timer + 0x38);        // dt = frame - lastFrame   (ms)
+*(uint  *)(timer + 0x3c) = dt;
+float dtSec = (float)dt / 1000.0;                // DAT_14550d460 = 0.001
+*(float *)(timer + 0x4c) = dtSec;                // y of the float4
+float t = dtSec + *(float *)(timer + 0x48);      // x = accumulated seconds
+*(float *)(timer + 0x48) = t;
+*(float *)(timer + 0x50) = (float)frame / 1000.0; // z = absolute frame seconds
+if (3600.0 < t) {                                 // ONE-HOUR WRAP
+    *(float *)(timer + 0x48) = t - truncf(t / 3600.0) * 3600.0;
+}
+*(uint  *)(timer + 0x38) = frame;                 // remember the frame
+```
+
+So the float4 at `timer+0x48` that `cbPerFrame+0x00` copies is:
+
+| offset | component | meaning |
+|---|---|---|
+| `+0x48` | `cTimer.x` | accumulated `dt` seconds, **wrapped to [0, 3600)** |
+| `+0x4c` | `cTimer.y` | last frame's `dt` in seconds |
+| `+0x50` | `cTimer.z` | absolute frame clock in seconds (`frame / 1000`) |
+| `+0x54` | `cTimer.w` | zeroed at the top of every update |
+
+**Confirmed independently by a live capture** (`docs/anno117/tools/HANDOFF-117-WATER-2026-11-15.md:1237`):
+`cTimer = (45.596, 0, 3645.597, 45.596)` - and `3645.597 - 3600 = 45.597`, so `x` is exactly `z` wrapped
+once, which is the `if (3600.0 < t)` branch above.
+
+The same function also advances the **real** clock on the render device (`DAT_1462d7748`), with the same
+shape and the same 3600 wrap: `+0x3d0` current ms, `+0x3d4` delta ms, `+0x3dc` delta seconds, `+0x3d8`
+accumulated seconds (`cRealTimer`), `+0x3e0` absolute seconds. So the engine keeps **two** clocks -
+frame-driven (pausable, `cTimer`) and wall-clock (`cRealTimer`) - and every water animation uses the
+frame-driven one.
+
+**Consequence for the viewer's frozen river:** the water shaders cannot animate unless `cTimer.x`
+advances by the frame delta and wraps at 3600. A constant (or zero) `cTimer.x` freezes the scroll, the
+coast-wave progress and the disturb noise, while the FFT-driven displacement keeps working - exactly the
+"river does not move" symptom. The correct write is `x = (x + dt) mod 3600`, `y = dt`, `z = absolute
+frame seconds`, `w = 0`.
+
+### 48.1 Which component each shipped consumer reads
+
+`x` (clamped render time) - water: `water_inland_water.fx:159` river scroll, `:685` disturb noise,
+`water_ocean.fx:272,606,650,716-734` anim/flow/coast waves, `water_physical_waves.fx:144-147`.
+
+`y` (delta seconds) - **the spray and foam particles**: `water_effects.fx:246-251`
+(`position += velocity * cTimer.y * SPRAY_FLY_DISTANCE`, `age -= cTimer.y * SPRAY_AGING`,
+`velocity.y -= cTimer.y * SPRAY_GRAVITY`) and `:634-640` (foam aging). Also `environment.fx:384,470,476`
+(cloud simulation).
+
+`z` (**total** time) - `decal_pbr.fx:261` (`float t = cTimer.z; // Current time`, with the shipped TODO
+"Use cTimer.x (clamped time) instead of cTimer.z (total time)"), `misc_arrow.fx:103` and `misc.fx:486-487`
+(route/arrow scroll), `model_frame_cycle.fx:183-184` (frame-cycle animation picks
+`frame = uint(cTimer.z / cFrameDuration) % uint(cNumFrames)`), `street.fx:768` (light flicker).
+
+**Viewer state at the time of this decode** (`Dx12Viewer.ShippedPlants.cs:620`):
+`Set(..., "cTimer", seconds, delta, 0f, 0f)` - so `x` and `y` are supplied but **`z` is written as 0**,
+which freezes every `cTimer.z` consumer listed above (frame-cycle model animation, decal time, arrow
+scroll, street flicker) while `x`-driven water animation works. That is a concrete, checkable gap in the
+per-frame write, separate from the clock's own wrap rule; it belongs to whoever owns that file.
+
 ## 4. How to add a row (mechanical)
 
 ```powershell
@@ -1842,3 +3305,327 @@ gloss from the material parameter block the way `CLowPolyData::Add` does. The in
 prologue load reports **0 unresolved references** (586/586 `.prp` references and all placements
 resolved).
 
+
+
+## 49. Streets and quays (Anno 1800) — the chain from `StreetMap/StreetID` to `street.fx`, and where it stops
+
+Status 2026-11-27: chain traced through the data to the piece-mapping tables; **not drawn**. The piece-selection
+encoding (`*.txt.bin`), the variation columns, the tile-to-geometry mapping and the street vertex builder are NOT
+FOUND in `docs/anno1800/**`, so no draw was implemented (no invented autotile rule). Decode jobs:
+`docs/anno1800/audit/DEEPSEEK-DECODE-JOBS-STREETS-2026-11-27.md`. Ledger code stays `RO-PL-STREET` (not drawn).
+
+### 49.1 Chain, one evidence line per arrow
+
+| arrow | evidence | status |
+|---|---|---|
+| island `gamedata.data` → `WorldManager/StreetMap/StreetID` (`x`,`y`,`val`, one id per cell, 0 = none) | `ANNO1800-07-ISLAND-DOCUMENTS.md:1731-1735`, 301/301 islands; colony01_prosperity_01 320×320, 557 cells | MEASURED |
+| `StreetID` value → `Street` asset | `assets.xml` `<Street><InternalID>n</InternalID>` (e.g. GUID 1000178 "Dirt Street" → `InternalID 1`); 60 assets carry one (full scan of `data/config/export/main/asset/assets.xml`, 289,292,488 B) | MEASURED in data; the engine-side lookup is not traced |
+| `Street` asset → graphic | `<Street><CfgFileName>`: a DECAL cfg, e.g. `earth_street_01.cfg` — one `<Decals>` entry, `Type Terrain`, ShaderID 1, `OnStreets 1`, `TexCoords 0,0,1,1`, `Extents 2/0.5/4.5`, diff/norm/height textures | MEASURED |
+| `Street` asset → piece table | `<DecalMapping>data/config/street/*.txt.bin` (512 B each) plus the source `*.txt` (3×3 patterns: `X` street, `.` none, `?` any; numbered tile ids; `-1` ends) | MEASURED (files); encoding PROVEN by byte-exact regeneration, 15/15 tables (§49.4); engine reader NOT FOUND |
+| `Street` asset → variation | `<DecalVariation>data/config/street/*_var.txt` (rows `S tile n a b` and `M a b c t0..t3 d e`) | MEASURED (files); columns NOT FOUND |
+| neighbour rule → which assets adapt | `<AdaptToNeighbors><AdaptGroups>` / `<NeighborsThatMakeUsAdapt>` (group names, e.g. `Street;StreetLowQuality`) | MEASURED in data; group-membership source NOT FOUND |
+| tiles → GPU | vertex formats `StreetVertex P3f_T3f_N3f` 36 B, `StreetTangentVertex G3f_B3f` 24 B, `StreetOverlayVertex C4c` (`engine/engine-vertex-formats.tsv:22-24`); `cbStreet` 48 B (`readers/data/PRECOMPILED-CBUFFER-LAYOUT.tsv:211-215`) | INFERRED (names only); the builder is NOT FOUND |
+| renderer | `Renderer<0x03>` vtable `0x1451fc400`; `Init 0x141da43d0` loads `data/shaders/fx/street.fx`; `0x141dcb800` sorts segments into 6 material buckets (`ANNO1800-16-RENDERER-CORE.md:1897-1910`) | INFERRED |
+| passes and order | `Streets (Z Pre-Pass)` `0x141c39330 → 0x141dcb800(p,1)`; then `Decals before Streets` → `Streets` `0x141c395a0 → 0x141dcb800(p,2)` → `Decals after Streets` (`ANNO1800-16-RENDERER-CORE.md:1194,1220-1222`) | INFERRED |
+| shader | `street.fx` (hash2 `2b6c60aaf458c27e47d4b7dbc638fa56`), **96** compiled variants shipped in `maindata` `data/shaders/cache/` (`SequenceCore --fxo-family <game> data/shaders/fx/street.fx`). Techniques: `Streets` (vsStreet/psStreet, `sbStreets`), `StreetsDepth` (vsStreet/psStreetPreZ, `sbStreetsPreZ`), `StreetsDetailed` (vsStreetParallax/psStreetParallax), `StreetsDepthDetailed` (0 passes), `StreetsOverlay`, `StreetsGhost`, `TileEffectModules` | MEASURED |
+| render messages | `STREET_UPDATE 0x139`, `STREET_UPDATE2 0x13a`, `STREET_SET_STYLE 0x13f`, … (`archive/superseded-2026-11-27/engine/ANNO1800-RENDER-MESSAGES.md:407-417`, name and case only) | INFERRED |
+
+### 49.2 The ids on campaign_colony01_prosperity_01
+
+| StreetID | cells | asset (GUID, name) | cfg | DecalMapping | DecalVariation |
+|---:|---:|---|---|---|---|
+| 31 | 294 | 102460 Quay System Colony01 Base | `quay_system_colony01_01.cfg` | `quay_new.txt.bin` | `quay_new_var.txt` |
+| 1 | 138 | 1000178 Dirt Street | `earth_street_01.cfg` | `streetdecal.txt.bin` | `streetdecal_var.txt` |
+| 32 | 80 | 102459 Quay System Colony01 Base Invisible | `quay_system_colony01_01_no_fence.cfg` | `quay_new.txt.bin` | `no_var.txt` |
+| 10 | 30 | 101383 Dirt Bridge Groundplate | — | `streetdecal.txt.bin` | `streetdecal_var.txt` |
+| 19 | 11 | 101588 Stone Bridge Groundplate | — | `streetdecal.txt.bin` | `streetdecal_var.txt` |
+| 30 | 4 | NOT FOUND — no `Street` asset with `InternalID 30` in the base `assets.xml` | — | — | — |
+
+Quays are street ids (31, 32), not a separate system: they use the same mapping-table mechanism, with `quay_new`.
+
+### 49.3 What the piece tables look like (data, not a decode)
+
+`streetdecal.txt` lists tiles 0..14 as 3×3 neighbour patterns (0 isolated, 1 end, 2 straight, 3 corner, 4 T,
+5 cross, 6..14 the same shapes with filled diagonals). `quay_new.txt` lists 15 patterns with ids
+0..9, 17, 18, 25, 26, 28, 33. Each `.txt.bin` is 512 B = 256 × 2 B, which fits one entry per 8-neighbour mask.
+That is **INFERRED**: the mask's bit order, which byte is the tile and which the rotation, and how a tile id selects
+a region of the decal texture are not established. The first bytes of `streetdecal.txt.bin` are
+`00 03 00 03 01 01 01 01 00 03 00 03 01 01 01 01 01 00 01 00 03 01 03 01 …`.
+`transition_tiles.txt` and `transition_tiles_quay.txt` (6 integer columns) are not read.
+
+### 49.4 `*.txt.bin` layout — PROVEN by byte-exact regeneration (2026-11-27, data only)
+
+Method 9 (cross-test with shipped data); no exe address yet, so the engine-side reader stays NOT FOUND.
+Source: every `data/config/street/*.txt` + `*.txt.bin` pair in `maindata` (15 pairs, extracted with
+`SequenceCore --extract`). The rule below regenerates **15/15 tables byte-for-byte (15 × 512 B, 0 differing bytes)**:
+`crossingdecal`, `crossingdecal_01`, `crossingdecal_02`, `crossingdecal_irrigation_pipe`, `fencesdecal`, `grounddecal`,
+`quay`, `quay_base`, `quay_invisible_tile`, `quay_new`, `quay_street`, `railwaydecal`, `simpledecal`, `streetdecal`,
+`transitiondecal`.
+
+- **Layout:** 256 entries × 2 bytes, entry index = 8-neighbour mask `m` (0..255). Byte `2m` = **tile id** (the number
+  above the pattern in `.txt`), byte `2m+1` = **rotation k** (0..3). No entry is unmatched in any shipped table (0 × `FF FF`).
+- **Mask bit order** (3×3 as written in `.txt`, row 0 = first text line): bit0 top-left, bit1 top, bit2 top-right,
+  bit3 right, bit4 bottom-right, bit5 bottom, bit6 bottom-left, bit7 left — clockwise from top-left. Bit set = `X`.
+  Diagonals are the even bits, orthogonals the odd bits.
+- **Rotation:** k = number of 90° **counter-clockwise** quarter turns (in the `.txt` text layout) applied to the pattern
+  so that it matches the mask; `?` matches either state, `X` set, `.` clear.
+- **Tie-break:** entries are tried in file order, rotations k = 0..3 for each; **every match overwrites, the last
+  match wins**. Proven where it matters: `crossingdecal_irrigation_pipe` (tile 19 four times, tile 20 three times;
+  96 masks match more than one tile, 160 more than one rotation) is exact only with this order (file order / last
+  match, or equivalently reverse order / k = 3..0 / first match); the other six order variants differ in 64–224 bytes.
+  Every table has symmetric patterns (52–256 masks match more than one rotation), which fixes "last rotation wins"
+  (e.g. mask 0 in `streetdecal` → tile 0, k 3).
+- Search space that produced it: all 576 bit orders with diagonals on even bits (orthogonals proven to be bits
+  1,3,5,7 from `streetdecal` masks 1..128), both rotation directions, both tile orders, both rotation orders,
+  first/last match: on `streetdecal` only this bit order and CCW give 0 differences (4 equivalent order variants).
+
+Still NOT FOUND: which cell of the island `StreetMap` is "connected" for a given street id (job S2 adapt groups),
+the engine reader of the table, and how (tile, k) selects geometry/UV (job S4). The `*_var.txt` tables have **no
+shipped binary counterpart**, so they cannot be decoded by regeneration; measured shape only (16 files): rows
+`S` with 5 columns (all files), `M` with 8, 9 or 10 columns (`canaldecal`, `quay_new`, `streetdecal`, `streetdecal_var_ext`),
+commented rows `#S` / `#C`. In `quay_new_var.txt` the `M` row's third number equals the count of ids that follow
+before the last two columns (2, 3, 4); in `streetdecal_var.txt` it is 1 with 4 ids following, so that reading does
+not hold across files. Column meanings: NOT FOUND (job S3 needs the exe reader).
+
+## 50. Grass and prop distance fade — the pixel-shader path is dead code (2026-11-27, corrected)
+
+`prop_terrain_object.fxh` defines `GetDistanceAlpha` (lines 221-233) with `fadeEnd = f * cGrassViewDistance`,
+`fadeStart = 0.75 * fadeEnd`, `f = lerp(0.95, 1, Rand(screenCoord.xy))`, `LinearStep`. **Both of its call sites
+are commented out** — verified in the shipped source: `prop_terrain_object.fxh:478-487` and `:807-816` sit inside
+`/* ... */` blocks. `cGrassViewDistance` therefore never reaches a pixel, and the `ViewDistance` tier in
+`engine.ini` is **not** the grass fade value. (Claude's correction; re-read and confirmed here.)
+
+What the pixel shader actually does about fading (same file, live code):
+
+```hlsl
+// :805-806  "Fade in or out in screen space"
+DitheredClip(input.PositionPS.xy, input.FadeState, cPropFadeType > 0);
+```
+
+So the shader fades by a **screen-space dither** driven by the per-instance `FadeState` (instance data word 0,
+`output.FadeState = saturate(objectFadeState)`) and the global `cPropFadeType` (1 = fade in, 0 = fade out,
+`constants_prop.fxh`). The per-instance value is produced on the CPU, in the distance pass below.
+
+### The CPU distance fade and LOD assignment — `0x141da6d90`
+
+```
+fVar19 = settings[0x9c] / settings[0xbc]           // ratio of two quality/settings floats
+fVar15 = FUN_141eba140()                           // cluster cell size (see below)
+t      = min(fVar19, fVar15 * fVar15)              // squared fade radius, capped by one cluster cell area
+...
+for each object of the cluster:
+    d2 = dx*dx + dy*dy + dz*dz                     // distance to the camera/reference position (lVar6+0x18)
+    if (d2 < t) {
+        ramp  = t * 0.7 - t;                       // = -0.3 * t
+        a     = (d2 - t) / ramp;                   // = (t - d2) / (0.3 * t)
+        a     = clamp(a, 0, 1);
+        obj[0x74] = a;                             // the per-instance fade -> FadeState
+        ...
+        lod = FUN_141e50380(ramp, flag, d2 * (variant ? settings[0xbc] : 1.0), FLT_MAX, 0);   // 0..4
+        obj[0x10] = (obj[0x10] & ~0x38) | ((lod & 7) << 3);   // LOD level in bits 3..5
+    }
+```
+
+Numbers proved by the instructions: the ramp start is **0.7·t**, the alpha is `saturate((t − d²)/(0.3·t))`, and
+the fade radius² is `min(settingsRatio, cell²)`. The same loop assigns the **LOD level** (0..4) into
+`obj+0x10` bits 3-5 from `FUN_141e50380`, with `d² * settings[0xbc]` for the "variant/mesh" case and `d² * 240`
+for class id 7 — so LOD selection and the fade share one metric.
+
+### The cluster cell size — `0x141eba140`
+
+```c
+if (no cluster data) return 32.0;                              // literal fallback
+half  = FUN_144b9b450(settings[0x808 + 0x13c] * 0.5);
+count = *(int *)(cluster + 0x100);
+cells = FUN_141de3b60();
+return (float)(count << 5) / (cells * (half + half));          // (count * 32) / (2 * half * cells)
+```
+
+`32.0` is the shipped fallback when the cluster object has no list; otherwise the cell size is derived from the
+grid count and the world half-extent — it is **not** a constant and must be read, not typed.
+
+### What remains NOT FOUND
+
+- `settings+0x9c` and `settings+0xbc`: the two floats whose ratio bounds the fade radius (and `+0xbc` also
+  scales the LOD metric). Their writers are in the quality-settings path, not yet traced.
+- `FUN_141e50380`'s exact metric beyond the arguments shown (it returns an index 0..4 with a 5-entry table
+  walk; the entry test at `0x141da706d` reads `*(char*)(lVar3 + 8 + index)`).
+- `FUN_141de3b60` (`cells`) and `FUN_144b9b450` (a half-extent mapping) — call names by role only.
+
+## 51. Prop shader choice — the effect table and its 9 classes (2026-11-27)
+
+The engine does **not** pick a prop effect by name at draw time. It keeps one ordered table of effect paths and
+indexes it with an integer on the prop object.
+
+### The table — `0x1451FD340`, nine qword entries
+
+| index | effect path (UTF-16 in `.xtext`) |
+|---|---|
+| 0 | `data/shaders/fx/prop_simple_pbr.fx` |
+| 1 | `data/shaders/fx/prop_plant.fx` |
+| 2 | `data/shaders/fx/prop_grass.fx` |
+| 3 | `data/shaders/fx/prop_pebble.fx` |
+| 4 | `data/shaders/fx/prop_simple_pbr.fx` (again) |
+| 5 | `data/shaders/fx/prop_decal.fx` |
+| 6 | `data/shaders/fx/prop_terrain.fx` |
+| 7 | `data/shaders/fx/prop_decal_detail.fx` |
+| 8 | `data/shaders/fx/prop_impostor.fx` |
+
+Read from the pointer table: `0x1451FD340 → 0x1451FD4E0`, `…348 → …D600`, `…350 → …D5C0`, `…358 → …D580`,
+`…360 → …D4E0`, `…368 → …D540`, `…370 → …D6E0`, `…378 → …D690`, `…380 → …D640`. Each target begins a UTF-16
+path, verified by decoding it. `0x1451FD4E0` and `0x1451FD360` are the two addresses the rest of the engine
+references, which is why the table looks like "two tables" — it is one array whose class 0 and class 4 are the
+same effect.
+
+### The selector — `0x141f06ef0`
+
+```c
+FUN_140051850(auStack_58,
+              *(undefined8 *)(&UNK_1451fd340 + (longlong)*(int *)(param_1 + 0x18) * 8));
+```
+
+`param_1 + 0x18` is the prop's **shader class** (0..8), the table lookup gives the effect path, and the result is
+handed to the string/effect loader. Every prop draw goes through this one line, so the class field is the whole
+choice — no per-object name strings, no switch.
+
+### The technique inside each effect is the pass role
+
+From the shipped sources, each prop effect exposes the same set named by role, so the viewer needs no extra
+mapping once the effect is right:
+
+| effect | techniques (shipped source) |
+|---|---|
+| `prop_simple_pbr.fx` | `PropShadow`, `PropDefault`, `PropNormalsDepth`, `PropForceAlpha`, `PropReflection` |
+| `prop_terrain.fx` | `PropShadow`, `PropDefault`, `PropNormalsDepth`, `PropForceAlpha`, `PropReflection` |
+| `prop_plant.fx` | `PlantShadow`, `PlantDefault`, `PlantNormalsDepth` |
+| `prop_decal.fx` | `PropShadow`, `PropDefault`, `PlantDepthOnly` |
+| `prop_decal_detail.fx` | `DecalDetailShadow`, `DecalDetailDefault`, `DecalDetailNormalsDepth` |
+| `prop_impostor.fx` | `ImpostorShadow`, `ImpostorDefault`, `ImpostorNormalsDepth`, `ImpostorForceAlpha`, `ImpostorpReflection` |
+| `prop_grass.fx`, `prop_pebble.fx` | **no technique block in the file** — both are 1 K define-only files that `#include "../include/prop_terrain_object.fxh"`; the techniques come from the include or from the compiler wrapper, and that is NOT FOUND |
+
+The compute effects are separate: `prop_culler.fx` (`PropCullInit/Clear/PropCull`), `prop_visibility.fx`
+(`PropVisibilityDefault/Blur`), `prop_generate.fx` (`PropDensityDefault/Vegetate/BlurH/BlurV`, `PropGenerateInit/Objects`).
+
+### What remains NOT FOUND
+
+- who writes `propObject + 0x18` (the class): the mapping from a `.cfg` MATERIAL (`ShaderID`) and its feature
+  flags (`DIFFUSE_ENABLED`, `NORMAL_ENABLED`, `PARALLAX_MAPPING_ENABLED`, `WATER_CUTOUT_ENABLED`, …) to that class;
+- how the compiled **variant** is chosen inside an effect (the define set that keys the `.fxo`);
+- the techniques of `prop_grass` / `prop_pebble` (define-only sources).
+
+## 52. Prop `<Type>` → shader class, confirmed by the reader (2026-11-27)
+
+`0x141f05280` is the prop document read/write function, and it settles the mapping the effect table needs.
+
+### The type name table — `0x1451F17F0`, nine entries in class order
+
+| class | `<Type>` name | effect (from §51) |
+|---|---|---|
+| 0 | `SimplePBR` | `prop_simple_pbr.fx` |
+| 1 | `Plant` | `prop_plant.fx` |
+| 2 | `Grass` | `prop_grass.fx` |
+| 3 | `Pebble` | `prop_pebble.fx` |
+| 4 | `Arctic` | `prop_simple_pbr.fx` |
+| 5 | `Decal` | `prop_decal.fx` |
+| 6 | `Terrain` | `prop_terrain.fx` |
+| 7 | `Decal Detail` | `prop_decal_detail.fx` |
+| 8 | `Impostor` | `prop_impostor.fx` |
+
+Read from the pointer table (`0x1451F17F0 → 0x1451E8CF8 'SimplePBR'`, `…F8 → …D0C 'Plant'`, `…1800 → …D04 'Grass'`,
+`…1808 → …D1C 'Pebble'`, `…1810 → 0x14519CF10 'Arctic'`, `…1818 → …D14 'Decal'`, `…1820 → 0x145075338 'Terrain'`,
+`…1828 → …D38 'Decal Detail'`, `…1830 → …D28 'Impostor'`). Position for position it matches the effect table of §51,
+including class 4 sharing `prop_simple_pbr` — so the enum value is the effect index.
+
+### The reader stores the enum at `+0x18` — the exact field the selector reads
+
+```c
+// write path (document flag at param_2+0x91 == 0): emit the name for the current class
+FUN_14004f950(&name, *(&UNK_1451f17f0 + (longlong)*(int *)(param_1 + 0x18) * 8));
+FUN_140077b40(document, &"Type", &name);
+
+// read path: default to 9 (one past the table), then a linear name search
+*(undefined4 *)(param_1 + 0x18) = 9;
+index = 0;
+for (entry = &UNK_1451f17f0; ; entry++, index++) {
+    len = strlen(*entry);
+    if (memcmp(string, *entry, min(len, strlen(string))) == 0 && strlen(string) == len) {
+        *(uint *)(param_1 + 0x18) = index;      // <- the shader class
+        break;
+    }
+}
+```
+
+`FUN_1443d8d00` is the bounded compare (memcmp); the match stores `index`. The **default/unknown value is 9**,
+i.e. outside the effect table on purpose: an absent or unrecognised `<Type>` selects no prop effect, so the
+viewer must report it (RenderOmission) and never substitute a class.
+
+**Measured 2026-11-27 (`SequenceCore --prp-type-census`, all 3,405 shipped `.prp`):** every file declares exactly
+one `<Type>` — 0 absent, 0 unknown, 0 with two tags. Classes: SimplePBR 1,464, Decal Detail 1,150, Plant 488,
+Terrain 233, Grass 49, Decal 19, Arctic 2, Pebble 0, Impostor 0. The sentinel 9 is therefore unreachable from
+shipped data.
+
+The sentinel is **not** a "no effect" branch inside the engine, and the viewer must not copy it as one. The
+selector has no bounds check: `141f06fc4 MOVSXD RDX,dword [R13+0x18]`, `141f06fc8 MOV RDX,[R12+RDX*8]`
+(`R12 = 0x1451fd340`), `141f06fd1 CALL 0x140051850`; the reader's two call sites (`141f0558d` for one
+`<Material>`, `141f0563e` for the `<Materials>` count) test the material node, not the class. A document with a
+material and no/unknown `<Type>` would read the qword after the table (`0x400000004`) and hand it to the effect
+loader. Shipped data never does; a patched `.prp` would. The viewer's own sentinel handling (report, skip) is
+therefore the correct behaviour, and the 3,405-file census is what verifies it is safe.
+
+### Consequence
+
+Prop drawing can move onto the game's compiled shaders with data only:
+
+1. read `<Type>` and map it through the nine names above (unknown → sentinel 9, reported);
+2. select the effect from the same index in the §51 table;
+3. select the technique by pass role (`*Default`, `*Shadow`, `*NormalsDepth`, `*ForceAlpha`, `*Reflection`,
+   `PlantDepthOnly`).
+
+Nothing per-prop has to be typed in. `Decal` and `Decal Detail` are exactly the types the inspector already
+prints, so the viewer's existing `Prop/Type` output is the input.
+
+### Correction to §51 (closed gap)
+
+The grass and pebble technique names are **not** missing: they live in the include, `prop_terrain_object.fxh` —
+`technique GrassShadow` (`:918`), `technique GrassDefault` (`:934`), `technique GrassNormalsDepth` (`:952`), with
+`renderstateblock sbGrass` at `:838-846` (`ZFunc = EQUAL`, `ZWriteEnable = FALSE`, i.e. drawn after the Z
+pre-pass) and the pass at `:942-949` selecting `sbGrass` / `sbGrassWithoutZPrePass` / `sbGrassAlpha`. The include
+is therefore the technique source for both define-only effects.
+
+## 53. Compiled shader selection — the cache is hash-keyed (2026-11-27, partial)
+
+The engine does not name a compiled shader version. It loads one from a **hash-named cache**:
+
+```
+data/shaders/cache/<32 hex>_<32 hex>_<32 hex>.fxo      56,832 files in the 1800 install
+```
+
+Verified from the archive listing and from the manager: the cache directory string
+`data/shaders/cache/` is at `.xtext 0x14520B9F0`, the extension `.fxo` at `0x14520B868`, and the function that
+resolves those directories is `rd3d::CShaderManager::InitDirectories` (`0x141e9a040`, log string
+`0x14520B8C8`, source `ShaderManager.cpp`). The `.fxo` extension is appended in `0x141e9b580`, which walks
+0x20-byte records — the per-effect variant list.
+
+Three 128-bit hashes therefore form the key: a variant is *computed*, not looked up by name. Two are presumably
+the effect source and the define set, one the toolchain/version — **that split is a hypothesis, not proven**.
+
+### What is proven
+
+- the cache is keyed by **three hashes**, so a variant exists only for a define set the engine has hashed before;
+- the manager lives in `rd3d::CShaderManager` (`ShaderManager.cpp`), with the cache path fixed at build time;
+- therefore "which compiled version" is answered by *which three hashes*, and a material flag maps into the
+  variant only through the hash preimage.
+
+### What is still NOT FOUND
+
+- the three hash inputs (the exact byte string/serialisation that is hashed);
+- where the define set is assembled from the material switches (`DIFFUSE_ENABLED`, `NORMAL_ENABLED`,
+  `PARALLAX_MAPPING_ENABLED`, `WATER_CUTOUT_ENABLED`, `DYE_MASK_ENABLED`, …) before hashing;
+- whether the third hash covers the compiler version (it changes with patches, which would explain the cache
+  being shipped pre-built).
+
+### Interim rule for the viewer
+
+Matching the switches the way plants, grass and decals already do is correct as far as it goes; any prop whose
+material flags produce **no matching variant** must be reported (`RenderOmission`), never drawn with a guessed
+one. That is the engine's own behaviour for an unknown key: no file, no variant.

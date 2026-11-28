@@ -1489,7 +1489,7 @@ internal sealed class OceanWaves117 : IDisposable
 
 		private void WriteBufferSrv(int slot, ID3D12Resource buffer, int elements, int stride)
 		{
-			_device.CreateShaderResourceView(buffer, new ShaderResourceViewDescription
+			_device.CreateSrvNoted(buffer, new ShaderResourceViewDescription
 			{
 				Format = Format.Unknown,
 				ViewDimension = ShaderResourceViewDimension.Buffer,
@@ -1500,7 +1500,7 @@ internal sealed class OceanWaves117 : IDisposable
 
 		private void WriteArraySrv(int slot, ID3D12Resource texture)
 		{
-			_device.CreateShaderResourceView(texture, new ShaderResourceViewDescription
+			_device.CreateSrvNoted(texture, new ShaderResourceViewDescription
 			{
 				Format = Format.R32G32_Float,
 				ViewDimension = ShaderResourceViewDimension.Texture2DArray,
@@ -1511,7 +1511,7 @@ internal sealed class OceanWaves117 : IDisposable
 
 		private void WriteTextureSrv(int slot, ID3D12Resource texture, Format format)
 		{
-			_device.CreateShaderResourceView(texture, new ShaderResourceViewDescription
+			_device.CreateSrvNoted(texture, new ShaderResourceViewDescription
 			{
 				Format = format,
 				ViewDimension = ShaderResourceViewDimension.Texture2D,

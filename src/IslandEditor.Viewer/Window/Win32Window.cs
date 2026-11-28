@@ -76,6 +76,7 @@ public static partial class Win32Window
 			// request at a 1258x634 client (measured 2026-11-12); correct it before showing.
 			SetClientSize(width, height);
 		}
+		ApplyDarkMenus();
 		ApplyModernChrome(hwnd);
 		BuildMenu(hwnd);
 		_showMaximized = visible && useSavedSize && placement?.Maximized == true;
@@ -232,6 +233,10 @@ public static partial class Win32Window
 
 	private static nint WndProc(nint hwnd, uint message, nint wParam, nint lParam)
 	{
+		if (TryDarkMenuBar(hwnd, message, wParam, lParam, out nint menuResult))
+		{
+			return menuResult;
+		}
 		switch (message)
 		{
 			case WmClose:
@@ -291,7 +296,22 @@ public static partial class Win32Window
 				_viewer?.OnMouseMove(LowWord(lParam), HighWord(lParam));
 				return nint.Zero;
 			case WmMouseWheel:
-				_viewer?.OnWheel((short)((long)wParam >> 16));
+			{
+				// lParam is in screen coordinates; the log panel needs client ones to know it is under the cursor.
+				POINT at = new() { X = LowWord(lParam), Y = HighWord(lParam) };
+				ScreenToClient(hwnd, ref at);
+				_viewer?.OnWheel((short)((long)wParam >> 16), at.X, at.Y);
+				return nint.Zero;
+			}
+			case WmChar:
+				if (_viewer?.PaletteOpen == true)
+				{
+					_viewer.OnPaletteChar((char)(long)wParam);
+				}
+				else
+				{
+					_viewer?.OnChar((char)(long)wParam);
+				}
 				return nint.Zero;
 			case WmSize:
 			{
@@ -324,7 +344,25 @@ public static partial class Win32Window
 			{
 				// lParam bit 30 = the key was already down (auto-repeat). Toggles must not flip on repeat.
 				bool repeat = ((long)lParam & (1L << 30)) != 0;
-				if ((int)wParam == VkEscape)
+				// Ctrl+K / Ctrl+P: the command palette over every menu command (viewer UI).
+				if (!repeat && ((int)wParam is 0x4B or 0x50) && GetKeyState(0x11) < 0 && _viewer != null)
+				{
+					_viewer.OpenPalette(PaletteCommands());
+					return nint.Zero;
+				}
+				// Ctrl+O: File > Open Game Folder. Ctrl+I: the palette filtered to File > Open Island.
+				if (!repeat && (int)wParam == 0x4F && GetKeyState(0x11) < 0)
+				{
+					OpenGameFolder();
+					return nint.Zero;
+				}
+				if (!repeat && (int)wParam == 0x49 && GetKeyState(0x11) < 0 && _viewer != null)
+				{
+					_viewer.OpenPalette(PaletteCommands(), "Open Island ");
+					return nint.Zero;
+				}
+				// Esc closes the window unless the log panel's search box or selection takes it.
+				if ((int)wParam == VkEscape && _viewer?.ConsumesEscape != true)
 				{
 					if (!repeat)
 					{

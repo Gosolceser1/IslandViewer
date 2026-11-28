@@ -90,6 +90,8 @@ public static partial class TerrainBuilder
 			}
 			else
 			{
+				Log.Omission("RO-CUBE-LERP", "shade.cube.lerp",
+					"cPrefilteredCubeMapLerpFac: the engine computes 1 - (saturate((cDayNight.y - 0.25) * 4) + saturate((cDayNight.z - 0.5) * 2)) (141e67d70..141e67db3, functions_pbr_lighting.fxh:33); the viewer's <Time> rule with half-width 1/13 and its cube-pair choice are in no shipped line (INVENTED), kept until the engine's cube index mapping is read");
 				(string? diffuse0, string? diffuse1, float diffuseLerp) = PrefilteredCubeSelection.Resolve(
 					[ambient.DiffuseCubePath0, ambient.DiffuseCubePath1, ambient.DiffuseCubePath2], time);
 				(string? specular0, string? specular1, float specularLerp) = PrefilteredCubeSelection.Resolve(

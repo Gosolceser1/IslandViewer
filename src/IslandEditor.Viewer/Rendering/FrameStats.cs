@@ -175,7 +175,11 @@ internal static class FrameStats
 		}
 		_gpuSumMs += ms;
 		_gpuFrames++;
+		LastGpuMs = ms;
 	}
+
+	/// <summary>The last frame's measured GPU timeline in ms (status bar), or NaN before the first.</summary>
+	public static double LastGpuMs { get; private set; } = double.NaN;
 
 	/// <summary>Frames recorded since the process started.</summary>
 	public static long Frames => _totalFrames;

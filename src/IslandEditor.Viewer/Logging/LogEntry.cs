@@ -87,6 +87,13 @@ public sealed class LogEntry
 
 	public int Count { get; set; }
 
+	/// <summary>
+	/// The typed record code (<c>RO-*</c>, <c>NF-*</c>) when the line came from <see cref="Log.Omission(string, string, string, Confidence, string[])"/>
+	/// or <see cref="Log.NotFound(string, string, string, string, string[])"/>; null otherwise. Display only:
+	/// the code in <c>events.jsonl</c> is written by <c>Log.Emit</c>, not from here.
+	/// </summary>
+	public string? Code { get; set; }
+
 	public bool IsFailure => Kind is LogKind.Error or LogKind.NotFound or LogKind.Omission;
 
 	/// <summary>Module name exactly as the engine prints it.</summary>

@@ -33,14 +33,18 @@ TextOutput TextVS(TextInput input)
 float4 TextPS(TextOutput input) : SV_Target
 {
 	// The GDI atlas carries the glyph in RGB (white ink on a zeroed background); its alpha
-	// channel reads as 1 after upload and the text pipeline's blend ignores alpha anyway, so
-	// coverage is folded into the colour over the black backdrop.
+	// channel reads as 1 after upload, so coverage is taken from RGB and used as the blend alpha: glyphs sit on a translucent backdrop without dark cell boxes.
 	float4 c = atlasTexture.Sample(atlasSampler, input.uv);
 	float coverage = max(c.r, max(c.g, c.b));
-	return float4(input.color * coverage, 1.0f);
+	// The pipeline blend is BlendDescription.AlphaBlend = premultiplied (One, InvSrcAlpha), so the colour
+	// is multiplied by the coverage here; straight alpha painted every glyph cell as a solid block.
+	return float4(input.color * coverage, coverage);
 }
 
 float4 TextBackgroundPS(TextOutput input) : SV_Target
 {
-	return float4(0.0f, 0.0f, 0.0f, 1.0f);
+	// Backdrop quads carry their colour in COLOR and their transparency in uv.x (alpha = 1 - u), so
+	// the existing quads (colour 0, uv 0) stay opaque black and the log panel can be translucent.
+	float alpha = 1.0f - input.uv.x;
+	return float4(input.color * alpha, alpha); // premultiplied, see TextPS
 }

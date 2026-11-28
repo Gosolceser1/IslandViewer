@@ -57,6 +57,8 @@ public static partial class Log
 				outputs = Outputs.OrderBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value),
 				kinds = KindCounts.OrderBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value),
 				codes = CodeCounts.OrderBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value),
+				// Same grouping as report.md and the log panel header: lines per subsystem, attention first.
+				subsystems = SubsystemCounts().ToDictionary(s => s.Name, s => new { attention = s.Attention, omissions = s.Omissions, codes = s.Codes }),
 				confidence = ConfidenceCounts.OrderBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value),
 				stages = StageSnapshot().OrderBy(p => p.Key).ToDictionary(p => p.Key, p => Math.Round(p.Value, 1)),
 				suppressed = Suppressed.OrderByDescending(p => p.Value).ToDictionary(p => p.Key, p => p.Value),

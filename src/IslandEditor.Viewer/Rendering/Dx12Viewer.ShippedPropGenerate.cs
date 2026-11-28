@@ -332,7 +332,7 @@ public sealed partial class Dx12Viewer
 			}
 			if (resource.Description.Format == Format.R32_UInt)
 			{
-				_device.CreateShaderResourceView(resource, new ShaderResourceViewDescription
+				_device.CreateSrvNoted(resource, new ShaderResourceViewDescription
 				{
 					Format = Format.R32_UInt,
 					ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -342,7 +342,7 @@ public sealed partial class Dx12Viewer
 			}
 			else
 			{
-				_device.CreateShaderResourceView(resource, null, handle);
+				_device.CreateSrvNoted(resource, null, handle);
 			}
 		}
 		Console.WriteLine($"propgen  shipped {Path.GetFileName(variantPath)} [{string.Join(' ', document.LocalDefines)}]: {string.Join("; ", passes.Select(pass => $"{pass!.Technique} roots [{string.Join(' ', pass.Roots.Select(root => root.Name))}] tables {pass.Tables.Count}"))}");
@@ -776,6 +776,7 @@ public sealed partial class Dx12Viewer
 			Instances = [.. props.Instances, .. instances],
 			Unresolved = props.Unresolved,
 			PlacementOrigins = props.PlacementOrigins,
+			CutoutVolumes = props.CutoutVolumes,
 			AmbientPath = props.AmbientPath,
 			GrassTint = props.GrassTint,
 			GrassTintSource = props.GrassTintSource,

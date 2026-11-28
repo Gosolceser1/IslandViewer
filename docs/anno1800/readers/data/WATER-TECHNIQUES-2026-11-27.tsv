@@ -1,0 +1,50 @@
+effect	technique	variants	viewer_hits	files
+water_ocean.fx	FftCS1	192	1	ShippedOceanFftChain.cs
+water_ocean.fx	FftCS2	192	1	ShippedOceanFftChain.cs
+water_ocean.fx	InitWaveHeightMap	192	1	ShippedOceanFftChain.cs
+water_ocean.fx	OceanFFTWrapUp	192	1	ShippedOceanFftChain.cs
+water_ocean.fx	OceanGradients	192	1	ShippedOceanFftChain.cs
+water_ocean.fx	OceanGradients2	192	1	ShippedOceanFftChain.cs
+water_ocean.fx	OceanWaveHeightsBlur_1	192	0	
+water_ocean.fx	OceanWaveHeightsBlur_2	192	0	
+water_ocean.fx	OceanWaveHeightsDownsample	192	0	
+water_ocean.fx	UpdateWaveSpectrumCS	192	1	ShippedOceanFftChain.cs
+water_ocean.fx	WaterFFT_TriList	192	0	
+water_ocean.fx	WaterFFT_TriStrip	192	0	
+water_inland_water.fx	LakeDefault	96	1	Dx12Viewer.ShippedInlandWater.cs
+water_inland_water.fx	RiverDefault	96	1	Dx12Viewer.ShippedInlandWater.cs
+water_inland_water.fx	RiverFlowDebug	96	0	
+water_inland_water.fx	ScreenSpaceReflectTriList	96	1	Dx12Viewer.ShippedInlandSsr.cs
+water_inland_water.fx	ScreenSpaceReflectTriStrip	96	1	Dx12Viewer.ShippedInlandSsr.cs
+water_inland_water.fx	SwampDefault	96	0	
+water_effects.fx	WaterEffectsRender	96	1	Dx12Viewer.ShippedWaterEffects.cs
+water_effects.fx	WaterEffectsRender1	96	1	Dx12Viewer.ShippedWaterEffects.cs
+water_effects.fx	WaterEffectsRender2	96	1	Dx12Viewer.ShippedWaterEffects.cs
+water_effects.fx	WaterEffectsUpdate	96	1	Dx12Viewer.ShippedWaterEffects.cs
+water_cluster_flow.fx	ClusterFlow	96	1	Dx12Viewer.ShippedInlandWater.cs
+water_cluster_flow.fx	Dilate	96	1	Dx12Viewer.ShippedInlandWater.cs
+water_cluster_flow.fx	ExpandFlow	96	0	
+water_physical_waves.fx	tPhysicalWavesSimulation	96	0	
+water_reflection.fx	tWaterReflection	96	0	
+underwater.fx	Underwater	96	0	
+underwater_builder.fx	UnderwaterBlur	96	0	
+underwater_builder.fx	UnderwaterCopy	96	0	
+underwater_builder.fx	UnderwaterDilate	96	0	
+underwater_builder.fx	UnderwaterExtractObjects	96	0	
+underwater_builder.fx	UnderwaterInit	96	0	
+underwater_builder.fx	UnderwaterIntegrateHeightMap	96	0	
+underwater_builder.fx	UnderwaterSplatHeightMaps	96	0	
+model_water.fx	Default	2304	2	DxbcShader.cs, FeedbackActors.cs
+model_water.fx	ModelMipMapVisualization	2304	0	
+model_water.fx	ModelNormalsDepth	2304	0	
+model_water.fx	ModelObj2Shadow	2304	0	
+model_water.fx	Reflection	2304	0	
+model_water.fx	SSRDepth	2304	0	
+model_water.fx	ScreenSpaceReflect	2304	0	
+model_planet_water.fx	Default	96	2	DxbcShader.cs, FeedbackActors.cs
+model_planet_water.fx	MipMapVisualization	96	0	
+model_planet_water.fx	NormalsDepth	96	0	
+model_planet_water.fx	Obj2Shadow	96	0	
+model_planet_water.fx	Reflection	96	0	
+model_planet_water.fx	SSRDepth	96	0	
+model_planet_water.fx	ScreenSpaceReflect	96	0	

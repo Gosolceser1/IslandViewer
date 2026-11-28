@@ -123,7 +123,7 @@ internal sealed class AerialPerspectivePass : IDisposable
 		ID3D12Device device = _device!;
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap!.GetCPUDescriptorHandleForHeapStart();
-		device.CreateShaderResourceView(sceneColourCopy, null, handle);
+		device.CreateSrvNoted(sceneColourCopy, null, handle);
 		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)increment);
 		ShaderResourceViewDescription depthView = new()
 		{
@@ -138,7 +138,7 @@ internal sealed class AerialPerspectivePass : IDisposable
 		{
 			depthView.Texture2D = new Texture2DShaderResourceView { MostDetailedMip = 0, MipLevels = 1, PlaneSlice = 0 };
 		}
-		device.CreateShaderResourceView(depth, depthView, handle);
+		device.CreateSrvNoted(depth, depthView, handle);
 
 		int slot = ((frameIndex % FrameCount) + FrameCount) % FrameCount;
 		Span<float> mapped = _frameConstants!.Map<float>(0, FrameCount * (FrameSlotBytes / sizeof(float)));
@@ -254,9 +254,9 @@ internal sealed class AerialPerspectivePass : IDisposable
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * 2u));
-		device.CreateShaderResourceView(_transmittanceLut, null, handle);
+		device.CreateSrvNoted(_transmittanceLut, null, handle);
 		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)increment);
-		device.CreateShaderResourceView(_multiscatLut, null, handle);
+		device.CreateSrvNoted(_multiscatLut, null, handle);
 	}
 
 	/// <inheritdoc />

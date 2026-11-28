@@ -178,6 +178,7 @@ public static partial class DebugLog
 			if (window != nint.Zero)
 			{
 				ShowWindow(window, 9); // SW_RESTORE
+				Win32Window.ApplyDarkTitle(window);
 				int screenWidth = GetSystemMetrics(0);
 				int screenHeight = GetSystemMetrics(1);
 				int width = Math.Min(780, Math.Max(480, screenWidth / 4));

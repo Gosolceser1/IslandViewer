@@ -523,6 +523,7 @@ public sealed class SkyPass : IDisposable
 
 		Step("dummy-resource", () => _fallbackCube = SkyGpuUpload.CreateCube(
 			device, queue, SkyGpuUpload.DummyCubeDescription(), 6, (_, _) => { }));
+		Placeholders.Register(_fallbackCube!, "sky-cube", "4x4 BC3 cube; a slot whose cSkyParams flag is 0 never samples it");
 		ID3D12Resource fallback = _fallbackCube!;
 		Step("dummy-views", () =>
 		{
@@ -551,7 +552,7 @@ public sealed class SkyPass : IDisposable
 		view.TextureCube.MostDetailedMip = 0;
 		view.TextureCube.MipLevels = mips;
 		view.TextureCube.ResourceMinLODClamp = 0f;
-		device.CreateShaderResourceView(resource, view, handle);
+		device.CreateSrvNoted(resource, view, handle);
 	}
 
 	/// <summary>

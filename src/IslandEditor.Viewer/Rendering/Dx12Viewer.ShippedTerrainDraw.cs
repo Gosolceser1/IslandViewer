@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using IslandEditor.Core.Games;
 using IslandEditor.Formats.Archive;
 using IslandEditor.Formats.Effects;
+using IslandEditor.Viewer.Passes;
 using Vortice.Direct3D12;
 using Vortice.DXGI;
 
@@ -70,6 +71,23 @@ public sealed partial class Dx12Viewer
 	private const int TerrainNodeTableSlots = 2, TerrainWaterTableSlots = 2;
 	private int _terrainBakedTableSlots;
 	private ID3D12Resource? _terrainWaterConstants;
+
+	/// <summary>cbOceanFFT / cbWater per frame: two 256-byte blocks (the same layout the inland water block uses).</summary>
+	private const int TerrainWaterBlockBytes = 512;
+
+	/// <summary>RDEF bind point of each space-0 cbuffer the terrain stages declare (cbOceanFFT b1, cbWater b2 in terrain.fx).</summary>
+	private readonly Dictionary<string, int> _terrainCbRegisters = new(StringComparer.Ordinal);
+
+	/// <summary>Base register of the shading pass's water-constant table (its first range, r2:1+2@0 in terrain.fx).</summary>
+	private int _terrainWaterBaseRegister = -1;
+
+	/// <summary>Terrain table slots that view a water-pass resource: heap slot, RDEF name, water slot.</summary>
+	private readonly List<(int Slot, string Name, int WaterSlot)> _terrainWaterTextures = [];
+
+	/// <summary>The resource each of those slots was last written with, so a changed source rewrites the table.</summary>
+	private readonly Dictionary<string, ID3D12Resource?> _terrainWaterWritten = new(StringComparer.Ordinal);
+	private bool _terrainWaterTexturesWritten;
+	private bool _terrainWaterReported;
 
 	private bool ShippedTerrainActive => _terrainShadePass != null && _terrainDepthPass != null && _liveBakeArrays != null;
 
@@ -159,23 +177,43 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		int tables = ShippedGlobalSlots * FrameCount;
 		_terrainBakedTableSlots = _terrainShadePass.BakedTextureCount;
-		_terrainHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(tables + TerrainNodeTableSlots + _terrainBakedTableSlots + TerrainWaterTableSlots), DescriptorHeapFlags.ShaderVisible, 0));
+		_terrainHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(tables + TerrainNodeTableSlots + _terrainBakedTableSlots + (TerrainWaterTableSlots * FrameCount)), DescriptorHeapFlags.ShaderVisible, 0));
 		CpuDescriptorHandle cpu = _terrainHeap.GetCPUDescriptorHandleForHeapStart();
 		for (int slot = tables; slot < tables + TerrainNodeTableSlots + _terrainBakedTableSlots; slot++)
 		{
 			WriteNullTexture2DSrv(Handle(cpu, increment, slot));
 		}
-		// b1/b2 space0 cbOceanFFT / cbWater (terrain.fx wet shore, terrain.fxh:1421; not in terrain_arctic): zero blocks, the
-		// neutral identity, until the water pass's values are routed here.
-		_terrainWaterConstants = CreateUploadBuffer(512);
-		_terrainWaterConstants.Map<byte>(0, 512).Clear();
+		// b1/b2 space0 cbOceanFFT / cbWater (terrain.fx wet shore, terrain.fxh:1421; not in terrain_arctic): one pair per frame,
+		// written every frame by WriteTerrainWaterBlocks through WaterPass.WriteShippedWaterBlocks (the inland pass's writer),
+		// each CBV placed at its RDEF register within the table.
+		_terrainWaterConstants = CreateUploadBuffer((ulong)(TerrainWaterBlockBytes * FrameCount));
+		_terrainWaterConstants.Map<byte>(0, TerrainWaterBlockBytes * FrameCount).Clear();
 		_terrainWaterConstants.Unmap(0, null);
 		int waterSlot = tables + TerrainNodeTableSlots + _terrainBakedTableSlots;
-		_device.CreateConstantBufferView(new ConstantBufferViewDescription(_terrainWaterConstants.GPUVirtualAddress, 256), Handle(cpu, increment, waterSlot));
-		_device.CreateConstantBufferView(new ConstantBufferViewDescription(_terrainWaterConstants.GPUVirtualAddress + 256, 256), Handle(cpu, increment, waterSlot + 1));
+		for (int f = 0; f < FrameCount; f++)
+		{
+			ulong frameAddress = _terrainWaterConstants.GPUVirtualAddress + (ulong)(f * TerrainWaterBlockBytes);
+			bool[] placed = new bool[TerrainWaterTableSlots];
+			foreach ((string buffer, ulong offset) in new[] { ("cbOceanFFT", 0ul), ("cbWater", 256ul) })
+			{
+				if (_terrainWaterBaseRegister >= 0 && _terrainCbRegisters.TryGetValue(buffer, out int register) && register - _terrainWaterBaseRegister is int index && index >= 0 && index < TerrainWaterTableSlots)
+				{
+					placed[index] = true;
+					_device.CreateConstantBufferView(new ConstantBufferViewDescription(frameAddress + offset, 256), Handle(cpu, increment, waterSlot + (f * TerrainWaterTableSlots) + index));
+				}
+			}
+			for (int index = 0; index < TerrainWaterTableSlots; index++)
+			{
+				if (!placed[index])
+				{
+					// A table register no reflected cbOceanFFT/cbWater names: a null CBV (reads 0).
+					_device.CreateConstantBufferView(null, Handle(cpu, increment, waterSlot + (f * TerrainWaterTableSlots) + index));
+				}
+			}
+		}
 		if (_terrainShadePass.WaterConstants >= 0)
 		{
-			Log.Omission("RO-SHIPPED-TERRAIN-WATER", "shipped.terrain.water", "shipped terrain: cbOceanFFT/cbWater (the wet shore look) are bound as zero blocks; the water pass's values are not routed to the terrain yet");
+			Console.WriteLine($"shipped  terrain: water table base b{_terrainWaterBaseRegister}; cbOceanFFT b{(_terrainCbRegisters.TryGetValue("cbOceanFFT", out int fftRegister) ? fftRegister : -1)}, cbWater b{(_terrainCbRegisters.TryGetValue("cbWater", out int waterRegister) ? waterRegister : -1)} (RDEF), filled per frame by WaterPass.WriteShippedWaterBlocks");
 		}
 		// t0..t1 then t2.. by reflected name: the three effects put different textures in the same registers
 		// (terrain.fx t8..t10 = water wave/info maps, terrain_arctic t8 = cTerrainSubSurfaceTex).
@@ -199,13 +237,31 @@ public sealed partial class Dx12Viewer
 			};
 			if (array >= 0)
 			{
-				_device.CreateShaderResourceView(arrays[array], new ShaderResourceViewDescription
+				_device.CreateSrvNoted(arrays[array], new ShaderResourceViewDescription
 				{
 					Format = ShippedCompress[array].Array,
 					ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2DArray,
 					Shader4ComponentMapping = ShaderComponentMapping.Default,
 					Texture2DArray = new Texture2DArrayShaderResourceView { MipLevels = (uint)ShippedCompress[array].Levels, ArraySize = (uint)_liveBakeSlices },
 				}, Handle(cpu, increment, slot));
+				continue;
+			}
+			int waterTexture = name switch
+			{
+				// terrain.fx psTerrain t8..t10 (RDEF): the water pass's own views, the ones the inland and ocean draws read.
+				"cWaterInfoMap" => WaterPass.InfoSrvSlot,
+				"cWaterFlowMap" => WaterPass.FlowSrvSlot,
+				"cLargeWaveDisplacementMap" => WaterPass.LargeWaveDisplacementSrvSlot,
+				"cSmallWaveDisplacementMapY" => WaterPass.WaveYSrvSlot,
+				"cLargeWaveGradientMap" => WaterPass.LargeWaveGradientSrvSlot,
+				"cSmallWaveGradientMap" => WaterPass.SmallWaveGradientSrvSlot,
+				_ => -1,
+			};
+			if (waterTexture >= 0)
+			{
+				// Written at draw time (the water pass may not exist yet) and rewritten whenever the source resource changes.
+				_terrainWaterTextures.Add((slot, name, waterTexture));
+				WriteNullTexture2DSrv(Handle(cpu, increment, slot));
 				continue;
 			}
 			ID3D12Resource? resource = name switch
@@ -233,6 +289,135 @@ public sealed partial class Dx12Viewer
 		Console.WriteLine($"shipped  terrain: ShaderType {shaderType} -> {_terrainEffect}.fx, {Path.GetFileName(path)}; up to {_terrainNodeCapacity} node draw(s) per frame; sub-surface map {(_terrainSubSurface != null ? "bound" : "none")}");
 		Log.Omission("RO-SHIPPED-TERRAIN", "shipped.terrain", "shipped terrain: no stencil (decal/street NO_TERRAIN_SHADING marks), the streamed tint page is off (cTrnTintPageParams.w = 0, the global tint map is used), no LOD cross-fade (cTrnFading 0), shadows and the planar reflection still draw the viewer's terrain");
 	}
+
+	/// <summary>
+	/// cbOceanFFT / cbWater for this frame's terrain table, through the writer the inland pass uses
+	/// (<see cref="WaterPass.WriteShippedWaterBlocks"/>) and the terrain's own RDEF layouts. cWaterInfoCoord is
+	/// 1 / span of the island's water-info block, as for the inland surfaces (functions_water.fxh:51).
+	/// </summary>
+	private void WriteTerrainWaterBlocks()
+	{
+		if (_terrainWaterConstants == null || _terrainShadePass is not { WaterConstants: >= 0 })
+		{
+			return;
+		}
+		if (_water == null)
+		{
+			if (!_terrainWaterReported)
+			{
+				_terrainWaterReported = true;
+				Log.Omission("RO-SHIPPED-TERRAIN-WATER", "shipped.terrain.water", "shipped terrain: no water pass exists, so cbOceanFFT/cbWater stay zero blocks and the wet shore band (terrain.fxh:1421-1460) reads 0");
+			}
+			return;
+		}
+		IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> layout = _terrainBuffers!;
+		byte[] fft = new byte[256];
+		byte[] water = new byte[256];
+		Vector2 info = Vector2.Zero;
+		if (_waterPlane is { } plane && plane.MaxX > plane.MinX && plane.MaxZ > plane.MinZ)
+		{
+			info = new Vector2(1f / (plane.MaxX - plane.MinX), 1f / (plane.MaxZ - plane.MinZ));
+		}
+		_water.WriteShippedWaterBlocks((buffer, name, values) => Set(layout, buffer, buffer == "cbOceanFFT" ? fft : water, name, values), SceneSeconds, info);
+		Span<byte> frameBlock = _terrainWaterConstants.Map<byte>(0, TerrainWaterBlockBytes * FrameCount).Slice((int)_frameIndex * TerrainWaterBlockBytes, TerrainWaterBlockBytes);
+		fft.CopyTo(frameBlock);
+		water.CopyTo(frameBlock[256..]);
+		_terrainWaterConstants.Unmap(0, null);
+		if (!_terrainWaterReported)
+		{
+			_terrainWaterReported = true;
+			Console.WriteLine($"shipped  terrain: cbOceanFFT/cbWater routed from the water pass (cWaterInfoCoord {info.X:0.######}, {info.Y:0.######}; cWaveTime = scene seconds x {OceanFftConstants.WaveTimeScale})");
+			if (_waterPlane is { } p && (p.MinX != 0f || p.MinZ != 0f))
+			{
+				Log.Omission("RO-WATER", "water.terrain.infoorigin", $"shipped terrain: the island's water-info block starts at ({p.MinX}, {p.MinZ}), but the shipped lookup is positionWS.xz * cWaterInfoCoord with no origin (functions_water.fxh:51), so the wet shore reads it shifted by that origin");
+			}
+			Log.Omission("RO-WATER", "water.terrain.causticsoffset", "shipped terrain: cbWater.cWaterCausticsOffset and cbOceanFFT.cWaterInfoDebugMode are 0 - their writers are not traced");
+		}
+	}
+
+	/// <summary>
+	/// Writes the terrain table's water-pass views (cWaterInfoMap, the wave maps) and rewrites them whenever the water
+	/// pass's resource at that slot changes, as the inland tables do. The FFT displacement is held as a null view until the
+	/// chain has recorded once: before that it is in NON_PIXEL_SHADER_RESOURCE only, and the terrain pixel stage samples it.
+	/// </summary>
+	private void RefreshTerrainWaterTextures()
+	{
+		if (_terrainHeap == null || _terrainWaterTextures.Count == 0 || _water == null)
+		{
+			return;
+		}
+		bool fftReady = _oceanFft == null || _oceanFft.Dispatches > 0;
+		bool changed = !_terrainWaterTexturesWritten;
+		foreach ((int _, string name, int waterSlot) in _terrainWaterTextures)
+		{
+			ID3D12Resource? now = TerrainWaterSource(name, waterSlot, fftReady);
+			if (!_terrainWaterWritten.TryGetValue(name, out ID3D12Resource? written) || !ReferenceEquals(written, now))
+			{
+				changed = true;
+			}
+		}
+		if (!changed)
+		{
+			return;
+		}
+		if (_terrainWaterTexturesWritten)
+		{
+			Console.WriteLine("shipped  terrain: a water-pass view changed resource since the terrain table was written; rewriting the terrain water views");
+		}
+		_terrainWaterTexturesWritten = true;
+		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
+		CpuDescriptorHandle cpu = _terrainHeap.GetCPUDescriptorHandleForHeapStart();
+		List<string> bound = [], unbound = [];
+		foreach ((int slot, string name, int waterSlot) in _terrainWaterTextures)
+		{
+			ID3D12Resource? now = TerrainWaterSource(name, waterSlot, fftReady);
+			_terrainWaterWritten[name] = now;
+			if (now != null && _water.RecreateSrv(waterSlot, Handle(cpu, increment, slot)))
+			{
+				bound.Add($"{name} <- water slot {waterSlot} {now.Description.Width}x{now.Description.Height}");
+				continue;
+			}
+			WriteNullTexture2DSrv(Handle(cpu, increment, slot));
+			unbound.Add(now == null && !fftReady ? $"{name} (FFT not recorded yet)" : $"{name} (water slot {waterSlot} holds no view)");
+		}
+		Console.WriteLine($"shipped  terrain: water views {string.Join(", ", bound)}{(unbound.Count > 0 ? "; null: " + string.Join(", ", unbound) : "")}");
+	}
+
+	/// <summary>
+	/// Diagnostic (<c>ISLAND_SHIPPED_DIAG=oceanflow</c>): reads back the resource the water pass holds at
+	/// <see cref="WaterPass.FlowSrvSlot"/> (heap 166 = t44 of the ocean table, Water.hlsl <c>waterFlowTex</c>) and compares
+	/// it byte for byte with the island's shipped <c>WaterFlow</c> grid, so the upload -> SRV -> register chain is proven
+	/// on the GPU copy rather than on the upload call.
+	/// </summary>
+	internal void DumpOceanFlowMap()
+	{
+		if (!ShippedDiag("oceanflow") || _water?.ViewResource(WaterPass.FlowSrvSlot) is not { } flow)
+		{
+			return;
+		}
+		var grid = _terrain?.WaterFlow;
+		byte[] bytes = ReadBackSubresource(flow, 0, ResourceStates.AllShaderResource, out uint pitch);
+		int width = (int)flow.Description.Width, height = (int)flow.Description.Height, same = 0, directed = 0;
+		for (int y = 0; y < height; y++)
+		{
+			for (int x = 0; x < width; x++)
+			{
+				int o = (int)(y * pitch) + (x * 4);
+				if (Math.Abs(bytes[o] - 127) > 2 || Math.Abs(bytes[o + 1] - 127) > 2)
+				{
+					directed++;
+				}
+				if (grid != null && grid.Width == width && grid.Height == height && bytes.AsSpan(o, 4).SequenceEqual(grid.Data.AsSpan(((y * width) + x) * 4, 4)))
+				{
+					same++;
+				}
+			}
+		}
+		Console.WriteLine($"DIAG     ocean flow: water slot {WaterPass.FlowSrvSlot} (t44) holds {flow.Name ?? "(unnamed)"} {width}x{height} {flow.Description.Format}; {same:N0} of {width * height:N0} texel(s) equal the shipped WaterFlow grid ({(grid == null ? "no grid" : $"{grid.Width}x{grid.Height}")}); {directed:N0} carry a direction (|rg-127| > 2)");
+	}
+
+	private ID3D12Resource? TerrainWaterSource(string name, int waterSlot, bool fftReady) =>
+		!fftReady && name is "cLargeWaveDisplacementMap" or "cLargeWaveGradientMap" or "cSmallWaveGradientMap" ? null : _water!.ViewResource(waterSlot);
 
 	/// <summary>The shading pass's pixel textures in space 0 by register (reflected), so each effect's table is bound by name.</summary>
 	private readonly SortedDictionary<int, string> _terrainPixelTextures = [];
@@ -291,6 +476,10 @@ public sealed partial class Dx12Viewer
 			{
 				buffers.TryAdd(buffer.Name, buffer);
 			}
+			foreach (DxbcShader.Binding binding in bindings.Where(binding => binding.Kind == "cbuffer" && binding.Space == 0))
+			{
+				_terrainCbRegisters.TryAdd(binding.Name, binding.BindPoint);
+			}
 			if (stage == pass.PixelShader && targets.Length > 0)
 			{
 				foreach (DxbcShader.Binding binding in bindings.Where(binding => binding.Kind == "texture" && binding.Space == 0))
@@ -311,6 +500,7 @@ public sealed partial class Dx12Viewer
 					break;
 				case 0 when parameter.Ranges.Count > 0 && parameter.Ranges[0].Type == 2:
 					water = i;
+					_terrainWaterBaseRegister = (int)parameter.Ranges[0].BaseRegister;
 					break;
 				case 0 when parameter.Ranges.Count > 0 && parameter.Ranges[0].BaseRegister == 0:
 					nodeTextures = i;
@@ -453,6 +643,8 @@ public sealed partial class Dx12Viewer
 			SetTerrainUInt(layout, block, "cTrnBakedTexArrayIndex", (uint)slot);
 		}
 		_terrainNodeConstants.Unmap(0, null);
+		WriteTerrainWaterBlocks();
+		RefreshTerrainWaterTextures();
 
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		GpuDescriptorHandle heap = _terrainHeap.GetGPUDescriptorHandleForHeapStart();
@@ -473,6 +665,13 @@ public sealed partial class Dx12Viewer
 			}
 			else
 			{
+				// Z pre-pass sub-pass CutOut follows Terrain (0x141c389b0); sbTerrain's ZFunc EQUAL then skips the cleared depth
+				// (terrain.fxh:1990). The cutout draws bind their own heap and root, so the terrain heap is set again.
+				if (DrawCutoutVolumes(aspect, viewProjection, dsv))
+				{
+					_commandList.SetDescriptorHeaps(_terrainHeap);
+					_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
+				}
 				_commandList.OMSetRenderTargets(rtv, dsv);
 			}
 			_commandList.SetGraphicsRootSignature(pass.Root);
@@ -508,7 +707,7 @@ public sealed partial class Dx12Viewer
 			}
 			if (pass.WaterConstants >= 0)
 			{
-				_commandList.SetGraphicsRootDescriptorTable((uint)pass.WaterConstants, Offset(heap, increment, tables + TerrainNodeTableSlots + _terrainBakedTableSlots));
+				_commandList.SetGraphicsRootDescriptorTable((uint)pass.WaterConstants, Offset(heap, increment, tables + TerrainNodeTableSlots + _terrainBakedTableSlots + ((int)_frameIndex * TerrainWaterTableSlots)));
 			}
 			for (int n = 0; n < count; n++)
 			{

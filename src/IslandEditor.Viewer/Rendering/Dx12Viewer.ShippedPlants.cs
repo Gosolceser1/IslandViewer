@@ -60,6 +60,139 @@ public sealed partial class Dx12Viewer
 
 		/// <summary>Root SRV parameters, e.g. <c>cLightClusterBuffer</c> (constants_light.fxh:45). A root descriptor has no bounds check and must never be left unset.</summary>
 		public required IReadOnlyList<uint> RootSrvs { get; init; }
+
+		/// <summary>
+		/// The colour pass behind the depth pre-pass: the default technique's state slot 0 (<c>sbPlant</c> prop_plant.fx:1027-1035,
+		/// <c>sbGrass</c> prop_terrain_object.fxh:838-846: ZFunc EQUAL, no depth write). Null when the pre-pass is not built.
+		/// </summary>
+		public ID3D12PipelineState? Equal { get; init; }
+
+		/// <summary>The compiled <c>PlantNormalsDepth</c> / <c>GrassNormalsDepth</c> technique of the same .fxo; null when absent.</summary>
+		public ShippedPrePass? PrePass { get; init; }
+
+		/// <summary>Further root CBVs that bind <c>cbProp</c> (prop_simple_pbr's <c>PropDefault</c> declares it for the PS at b1 too).</summary>
+		public IReadOnlyList<uint> InstanceAliases { get; init; } = [];
+
+		/// <summary>Material-table width as the technique declares it (CBVs then SRVs); 0 when the family's writer does not use it.</summary>
+		public int MaterialCbvs { get; init; }
+		public int MaterialSrvs { get; init; }
+
+		/// <summary>Space-2 SRV register to RDEF name.</summary>
+		public IReadOnlyDictionary<int, string> MaterialSrvNames { get; init; } = new Dictionary<int, string>();
+	}
+
+	/// <summary>One compiled depth pre-pass technique: its own root signature, pipeline (its own state block) and root slots.</summary>
+	internal sealed class ShippedPrePass
+	{
+		public required string Technique { get; init; }
+		public required string StateBlock { get; init; }
+		public required ID3D12RootSignature Root { get; init; }
+		public required ID3D12PipelineState Pipeline { get; init; }
+		public required ShippedRootLayout Layout { get; init; }
+	}
+
+	/// <summary>Root parameter indices of a prop technique, read from its FXO root parameters.</summary>
+	internal sealed record ShippedRootLayout(int GlobalTable, int MaterialTable, int PerContext, int Instances, int VertexTable, IReadOnlyList<uint> RootSrvs)
+	{
+		/// <summary>Further root CBVs bound to the same <c>cbProp</c> batch as <see cref="Instances"/>.</summary>
+		public IReadOnlyList<uint> InstanceAliases { get; init; } = [];
+	}
+
+	private static ShippedRootLayout ReadRootLayout(FxoTechnique technique)
+	{
+		// -1 = the technique declares no such root parameter (a pre-pass may lack the per-context CBV or the material table).
+		int global = -1, material = -1, context = -1, instances = -1;
+		int vertexTable = -1;
+		List<uint> rootSrvs = [];
+		for (int i = 0; i < technique.Parameters.Count; i++)
+		{
+			FxoRootParameter parameter = technique.Parameters[i];
+			if (parameter.Type == 0 && parameter.Raw.TryGetValue("TableType", out byte[]? tableType))
+			{
+				if (tableType[0] == 0) global = i; else material = i;
+			}
+			else if (parameter.Type == 0) vertexTable = i;
+			else if (parameter.Type == 3) rootSrvs.Add((uint)i);
+			else if (parameter.Type == 2 && parameter.Visibility == 1) instances = i;
+			else if (parameter.Type == 2) context = i;
+		}
+		return new ShippedRootLayout(global, material, context, instances, vertexTable, rootSrvs);
+	}
+
+	/// <summary>
+	/// Builds the compiled depth pre-pass of a prop .fxo: technique <paramref name="name"/>, pass 0, its own first state block.
+	/// Its colour writes are masked (the scene target stays bound): the technique's normals output (RTT for the engine's normals/SSAO consumers) has no
+	/// viewer consumer, so it is discarded and printed as an omission. Null when the .fxo carries no such technique.
+	/// </summary>
+	private ShippedPrePass? BuildPrePass(FxoDocument document, FxoEffectFile effect, string name, InputElementDescription[] layout)
+	{
+		FxoTechnique? technique = document.Techniques.FirstOrDefault(item => item.Name == name);
+		if (technique == null || technique.Passes.Count == 0 || technique.Passes[0].StateBlocks.Count == 0)
+		{
+			return null;
+		}
+		FxoPass pass = technique.Passes[0];
+		ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
+		// The scene colour target stays bound (the caller's render targets), so the description names its format and masks
+		// every colour write: the normals output has no viewer consumer (see the prepass.normals omission).
+		GraphicsPipelineStateDescription description = ShippedPipelines.Pipeline(document, effect, pass, 0, root, layout, Format.R16G16B16A16_Float, FrameDepthFormat, _msaaSamples);
+		BlendDescription blend = description.BlendState;
+		blend.RenderTarget[0].RenderTargetWriteMask = ColorWriteEnable.None;
+		description.BlendState = blend;
+		ID3D12PipelineState pipeline = _device.CreateGraphicsPipelineState(description);
+		ShippedRootLayout rootLayout = ReadRootLayout(technique);
+		// The pre-pass declares one root CBV whose visibility differs from the default technique's, so the visibility rule of
+		// ReadRootLayout cannot tell cbProp (instance data, constants_prop.fxh:17-24) from the per-context block: the root
+		// CBV is named by the RDEF binding at its register/space instead.
+		Dictionary<(uint Register, uint Space), string> cbvNames = [];
+		foreach (string entry in new[] { pass.VertexShader, pass.PixelShader })
+		{
+			if (string.IsNullOrEmpty(entry) || effect.Find(entry)?.Dxbc is not { } dxbc)
+			{
+				continue;
+			}
+			foreach (DxbcShader.Binding binding in DxbcShader.ReadBindings(dxbc).Bindings)
+			{
+				if (KindClass(binding.Kind) == "cbv")
+				{
+					cbvNames.TryAdd(((uint)binding.BindPoint, (uint)binding.Space), binding.Name);
+				}
+			}
+		}
+		int instances = -1, context = -1;
+		for (int i = 0; i < technique.Parameters.Count; i++)
+		{
+			FxoRootParameter parameter = technique.Parameters[i];
+			if (parameter.Type != 2)
+			{
+				continue;
+			}
+			uint register = parameter.Raw.TryGetValue("Register", out byte[]? raw) && raw.Length > 0 ? raw[0] : 0u;
+			uint space = parameter.Raw.TryGetValue("Space", out byte[]? rawSpace) && rawSpace.Length > 0 ? rawSpace[0] : 0u;
+			string? cbvName = cbvNames.GetValueOrDefault((register, space));
+			if (cbvName == "cbProp") instances = i; else context = i;
+		}
+		rootLayout = rootLayout with { Instances = instances, PerContext = context };
+		if (_prePassReported.Add("root:" + name)) Console.WriteLine($"shipped  {name}: root {rootLayout}; depth {description.DepthStencilState.DepthEnable}/{description.DepthStencilState.DepthFunc}/{description.DepthStencilState.DepthWriteMask}, cull {description.RasterizerState.CullMode}, vs {pass.VertexShader}, ps {pass.PixelShader}");
+		return new ShippedPrePass { Technique = name, StateBlock = pass.StateBlocks[0], Root = root, Pipeline = pipeline, Layout = rootLayout };
+	}
+
+	private readonly HashSet<string> _prePassReported = new(StringComparer.Ordinal);
+
+	private void ReportPrePass(string family, string path, ShippedPrePass? prePass, string colourBlock)
+	{
+		if (!_prePassReported.Add(family))
+		{
+			return;
+		}
+		if (prePass == null)
+		{
+			Log.NotFound("NF-SHIPPED-VARIANT", $"shipped.{family}.prepass", $"shipped  {family}: {Path.GetFileName(path)} carries no NormalsDepth technique; the family keeps its single-pass colour state (no dither fade)", "Warning");
+			return;
+		}
+		Console.WriteLine($"shipped  {family}: depth pre-pass {prePass.Technique} (state block {prePass.StateBlock}) then colour with {colourBlock} (ZFunc EQUAL, no depth write)");
+		Log.Omission("RO-PROP-FADE", $"shipped.{family}.prepass.normals",
+			$"shipped  {family}: the {prePass.Technique} pre-pass runs with its colour writes masked - its normals output feeds the engine's normals/SSAO consumers, which the viewer does not run, so it is discarded; only its dithered depth is kept (FadeState = data0.w, DitheredClip functions.fxh:630-640)");
 	}
 
 	internal sealed class ShippedPlantMesh
@@ -178,7 +311,13 @@ public sealed partial class Dx12Viewer
 				"shipped plants: this data source ships no data/shaders/fx/prop_plant.fx, so the shipped Plant effect cannot be identified here (the 1800 path hashes that source to pick its .fxo variant; Anno 117 ships compiled bytecode under data/shaders/cache and no .fx source), and every Plant mesh keeps the model path - no wind, no foliage mask, no Plant normal-map frame");
 			return;
 		}
-		string hash2 = Convert.ToHexString(MD5.HashData(source.Read("data/shaders/fx/prop_plant.fx")));
+		byte[] effectSource = source.Read("data/shaders/fx/prop_plant.fx");
+		string hash2 = Convert.ToHexString(MD5.HashData(effectSource));
+		// The effect declares each compile define with a default (`define DIFFUSE_ENABLED { default = true }`,
+		// prop_plant.fx:56-63). A material that does not name a default-true define still compiles WITH it,
+		// so the variant key carries it even when the .prp is silent - which is why 39 Plant materials had no
+		// matching .fxo while their declared keys looked right.
+		_shippedDefaults = ShippedDefaults(Encoding.Latin1.GetString(effectSource));
 		string indexPath = Path.Combine(Path.GetTempPath(), "IslandEditor", $"fxo-index-{hash2}.tsv");
 		_shippedFamily = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), indexPath, globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		Console.WriteLine($"shipped  prop_plant: {_shippedFamily.Variants} variant(s) for this device, {_shippedFamily.Vocabulary.Count} local define(s), index {indexPath}");
@@ -215,6 +354,7 @@ public sealed partial class Dx12Viewer
 				continue;
 			}
 			plants.Add((model, mesh, path));
+			RecordShaderChoice(mesh, new ShaderChoice("plants (shipped prop_plant)", "prop_plant.fx", path, "PlantDefault", locals.Order(StringComparer.Ordinal).ToList(), null));
 		}
 		if (unresolved > 0)
 		{
@@ -232,17 +372,26 @@ public sealed partial class Dx12Viewer
 		_shippedMaterials = CreateUploadBuffer((ulong)(plants.Count * MaterialBytes));
 		Span<byte> materialData = _shippedMaterials.Map<byte>(0, plants.Count * MaterialBytes);
 		int slot = 0;
+		int tintBound = 0;
+		int tintMissing = 0;
+		int tintNoKey = 0;
 		foreach ((PropModel model, PropGpuMesh mesh, string path) in plants)
 		{
 			ShippedPlantVariant variant = ShippedVariant(path);
 			DxbcShader.ConstantBuffer layout = variant.Buffers["cbMaterialPropPlant"];
 			Span<byte> block = materialData.Slice(slot * MaterialBytes, MaterialBytes);
-			WriteShippedMaterial(block, layout, source.Read(model.DescriptorPath), model);
+			ID3D12Resource? tint = model.PropTintPath != null && textures.TryGetValue(model.PropTintPath, out ID3D12Resource? tintTex) ? tintTex : null;
+			if (tint != null) tintBound++;
+			else if (model.Material.PropTintPath != null) tintMissing++;
+			else if (Regex.IsMatch(Encoding.Latin1.GetString(source.Read(model.DescriptorPath)), @"<PROP_TINT_ENABLED>\s*1\s*<", RegexOptions.CultureInvariant)) tintNoKey++;
+			WriteShippedMaterial(block, layout, source.Read(model.DescriptorPath), model, tint != null);
 			int materialSlot = materialBase + (slot * ShippedMaterialSlots);
 			_device.CreateConstantBufferView(new ConstantBufferViewDescription(_shippedMaterials.GPUVirtualAddress + (ulong)(slot * MaterialBytes), MaterialBytes), Handle(heapStart, increment, materialSlot));
 			ShippedSrv(Handle(heapStart, increment, materialSlot + 1), model.DiffusePath != null && textures.TryGetValue(model.DiffusePath, out ID3D12Resource? diffuse) ? diffuse : null);
 			ShippedSrv(Handle(heapStart, increment, materialSlot + 2), model.NormalPath != null && normals.TryGetValue(model.NormalPath, out ID3D12Resource? normal) ? normal : null);
-			WriteNullTexture2DSrv(Handle(heapStart, increment, materialSlot + 3));
+			// cPropTintTex: the fourth SRV of the material table (+0 cbuffer, +1 cPropDiffuseTex,
+			// +2 cPropNormalTex, +3 cPropTintTex, declaration order prop_plant.fx, ANNO1800-12 §2).
+			ShippedSrv(Handle(heapStart, increment, materialSlot + 3), tint);
 			ID3D12Resource?[] buffers = new ID3D12Resource?[PropLod.NotDrawn];
 			buffers[0] = _staticUploads!.Create(model.Mesh.RawVertices);
 			for (int level = 1; level < buffers.Length; level++)
@@ -264,9 +413,18 @@ public sealed partial class Dx12Viewer
 			slot++;
 		}
 		_shippedMaterials.Unmap(0, null);
+		Console.WriteLine($"shipped  prop_plant: cPropTintTex bound for {tintBound} Plant mesh(es) at the authored cPropTintIntensity; textures: {string.Join(", ", plants.Select(item => item.Model.PropTintPath).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))}");
+		if (tintMissing + tintNoKey > 0)
+		{
+			Log.Omission("RO-PROP-TINT-UNBOUND", "shipped.plant.proptint",
+				$"shipped plants: {tintMissing} Plant mesh(es) name a cPropTintTex with no shipped _0.dds and {tintNoKey} enable PROP_TINT_ENABLED without a cPropTintTex key; their tint slot is a null SRV and cPropTintIntensity is written as 0 so lerp(1, tint, 0) is the identity (prop_plant.fx:502) - the engine's texture for an unbound slot is NOT FOUND");
+		}
 		_shippedLayoutSource = plants.Count > 0 ? _propMeshByModel.Values.First(mesh => mesh.Shipped != null).Shipped!.Variant : null;
 		int instanceCount = props.Instances.Count;
-		_shippedInstanceBytesPerFrame = AlignRootCbv((instanceCount * ShippedInstanceBytes) + (instanceCount * 256) + ShippedInstanceBufferBytes);
+		// One whole cbProp per batch (the cPropFadeType tail is written per batch): at most one batch per (mesh, level, fade)
+		// key plus one per ShippedInstancesPerBatch instances.
+		int maxBatches = (plants.Count * PropLod.NotDrawn * 2) + (instanceCount / ShippedInstancesPerBatch) + 1;
+		_shippedInstanceBytesPerFrame = AlignRootCbv(maxBatches * (ShippedInstanceBufferBytes + 256));
 		_shippedInstanceBuffer = CreateUploadBuffer((ulong)(_shippedInstanceBytesPerFrame * FrameCount));
 		EnsureShippedFrameResources(_shippedLayoutSource!.Buffers);
 		CreateOcclusionVolume(props, source);
@@ -287,7 +445,34 @@ public sealed partial class Dx12Viewer
 		Log.Omission("RO-SHIPPED-PLANT", "shipped.plant", $"shipped plants: {wind}; cCloudTex (t9, constants_shadow.fxh:314) has no recovered producer, so the cloud-shadow noise is 0 and the cloud term cannot darken (its constants are now the ambient document's, see the cloud-shadow line above); the undiscovered mask is neutral, the shadow map is the viewer's single partition, and drawing with the no-pre-pass state block is the viewer's frame layout");
 	}
 
-	/// <summary>Every local define of the family that the material document turns on.</summary>
+	/// <summary>Compile-define defaults declared by the effect's own parameter blocks, keyed by define name.</summary>
+	private Dictionary<string, bool> _shippedDefaults = new(StringComparer.Ordinal);
+
+	/// <summary>
+	/// <c>define NAME { ... default = true|false ... }</c> blocks of the shipped effect, parsed from the
+	/// source the viewer already reads for the identity hash. This is game data, not a viewer default.
+	/// </summary>
+	private static Dictionary<string, bool> ShippedDefaults(string effectSource)
+	{
+		Dictionary<string, bool> defaults = new(StringComparer.Ordinal);
+		foreach (Match block in Regex.Matches(effectSource, @"define\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{(?<body>[^}]*)\}", RegexOptions.CultureInvariant))
+		{
+			Match value = Regex.Match(block.Groups["body"].Value, @"default\s*=\s*(true|false|0|1)",
+				RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+			if (value.Success)
+			{
+				string text = value.Groups[1].Value;
+				defaults[block.Groups[1].Value] = text.Equals("true", StringComparison.OrdinalIgnoreCase) || text == "1";
+			}
+		}
+		return defaults;
+	}
+
+	/// <summary>
+	/// Every local define of the family that the material document turns on, plus each default-true define
+	/// the document does not explicitly switch off. Both halves are shipped data: the keys come from the
+	/// .prp, the defaults from the effect's own <c>define</c> blocks.
+	/// </summary>
 	private HashSet<string> ShippedLocals(byte[] document)
 	{
 		string text = Encoding.Latin1.GetString(document);
@@ -300,10 +485,22 @@ public sealed partial class Dx12Viewer
 				locals.Add(name);
 			}
 		}
+		foreach ((string name, bool on) in _shippedDefaults)
+		{
+			if (!on || !_shippedFamily.Vocabulary.Contains(name))
+			{
+				continue;
+			}
+			bool explicitlyOff = Regex.IsMatch(text, "<" + Regex.Escape(name) + @">\s*0\s*<", RegexOptions.CultureInvariant);
+			if (!explicitlyOff)
+			{
+				locals.Add(name);
+			}
+		}
 		return locals;
 	}
 
-	private void WriteShippedMaterial(Span<byte> block, DxbcShader.ConstantBuffer layout, byte[] document, PropModel model)
+	private void WriteShippedMaterial(Span<byte> block, DxbcShader.ConstantBuffer layout, byte[] document, PropModel model, bool tintBound)
 	{
 		if (!_dumpedPlantConstants && Environment.GetEnvironmentVariable("ISLAND_PLANT_CONST_DUMP") is { Length: > 0 })
 		{
@@ -337,12 +534,12 @@ public sealed partial class Dx12Viewer
 			else if (variable.Name == "cPropTintIntensity")
 			{
 				// prop_plant.fx:492-505 samples cPropTintTex and blends with lerp(1, tint, intensity).
-				// The viewer binds no tint texture for any plant (the slot is a null SRV, ShippedPlants.cs),
-				// and a null sample is 0, so a shipped intensity of 0.5 became a 50 % albedo cut on the two
-				// bush meshes (302 instances, docs/anno1800/ANNO1800-12-PROPS-RENDER.md §2). Intensity 0 makes
-				// the same expression return the identity 1. Replace this with the authored intensity in the
-				// same change that binds cPropTintTex.
-				SetFloats(block, variable.Offset, 0f);
+				// With the shipped tint bound the authored <cPropTintIntensity> is written. When no tint
+				// resolves the slot is a null SRV (sample 0), so intensity 0 keeps lerp at the identity 1
+				// instead of a 50 % albedo cut; that case is printed as RO-PROP-TINT-UNBOUND.
+				Match intensity = Regex.Match(text, @"<cPropTintIntensity>([^<]*)<", RegexOptions.CultureInvariant);
+				float authored = intensity.Success && float.TryParse(intensity.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : 0f;
+				SetFloats(block, variable.Offset, tintBound ? authored : 0f);
 			}
 			else
 			{
@@ -370,7 +567,7 @@ public sealed partial class Dx12Viewer
 	{
 		if (resource != null)
 		{
-			_device.CreateShaderResourceView(resource, null, handle);
+			_device.CreateSrvNoted(resource, null, handle);
 		}
 		else
 		{
@@ -435,11 +632,15 @@ public sealed partial class Dx12Viewer
 				context = i;
 			}
 		}
+		ShippedPrePass? prePass = BuildPrePass(document, effect, "PlantNormalsDepth", layout);
 		ShippedPlantVariant variant = new()
 		{
 			Root = root, Opaque = opaque, Fade = fade, GlobalTable = global, MaterialTable = material,
 			PerContext = context, Instances = instances, VertexTable = vertexTable, Buffers = buffers, RootSrvs = rootSrvs,
+			PrePass = prePass,
+			Equal = prePass == null ? null : _device.CreateGraphicsPipelineState(ShippedPipelines.Pipeline(document, effect, pass, 0, root, layout, Format.R16G16B16A16_Float, FrameDepthFormat, _msaaSamples)),
 		};
+		ReportPrePass("prop_plant", path, prePass, pass.StateBlocks[0]);
 		_shippedVariants[path] = variant;
 		return variant;
 	}
@@ -475,7 +676,7 @@ public sealed partial class Dx12Viewer
 			{
 				_device.CopyDescriptorsSimple(1, Handle(start, increment, Srv(0)), _shadowPass.SrvCpuHandle, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 			}
-			_device.CreateShaderResourceView(_shippedShadowInformation, new ShaderResourceViewDescription
+			_device.CreateSrvNoted(_shippedShadowInformation, new ShaderResourceViewDescription
 			{
 				Format = Format.Unknown,
 				ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Buffer,
@@ -488,6 +689,11 @@ public sealed partial class Dx12Viewer
 			if (_water == null || !_water.RecreateSrv(WaterPass.Noise01SrvSlot, Handle(start, increment, Srv(7))))
 			{
 				WriteNullTexture2DSrv(Handle(start, increment, Srv(7)));
+				if (!_noiseTex2Reported)
+				{
+					_noiseTex2Reported = true;
+					Log.Omission("RO-PROP-WIND", "shipped.wind.noise", "shipped props: t7 cNoiseTex2 has no source in this session (the water pass, its only uploader, is absent or did not resolve noise01), so ENABLE_PROP_WIND_MOVEMENT / ComputeWind samples a null view (functions_prop.fxh:240-266): no gust noise, no local wind strength");
+				}
 			}
 			ShippedSrv(Handle(start, increment, Srv(11)), _shippedHeightTexture ?? _propHeightTexture);
 			ShippedSrv(Handle(start, increment, Srv(12)), _tintTexture);
@@ -521,7 +727,7 @@ public sealed partial class Dx12Viewer
 			}
 			if (_brdf != null)
 			{
-				_device.CreateShaderResourceView(_brdf, new ShaderResourceViewDescription
+				_device.CreateSrvNoted(_brdf, new ShaderResourceViewDescription
 				{
 					Format = _brdfFormat,
 					ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -589,6 +795,8 @@ public sealed partial class Dx12Viewer
 		_shippedShadowInformation.Unmap(0, null);
 	}
 
+	private float? _shippedFrameClock;
+
 	private void WriteShippedFrame(Span<byte> frame, float aspect, Matrix4x4 viewProjection)
 	{
 		IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers = _shippedFrameLayout!;
@@ -609,7 +817,25 @@ public sealed partial class Dx12Viewer
 		float seconds = (float)SceneSeconds;
 		float worldX = _terrain?.GridWorldX ?? 0f, worldZ = _terrain?.GridWorldZ ?? 0f;
 		float atlasX = _terrain?.AtlasWorldX ?? 0f, atlasZ = _terrain?.AtlasWorldZ ?? 0f;
-		Set(buffers, "cbPerFrame", perFrame, "cTimer", seconds, 0f, 0f, 0f);
+		// cTimer.y is the frame's delta time (constants.fxh:81 "x = renderTime clamped, y = deltaTime, z = renderTime"),
+		// read by water_effects.fx:246-251/634-639 (particle motion and ageing) and environment.fx:384/470/476; until
+		// 2026-11-27 it was 0 everywhere. The delta is this scene clock's step since the last written frame - a
+		// frame input, never negative (a clock moved backwards between runs gives 0).
+		float delta = _shippedFrameClock is { } previous ? MathF.Max(0f, seconds - previous) : 0f;
+		_shippedFrameClock = seconds;
+		// cTimer per FUN_141c44be0 (docs/anno1800/readers/ENGINE-READERS-CATALOG.md §48): x = accumulated seconds
+		// wrapped at 3600 (t - truncf(t / 3600) * 3600), y = dt, z = absolute frame seconds, w = 0 (zeroed at the
+		// top of the update; the live capture's w = x at bind time has no traced writer, so w stays the decoded 0).
+		float wrapped = seconds > 3600f ? seconds - MathF.Truncate(seconds / 3600f) * 3600f : seconds;
+		Set(buffers, "cbPerFrame", perFrame, "cTimer", wrapped, delta, seconds, 0f);
+		// cPhysicalWaves = [origin x, origin z, 1/width, 1/height] of the surf map (constants.fxh:169), read by
+		// ComputePhysicalWaves (functions_water.fxh:211-217) in the shipped water_effects update (:186). The surf
+		// step's own origin and world size; zero (no map) when the session runs no surf step. The block is written
+		// once per frame, so it carries the origin of the last completed surf step.
+		if (_physicalWaves?.Origin is { } surfOrigin)
+		{
+			Set(buffers, "cbPerFrame", perFrame, "cPhysicalWaves", surfOrigin.X, surfOrigin.Y, _physicalWaves.InverseWorldSize, _physicalWaves.InverseWorldSize);
+		}
 		// The wind block ComputeWind reads for every shipped plant (constants.fxh:107-110,
 		// functions.fxh:739-761). One writer, resolved from the session's ambient document.
 		WriteShippedWind(buffers, perFrame, seconds);
@@ -721,7 +947,8 @@ public sealed partial class Dx12Viewer
 		System.Runtime.InteropServices.MemoryMarshal.AsBytes(_scattering.AsSpan(0, 25)).CopyTo(scattering);
 
 		Set(buffers, "cbShadow", shadow, "cUsedShadowPartitions", BitConverter.Int32BitsToSingle(_shadowProjection != null && !ShippedDiag("noshadow") ? 1 : 0));
-		if (buffers["cbShadow"].Variables?.FirstOrDefault(item => item.Name == "cShadowSampleOffsets") is { } offsets)
+		// A layout without cbShadow (the variant declares none) has nothing to fill; Set above skips it the same way.
+		if (buffers.TryGetValue("cbShadow", out DxbcShader.ConstantBuffer? shadowBlock) && shadowBlock.Variables?.FirstOrDefault(item => item.Name == "cShadowSampleOffsets") is { } offsets)
 		{
 			for (int i = 0; i < ShippedShadowOffsets.Length / 2; i++)
 			{
@@ -928,10 +1155,14 @@ public sealed partial class Dx12Viewer
 			instance = instance with { Color = new Vector4(chosen.X, chosen.Y, chosen.Z, instance.Color.W) };
 		}
 		if (_shippedColorSamples++ < 6) { Console.WriteLine($"shipped  instance colour sample {instance.Color}"); }
-		byte alphaByte = (byte)Math.Clamp((int)MathF.Round((fading ? alpha : instance.Color.W) * 255f), 0, 255);
+		// With the NormalsDepth pre-pass the fade is FadeState = saturate(data0.w) (prop_plant.fx:405, §6.7), dithered there;
+		// the colour alpha stays the instance's own. Without it the older single pass carries the fade in the colour alpha.
+		bool prePass = mesh.Shipped.Variant.PrePass != null;
+		float coverage = fading ? alpha : 1f;
+		byte alphaByte = (byte)Math.Clamp((int)MathF.Round((fading && !prePass ? alpha : instance.Color.W) * 255f), 0, 255);
 		uint color = ((uint)alphaByte << 24) | ((uint)Channel(instance.Color.X) << 16) | ((uint)Channel(instance.Color.Y) << 8) | Channel(instance.Color.Z);
 		list.Add([
-			new Vector4(instance.Position.X, instance.Position.Y, instance.Position.Z, 0f),
+			new Vector4(instance.Position.X, instance.Position.Y, instance.Position.Z, prePass ? coverage : 0f),
 			new Vector4(instance.Rotation.X, instance.Rotation.Y, instance.Rotation.Z, instance.Rotation.W),
 			new Vector4(instance.Scale.X, instance.Scale.Y, instance.Scale.Z, BitConverter.Int32BitsToSingle(flags)),
 			new Vector4(BitConverter.UInt32BitsToSingle(color), 0f, 0f, 0f),
@@ -962,12 +1193,24 @@ public sealed partial class Dx12Viewer
 			{
 				int count = Math.Min(ShippedInstancesPerBatch, list.Count - start);
 				int at = (cursor + 255) & ~255;
+				// A whole cbProp per batch: cPropFadeType at +0x8000 (constants_prop.fxh:17-24) = 1, so DitheredClip keeps
+				// coverage = data0.w (the viewer passes the coverage it wants, §6.8 pass 1).
+				if (at + ShippedInstanceBufferBytes > _shippedInstanceBytesPerFrame)
+				{
+					if (!_plantCapacityReported)
+					{
+						_plantCapacityReported = true;
+						Log.Omission("RO-PROP-FADE", "shipped.plant.capacity", $"shipped  prop_plant: this frame's batches exceed the per-frame cbProp capacity ({_shippedInstanceBytesPerFrame:N0} B); the remaining Plant batches are not drawn");
+					}
+					break;
+				}
 				for (int i = 0; i < count; i++)
 				{
 					System.Runtime.InteropServices.MemoryMarshal.AsBytes(list[start + i].AsSpan()).CopyTo(instances[(frameOffset + at + (i * ShippedInstanceBytes))..]);
 				}
+				BitConverter.TryWriteBytes(instances[(frameOffset + at + PropFadeTypeOffset)..], 1f);
 				draws.Add((key, _shippedInstanceBuffer.GPUVirtualAddress + (ulong)(frameOffset + at), (uint)count));
-				cursor = at + (count * ShippedInstanceBytes);
+				cursor = at + ShippedInstanceBufferBytes;
 			}
 		}
 		_shippedInstanceBuffer.Unmap(0, null);
@@ -978,42 +1221,70 @@ public sealed partial class Dx12Viewer
 		_commandList.SetDescriptorHeaps(_shippedHeap);
 		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		ulong contextAddress = _shippedFrameConstants!.GPUVirtualAddress + (ulong)((_frameIndex * _shippedFrameBytes) + 2816);
-		ShippedPlantVariant? boundVariant = null;
-		ID3D12PipelineState? boundPipeline = null;
-		foreach ((ShippedDraw key, ulong address, uint count) in draws)
+		DrawShippedBatches(draws, key => key.Mesh.Shipped!, heap, increment, contextAddress);
+	}
+
+	/// <summary>
+	/// Records one family's batches. With a compiled NormalsDepth pre-pass every batch is drawn twice, in the engine's order:
+	/// first the pre-pass (its own root signature and state block, no colour target) writes the depth that DitheredClip has
+	/// thinned by FadeState = data0.w, then the colour pass draws with the default technique's slot-0 state (ZFunc EQUAL,
+	/// no depth write), so only the surviving pixels are shaded. Without a pre-pass the single-pass states are used as before.
+	/// </summary>
+	private void DrawShippedBatches(List<(ShippedDraw Key, ulong Address, uint Count)> draws, Func<ShippedDraw, ShippedPlantMesh> meshOf, GpuDescriptorHandle heap, uint increment, ulong contextAddress)
+	{
+		for (int phase = 0; phase < 2; phase++)
 		{
-			ShippedPlantMesh shipped = key.Mesh.Shipped!;
-			if (!ReferenceEquals(boundVariant, shipped.Variant))
+			bool pre = phase == 0;
+			ShippedPlantVariant? boundVariant = null;
+			ID3D12PipelineState? boundPipeline = null;
+			ShippedRootLayout? layout = null;
+			foreach ((ShippedDraw key, ulong address, uint count) in draws)
 			{
-				boundVariant = shipped.Variant;
-				_commandList.SetGraphicsRootSignature(boundVariant.Root);
-				_commandList.SetGraphicsRootDescriptorTable(boundVariant.GlobalTable, Offset(heap, increment, (int)_frameIndex * ShippedGlobalSlots));
-				_commandList.SetGraphicsRootConstantBufferView(boundVariant.PerContext, contextAddress);
-				foreach (uint rootSrv in boundVariant.RootSrvs)
+				ShippedPlantMesh shipped = meshOf(key);
+				ShippedPlantVariant variant = shipped.Variant;
+				if (pre && variant.PrePass == null)
 				{
-					_commandList.SetGraphicsRootShaderResourceView(rootSrv, _emptyLightClusters!.GPUVirtualAddress);
+					continue;
 				}
-				if (boundVariant.VertexTable >= 0)
+				if (!ReferenceEquals(boundVariant, variant))
 				{
-					_commandList.SetGraphicsRootDescriptorTable((uint)boundVariant.VertexTable, Offset(heap, increment, ShippedGlobalSlots * FrameCount));
+					boundVariant = variant;
+					layout = pre
+						? variant.PrePass!.Layout
+						: new ShippedRootLayout((int)variant.GlobalTable, (int)variant.MaterialTable, (int)variant.PerContext, (int)variant.Instances, variant.VertexTable, variant.RootSrvs) { InstanceAliases = variant.InstanceAliases };
+					_commandList.SetGraphicsRootSignature(pre ? variant.PrePass!.Root : variant.Root);
+					if (layout.GlobalTable >= 0) _commandList.SetGraphicsRootDescriptorTable((uint)layout.GlobalTable, Offset(heap, increment, (int)_frameIndex * ShippedGlobalSlots));
+					if (layout.PerContext >= 0) _commandList.SetGraphicsRootConstantBufferView((uint)layout.PerContext, contextAddress);
+					foreach (uint rootSrv in layout.RootSrvs)
+					{
+						_commandList.SetGraphicsRootShaderResourceView(rootSrv, _emptyLightClusters!.GPUVirtualAddress);
+					}
+					if (layout.VertexTable >= 0)
+					{
+						_commandList.SetGraphicsRootDescriptorTable((uint)layout.VertexTable, Offset(heap, increment, ShippedGlobalSlots * FrameCount));
+					}
 				}
+				ID3D12PipelineState pipeline = pre ? variant.PrePass!.Pipeline : variant.Equal ?? (key.Fade ? variant.Fade : variant.Opaque);
+				if (!ReferenceEquals(boundPipeline, pipeline))
+				{
+					boundPipeline = pipeline;
+					_commandList.SetPipelineState(pipeline);
+				}
+				if (layout!.MaterialTable >= 0) _commandList.SetGraphicsRootDescriptorTable((uint)layout.MaterialTable, Offset(heap, increment, shipped.MaterialSlot));
+				if (layout.Instances >= 0) _commandList.SetGraphicsRootConstantBufferView((uint)layout.Instances, address);
+				foreach (uint alias in layout.InstanceAliases)
+				{
+					_commandList.SetGraphicsRootConstantBufferView(alias, address);
+				}
+				ID3D12Resource vertices = shipped.VertexBuffers[key.Level]!;
+				_commandList.IASetVertexBuffers(0, new VertexBufferView(vertices.GPUVirtualAddress, (uint)vertices.Description.Width, shipped.Stride));
+				PropLevelBuffers? level = key.Level == 0 ? null : key.Mesh.Levels?[key.Level];
+				ID3D12Resource indexBuffer = level?.IndexBuffer ?? key.Mesh.IndexBuffer;
+				uint indexCount = level?.IndexCount ?? key.Mesh.IndexCount;
+				_commandList.IASetIndexBuffer(indexBuffer.GPUVirtualAddress, indexCount * 4, Format.R32_UInt);
+				FrameStats.CountIndexedDraw(indexCount, count);
+				_commandList.DrawIndexedInstanced(indexCount, count, 0, 0, 0);
 			}
-			ID3D12PipelineState pipeline = key.Fade ? boundVariant.Fade : boundVariant.Opaque;
-			if (!ReferenceEquals(boundPipeline, pipeline))
-			{
-				boundPipeline = pipeline;
-				_commandList.SetPipelineState(pipeline);
-			}
-			_commandList.SetGraphicsRootDescriptorTable(boundVariant.MaterialTable, Offset(heap, increment, shipped.MaterialSlot));
-			_commandList.SetGraphicsRootConstantBufferView(boundVariant.Instances, address);
-			ID3D12Resource vertices = shipped.VertexBuffers[key.Level]!;
-			_commandList.IASetVertexBuffers(0, new VertexBufferView(vertices.GPUVirtualAddress, (uint)vertices.Description.Width, shipped.Stride));
-			PropLevelBuffers? level = key.Level == 0 ? null : key.Mesh.Levels?[key.Level];
-			ID3D12Resource indexBuffer = level?.IndexBuffer ?? key.Mesh.IndexBuffer;
-			uint indexCount = level?.IndexCount ?? key.Mesh.IndexCount;
-			_commandList.IASetIndexBuffer(indexBuffer.GPUVirtualAddress, indexCount * 4, Format.R32_UInt);
-			FrameStats.CountIndexedDraw(indexCount, count);
-			_commandList.DrawIndexedInstanced(indexCount, count, 0, 0, 0);
 		}
 	}
 }

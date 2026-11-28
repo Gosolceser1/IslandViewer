@@ -65,7 +65,8 @@ public sealed partial class Dx12Viewer
 
 		_textSrvHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 1, DescriptorHeapFlags.ShaderVisible, 0));
 		UploadTextAtlas(_textAtlas);
-		_textVertexCapacity = 128 * 1024;
+		// Viewer rule: room for a full-screen 4K panel (about 320 x 100 glyphs, 6 vertices each).
+		_textVertexCapacity = 512 * 1024;
 		_textVertexBuffer = CreateUploadBuffer((ulong)(_textVertexCapacity * 28));
 	}
 
@@ -101,14 +102,27 @@ public sealed partial class Dx12Viewer
 			_fence.SetEventOnCompletion(_fenceValue, _fenceEvent);
 			_fenceEvent.WaitOne();
 		}
-		_device.CreateShaderResourceView(_textAtlasTexture, null, _textSrvHeap!.GetCPUDescriptorHandleForHeapStart());
+		_device.CreateSrvNoted(_textAtlasTexture, null, _textSrvHeap!.GetCPUDescriptorHandleForHeapStart());
 	}
-
-	private readonly record struct DisplayLine(string Text, Vector3 Color);
 
 	private void DrawTextOverlay()
 	{
-		if (!_logVisible || _textPipeline == null || _textBackgroundPipeline == null || _textRootSignature == null || _textSrvHeap == null || _textVertexBuffer == null)
+		if (PaletteAtStart != null && !_paletteStarted)
+		{
+			_paletteStarted = true;
+			OpenPalette(Win32Window.PaletteCommands());
+			foreach (char c in PaletteAtStart)
+			{
+				OnPaletteChar(c);
+			}
+		}
+		if (!_welcomeShown)
+		{
+			_welcomeShown = true;
+			string island = Win32Window.CurrentIsland is { Length: > 0 } name ? name + " loaded" : "Island loaded";
+			ShowToastQuiet($"{island}  -  press ? for keyboard shortcuts", ToastKind.Success);
+		}
+		if (_textPipeline == null || _textBackgroundPipeline == null || _textRootSignature == null || _textSrvHeap == null || _textVertexBuffer == null)
 		{
 			return;
 		}
@@ -116,7 +130,22 @@ public sealed partial class Dx12Viewer
 		{
 			_logVersion = DebugLog.Version;
 			_lastOverlayBuild = _overlayClock.Elapsed.TotalSeconds;
-			BuildLogOverlay();
+			if (_paletteOpen)
+			{
+				BuildPaletteOverlay();
+			}
+			else if (_shortcutsVisible)
+			{
+				BuildShortcutsOverlay();
+			}
+			else if (_logVisible)
+			{
+				BuildLogOverlay();
+			}
+			else
+			{
+				WriteOverlay([], []);
+			}
 		}
 		if (_logVertexCount <= _logBackdropVertexCount)
 		{
@@ -136,136 +165,47 @@ public sealed partial class Dx12Viewer
 		_commandList.DrawInstanced((uint)(_logVertexCount - _logBackdropVertexCount), 1, (uint)_logBackdropVertexCount, 0);
 	}
 
+	/// <summary>
+	/// Builds the panel through the shared <see cref="LogPanelLayout"/> (the same rows, columns and
+	/// palette as the pop-up log window and the console) and <see cref="LogPanelPainter"/> (rounded
+	/// translucent card, chips, scrollbar), then turns that into quads. Text scales with the window.
+	/// </summary>
 	private void BuildLogOverlay()
 	{
-		int lineHeight = TextAtlas.CellHeight;
-		// Viewer rule: the panel is user-resizable. 0 means "content-sized" (the old 8-row shape);
-		// dragging the bottom-right corner sets an explicit size and the row count follows it.
-		int rowCapacity = _logPanelHeight > 0f ? Math.Max(2, (int)((_logPanelHeight - 24f) / lineHeight)) : 8;
-		int groupedCapacity = _logPanelHeight > 0f ? rowCapacity : 12;
 		if (_textAtlas == null || _textVertexBuffer == null)
 		{
 			return;
 		}
-		IReadOnlyList<LogEntry> entries = DebugLog.Snapshot();
-		List<LogEntry> failures = Collapse(entries);
-		int notices = 0;
-		int warnings = 0;
-		int errors = 0;
-		int omissions = 0;
-		int notFound = 0;
-		foreach (LogEntry entry in entries)
+		float scale = LogPanelPainter.ScaleFor(_height);
+		float bottomEdge = _statusBarTop > 0f ? _statusBarTop : _height;
+		float margin = 12f * scale;
+		// Viewer rule: floating = top left, resizable by its corner (default 62% of the width, 60% of the
+		// height); docked = the full left or bottom edge (F8).
+		(float left, float top, float width, float height, bool fit) = _logDock switch
 		{
-			if (entry.Level == LogLevel.Error)
-			{
-				errors++;
-			}
-			else if (entry.Level == LogLevel.Warning)
-			{
-				warnings++;
-			}
-			else
-			{
-				notices++;
-			}
-			if (entry.Kind == LogKind.Omission)
-			{
-				omissions++;
-			}
-			else if (entry.Kind == LogKind.NotFound)
-			{
-				notFound++;
-			}
-		}
-
-		string title = $"ISLAND VIEWER - ENGINE LOG   session {DebugLog.SessionId}";
-		if (DebugLog.Paused)
-		{
-			title += "   [PAUSED]";
-		}
-		string filter = DebugLog.ModuleFilter is LogModule filterModule ? DebugLog.ModuleName(filterModule) : "all";
-		string follow = _logFollow ? "follow" : "held";
-		List<DisplayLine> lines = new()
-		{
-			new DisplayLine(title, new Vector3(0.85f, 0.92f, 1.00f)),
-			new DisplayLine($"fps {_fps,6:0.0}   frame {_frameMs,6:0.0} ms   draw {_overlayDrawnProps:N0}/{(_propScene?.Instances.Count ?? 0):N0} instance(s)   culled {_overlayCulledByDistance:N0} dist / {_overlayCulledByScreenSize:N0} size   resident {_residentBytes / 1048576.0:0.0}/80.0 MiB", new Vector3(0.62f, 0.85f, 0.95f)),
-			new DisplayLine($"camera dist {_camera.Distance,7:0.0}   yaw {_camera.Yaw * 57.29578f,6:0.0} deg   pitch {_camera.Pitch * 57.29578f,6:0.0} deg   log {follow}", new Vector3(0.62f, 0.85f, 0.95f)),
-			new DisplayLine($"[   NOTICE] {notices}   [  WARNING] {warnings}   [    ERROR] {errors}   omissions {omissions}   not found {notFound}", new Vector3(0.70f, 0.70f, 0.70f)),
-			new DisplayLine(DebugLog.LogFilePath is { Length: > 0 } path ? $"file: {Path.GetFileName(path)}" : "file: sink unavailable", new Vector3(0.50f, 0.58f, 0.68f)),
-			new DisplayLine($"F1 hide   F2 all/failures   F3 module ({filter})   F5 {(_logGrouped ? "lines" : "grouped")}   PgUp/PgDn   Space pause   C clear   F11 fullscreen   drag the panel corner to resize", new Vector3(0.45f, 0.55f, 0.65f)),
+			LogDock.Left => (0f, 0f, Math.Max(420f * scale, _width * 0.42f), bottomEdge, false),
+			LogDock.Bottom => (0f, bottomEdge - Math.Max(260f * scale, bottomEdge * 0.38f), (float)_width, Math.Max(260f * scale, bottomEdge * 0.38f), false),
+			_ => (margin, margin,
+				_logPanelWidth > 0f ? Math.Clamp(_logPanelWidth, 320f, _width - 2 * margin) : Math.Min(_width - 2 * margin, _width * 0.62f),
+				_logPanelHeight > 0f ? Math.Clamp(_logPanelHeight, 200f, bottomEdge - 2 * margin) : (bottomEdge - 2 * margin) * 0.6f,
+				_logPanelHeight <= 0f),
 		};
-		if (_logGrouped)
-		{
-			IReadOnlyList<(string Text, bool Attention)> rows = Log.GroupedRows();
-			lines.Add(new DisplayLine(rows.Count == 0 ? "no warnings recorded" : "grouped by subsystem  (! = needs attention; the rest are known omissions)", new Vector3(0.65f, 0.65f, 0.65f)));
-			int groupedMax = groupedCapacity;
-			int first = Math.Clamp(_logScroll, 0, Math.Max(0, rows.Count - groupedMax));
-			for (int i = first; i < rows.Count && i < first + groupedMax; i++)
-			{
-				lines.Add(new DisplayLine(Shorten(rows[i].Text, 100), rows[i].Attention ? new Vector3(1.00f, 0.45f, 0.40f) : new Vector3(1.00f, 0.78f, 0.30f)));
-			}
-			if (rows.Count > groupedMax)
-			{
-				lines.Add(new DisplayLine($"rows {first + 1}-{Math.Min(rows.Count, first + groupedMax)} of {rows.Count}   PgUp/PgDn to scroll", new Vector3(0.65f, 0.65f, 0.65f)));
-			}
-		}
-		else
-		{
+		int columns = LogPanelPainter.Columns(width, scale, TextAtlas.CellWidth);
+		int lineCapacity = LogPanelPainter.Lines(height, scale, TextAtlas.CellHeight);
 
-		IEnumerable<LogEntry> source = _logShowAll ? entries : failures;
-		if (DebugLog.ModuleFilter is LogModule wanted)
-		{
-			source = source.Where(entry => entry.Module == wanted);
-		}
-		List<LogEntry> visible = source.ToList();
-		if (visible.Count == 0)
-		{
-			lines.Add(new DisplayLine("no engine failures recorded", new Vector3(0.45f, 0.90f, 0.50f)));
-		}
-		else
-		{
-			int max = rowCapacity;
-			// Following the tail is the default: a debug log that stays pinned to line 1 is useless.
-			// PgUp holds it, PgDn past the end resumes following.
-			int start = _logFollow
-				? Math.Max(0, visible.Count - max)
-				: Math.Clamp(_logScroll, 0, Math.Max(0, visible.Count - max));
-			for (int i = start; i < visible.Count && i < start + max; i++)
-			{
-				LogEntry entry = visible[i];
-				Vector3 color = entry.Kind switch
-				{
-					LogKind.Error => new Vector3(1.00f, 0.35f, 0.30f),
-					LogKind.NotFound => new Vector3(1.00f, 0.45f, 0.40f),
-					LogKind.Omission => new Vector3(1.00f, 0.78f, 0.30f),
-					LogKind.Ok => new Vector3(0.45f, 0.90f, 0.50f),
-					_ => new Vector3(0.80f, 0.82f, 0.85f),
-				};
-				lines.Add(new DisplayLine(Shorten(entry.Format(), 100), color));
-			}
-			int shown = Math.Min(max, visible.Count - start);
-			if (visible.Count > max)
-			{
-				lines.Add(new DisplayLine(
-					$"lines {start + 1}-{start + shown} of {visible.Count}   PgUp/PgDn to scroll",
-					new Vector3(0.65f, 0.65f, 0.65f)));
-			}
-		}
-		}
-
-		int maxColumns = 0;
-		foreach (DisplayLine line in lines)
-		{
-			maxColumns = Math.Max(maxColumns, line.Text.Length);
-		}
-		int autoWidth = Math.Min(maxColumns * TextAtlas.CellWidth + 20, Math.Min(Math.Max(64, _width - 16), 102 * TextAtlas.CellWidth + 20));
-		int panelWidth = _logPanelWidth > 0f
-			? (int)Math.Clamp(_logPanelWidth, 200f, Math.Max(200f, _width - 16f))
-			: autoWidth;
-		int fitColumns = Math.Max(4, (panelWidth - 20) / TextAtlas.CellWidth);
-		int panelHeight = _logPanelHeight > 0f
-			? (int)Math.Clamp(_logPanelHeight, 4 * lineHeight + 24f, Math.Max(4 * lineHeight + 24f, _height - 16f))
-			: lines.Count * lineHeight + 24;
+		LogPanelInfo info = new(
+			DebugLog.SessionId,
+			DebugLog.Paused,
+			$"fps {_fps:0.0}  frame {_frameMs:0.0} ms  draw {_overlayDrawnProps:N0}/{(_propScene?.Instances.Count ?? 0):N0}  culled {_overlayCulledByDistance:N0}+{_overlayCulledByScreenSize:N0}  resident {_residentBytes / 1048576.0:0.0}/80.0 MiB  cam {_camera.Distance:0} @ {_camera.Yaw * 57.29578f:0}/{_camera.Pitch * 57.29578f:0} deg",
+			Log.RunDirectory is { Length: > 0 } run ? $"run folder: {run}" : DebugLog.LogFilePath is { Length: > 0 } path ? $"log file: {path}" : "no file sink in this run",
+			_logPanel.Mode == LogPanelMode.Grouped ? Log.GroupedRows() : [],
+			Log.SubsystemCounts(),
+			_logPanel.Mode == LogPanelMode.Timeline ? LogView.Timeline() : [],
+			_logHoverPath);
+		LogPanelFrame frame = LogPanelLayout.Build(_logPanel, DebugLog.Snapshot(), info, columns, lineCapacity);
+		LogPanelPaint paint = LogPanelPainter.Paint(frame, left, top, width, height, scale, TextAtlas.CellWidth, TextAtlas.CellHeight, fit);
+		_logFrame = frame;
+		_logPaint = paint;
 		if (!_panelLogged)
 		{
 			_panelLogged = true;
@@ -273,55 +213,213 @@ public sealed partial class Dx12Viewer
 				LogModule.Rd3d,
 				"CRenderInterface::DrawTextOverlay",
 				LogLevel.Debug,
-				$"panel lines {lines.Count}  width {panelWidth}  height {panelHeight}  cell {TextAtlas.CellWidth}x{TextAtlas.CellHeight}  fit {fitColumns}  screen {_width}x{_height}");
+				$"panel lines {frame.Lines.Count}  width {width:0}  height {paint.Bottom - top:0}  cell {TextAtlas.CellWidth}x{TextAtlas.CellHeight} x{scale:0.##}  fit {columns}  screen {_width}x{_height}");
 		}
-		float left = 8f;
-		float top = 12f;
 		_logPanelLeft = left;
 		_logPanelTop = top;
-		_logPanelRight = left + panelWidth;
-		_logPanelBottom = top + panelHeight;
+		_logPanelRight = left + width;
+		_logPanelBottom = paint.Bottom;
 
 		List<TextVertex> backdrop = new();
-		AddQuad(backdrop, left, top, left + panelWidth, top + panelHeight, 0f, 0f, 0f, 0f, Vector3.Zero);
-
-		List<TextVertex> glyphs = new();
-		for (int i = 0; i < lines.Count; i++)
+		foreach (PanelRect rect in paint.Rects)
 		{
-			DisplayLine line = lines[i];
-			float y = top + 12f + i * lineHeight;
-			AddQuad(backdrop, left + 4f, y - 2f, left + panelWidth - 4f, y + lineHeight - 4f, 0f, 0f, 0f, 0f, Vector3.Zero);
-			int column = 0;
-			foreach (char c in line.Text)
+			(float r, float g, float b) = LogView.Unit(rect.Rgb);
+			foreach ((float x0, float y0, float x1, float y1) in LogPanelPainter.Strips(rect))
 			{
-				if (column >= fitColumns)
-				{
-					break;
-				}
-				if (c < TextAtlas.FirstChar || c > TextAtlas.LastChar)
-				{
-					column++;
-					continue;
-				}
-				int index = c - TextAtlas.FirstChar;
-				int cellX = index % TextAtlas.Columns;
-				int cellY = index / TextAtlas.Columns;
-				float u0 = (float)cellX * TextAtlas.CellWidth / _textAtlas.Width;
-				float v0 = (float)cellY * TextAtlas.CellHeight / _textAtlas.Height;
-				float u1 = u0 + (float)TextAtlas.CellWidth / _textAtlas.Width;
-				float v1 = v0 + (float)TextAtlas.CellHeight / _textAtlas.Height;
-				float x = left + 10f + column * TextAtlas.CellWidth;
-				AddQuad(glyphs, x, y, x + TextAtlas.CellWidth, y + TextAtlas.CellHeight, u0, v0, u1, v1, line.Color);
-				column++;
+				// Text.hlsl TextBackgroundPS: colour from COLOR, alpha = 1 - uv.x.
+				AddQuad(backdrop, x0, y0, x1, y1, 1f - rect.Alpha, 0f, 1f - rect.Alpha, 0f, new Vector3(r, g, b));
 			}
 		}
+		List<TextVertex> glyphs = new();
+		foreach (PanelText text in paint.Texts)
+		{
+			(float r, float g, float b) = LogView.Unit(text.Rgb);
+			AddScaledText(glyphs, text.X, text.Y, text.Text, new Vector3(r, g, b), text.MaxChars, scale);
+		}
+		WriteOverlay(backdrop, glyphs);
+	}
 
-		int backdropCount = backdrop.Count;
-		List<TextVertex> vertices = new(backdropCount + glyphs.Count);
+	private void AddScaledText(List<TextVertex> glyphs, float x, float y, string text, Vector3 color, int maxChars, float scale)
+	{
+		float w = TextAtlas.CellWidth * scale;
+		float h = TextAtlas.CellHeight * scale;
+		for (int i = 0; i < text.Length && i < maxChars; i++)
+		{
+			char c = text[i];
+			if (c <= TextAtlas.FirstChar || c > TextAtlas.LastChar)
+			{
+				continue;
+			}
+			int index = c - TextAtlas.FirstChar;
+			float u0 = (float)(index % TextAtlas.Columns) * TextAtlas.CellWidth / _textAtlas!.Width;
+			float v0 = (float)(index / TextAtlas.Columns) * TextAtlas.CellHeight / _textAtlas.Height;
+			float gx = MathF.Round(x + i * w);
+			float gy = MathF.Round(y);
+			AddQuad(glyphs, gx, gy, gx + w, gy + h, u0, v0, u0 + (float)TextAtlas.CellWidth / _textAtlas.Width, v0 + (float)TextAtlas.CellHeight / _textAtlas.Height, color);
+		}
+	}
+
+	/// <summary>
+	/// The keyboard shortcuts card (? or Help &gt; Keyboard shortcuts): every key OnKeyDown handles,
+	/// centred, on the log panel's backdrop and palette. Viewer UI; Esc or ? closes it.
+	/// </summary>
+	private void BuildShortcutsOverlay()
+	{
+		if (_textAtlas == null || _textVertexBuffer == null)
+		{
+			return;
+		}
+		int cw = TextAtlas.CellWidth;
+		int lh = TextAtlas.CellHeight + 4;
+		int keyColumns = 0;
+		int columns = 0;
+		foreach ((string keys, string action) in Shortcuts)
+		{
+			keyColumns = Math.Max(keyColumns, keys.Length);
+		}
+		foreach ((string keys, string action) in Shortcuts)
+		{
+			columns = Math.Max(columns, keyColumns + 3 + action.Length);
+		}
+		const string Title = "Keyboard shortcuts";
+		const string Footer = "Esc or ? to close";
+		int rows = Shortcuts.Length + 4;
+		float width = Math.Min(_width - 16f, columns * cw + 48f);
+		float height = Math.Min(_height - 16f, rows * lh + 32f);
+		float left = MathF.Round((_width - width) / 2f);
+		float top = MathF.Round((_height - height) / 2f);
+		int fit = Math.Max(4, (int)((width - 48f) / cw));
+
+		List<TextVertex> backdrop = new();
+		AddQuad(backdrop, left, top, left + width, top + height, 0f, 0f, 0f, 0f, Vector3.Zero);
+		List<TextVertex> glyphs = new();
+		Vector3 heading = new(0.92f, 0.94f, 0.96f);
+		Vector3 key = new(1f, 0.725f, 0f);          // amber FFB900, the shared accent
+		Vector3 text = new(0.66f, 0.66f, 0.66f);    // grey A8A8A8
+		float x = left + 24f;
+		float y = top + 16f;
+		AddText(glyphs, x, y, 0, Title, heading, fit);
+		y += lh * 2;
+		foreach ((string keys, string action) in Shortcuts)
+		{
+			AddText(glyphs, x, y, 0, keys, key, fit);
+			AddText(glyphs, x, y, keyColumns + 3, action, text, fit);
+			y += lh;
+		}
+		y += lh;
+		AddText(glyphs, x, y, 0, Footer, text, fit);
+
+		WriteOverlay(backdrop, glyphs);
+	}
+
+	private string? _toastText;
+	private Vector3 _toastColor;
+	private double _toastUntil;
+
+	private bool ToastActive => _toastText != null && _overlayClock.Elapsed.TotalSeconds < _toastUntil;
+
+	/// <summary>
+	/// A non-modal notice at the bottom of the frame for four seconds (viewer UI). The line also
+	/// goes to the log, so nothing shown here is lost when it fades.
+	/// </summary>
+	public void ShowToast(string text, ToastKind kind = ToastKind.Info)
+	{
+		ShowToastQuiet(text, kind);
+		Console.WriteLine(kind == ToastKind.Error ? $"NOT FOUND  {text}" : text);
+	}
+
+	/// <summary>Shows a toast for a notice the caller already logged.</summary>
+	private void ShowToastQuiet(string text, ToastKind kind)
+	{
+		_toastText = text;
+		_toastColor = kind switch
+		{
+			ToastKind.Error => new Vector3(1f, 0.6f, 0.643f),       // FF99A4
+			ToastKind.Warning => new Vector3(1f, 0.725f, 0f),       // FFB900
+			ToastKind.Success => new Vector3(0.424f, 0.796f, 0.502f), // 6CCB80
+			_ => new Vector3(0.92f, 0.94f, 0.96f),
+		};
+		_toastUntil = _overlayClock.Elapsed.TotalSeconds + 4.0;
+		_logVersion = -1;
+	}
+
+	private float _statusBarTop;
+	private bool _welcomeShown;
+	private bool _paletteStarted;
+
+	/// <summary>
+	/// One-line status bar along the bottom edge: island, preset, fps, GPU ms, selection, omission
+	/// count (amber when non-zero). Click opens the log panel. Returns its top edge.
+	/// </summary>
+	private float AppendStatusBar(List<TextVertex> backdrop, List<TextVertex> glyphs)
+	{
+		if (_textAtlas == null)
+		{
+			_statusBarTop = 0f;
+			return _height;
+		}
+		int cw = TextAtlas.CellWidth;
+		float h = TextAtlas.CellHeight + 12f;
+		float top = _height - h;
+		_statusBarTop = top;
+		AddQuad(backdrop, 0f, top, _width, _height, 0f, 0f, 0f, 0f, Vector3.Zero);
+		Vector3 bright = new(0.92f, 0.94f, 0.96f);
+		Vector3 grey = new(0.66f, 0.66f, 0.66f);
+		Vector3 amber = new(1f, 0.725f, 0f);
+		Vector3 green = new(0.424f, 0.796f, 0.502f);
+		int fit = Math.Max(4, (_width - 24) / cw);
+		int column = 0;
+		void Item(string text, Vector3 color)
+		{
+			if (text.Length == 0)
+			{
+				return;
+			}
+			if (column > 0)
+			{
+				AddText(glyphs, 12f, top + 6f, column, "  |  ", grey, fit);
+				column += 5;
+			}
+			AddText(glyphs, 12f, top + 6f, column, text, color, fit);
+			column += text.Length;
+		}
+		Item(Win32Window.CurrentIsland, bright);
+		Item(GameQualityPreset.Current?.Name ?? "", grey);
+		Item(_fps > 0 ? $"{_fps:0} fps" : "fps n/a", grey);
+		Item($"cap {FpsCapLabel()}", grey);
+		double gpu = FrameStats.LastGpuMs;
+		Item(double.IsNaN(gpu) ? "GPU n/a" : $"GPU {gpu:0.0} ms", grey);
+		Item(_statusSelection.Length > 0 ? $"selected {_statusSelection}" : "", bright);
+		long omissions = DebugLog.FailureCount;
+		Item($"{omissions:N0} omission(s)", omissions > 0 ? amber : green);
+		Item("? shortcuts", grey);
+		return top;
+	}
+
+	/// <summary>Appends the toast (if any) and uploads backdrop quads, then glyph quads.</summary>
+	private void WriteOverlay(List<TextVertex> backdrop, List<TextVertex> glyphs)
+	{
+		if (_textVertexBuffer == null)
+		{
+			return;
+		}
+		float statusTop = AppendStatusBar(backdrop, glyphs);
+		if (ToastActive && _textAtlas != null)
+		{
+			int cw = TextAtlas.CellWidth;
+			string text = _toastText!;
+			int fit = Math.Max(4, (_width - 64) / cw);
+			float w = Math.Min(text.Length, fit) * cw + 40f;
+			float h = TextAtlas.CellHeight + 24f;
+			float x = MathF.Round((_width - w) / 2f);
+			float y = statusTop - h - 16f;
+			AddQuad(backdrop, x, y, x + w, y + h, 0f, 0f, 0f, 0f, Vector3.Zero);
+			AddText(glyphs, x + 20f, y + 12f, 0, text, _toastColor, fit);
+		}
+		List<TextVertex> vertices = new(backdrop.Count + glyphs.Count);
 		vertices.AddRange(backdrop);
 		vertices.AddRange(glyphs);
-
-		if (vertices.Count > _textVertexCapacity)
+		if (vertices.Count > _textVertexCapacity || vertices.Count == 0)
 		{
 			_logVertexCount = 0;
 			return;
@@ -329,9 +427,46 @@ public sealed partial class Dx12Viewer
 		Span<TextVertex> mapped = _textVertexBuffer.Map<TextVertex>(0, vertices.Count);
 		vertices.ToArray().AsSpan().CopyTo(mapped);
 		_textVertexBuffer.Unmap(0, null);
-		_logBackdropVertexCount = backdropCount;
+		_logBackdropVertexCount = backdrop.Count;
 		_logVertexCount = vertices.Count;
 	}
+
+	private void AddText(List<TextVertex> glyphs, float originX, float y, int startColumn, string text, Vector3 color, int fitColumns)
+	{
+		int column = startColumn;
+		foreach (char c in text)
+		{
+			if (column >= fitColumns)
+			{
+				break;
+			}
+			if (c > TextAtlas.FirstChar && c <= TextAtlas.LastChar)
+			{
+				int index = c - TextAtlas.FirstChar;
+				float u0 = (float)(index % TextAtlas.Columns) * TextAtlas.CellWidth / _textAtlas!.Width;
+				float v0 = (float)(index / TextAtlas.Columns) * TextAtlas.CellHeight / _textAtlas.Height;
+				float u1 = u0 + (float)TextAtlas.CellWidth / _textAtlas.Width;
+				float v1 = v0 + (float)TextAtlas.CellHeight / _textAtlas.Height;
+				float x = originX + column * TextAtlas.CellWidth;
+				AddQuad(glyphs, x, y, x + TextAtlas.CellWidth, y + TextAtlas.CellHeight, u0, v0, u1, v1, color);
+			}
+			column++;
+		}
+	}
+
+	/// <summary>The panel line under a window pixel, or -1.</summary>
+	private int LogLineAt(int x, int y)
+	{
+		if (!_logVisible || _logFrame == null || _logPaint == null || x < _logPanelLeft || x > _logPanelRight || y < _logPanelTop || y > _logPanelBottom)
+		{
+			return -1;
+		}
+		int line = _logPaint.LineAt(y);
+		return line < _logFrame.Lines.Count ? line : -1;
+	}
+
+	/// <summary>The character column under a window pixel inside the panel.</summary>
+	private int LogColumnAt(int x) => _logPaint?.ColumnAt(x) ?? -1;
 
 	private static void AddQuad(List<TextVertex> vertices, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, Vector3 color)
 	{
@@ -342,67 +477,13 @@ public sealed partial class Dx12Viewer
 		vertices.Add(new TextVertex { Position = new Vector2(x1, y1), Uv = new Vector2(u1, v1), Color = color });
 		vertices.Add(new TextVertex { Position = new Vector2(x0, y1), Uv = new Vector2(u0, v1), Color = color });
 	}
+}
 
-	private static string Shorten(string text, int max)
-	{
-		return text.Length <= max ? text : text[..(max - 1)] + "~";
-	}
-
-	private static List<LogEntry> Collapse(IReadOnlyList<LogEntry> entries)
-	{
-		List<LogEntry> result = new();
-		Dictionary<string, (List<int> Ids, LogEntry First)> materialGroups = new();
-		foreach (LogEntry entry in entries)
-		{
-			if (entry.Kind is not (LogKind.Error or LogKind.Omission or LogKind.NotFound))
-			{
-				continue;
-			}
-			if (TryMaterialNotFound(entry.Text, out int id, out string suffix))
-			{
-				if (!materialGroups.TryGetValue(suffix, out (List<int> Ids, LogEntry First) group))
-				{
-					group = (new List<int>(), entry);
-					materialGroups[suffix] = group;
-				}
-				group.Ids.Add(id);
-				continue;
-			}
-			result.Add(entry);
-		}
-		foreach (KeyValuePair<string, (List<int> Ids, LogEntry First)> pair in materialGroups)
-		{
-			pair.Value.Ids.Sort();
-			// A summary of real lines must keep the original timestamp, thread and class; stamping it
-			// with DateTime.Now made it look like a brand new error on every overlay rebuild.
-			LogEntry first = pair.Value.First;
-			result.Add(new LogEntry(
-				first.Time,
-				first.ThreadId,
-				LogLevel.Error,
-				LogKind.NotFound,
-				first.Module,
-				first.Source,
-				$"NOT FOUND  material {string.Join(",", pair.Value.Ids)}: {pair.Key}"));
-		}
-		return result;
-	}
-
-	private static bool TryMaterialNotFound(string text, out int id, out string suffix)
-	{
-		id = 0;
-		suffix = "";
-		const string prefix = "NOT FOUND  material ";
-		if (!text.StartsWith(prefix, StringComparison.Ordinal))
-		{
-			return false;
-		}
-		int colon = text.IndexOf(": ", prefix.Length, StringComparison.Ordinal);
-		if (colon < 0 || !int.TryParse(text[prefix.Length..colon], out id))
-		{
-			return false;
-		}
-		suffix = text[(colon + 2)..];
-		return true;
-	}
+/// <summary>Toast colour class, from the shared palette.</summary>
+public enum ToastKind
+{
+	Info,
+	Success,
+	Warning,
+	Error,
 }

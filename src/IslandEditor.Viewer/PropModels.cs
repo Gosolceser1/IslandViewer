@@ -38,6 +38,12 @@ public sealed partial class PropScene
 
 	public required IReadOnlyList<PropModel> Models { get; init; }
 	public required IReadOnlyList<IslandPropInstance> Instances { get; init; }
+
+	/// <summary>
+	/// The <c>.cfg</c> MODEL parts whose MATERIAL sets <c>CUT_OUT_TERRAIN</c>/<c>CUT_OUT_WATER</c> = 1, with every placement
+	/// instance. They are not surfaces: the cutout pass draws them with the compiled cutout effect into the stencil and depth.
+	/// </summary>
+	public IReadOnlyList<CutoutVolume> CutoutVolumes { get; init; } = [];
 	public required IReadOnlyList<string> Unresolved { get; init; }
 
 	/// <summary>The placement record behind an instance of <see cref="Instances"/>, by index. PropGrid instances have none.</summary>
@@ -394,6 +400,7 @@ public sealed partial class PropScene
 			Instances = instances,
 			Unresolved = unresolved,
 			PlacementOrigins = placementOrigins,
+			CutoutVolumes = placement.CutoutVolumes,
 			AmbientPath = scene.Ambient.Path,
 			GrassTint = grassTint,
 			GrassTintSource = grassTintSource,
@@ -802,6 +809,22 @@ public sealed partial class PropScene
 		};
 	}
 
+	/// <summary>The paths <see cref="ReadLevelMeshes"/> reads, through the same level-path function, for the inspector.</summary>
+	private static string?[]? LevelPathList(string meshPath, Func<string, int, string?>? levelPath = null)
+	{
+		levelPath ??= PropLod.LevelPath;
+		if (levelPath(meshPath, 0) == null)
+		{
+			return null;
+		}
+		string?[] paths = new string?[PropLod.NotDrawn];
+		for (int level = 0; level < PropLod.NotDrawn; level++)
+		{
+			paths[level] = levelPath(meshPath, level);
+		}
+		return paths;
+	}
+
 	private static readonly Dictionary<string, RdmMesh?> LevelMeshCache = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>Levels 1..4 of a mesh, indexed by level; slot 0 stays null because <see cref="PropModel.Mesh"/> is level 0.</summary>
@@ -935,6 +958,14 @@ public sealed class PropModel
 {
 	public required string DeclaredPath { get; init; }
 	public required string DescriptorPath { get; init; }
+
+	/// <summary>
+	/// The <c>.prp</c> that authored this model when <see cref="DescriptorPath"/> is only the enclosing
+	/// <c>.cfg</c> (a <c>PROPCONTAINER</c>/<c>PROP</c> part). The <c>.prp</c> is the document with the
+	/// <c>&lt;Type&gt;</c>, the material keys and the effect's define switches; the <c>.cfg</c> merely names
+	/// it. Null for a part the <c>.cfg</c> itself declares, which has no prop descriptor.
+	/// </summary>
+	public string? PropDescriptorPath { get; init; }
 	public required string Type { get; init; }
 
 	/// <summary>
@@ -965,10 +996,16 @@ public sealed class PropModel
 
 	/// <summary>The shipped coarser levels, indexed by level (slot 0 unused); null when the path has no ladder.</summary>
 	public RdmMesh?[]? LevelMeshes { get; init; }
+
+	/// <summary>The path each <see cref="LevelMeshes"/> slot was read from (same index), or null when the path has no ladder.</summary>
+	public string?[]? LevelPaths { get; init; }
 	public required PropMaterial Material { get; init; }
 	public required string? DiffusePath { get; init; }
 
-	/// <summary>A <c>.cfg</c> Terrain <c>DECAL</c>: drawn by the <c>decal_pbr.fx</c> vertex rules in Prop.hlsl.</summary>
+	/// <summary>
+	/// A <c>.cfg</c> Terrain <c>DECAL</c>: drawn with the compiled <c>decal_pbr</c> variant (<see cref="DecalMaterial"/>,
+	/// Rendering/Dx12Viewer.ShippedDecals.cs); only a part with no shipped variant falls back to the Prop.hlsl decal rules.
+	/// </summary>
 	public bool TerrainDecal { get; init; }
 
 	/// <summary>
@@ -979,6 +1016,30 @@ public sealed class PropModel
 	/// by 0.01 toward the camera (:57). E.g. the harbor dirt stains <c>landscape/terrain/decals/harbor/*.cfg</c>.
 	/// </summary>
 	public bool ModelDecal { get; init; }
+
+	/// <summary>
+	/// The <c>.cfg</c> MATERIAL when it is <c>ShaderID 7</c> = <c>model_water.fx</c> (dispatch doc section 5); the part then
+	/// draws with the compiled model_water variant (Rendering/Dx12Viewer.ShippedModelWater.cs). Null otherwise.
+	/// </summary>
+	public ObjectMaterial? ModelWaterMaterial { get; init; }
+
+	/// <summary>
+	/// The <c>.cfg</c> MODEL material when it is <c>ShaderID 2</c> (<c>model_glass.fx</c>): the part draws with the compiled
+	/// model_glass variant (Rendering/Dx12Viewer.ShippedModelGlass.cs). Null otherwise.
+	/// </summary>
+	public ObjectMaterial? ModelGlassMaterial { get; init; }
+
+	/// <summary>A ShaderID 8 (<c>model_pbr.fx</c>) MODEL part's material; drawn by the compiled model_pbr pass.</summary>
+	public ObjectMaterial? ModelPbrMaterial { get; init; }
+
+	/// <summary>
+	/// The <c>.cfg</c> <c>DECAL Type Terrain</c> material with its fields by name: the part draws with the compiled
+	/// <c>decal_pbr</c> variant (Rendering/Dx12Viewer.ShippedDecals.cs). Null otherwise.
+	/// </summary>
+	public ObjectMaterial? DecalMaterial { get; init; }
+
+	/// <summary>The DECAL's shipped <c>Extents.x</c>/<c>Extents.z</c>; zero for a shipped mesh.</summary>
+	public System.Numerics.Vector2 DecalExtents { get; init; }
 
 	/// <summary>
 	/// The part's effect compiles <c>cGlossinessFactor</c> out (<c>#define DISABLE_GLOSS_FACTOR</c>, which skips
@@ -1012,6 +1073,9 @@ public sealed class PropModel
 	/// <summary>Resolved <c>cPropTerrainNormalTex</c> (<c>_0.dds</c>), set together with <see cref="TerrainDiffusePath"/>.</summary>
 	public string? TerrainNormalPath { get; init; }
 
+	/// <summary>Resolved <c>cPropTintTex</c> (<c>_0.dds</c>) of a Plant prop (<c>prop_plant.fx:492-505</c>), or null.</summary>
+	public string? PropTintPath { get; init; }
+
 	public static PropModel Empty(string declared)
 	{
 		return new PropModel
@@ -1025,4 +1089,14 @@ public sealed class PropModel
 			NormalPath = null,
 		};
 	}
+}
+
+/// <summary>One cutout MODEL part (mesh + its MATERIAL) and the world placements that draw it.</summary>
+public sealed class CutoutVolume
+{
+	public required string MeshPath { get; init; }
+	public required string ConfigPath { get; init; }
+	public required RdmMesh Mesh { get; init; }
+	public required ObjectMaterial Material { get; init; }
+	public List<IslandPropInstance> Instances { get; } = [];
 }

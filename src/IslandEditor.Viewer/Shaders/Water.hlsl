@@ -418,22 +418,12 @@ float ShadowFactor(float3 positionWS)
 	{
 		return 1.0f;
 	}
-	// water_ocean.fx:432 calls psShadow2Obj(8, 10, ...): filter radius 8 texels, 10 taps
-	// (functions_shadow.fxh:174-184 -> SampleShadowmap). A single sharp tap on the nearly flat sea
-	// plane is shadow acne that shimmers with the wave displacement; the 10-tap average is the
-	// engine path. The tap positions are a viewer golden-angle disc (the engine's
-	// cShadowSampleOffsets are runtime state, not in any shipped file).
-	float2 texel = 1.0f / max(cShadowMapSize, 1.0f);
+	// water_ocean.fx:432 calls psShadow2Obj(8, 10, ...): filter radius 8, 10 taps at
+	// cShadowSampleOffsets[i] (functions_shadow.fxh:36-64 SampleShadowmap). The offsets are runtime
+	// state, in no shipped file: NOT FOUND, so one centre tap is taken (RO-WATER-SHADOW-TAPS, printed
+	// by Dx12Viewer.Water.cs). No viewer disc stands in for the engine's offsets.
 	float reference = shadowCoord.z - cShadowDepthBias;
-	float sum = cShadowMap.SampleCmpLevelZero(cShadowCmpSampler, uv, reference);
-	[unroll] for (int i = 0; i < 9; ++i)
-	{
-		float angle = i * 2.39996323f;
-		float radius = 8.0f * sqrt((i + 1) / 9.0f);
-		float2 offset = float2(cos(angle), sin(angle)) * radius * texel;
-		sum += cShadowMap.SampleCmpLevelZero(cShadowCmpSampler, uv + offset, reference);
-	}
-	return sum * 0.1f;
+	return cShadowMap.SampleCmpLevelZero(cShadowCmpSampler, uv, reference);
 }
 
 // functions_water.fxh:45-52 GetWaterInfos: cWaterInfoMap sampled at positionWS.xz * cWaterInfoCoord with
@@ -554,6 +544,10 @@ WaterTargets WaterPS(WaterSurface input){
 	// FFT wave coordinates (:129) and the perlin blend band (:135-136): below PATCH_BLEND_BEGIN the
 	// FFT displacement is used, beyond PATCH_BLEND_END the perlin height field.
 	float2 uv = WaveCoords(surface.xz);
+	// water_ocean.fx:596-600 foam coordinates and their 0.6-sharpened derivatives (before any discard).
+	float2 foamTexCoords = surface.xz * 0.18f;
+	float2 foamDX = ddx(foamTexCoords) * 0.6f;
+	float2 foamDY = ddy(foamTexCoords) * 0.6f;
 	float dist2D = length(surface.xz - cameraPosition.xz);
 	float blendFactor = saturate((waterBlend.y - dist2D) / max(waterBlend.y - waterBlend.x, 1e-3f));
 	blendFactor = AbsPow(blendFactor, 4.0f);
@@ -885,16 +879,20 @@ WaterTargets WaterPS(WaterSurface input){
 	float physicalFoam = saturate(physWaves.w);
 	float isThereFoam = info.a + waveFoam + AbsPow(physicalFoam, 1.5f);   // :589-593
 	float3 foamColour = GetWaterFakeLightingColor(nightFactor, shadowFinal);
+	// :596-600: the foam derivatives are taken outside the branch and sharpened by 0.6, and both
+	// samples go through SAMPLETEXTURE2D_UPSCALED_GRAD (:617-618). The port sampled mip 0, which
+	// aliases the 0.18-scale foam into speckle away from the camera and drops the painted coast line.
+	// (foamTexCoords / foamDX / foamDY are taken above, before the discard.)
+	float foamPainted = 0.0f;
 	if (isThereFoam > 0.01f)
 	{
 		float cTimer = waterSun.w;
-		float2 foamTexCoords = surface.xz * 0.18f;
 		float flowIntensity = sin(cTimer * 0.5f) * AbsPow(1.0f - saturate(flowData.b), 3.0f) * (2.0f + info.b);
 		float2 flowDir = flowData.rg * 2.0f - 1.0f;
 		float flowLength = length(flowDir);
 		flowDir = flowLength > 1e-4f ? normalize(flowDir) * min(0.03f, flowLength) * flowIntensity : float2(0.0f, 0.0f);
-		float4 foamFine = waterFoamTex.SampleLevel(waterWrap, foamTexCoords + flowDir, 0);
-		float4 foamCoarse = waterFoamTex.SampleLevel(waterWrap, foamTexCoords * 0.7f + flowDir, 0) * 0.8f;   // :624
+		float4 foamFine = waterFoamTex.SampleGrad(waterWrap, foamTexCoords + flowDir, foamDX, foamDY);                // :617
+		float4 foamCoarse = waterFoamTex.SampleGrad(waterWrap, foamTexCoords * 0.7f + flowDir, foamDX, foamDY) * 0.8f;   // :618
 		float animNoise = AnimNoise(surface.xz);
 		float animNoise2 = saturate(AbsPow(waterNoise3D.SampleLevel(waterWrap, float3(surface.xz * 0.1f, cTimer * 0.03f), 0).r, 3.0f) * 3.0f);
 
@@ -910,6 +908,7 @@ WaterTargets WaterPS(WaterSurface input){
 
 		// :652-658 painted (static) foam
 		float paintedFoam = AbsPow(lerp(foamFine.b, lerp(foamFine.g, foamFine.r, animNoise), info.a * info.a) * info.a * 2.5f * animNoise2, 2.0f);
+		foamPainted = paintedFoam;
 		finalFoam += paintedFoam;
 	}
 
@@ -959,7 +958,9 @@ WaterTargets WaterPS(WaterSurface input){
 		scatterFactor *= 0.5f;
 		composed += float3(0.1f, 0.8f, 0.6f) * scatterFactor;
 	}
-	composed = lerp(composed, foamColour, saturate(finalFoam));
+	// :648 then :658: two sequential lerps (dynamic foam, then painted foam), not one lerp of the sum.
+	composed = lerp(composed, foamColour, saturate(finalFoam - foamPainted));
+	composed = lerp(composed, foamColour, saturate(foamPainted));
 	WaterTargets output;
 	// Diagnostic view (ISLAND_WATER_SURF_VIEW=1): r = |surf height| x 4, g = FFT crest foam, b =
 	// physical foam. It replaces the water colour and adds nothing, so the shown image is the map.

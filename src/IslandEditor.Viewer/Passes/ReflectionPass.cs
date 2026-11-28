@@ -1,8 +1,8 @@
-using Vortice;
+﻿using Vortice;
 using Vortice.Direct3D;
 using Vortice.Direct3D12;
 using Vortice.DXGI;
-using Vortice.Dxc;
+using IslandEditor.Formats.Effects;
 using Vortice.Mathematics;
 
 namespace IslandEditor.Viewer.Passes;
@@ -59,9 +59,12 @@ internal sealed class ReflectionPass : IDisposable
 	private static readonly Color4 Empty = new(0f, 0f, 0f, 0f);
 
 	private readonly ID3D12Device _device;
-	private readonly ID3D12RootSignature _blurRootSignature;
+	private readonly ID3D12RootSignature? _blurRootSignature;
+	private readonly ID3D12Resource _quad;
+	private readonly int _constantsParameter = -1;
+	private readonly int _tableParameter = -1;
 	private readonly CpuDescriptorHandle[] _rtvHeapRtv = new CpuDescriptorHandle[3];
-	private ID3D12PipelineState? _blurPipeline;
+	private readonly ID3D12PipelineState? _blurPipeline;
 	private ID3D12Resource? _color;
 	private ID3D12Resource? _depth;
 	private ID3D12Resource? _temp;
@@ -71,36 +74,50 @@ internal sealed class ReflectionPass : IDisposable
 	private ResourceStates _tempState;
 	private ResourceStates _depthState;
 
-	public ReflectionPass(ID3D12Device device, int width, int height)
+	public ReflectionPass(ID3D12Device device, int width, int height, IslandEditor.Formats.Effects.FxoDocument? document, IslandEditor.Formats.Effects.FxoEffectFile? effect)
 	{
 		_device = device;
-		// This pass's own signature: one root-constant dword (cMipMapLevel), one SRV at t0, one
-		// static point-clamp sampler. The engine's signature carries the same value as root 32-bit
-		// constant slot 12 (water_reflection.fx:9-12); this signature has nothing else in it, so the
-		// slot number is its own.
-		_blurRootSignature = device.CreateRootSignature(new RootSignatureDescription1(
-			RootSignatureFlags.None,
-			[
-				new RootParameter1(new RootConstants(0, 0, 4), ShaderVisibility.Pixel),
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 0, 0, 0, DescriptorRangeFlags.DescriptorsVolatile)]), ShaderVisibility.Pixel),
-			],
-			[
-				// cPointClampSampler (water_reflection.fx:77): point min/mag/mip, clamp.
-				new StaticSamplerDescription(
-					0,
-					Filter.MinMagMipPoint,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					0f,
-					1,
-					ComparisonFunction.None,
-					StaticBorderColor.OpaqueBlack,
-					0f,
-					float.MaxValue,
-					ShaderVisibility.Pixel,
-					0),
-			]));
+		// The shipped technique tWaterReflection (water_reflection.fx:106-118): its compiled root signature (a root
+		// 32-bit constant block cbWaterReflection { float cMipMapLevel; }, water_reflection.fx:9-12, and one SRV
+		// table for cTexture0), its static samplers, its state block sbWaterReflection (:98-101, ZEnable FALSE) and
+		// its compiled vsWaterReflection/psWaterReflection with the PostEffectVertex input (:110). Without the
+		// compiled variant the pass is not created (Ready stays false) and the caller prints the omission.
+		if (document != null && effect != null
+			&& document.Techniques.FirstOrDefault(item => item.Name == "tWaterReflection") is { Passes.Count: > 0 } technique)
+		{
+			for (int p = 0; p < technique.Parameters.Count; p++)
+			{
+				if (technique.Parameters[p].Type == 1 && _constantsParameter < 0)
+				{
+					_constantsParameter = p;
+				}
+				else if (technique.Parameters[p].Type == 0 && _tableParameter < 0)
+				{
+					_tableParameter = p;
+				}
+			}
+			if (_constantsParameter >= 0 && _tableParameter >= 0)
+			{
+				_blurRootSignature = device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
+				FxoPass pass = technique.Passes[0];
+				_blurPipeline = device.CreateGraphicsPipelineState(ShippedPipelines.Pipeline(document, effect, pass, 0, _blurRootSignature,
+					ShippedPipelines.InputLayout("P3f_T2f"), [Format.R16G16B16A16_Float], Format.Unknown, 1));
+			}
+			else
+			{
+				Log.NotFound("NF-WATER", "water.reflection.root", $"planar reflection: tWaterReflection's compiled root has no root-constant parameter ({_constantsParameter}) or no table ({_tableParameter}); the blur is not created");
+			}
+		}
+		// PostEffectVertex quad (float3 position, float2 render-target coordinate), the same full-screen quad the
+		// bake mip pass uses: the screen, not game data.
+		float[] quad =
+		[
+			-1f, 1f, 0f, 0f, 0f, 1f, 1f, 0f, 1f, 0f, -1f, -1f, 0f, 0f, 1f,
+			-1f, -1f, 0f, 0f, 1f, 1f, 1f, 0f, 1f, 0f, 1f, -1f, 0f, 1f, 1f,
+		];
+		_quad = GpuUpload.CreateBuffer(device, (ulong)(quad.Length * sizeof(float)));
+		quad.AsSpan().CopyTo(_quad.Map<float>(0, quad.Length));
+		_quad.Unmap(0);
 		CreateTargets(width, height);
 	}
 
@@ -184,28 +201,6 @@ internal sealed class ReflectionPass : IDisposable
 			Format = DepthFormat,
 			ViewDimension = DepthStencilViewDimension.Texture2D,
 		}, _dsvHeap.GetCPUDescriptorHandleForHeapStart());
-		if (_blurPipeline == null)
-		{
-			byte[] vertexShader = Dx12Viewer.CompileShader(DxcShaderStage.Vertex, "vsWaterReflection", ShaderSources.Load("WaterReflection.hlsl"), "WaterReflection.hlsl");
-			byte[] pixelShader = Dx12Viewer.CompileShader(DxcShaderStage.Pixel, "psWaterReflection", ShaderSources.Load("WaterReflection.hlsl"), "WaterReflection.hlsl");
-			// technique tWaterReflection (water_reflection.fx:106-118): renderstateblock sbWaterReflection
-			// (:98-101) is ZEnable = FALSE, the topology is TriList and the target is RTT_WATER_REFLECTION.
-			_blurPipeline = _device.CreateGraphicsPipelineState(new GraphicsPipelineStateDescription
-			{
-				RootSignature = _blurRootSignature,
-				VertexShader = vertexShader,
-				PixelShader = pixelShader,
-				BlendState = BlendDescription.Opaque,
-				RasterizerState = RasterizerDescription.CullNone,
-				DepthStencilState = DepthStencilDescription.None,
-				InputLayout = new InputLayoutDescription([]),
-				PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
-				RenderTargetFormats = [Format.R16G16B16A16_Float],
-				DepthStencilFormat = Format.Unknown,
-				SampleDescription = new SampleDescription(1, 0),
-				SampleMask = uint.MaxValue,
-			});
-		}
 		Console.WriteLine(
 			$"reflection targets: RT_REFLECTION_MAP_COLOR {w}x{h} RGBA16F {MipCount} mip(s) (x{ColorMiB(w, h):0.#} MiB), RT_REFLECTION_MAP_DEPTH {w}x{h} D32 (R32_Typeless: D32_Float DSV + R32_Float SRV; engine D32S8_TYPELESS, no stencil is read) (x{(double)w * h * 4 / (1024 * 1024):0.#} MiB), RT_REFLECTION_MAP_TEMP {w}x{h} RGBA16F {MipCount} mip(s) (x{ColorMiB(w, h):0.#} MiB); total {2 * ColorMiB(w, h) + ((double)w * h * 4 / (1024 * 1024)):0.#} MiB at the back-buffer size (0x141ec3d44/0x141ec3d73/0x141ec3ef6)");
 	}
@@ -278,8 +273,10 @@ internal sealed class ReflectionPass : IDisposable
 		Transition(commandList, _temp!, ref _tempState, ResourceStates.RenderTarget);
 		commandList.SetGraphicsRootSignature(_blurRootSignature);
 		commandList.SetDescriptorHeaps(srvHeap);
-		commandList.SetGraphicsRootDescriptorTable(1, HeapSlot(srvHeap, ColorSrvSlot));
+		commandList.SetGraphicsRootDescriptorTable((uint)_tableParameter, HeapSlot(srvHeap, ColorSrvSlot));
 		commandList.SetPipelineState(_blurPipeline!);
+		commandList.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+		commandList.IASetVertexBuffers(0, new VertexBufferView(_quad.GPUVirtualAddress, 30 * sizeof(float), 5 * sizeof(float)));
 		for (int mip = 1; mip < MipCount; mip++)
 		{
 			(int mipWidth, int mipHeight) = MipSize(Width, Height, mip);
@@ -287,10 +284,9 @@ internal sealed class ReflectionPass : IDisposable
 			commandList.RSSetViewport(new Viewport(0, 0, mipWidth, mipHeight, 0f, 1f));
 			commandList.RSSetScissorRects([new RawRect(0, 0, mipWidth, mipHeight)]);
 			// cMipMapLevel: 0.0 for the first draw, 1.0 for the second (two distinct buffers of
-			// ResourceId::1551 at offset 0 in the capture; root constant slot 12). The two extra
-			// dwords are this port's target-size reciprocal (see WaterReflection.hlsl).
-			commandList.SetGraphicsRoot32BitConstants(0, [(float)(mip - 1), 1f / mipWidth, 1f / mipHeight, 0f], 0);
-			commandList.DrawInstanced(3, 1, 0, 0);
+			// ResourceId::1551 at offset 0 in the capture), the compiled root's 32-bit constant block.
+			commandList.SetGraphicsRoot32BitConstants((uint)_constantsParameter, [(float)(mip - 1)], 0);
+			commandList.DrawInstanced(6, 1, 0, 0);
 			// The result goes into colour mip `mip` unchanged: CopyTextureRegion does not resample,
 			// which is why the draw above covers exactly this mip's size.
 			Transition(commandList, _temp!, ref _tempState, ResourceStates.CopySource);
@@ -349,6 +345,7 @@ internal sealed class ReflectionPass : IDisposable
 	{
 		DisposeTargets();
 		_blurPipeline?.Dispose();
-		_blurRootSignature.Dispose();
+		_blurRootSignature?.Dispose();
+		_quad.Dispose();
 	}
 }

@@ -165,6 +165,11 @@ internal static class ViewerApp
 						Win32Window.ShowError($"This viewer needs a graphics card and driver that support DirectX 12 (feature level 12_0).\n\n{ex.Message}");
 						return 1;
 					}
+					// A software frame is a different renderer; writing it as the screenshot of a DX12
+					// run was a false success (an E_INVALIDARG pipeline failure still produced a PNG).
+					// Without --software there is no fallback: no file, exit 4.
+					LoadingScreen.Close();
+					return DeviceUnavailableExit(options.Screenshot);
 				}
 				LoadProgress.Fraction(1);
 				LoadProgress.Finish();
@@ -221,11 +226,18 @@ internal static class ViewerApp
 						viewer.WarmupFrames = options.WarmupFrames;
 						string screenshotStats = viewer.RenderScreenshot(options.Screenshot!);
 						Report(screenshotStats, options.Screenshot!);
+						if (options.Pick != null)
+						{
+							HeadlessPick.Run(viewer, options.Pick, options.PickOut ?? Path.ChangeExtension(options.Screenshot!, null) + "-pick.png");
+						}
 						return ValidationExit(viewer);
 					}
 					Console.WriteLine("controls  left-drag orbit  right/middle-drag pan  wheel zoom  WASD/arrows pan  Q/E zoom  R reset  double-click focus  F1 log  F2 all/failures  PgUp/PgDn scroll  F11 fullscreen  V vsync  Esc quit");
 					viewer.RunInteractive();
-					Log.SetResult("ok");
+					if (!viewer.DeviceLost)
+					{
+						Log.SetResult("ok");
+					}
 					return ValidationExit(viewer);
 				}
 			}
@@ -266,10 +278,36 @@ internal static class ViewerApp
 		return SoftwareFallbackExit;
 	}
 
+	/// <summary>
+	/// DX12 creation failed and <c>--software</c> was not given: print FAIL, write no screenshot (a stale
+	/// one from an earlier run is removed so the gate cannot pick it up) and exit non-zero.
+	/// </summary>
+	internal static int DeviceUnavailableExit(string? screenshot)
+	{
+		if (screenshot != null)
+		{
+			string full = Path.GetFullPath(screenshot);
+			if (File.Exists(full))
+			{
+				File.Delete(full);
+				Console.WriteLine($"FAIL  removed stale screenshot {full} from an earlier run");
+			}
+		}
+		Console.WriteLine($"FAIL  DX12 UNAVAILABLE: device or pipeline creation failed; no screenshot written (exit {SoftwareFallbackExit}; pass --software to request the software rasterizer)");
+		Log.SetResult("dx12-unavailable");
+		return SoftwareFallbackExit;
+	}
+
 	/// <summary>A --debug-device run that recorded a D3D12 ERROR or CORRUPTION must not exit 0.</summary>
 	private static int ValidationExit(Dx12Viewer viewer)
 	{
 		const int ValidationFailedExit = 4; // process contract, next free code after --strict's 3
+		const int DeviceLostExit = 5; // process contract: the GPU device was removed during the run
+		if (viewer.DeviceLost || viewer.CheckDeviceRemoved("exit"))
+		{
+			Console.WriteLine($"FAIL  the GPU device was lost; exit {DeviceLostExit}. {viewer.DeviceLostReport}");
+			return DeviceLostExit;
+		}
 		if (viewer.ValidationErrors == 0)
 		{
 			return 0;

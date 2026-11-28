@@ -48,7 +48,8 @@ public class ConsoleLogLayoutTests
 	{
 		string line = Plain(ConsoleLogLayout.Render(At, LogLevel.Warning, LogKind.Omission, "RenderOmission  cliff normal: blended", 1, 120));
 
-		Assert.Equal("23:31:58  OMIT  cliff normal: blended", line);
+		// Same columns as the log panel: time, icon + severity, code, message.
+		Assert.Matches(@"^23:31:58  ~ OMIT  RO-[A-Z-]+  cliff normal: blended$", line);
 	}
 
 	[Fact]
@@ -57,7 +58,18 @@ public class ConsoleLogLayoutTests
 		string line = Plain(ConsoleLogLayout.Render(At, LogLevel.Notice, LogKind.Info, "terrain  aaaa bbbb cccc", 1, ConsoleLogLayout.Indent + 12));
 
 		string[] rows = line.Split("\r\n");
-		Assert.Equal("23:31:58  info  terrain aaaa", rows[0]);
+		Assert.Equal("23:31:58  . info  terrain aaaa", rows[0]);
 		Assert.Equal(new string(' ', ConsoleLogLayout.Indent) + "bbbb cccc", rows[1]);
+	}
+
+	[Fact]
+	public void Severity_colours_are_the_object_info_palette_in_24_bit()
+	{
+		string error = ConsoleLogLayout.Render(At, LogLevel.Error, LogKind.NotFound, "NOT FOUND  x", 1, 120);
+		string pass = ConsoleLogLayout.Render(At, LogLevel.Notice, LogKind.Ok, "PASS  y", 1, 120);
+
+		Assert.Contains("\u001b[38;2;255;153;164m", error); // 0xFF99A4
+		Assert.Contains("\u001b[38;2;108;203;128m", pass); // 0x6CCB80
+		Assert.Contains("+ PASS", Plain(pass));
 	}
 }

@@ -1,0 +1,786 @@
+using System.Globalization;
+using System.Numerics;
+using System.Reflection;
+using IslandEditor.Core.Games;
+using IslandEditor.Formats.Effects;
+using IslandEditor.Sequence;
+using IslandEditor.Viewer.Passes;
+using IslandEditor.Viewer.Water;
+using Vortice.Direct3D12;
+using static IslandEditor.Viewer.WaterText;
+
+namespace IslandEditor.Viewer;
+
+/// <summary>
+/// The water inspector: picks the river/lake ribbons, the ocean patches, waterfall emitters, model_water parts and
+/// cut-out volumes under the cursor, and writes out what the viewer holds and binds for the hit. Every value is read
+/// from a viewer field, an upload buffer or the run log; where the viewer holds nothing the row says so.
+/// </summary>
+public sealed partial class Dx12Viewer
+{
+	/// <summary>The CPU flow raster (<see cref="RiverFlowMap"/>) the ported river path uploads, kept for the inspector.</summary>
+	private RiverFlowMap? _inspectRiverFlow;
+
+	/// <summary>The island's waterfall emitters as loaded (before the volume-line split), kept for the inspector.</summary>
+	private WaterfallScene? _inspectWaterfalls;
+
+	/// <summary>The water_inland_water / water_cluster_flow .fxo variants the shipped inland pass loaded.</summary>
+	private (string Inland, string Cluster)? _inspectInlandFxo;
+
+	/// <summary>Per inland object: the CPU positions of the geometry its draw uses (strip for rivers, list for lakes).</summary>
+	private readonly Dictionary<int, (Vector3[] Vertices, uint[]? Indices)> _inspectInlandGeometry = [];
+
+	/// <summary>Headless picks set this so the pick does not open the interactive Object Info window.</summary>
+	public bool SuppressSelectionEvent { get; set; }
+
+	/// <summary>The last water hit (headless <c>--pick</c> reads it).</summary>
+	public WaterHit? LastWaterHit { get; private set; }
+
+	/// <summary>The entries of the last selection, whatever was picked (headless <c>--pick</c> reads them).</summary>
+	public IReadOnlyList<InfoEntry>? LastSelection { get; private set; }
+
+	/// <summary>
+	/// Headless pick at a back-buffer pixel: runs the same <see cref="SelectAt"/> a click runs and returns the
+	/// published entries, or null when nothing is under the pixel.
+	/// </summary>
+	public IReadOnlyList<InfoEntry>? PickAt(int x, int y)
+	{
+		LastSelection = null;
+		LastWaterHit = null;
+		SelectAt(x, y);
+		return LastSelection;
+	}
+
+	/// <summary>
+	/// The back-buffer pixel of a headless pick target: <c>wf:N</c> = waterfall emitter N's box centre, <c>mw:N</c> = the N-th
+	/// model_water instance, <c>cut:N</c> = the first placement of cut-out volume N, <c>world:x,y,z</c> = a world point.
+	/// </summary>
+	public bool TryPickPixel(string spec, out int x, out int y, out string what)
+	{
+		x = y = 0;
+		what = spec;
+		Vector3? point = null;
+		string[] parts = spec.Split(':', 2);
+		int n = parts.Length == 2 && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) ? index : -1;
+		switch (parts[0])
+		{
+			case "wf" when _inspectWaterfalls is { } falls && n >= 0 && n < falls.Emitters.Count:
+				WaterfallEmitterInstance e = falls.Emitters[n];
+				point = Vector3.Transform(e.System.Center, Matrix4x4.CreateScale(e.Scale) * Matrix4x4.CreateFromQuaternion(e.Rotation) * Matrix4x4.CreateTranslation(e.Position));
+				what = $"waterfall emitter {n} {e.ConfigPath}";
+				break;
+			case "mw" when _propScene is { } scene && n >= 0:
+				int[] water = Enumerable.Range(0, scene.Instances.Count).Where(i => scene.Instances[i].FileIndex >= 0 && scene.Instances[i].FileIndex < scene.Models.Count && scene.Models[scene.Instances[i].FileIndex].ModelWaterMaterial != null).ToArray();
+				what = $"model_water: {water.Length} instance(s) on this island";
+				if (n < water.Length && WaterRay.TryInstanceWorld(scene.Instances[water[n]], out Matrix4x4 world))
+				{
+					RdmMesh mesh = scene.Models[scene.Instances[water[n]].FileIndex].Mesh;
+					point = Vector3.Transform((mesh.BoundsMin + mesh.BoundsMax) * 0.5f, world);
+					what = $"model_water instance {water[n]} ({n} of {water.Length})";
+				}
+				break;
+			case "cut" when _propScene is { } scene && n >= 0 && n < scene.CutoutVolumes.Count && scene.CutoutVolumes[n].Instances.Count > 0:
+				if (WaterRay.TryInstanceWorld(scene.CutoutVolumes[n].Instances[0], out Matrix4x4 placed))
+				{
+					RdmMesh mesh = scene.CutoutVolumes[n].Mesh;
+					point = Vector3.Transform((mesh.BoundsMin + mesh.BoundsMax) * 0.5f, placed);
+					what = $"cut-out volume {n} {scene.CutoutVolumes[n].MeshPath}";
+				}
+				break;
+			case "world":
+				float[] xyz = parts.Length == 2 ? parts[1].Split(',').Select(v => float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out float f) ? f : float.NaN).ToArray() : [];
+				if (xyz.Length == 3 && xyz.All(float.IsFinite))
+				{
+					point = new Vector3(xyz[0], xyz[1], xyz[2]);
+				}
+				break;
+		}
+		if (parts[0] == "cut")
+		{
+			what = $"cut-out: {_propScene?.CutoutVolumes.Count ?? 0} volume(s); " + what;
+		}
+		if (point is not { } p || _width <= 0 || _height <= 0)
+		{
+			return false;
+		}
+		Vector4 clip = Vector4.Transform(new Vector4(p, 1f), _camera.ViewProjection((float)_width / _height));
+		if (clip.W <= 0f)
+		{
+			return false;
+		}
+		x = (int)MathF.Round(((clip.X / clip.W) + 1f) * 0.5f * _width);
+		y = (int)MathF.Round((1f - (clip.Y / clip.W)) * 0.5f * _height);
+		what += FormattableString.Invariant($" at ({p.X:0.##}, {p.Y:0.##}, {p.Z:0.##})");
+		return x >= 0 && y >= 0 && x < _width && y < _height;
+	}
+
+	private void PublishSelection(IReadOnlyList<InfoEntry> entries)
+	{
+		LastSelection = entries;
+		if (!SuppressSelectionEvent)
+		{
+			SelectionChanged?.Invoke(entries);
+		}
+	}
+
+	/// <summary>
+	/// The nearest water hit closer than <paramref name="limit"/> (the terrain or prop distance). Publishes it and
+	/// returns true; false leaves the prop/terrain selection to the caller.
+	/// </summary>
+	private bool TrySelectWater(Vector3 origin, Vector3 direction, float limit, float? propDistance)
+	{
+		WaterHit? hit = PickWater(origin, direction, limit);
+		// A model_water hit at the prop's own distance is that prop: the water description replaces the generic one.
+		if (hit is not { } water || (propDistance is { } prop && water.Distance > prop + 1e-4f))
+		{
+			return false;
+		}
+		LastWaterHit = water;
+		Console.WriteLine(FormattableString.Invariant($"select   water {water.Kind} #{water.Index} at ({water.Point.X:0.##}, {water.Point.Y:0.##}, {water.Point.Z:0.##}), distance {water.Distance:0.##}"));
+		PublishSelection(DescribeWater(water));
+		return true;
+	}
+
+	/// <summary>Ray-casts every water surface and volume the viewer draws; the nearest wins.</summary>
+	internal WaterHit? PickWater(Vector3 origin, Vector3 direction, float limit)
+	{
+		WaterHit? best = null;
+		float nearest = limit;
+		void Take(WaterHitKind kind, int index, int sub, float t)
+		{
+			if (t < nearest)
+			{
+				nearest = t;
+				best = new WaterHit(kind, index, sub, t, origin + direction * t);
+			}
+		}
+
+		// River and lake ribbons: the shipped inland geometry when that pass draws, else the ported RiverMesh.
+		for (int o = 0; o < _inlandObjects.Count; o++)
+		{
+			(Vector3[] vertices, uint[]? indices) = InlandGeometry(o);
+			float t = nearest;
+			bool hit = indices == null
+				? WaterRay.TriangleStrip(origin, direction, vertices, ref t)
+				: WaterRay.TriangleList(origin, direction, vertices, indices, ref t);
+			if (hit)
+			{
+				Take(_inlandObjects[o].Lake ? WaterHitKind.Lake : WaterHitKind.River, o, -1, t);
+			}
+		}
+
+		// Ocean: the patch cascade's local grid collapses y to 0 and its world matrix translates by (cx, 0, cz)
+		// (OceanPatch.OceanLocal / OceanWorld, constants_water.fxh:44-51), so the undisplaced surface is y = 0.
+		if (_water is { HasWater: true, Patches: { } cascade } && WaterRay.HorizontalPlane(origin, direction, 0f, out float sea) && sea < nearest)
+		{
+			Vector3 p = origin + direction * sea;
+			IReadOnlyList<OceanPatch> patches = cascade.Patches;
+			for (int i = 0; i < patches.Count; i++)
+			{
+				if (p.X >= patches[i].MinX && p.X <= patches[i].MaxX && p.Z >= patches[i].MinZ && p.Z <= patches[i].MaxZ)
+				{
+					Take(WaterHitKind.Ocean, 0, i, sea);
+					break;
+				}
+			}
+		}
+
+		// Waterfalls: the .rdp particle box Center +/- Extent (half size, WaterfallEffect.cs:29-32) under the placement
+		// transform the waterfall pass writes (scale * rotation * translation, WaterfallPass ORIENTATION_TRANSFORM).
+		if (_inspectWaterfalls is { } falls)
+		{
+			for (int e = 0; e < falls.Emitters.Count; e++)
+			{
+				WaterfallEmitterInstance emitter = falls.Emitters[e];
+				Matrix4x4 world = Matrix4x4.CreateScale(emitter.Scale) * Matrix4x4.CreateFromQuaternion(emitter.Rotation) * Matrix4x4.CreateTranslation(emitter.Position);
+				if (WaterRay.Box(origin, direction, emitter.System.Center, emitter.System.Extent, world, out float t))
+				{
+					Take(WaterHitKind.Waterfall, e, -1, t);
+				}
+			}
+		}
+
+		if (_propScene is { } scene)
+		{
+			// model_water parts: the part's own triangles under the placement transform.
+			for (int i = 0; i < scene.Instances.Count; i++)
+			{
+				IslandPropInstance instance = scene.Instances[i];
+				if (instance.FileIndex < 0 || instance.FileIndex >= scene.Models.Count || scene.Models[instance.FileIndex].ModelWaterMaterial == null
+					|| !WaterRay.TryInstanceWorld(instance, out Matrix4x4 world))
+				{
+					continue;
+				}
+				float t = nearest;
+				if (WaterRay.Mesh(origin, direction, scene.Models[instance.FileIndex].Mesh, world, ref t))
+				{
+					Take(WaterHitKind.ModelWater, i, -1, t);
+				}
+			}
+			// Cut-out volumes: every placement of every volume the loader found (drawn or refused).
+			for (int v = 0; v < scene.CutoutVolumes.Count; v++)
+			{
+				CutoutVolume volume = scene.CutoutVolumes[v];
+				for (int p = 0; p < volume.Instances.Count; p++)
+				{
+					if (!WaterRay.TryInstanceWorld(volume.Instances[p], out Matrix4x4 world))
+					{
+						continue;
+					}
+					float t = nearest;
+					if (WaterRay.Mesh(origin, direction, volume.Mesh, world, ref t))
+					{
+						Take(WaterHitKind.Cutout, v, p, t);
+					}
+				}
+			}
+		}
+		return best;
+	}
+
+	/// <summary>
+	/// The CPU positions of inland object <paramref name="o"/>, rebuilt by the same calls <c>UploadInlandMesh</c> makes
+	/// (<see cref="InlandWaterStrip117.Build"/> for a river strip, <see cref="RiverMesh.EarClip"/> for a lake list).
+	/// </summary>
+	private (Vector3[] Vertices, uint[]? Indices) InlandGeometry(int o)
+	{
+		if (_inspectInlandGeometry.TryGetValue(o, out (Vector3[], uint[]?) cached))
+		{
+			return cached;
+		}
+		InlandObject item = _inlandObjects[o];
+		(Vector3[], uint[]?) geometry;
+		if (!item.Lake)
+		{
+			geometry = (InlandWaterStrip117.Build(item.Points, GameId.Anno1800).Select(vertex => vertex.Position).ToArray(), null);
+		}
+		else
+		{
+			Vector3[] ring = item.Points.Select(point => point.Position).ToArray();
+			List<uint> indices = [];
+			int fallbacks = 0;
+			geometry = RiverMesh.EarClip(ring, indices, 0, ref fallbacks) ? (ring, indices.ToArray()) : ([], []);
+		}
+		_inspectInlandGeometry[o] = geometry;
+		return geometry;
+	}
+
+	// ------------------------------------------------------------------ descriptions
+
+	private IReadOnlyList<InfoEntry> DescribeWater(WaterHit hit)
+	{
+		List<InfoEntry> entries = [];
+		List<string> logKeys = [];
+		switch (hit.Kind)
+		{
+			case WaterHitKind.River:
+			case WaterHitKind.Lake:
+				DescribeInland(hit, entries, logKeys);
+				break;
+			case WaterHitKind.Ocean:
+				DescribeOcean(hit, entries, logKeys);
+				break;
+			case WaterHitKind.Waterfall:
+				DescribeWaterfall(hit, entries, logKeys);
+				break;
+			case WaterHitKind.ModelWater:
+				DescribeModelWater(hit, entries, logKeys);
+				break;
+			case WaterHitKind.Cutout:
+				DescribeCutout(hit, entries, logKeys);
+				break;
+		}
+		AppendLog(entries, DebugLog.Snapshot(), logKeys);
+		return entries;
+	}
+
+	private static void Pick(List<InfoEntry> entries, WaterHit hit)
+	{
+		entries.Add(InfoEntry.Section("PICK"));
+		entries.Add(InfoEntry.Field("position", V(hit.Point)));
+		entries.Add(InfoEntry.Field("distance", N(hit.Distance)));
+	}
+
+	private void DescribeInland(WaterHit hit, List<InfoEntry> entries, List<string> logKeys)
+	{
+		InlandObject item = _inlandObjects[hit.Index];
+		WaterSpline? spline = _terrain?.WaterSplines.FirstOrDefault(s => item.Points.Count > 0 && s.Knots.Any(knot => ReferenceEquals(knot, item.Points[0])));
+		string kind = item.Lake ? "Lake" : "River";
+		entries.Add(new InfoEntry(InfoLineKind.Title, $"{kind} {item.Label}", "water"));
+		Pick(entries, hit);
+		entries.Add(InfoEntry.Field("inland object", $"#{hit.Index} of {_inlandObjects.Count} (sorted by RenderOrder, FUN_141f28cd0)"));
+
+		entries.Add(InfoEntry.Section("SPLINE"));
+		entries.Add(InfoEntry.Field("GUID", spline?.Guid ?? "(none)"));
+		entries.Add(InfoEntry.Field("kind", spline?.Kind ?? kind));
+		entries.Add(InfoEntry.Field("container", spline?.Container ?? "(none)"));
+		entries.Add(InfoEntry.Field("knots", $"{spline?.Knots.Count ?? 0} declared, {item.Points.Count} used{(item.Lake ? "" : " (with a Width)")}, {spline?.MalformedKnots ?? 0} malformed"));
+		float[] widths = item.Points.Where(k => k.Width is not null).Select(k => k.Width!.Value).ToArray();
+		entries.Add(widths.Length > 0
+			? InfoEntry.Field("width range", $"{N(widths.Min())} .. {N(widths.Max())}")
+			: Note("width range", item.Lake ? "a Lake path carries no width" : "no knot carries a width"));
+		entries.Add(InfoEntry.Field("flow speed (u0)", $"{item.Points.Count(k => k.FlowSpeed != null)}/{item.Points.Count} knot(s) carry one"));
+		entries.Add(InfoEntry.Field("bounds XZ", $"{V(item.BoundsMin)} .. {V(item.BoundsMax)}"));
+
+		string serializer = item.Lake ? "CPropertyLake FUN_14105e000" : "CPropertyRiver FUN_140da6080";
+		entries.Add(InfoEntry.Section("PROPERTIES"));
+		entries.Add(spline?.WaterColorArgb is { } argb
+			? InfoEntry.Field("WaterColor", $"0x{argb:X8} ({spline.WaterColorText})")
+			: Warn("WaterColor", $"0x{RiverMesh.DefaultWaterColorArgb:X8} (serializer default: absent in the document; {serializer})", "default"));
+		entries.Add(InfoEntry.Field("cInlandWaterColor", V(item.Color)));
+		entries.Add(Declared("Turbidity", spline?.Turbidity, N(item.Turbidity), serializer));
+		entries.Add(Declared("RenderFlags", spline?.RenderFlags, item.Flags.ToString(CultureInfo.InvariantCulture), serializer));
+		entries.Add(Declared("RenderOrder", spline?.RenderOrder, item.Order.ToString(CultureInfo.InvariantCulture), serializer));
+
+		entries.Add(InfoEntry.Section("TECHNIQUE"));
+		InlandPass[] passes = item.Lake ? [_inlandLake!] : [_inlandClearDepth!, _inlandRiver!];
+		string[] roles = item.Lake ? ["lake"] : ["clear depth", "river"];
+		for (int p = 0; p < passes.Length; p++)
+		{
+			InlandPass? pass = passes[p];
+			// One row per pass, named by its role, so the two river passes do not read as one duplicated row.
+			string term = $"technique: {roles[p]}";
+			if (pass == null)
+			{
+				entries.Add(Error(term, "the shipped pass was not created", "pipeline"));
+				continue;
+			}
+			entries.Add(Ok(term, $"{pass.Technique.Name} (topology {pass.Technique.Topology}, {pass.Technique.Passes.Count} pass(es)), stencil ref {pass.StencilRef}", "pipeline"));
+		}
+		entries.Add(_inspectInlandFxo is { } fxo
+			? InfoEntry.Field(".fxo variant", $"{fxo.Inland}; flow {fxo.Cluster}")
+			: Warn(".fxo variant", "the shipped inland pass did not load (ported river shading)"));
+
+		entries.Add(InfoEntry.Section("CLUSTER FLOW"));
+		if (item.Cluster >= 0 && item.Cluster < _inlandClusters.Count)
+		{
+			InlandCluster cluster = _inlandClusters[item.Cluster];
+			entries.Add(InfoEntry.Field("cluster", $"#{item.Cluster}: {cluster.Width}x{cluster.Height} texels, origin {V(cluster.Origin)} (GPU raster + dilate)"));
+		}
+		else
+		{
+			entries.Add(Note("cluster", item.Lake ? "lakes are not drawn into a flow cluster (FUN_141e41870 draws type 1 only)" : "no cluster"));
+		}
+		if (_inspectRiverFlow is { IsEmpty: false } flow)
+		{
+			entries.Add(InfoEntry.Field("CPU raster", $"{flow.Width}x{flow.Height}, origin {V(flow.Origin)}, {flow.CoveredTexels:N0} covered texel(s)"));
+			if (flow.TryTexel(hit.Point.X, hit.Point.Z, out int tx, out int tz))
+			{
+				ReadOnlySpan<byte> t = flow.Texel(tx, tz);
+				// R,G = dir * 0.5 + 0.5, B = height / MAX_WATER_HEIGHT, A = speed / MAX_RIVER_FLOW_SPEED (water_cluster_flow.fx:45-61, :176).
+				entries.Add(InfoEntry.Field("texel", $"({tx}, {tz}) = RGBA {t[0]} {t[1]} {t[2]} {t[3]}"));
+				entries.Add(InfoEntry.Field("flow dir", $"{N(t[0] / 255f * 2f - 1f)}, {N(t[1] / 255f * 2f - 1f)}"));
+				entries.Add(InfoEntry.Field("height over ground", N(t[2] / 255f * RiverFlowMap.MaxWaterHeight)));
+				entries.Add(t[3] == 0 ? Warn("flow.a (speed)", "0 - no flow at this texel", "raster") : InfoEntry.Field("flow.a (speed)", $"{t[3]} = {N(t[3] / 255f * RiverFlowMap.MaxRiverFlowSpeed)} (x MAX_RIVER_FLOW_SPEED 8)"));
+			}
+			else
+			{
+				entries.Add(Warn("texel", "the point lies outside the CPU raster", "raster"));
+			}
+			entries.Add(Note("note", "the CPU raster is the ported path's map (RiverFlowMap); the shipped pass reads its own GPU cluster texture, not read back"));
+		}
+		else
+		{
+			entries.Add(Warn("CPU raster", "no CPU flow raster was built", "raster"));
+		}
+
+		AppendWaterInfos(entries, hit.Point);
+		AppendInlandConstants(entries, hit.Index);
+		AppendInlandSlots(entries, passes, Math.Max(0, item.Cluster));
+		logKeys.AddRange([item.Label, "shipped inland", "water.inland", item.Lake ? "lake" : "river"]);
+	}
+
+	/// <summary>The island's WaterInfos / WaterFlow cell under the point, at the footprint uv the ocean pass uses (Water.hlsl WaterInfo).</summary>
+	private void AppendWaterInfos(List<InfoEntry> entries, Vector3 point)
+	{
+		entries.Add(InfoEntry.Section("WATER INFOS"));
+		Vector4 footprint = _water?.Footprint ?? Vector4.Zero;
+		entries.Add(InfoEntry.Field("footprint", $"{N(footprint.X)}, {N(footprint.Y)} .. {N(footprint.Z)}, {N(footprint.W)}; bound {(_water?.WaterInfosBound ?? false)}"));
+		foreach ((string name, WaterGrid? grid, string channels) in new[]
+		{
+			("WaterInfos", _terrain?.WaterInfos, "r depth, g coast waves, b beach/cliff, a static foam (functions_water.fxh:45-63)"),
+			("WaterFlow", _terrain?.WaterFlow, "rg flow dir, b coast distance, a unused (functions_water.fxh:56-63)"),
+		})
+		{
+			if (grid is not { Width: > 0, Height: > 0 } || grid.Data.Length < grid.Cells * 4)
+			{
+				entries.Add(Warn(name, "NOT FOUND: the island ships no grid", "reader"));
+				continue;
+			}
+			Vector2 size = new(footprint.Z - footprint.X, footprint.W - footprint.Y);
+			if (size.X <= 0f || size.Y <= 0f)
+			{
+				entries.Add(Warn(name, "no island footprint", "reader"));
+				continue;
+			}
+			int x = (int)MathF.Floor((point.X - footprint.X) / size.X * grid.Width);
+			int z = (int)MathF.Floor((point.Z - footprint.Y) / size.Y * grid.Height);
+			if (x < 0 || z < 0 || x >= grid.Width || z >= grid.Height)
+			{
+				entries.Add(Note(name, $"outside the {grid.Width}x{grid.Height} grid; the shader returns the session fill (1, 1, 0, 0) here"));
+				continue;
+			}
+			int at = ((z * grid.Width) + x) * 4;
+			entries.Add(InfoEntry.Field(name, $"cell ({x}, {z}) of {grid.Width}x{grid.Height} = {grid.Data[at]} {grid.Data[at + 1]} {grid.Data[at + 2]} {grid.Data[at + 3]} (nearest; the shader samples linear) - {channels}"));
+		}
+	}
+
+	/// <summary>The object's cbInlandWater block, read back from the upload buffer the draw binds, decoded by the shader's RDEF layout.</summary>
+	private void AppendInlandConstants(List<InfoEntry> entries, int o)
+	{
+		entries.Add(InfoEntry.Section("cbInlandWater"));
+		if (_inlandObjectConstants == null || _inlandBuffers == null || !_inlandBuffers.TryGetValue("cbInlandWater", out DxbcShader.ConstantBuffer? layout) || layout.Variables == null)
+		{
+			entries.Add(Warn("block", "the shipped inland constants were not created", "upload"));
+			return;
+		}
+		byte[] block = _inlandObjectConstants.Map<byte>(0, InlandObjectBlockBytes * _inlandObjects.Count).Slice(o * InlandObjectBlockBytes, InlandObjectBlockBytes).ToArray();
+		_inlandObjectConstants.Unmap(0, null);
+		foreach (DxbcShader.Variable variable in layout.Variables)
+		{
+			if (variable.Offset + variable.Size > block.Length)
+			{
+				continue;
+			}
+			int offset = variable.Offset;
+			string value = variable.Name.Contains("Flags", StringComparison.Ordinal)
+				? "0x" + BitConverter.ToUInt32(block, offset).ToString("X", CultureInfo.InvariantCulture)
+				: string.Join(", ", Enumerable.Range(0, variable.Size / 4).Select(i => N(BitConverter.ToSingle(block, offset + (i * 4)))));
+			entries.Add(InfoEntry.Field(variable.Name, $"{value}  (+0x{variable.Offset:X})"));
+		}
+	}
+
+	/// <summary>Every SRV the pass's shaders name, with the resource the inland table writer puts there.</summary>
+	private void AppendInlandSlots(List<InfoEntry> entries, IEnumerable<InlandPass?> passes, int cluster)
+	{
+		entries.Add(InfoEntry.Section("SRV SLOTS"));
+		HashSet<string> seen = new(StringComparer.Ordinal);
+		foreach (InlandPass? pass in passes)
+		{
+			if (pass == null)
+			{
+				continue;
+			}
+			foreach (((char stage, string kind, uint space, uint register), string name) in pass.Names.OrderBy(pair => pair.Key.Item3).ThenBy(pair => pair.Key.Item4))
+			{
+				if (kind != "srv" || !seen.Add(name))
+				{
+					continue;
+				}
+				if (space == 1)
+				{
+					// The space-1 table is the shared per-frame global layout (AllocateInlandTables skips it); its writer is not this table's.
+					entries.Add(Note($"{stage}s t{register} space1 {name}", "shared global table (ShippedGlobalSlots), not written by the inland table writer"));
+					continue;
+				}
+				(ID3D12Resource? resource, string rule) = InlandSrvSource(name, cluster);
+				string term = $"{stage}s t{register} space{space} {name}";
+				// <CloudBoxDensePath> is empty in all 82 shipped ambient documents and what the engine binds to
+				// cCloudBoxDense is UNKNOWN (docs/anno1800/engine/ENGINE-ATMOSPHERE-IMPL.md:492); the water gate
+				// records the null on all 115 water islands and RO-SKY reports it. A known absence is not an error.
+				entries.Add(resource == null && name == "cCloudBoxDense"
+					? Note(term, "null: <CloudBoxDensePath> is empty in all 82 shipped ambient documents, so nothing ships to bind; what the engine binds is UNKNOWN (reported as RO-SKY)")
+					: SlotRow(term, resource, rule));
+			}
+		}
+		entries.Add(Note("source", "resolved by WriteInlandDescriptor's name rule from the viewer fields it reads; recreated water slots come from the table writer's own record (_inlandSlotSources)"));
+	}
+
+	private (ID3D12Resource? Resource, string Rule) InlandSrvSource(string name, int cluster)
+	{
+		if (_inlandSlotSources.TryGetValue(name, out (int Slot, ID3D12Resource? Resource) recorded))
+		{
+			return (recorded.Resource, $"water slot {recorded.Slot} (recorded at the table write)");
+		}
+		InlandCluster? flow = cluster < _inlandClusters.Count ? _inlandClusters[cluster] : null;
+		(ID3D12Resource? resource, string rule) = name switch
+		{
+			"cDepthBufferCopy" => (_depthSampleZero?.Target ?? _depthCopy, _depthSampleZero?.Target != null ? "MSAA sample-0 depth copy" : "depth copy"),
+			"cInlandWaterClusterFlowTex" => (flow?.Flow, $"cluster #{cluster} flow"),
+			"cFlowTerrainHeightTex" => (_shippedHeightTexture, "shipped height texture"),
+			"cNoiseTex" => (_inlandNoiseTex, "engine noise texture"),
+			"cWaterDuckweedMap" => (_inlandDuckweed, "engine duckweed"),
+			"cWaterDuckweedNormMap" => (_inlandDuckweedNorm, "engine duckweed normal"),
+			"cSkyRenderTarget" => (_skyCube, "shipped sky cube"),
+			"cCloudBoxSparse" => (_skyPass?.CloudBoxSparseTexture, "ambient cloud box"),
+			"cCloudBoxDense" => (_skyPass?.CloudBoxDenseTexture, "ambient cloud box"),
+			"cSkyBoxNight" => (_skyPass?.NightSkyBoxTexture, "ambient night box"),
+			"cScreenReflectColorMap" => (_ssrColor, "inland SSR"),
+			"cScreenReflectNormalMap" => (_ssrNormal, "inland SSR"),
+			"cScreenReflectFirstBlurPass" => (_ssrBlur, "inland SSR"),
+			"cScreenReflectMap" => (_ssrResult, "inland SSR"),
+			"cScreenReflectStencilMap" => (_ssrDepth, "inland SSR stencil plane"),
+			_ => ((ID3D12Resource?)null, "no viewer resource is wired to this name"),
+		};
+		if (_inlandUnboundReported.Contains(name))
+		{
+			return (null, "null view (reported as unbound)");
+		}
+		return (resource, rule);
+	}
+
+	private static InfoEntry SlotRow(string term, ID3D12Resource? resource, string rule)
+	{
+		if (resource == null)
+		{
+			return Error(term, $"null view - {rule}", "bind");
+		}
+		string label = ResourceLabel(resource);
+		return Placeholders.NameOf(resource) is { } placeholder
+			? Warn(term, $"PLACEHOLDER {placeholder}: {label} - {rule}", "bind")
+			: Ok(term, $"{label} - {rule}", "bind");
+	}
+
+	private static string ResourceLabel(ID3D12Resource resource)
+	{
+		string name;
+		try
+		{
+			name = resource.Name;
+		}
+		catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidOperationException)
+		{
+			name = "";
+		}
+		ResourceDescription d = resource.Description;
+		string shape = d.Dimension == ResourceDimension.Buffer ? $"buffer {d.Width:N0} B" : $"{d.Width}x{d.Height}x{d.DepthOrArraySize} {d.Format} mips {d.MipLevels}";
+		return $"{(string.IsNullOrEmpty(name) ? "(unnamed)" : name)} {shape}";
+	}
+
+	private void DescribeOcean(WaterHit hit, List<InfoEntry> entries, List<string> logKeys)
+	{
+		entries.Add(new InfoEntry(InfoLineKind.Title, "Ocean", "water"));
+		Pick(entries, hit);
+		entries.Add(InfoEntry.Section("PATCH"));
+		if (_water?.Patches is { } cascade && hit.Sub >= 0 && hit.Sub < cascade.Patches.Count)
+		{
+			OceanPatch patch = cascade.Patches[hit.Sub];
+			entries.Add(InfoEntry.Field("patch", $"#{hit.Sub}: centre {N(patch.CentreX)}, {N(patch.CentreZ)}, size {N(patch.Size)} m, level {patch.Level}, drop mask 0x{patch.DropMask:X}"));
+			entries.Add(InfoEntry.Field("cascade", cascade.Describe()));
+			entries.Add(InfoEntry.Field("tree", $"{cascade.LeafCount} leaf/leaves, {cascade.DryCulled} dry-culled"));
+		}
+		entries.Add(Note("height", "undisplaced surface y = 0 (cMtxOceanLocal scales y by 0, cMtxOceanWorld translates by y 0)"));
+
+		entries.Add(InfoEntry.Section("AMBIENT WATER"));
+		if (_waterPlane is { } plane)
+		{
+			entries.Add(InfoEntry.Field("source", plane.Source));
+			entries.Add(InfoEntry.Field("Color (deep)", V(plane.Color)));
+			entries.Add(InfoEntry.Field("Shallow", V(plane.Shallow)));
+			entries.Add(InfoEntry.Field("ViewDepth", N(plane.ViewDepth)));
+			entries.Add(InfoEntry.Field("LightDepth", N(plane.LightDepth)));
+			entries.Add(InfoEntry.Field("Absorption", N(plane.Absorption)));
+			entries.Add(plane.CausticsIntensity is { } caustics ? InfoEntry.Field("CausticsIntensity", N(caustics)) : Warn("CausticsIntensity", "NOT FOUND in the document", "reader"));
+			entries.Add(InfoEntry.Field("extent", $"{N(plane.MinX)}, {N(plane.MinZ)} .. {N(plane.MaxX)}, {N(plane.MaxZ)}"));
+			if (_water != null)
+			{
+				(float absorption, float causticsFrame, float lightDepth, float viewDepth) = _water.FrameWaterValues;
+				entries.Add(InfoEntry.Field("frame values", $"absorption {N(absorption)}, caustics {N(causticsFrame)}, light depth {N(lightDepth)}, view depth {N(viewDepth)}; deep colour {V(_water.DeepColour)}"));
+			}
+		}
+		else
+		{
+			entries.Add(Error("block", "NOT FOUND: the session has no water plane", "reader"));
+		}
+
+		entries.Add(InfoEntry.Section("FFT"));
+		if (_waterPlane?.Fft is { } fft)
+		{
+			foreach (PropertyInfo property in typeof(OceanFftConstants).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+			{
+				if (property.Name is nameof(OceanFftConstants.SceneSeconds) or nameof(OceanFftConstants.WaveTime))
+				{
+					// The ambient record is the load-time snapshot (SceneSeconds 0); the chain writes the live
+					// cWaveTime per frame (ShippedOceanFftChain.WriteWaveTime), shown on the "chain" row.
+					entries.Add(Note(property.Name, "load-time snapshot field; the live value is cWaveTime on the chain row"));
+					continue;
+				}
+				if (property.GetIndexParameters().Length == 0)
+				{
+					entries.Add(InfoEntry.Field(property.Name, Convert.ToString(property.GetValue(fft), CultureInfo.InvariantCulture) ?? ""));
+				}
+			}
+		}
+		else
+		{
+			entries.Add(Warn("constants", "NOT FOUND: the ambient block carries no FFT constants", "reader"));
+		}
+		entries.Add(_oceanFft != null
+			? Ok("chain", $"shipped ocean FFT chain, {_oceanFft.Dispatches} dispatch(es) last frame, mip chain {_oceanFft.HasMipChain}; cWaveTime {N((float)(SceneSeconds * OceanFftConstants.WaveTimeScale))}", "pass")
+			: Warn("chain", "the shipped ocean FFT chain was not created", "pass"));
+		if (_water != null)
+		{
+			List<string> blocks = [];
+			_water.WriteShippedWaterBlocks((buffer, name, values) => blocks.Add($"{buffer}.{name} = {string.Join(", ", values.Select(N))}"), SceneSeconds, Vector2.Zero);
+			foreach (string line in blocks)
+			{
+				int eq = line.IndexOf(" = ", StringComparison.Ordinal);
+				entries.Add(InfoEntry.Field(line[..eq], line[(eq + 3)..]));
+			}
+			entries.Add(Note("blocks", "the cbOceanFFT/cbWater values WaterPass.WriteShippedWaterBlocks writes for the shipped water draws (cWaterInfoCoord shown as 0: the caller supplies it)"));
+		}
+
+		AppendWaterInfos(entries, hit.Point);
+
+		entries.Add(InfoEntry.Section("SURF / STENCIL"));
+		entries.Add(_physicalWaves?.Origin is { } surf
+			? InfoEntry.Field("surf origin", $"{V(surf)}, 1/world size {N(_physicalWaves.InverseWorldSize)}, parity {_physicalWaves.WrittenParity}")
+			: Warn("surf origin", "no physical-wave (surf) step has run", "pass"));
+		if (_water != null)
+		{
+			WaterStencil s = _water.Stencil;
+			entries.Add(InfoEntry.Field("stencil", $"water ref {s.WaterRef}, ocean cut-out ref {s.OceanCutoutRef}, ocean ref {s.OceanRef} ({s.OceanFunc}, depth {s.OceanDepthFunc}); surface ref {s.SurfaceRef} read 0x{s.SurfaceReadMask:X} write 0x{s.SurfaceWriteMask:X} ({s.SurfaceFunc})"));
+			entries.Add(InfoEntry.Section("SRV SLOTS"));
+			foreach (FieldInfo field in typeof(WaterPass).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral && f.Name.EndsWith("SrvSlot", StringComparison.Ordinal)).OrderBy(f => (int)f.GetRawConstantValue()!))
+			{
+				int slot = (int)field.GetRawConstantValue()!;
+				// Slots 7, 168 and 187 are written by Dx12Viewer straight into the heap (frame depth
+				// Dx12Viewer.cs:1464, shadow WriteShadowMapSrv, depth copy CreateDepthCopy), not through
+				// WaterPass.CreateView, so WaterPass's table does not know them; read the real resource.
+				// Slot 169 (t47) is unused by the shader and is a null view by design.
+				(ID3D12Resource? resource, string rule) = slot switch
+				{
+					WaterPass.DepthSrvSlot => (_depth, "frame depth, written by Dx12Viewer"),
+					WaterPass.ShadowSrvSlot => (_shadowPass is { IsInitialized: true } ? _shadowPass.Map : _water.ViewResource(slot), "shadow map, written by Dx12Viewer"),
+					WaterPass.DepthCopySrvSlot => (_depthCopy, "cDepthBufferCopy, written by Dx12Viewer.CreateDepthCopy"),
+					_ => (_water.ViewResource(slot), "WaterPass view table"),
+				};
+				entries.Add(slot == WaterPass.SpareSrvSlot
+					? InfoEntry.Field($"slot {slot} Spare", "null view by design (t47 is not read by the ocean shader)")
+					: SlotRow($"slot {slot} {field.Name[..^"SrvSlot".Length]}", resource, rule));
+			}
+		}
+		logKeys.AddRange(["RO-WATER", "NF-WATER", "water.patch", "water.fft", "ocean"]);
+	}
+
+	private void DescribeWaterfall(WaterHit hit, List<InfoEntry> entries, List<string> logKeys)
+	{
+		WaterfallEmitterInstance e = _inspectWaterfalls!.Emitters[hit.Index];
+		entries.Add(new InfoEntry(InfoLineKind.Title, $"Waterfall {Path.GetFileName(e.ConfigPath)}", "water"));
+		Pick(entries, hit);
+		entries.Add(InfoEntry.Section("EFFECT"));
+		entries.Add(InfoEntry.Field(".cfg", e.ConfigPath));
+		entries.Add(InfoEntry.Field("emitter", $"#{e.Emitter.Index} {e.Emitter.Name ?? "(unnamed)"} of {e.Effect.Emitters.Count}"));
+		entries.Add(InfoEntry.Field(".rdp systems", string.Join("; ", e.Effect.ParticlePaths)));
+		entries.Add(InfoEntry.Field("this stream", e.System.Path));
+		bool volumeLine = _vlDraws.Any(draw => ReferenceEquals(draw.Emitter, e));
+		entries.Add(InfoEntry.Field("pass", volumeLine ? "shipped volume line (LineType 1)" : "waterfall quad pass"));
+		entries.Add(InfoEntry.Field("placement", $"{V(e.Position)}, scale {N(e.Scale)}"));
+		entries.Add(InfoEntry.Field("box", $"centre {V(e.System.Center)}, half extent {V(e.System.Extent)}"));
+
+		entries.Add(InfoEntry.Section("SIMULATION"));
+		entries.Add(InfoEntry.Field("loop", $"{e.System.Looped}; {e.System.FrameCount} frame(s) x {N(e.System.FrameTime)} ms x TimeScale = {e.LoopSeconds:0.###} s"));
+		entries.Add(e.Emitter.TimeScale is { } declared ? InfoEntry.Field("TimeScale", $"{N(e.TimeScale)} (emitter declares {N(declared)})") : InfoEntry.Field("TimeScale", N(e.TimeScale)));
+		entries.Add(InfoEntry.Field("particles", $"{e.System.ParticleCount} (.rdp), {e.System.TotalTickCount} tick(s)"));
+		double loop = Math.Max(0.0001, e.LoopSeconds);
+		entries.Add(InfoEntry.Field("current age", $"{(SceneSeconds / loop) % 1.0:0.####} of the loop (frac(sceneSeconds / loop), scene {SceneSeconds:0.###} s)"));
+		entries.Add(Warn("desync", "per-instance age desync ((ptr & 0xfff) % 37) / 37 (0x141cb48f0) needs the engine's effect instance pointer; offset 0, looped copies run in phase", "RO-WATERFALL-DESYNC"));
+
+		entries.Add(InfoEntry.Section("TEXTURES"));
+		entries.Add(InfoEntry.Field("atlas", e.TextureAtlas ?? e.System.TexturePath ?? "(none)"));
+		entries.Add(InfoEntry.Field("movie", e.MovieTexturePath ?? "(none)"));
+		entries.Add(InfoEntry.Field("baked tracks", $"{e.Textures.FrameCount} frame(s)"));
+		entries.Add(InfoEntry.Field("materials", $"{e.System.Materials.Count}; colour {V(e.Colour)} alpha {N(e.Alpha)}, ColorBoost {N(e.ColorBoost)}"));
+		entries.Add(InfoEntry.Field("flags", $"ViewAligned {e.ViewAligned}, Additive {e.Additive}, SoftParticles {e.SoftParticles}, DarkenAtNight {e.DarkenAtNight}, ReceiveShadows {e.ReceiveShadows}, DepthBias {e.UseDepthBias}/{e.VeryHighDepthBias}"));
+		logKeys.AddRange([e.ConfigPath, e.System.Path, "waterfall"]);
+	}
+
+	private void DescribeModelWater(WaterHit hit, List<InfoEntry> entries, List<string> logKeys)
+	{
+		PropScene scene = _propScene!;
+		IslandPropInstance instance = scene.Instances[hit.Index];
+		PropModel model = scene.Models[instance.FileIndex];
+		ObjectMaterial material = model.ModelWaterMaterial!;
+		entries.Add(new InfoEntry(InfoLineKind.Title, $"model_water {Path.GetFileName(model.DeclaredPath)}", "water"));
+		Pick(entries, hit);
+		entries.Add(InfoEntry.Field("instance", $"#{hit.Index} at {N(instance.Position.X)}, {N(instance.Position.Y)}, {N(instance.Position.Z)}"));
+		entries.Add(InfoEntry.Field("model", model.DeclaredPath));
+		entries.Add(InfoEntry.Field("descriptor", model.DescriptorPath));
+		entries.Add(InfoEntry.Section("MATERIAL"));
+		entries.Add(InfoEntry.Field("name", material.Name));
+		entries.Add(InfoEntry.Field("ShaderID", material.ShaderId?.ToString(CultureInfo.InvariantCulture) ?? "(none)"));
+		foreach ((string key, string value) in material.ModelWaterFields!.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+		{
+			entries.Add(InfoEntry.Field(key, value));
+		}
+		entries.Add(InfoEntry.Section("VARIANT"));
+		if (_propMeshByModel.TryGetValue(instance.FileIndex, out PropGpuMesh? mesh) && mesh.ModelWater is { } water)
+		{
+			entries.Add(Ok("variant", water.Variant.Path, "pipeline"));
+			entries.Add(InfoEntry.Field("technique", $"{water.Variant.Technique.Name}, stencil ref {water.Variant.StencilRef}"));
+			if ((ShippedArchive ?? _shippedSource) is { } source)
+			{
+				try
+				{
+					FxoDocument document = FxoDocument.Read(source.Read(water.Variant.Path), GameProfiles.Anno1800.FileDb, water.Variant.Path);
+					entries.Add(InfoEntry.Field("local defines", string.Join(' ', document.LocalDefines)));
+				}
+				catch (Exception exception) when (exception is IOException or InvalidDataException or KeyNotFoundException)
+				{
+					entries.Add(Warn("local defines", $"variant not re-read: {exception.Message}", "reader"));
+				}
+			}
+		}
+		else
+		{
+			entries.Add(Error("variant", "no shipped model_water pipeline: the part keeps the generic prop shading (see NF-MODEL-WATER)", "pipeline"));
+		}
+		entries.Add(InfoEntry.Section("CUT-OUTS"));
+		int affecting = 0;
+		Vector3 at = new(instance.Position.X, instance.Position.Y, instance.Position.Z);
+		for (int v = 0; v < scene.CutoutVolumes.Count; v++)
+		{
+			CutoutVolume volume = scene.CutoutVolumes[v];
+			for (int p = 0; p < volume.Instances.Count; p++)
+			{
+				if (WaterRay.TryInstanceWorld(volume.Instances[p], out Matrix4x4 world) && Matrix4x4.Invert(world, out Matrix4x4 inverse))
+				{
+					Vector3 local = Vector3.Transform(at, inverse);
+					if (Vector3.Clamp(local, volume.Mesh.BoundsMin, volume.Mesh.BoundsMax) == local)
+					{
+						affecting++;
+						entries.Add(InfoEntry.Field($"volume #{v}.{p}", $"{volume.MeshPath} ({volume.ConfigPath}) CUT_OUT_WATER {(volume.Material.CutOutWater ? 1 : 0)}"));
+					}
+				}
+			}
+		}
+		if (affecting == 0)
+		{
+			entries.Add(Note("none", "the placement origin lies inside no cut-out volume's bounds"));
+		}
+		logKeys.AddRange([model.DeclaredPath, model.DescriptorPath, "model_water"]);
+	}
+
+	private void DescribeCutout(WaterHit hit, List<InfoEntry> entries, List<string> logKeys)
+	{
+		CutoutVolume volume = _propScene!.CutoutVolumes[hit.Index];
+		IslandPropInstance placement = volume.Instances[hit.Sub];
+		entries.Add(new InfoEntry(InfoLineKind.Title, $"Cut-out {Path.GetFileName(volume.MeshPath)}", "water"));
+		Pick(entries, hit);
+		entries.Add(InfoEntry.Section("VOLUME"));
+		entries.Add(InfoEntry.Field("mesh", volume.MeshPath));
+		entries.Add(InfoEntry.Field(".cfg", volume.ConfigPath));
+		entries.Add(InfoEntry.Field("material", $"{volume.Material.Name}, ShaderID {volume.Material.ShaderId?.ToString(CultureInfo.InvariantCulture) ?? "(none)"}"));
+		entries.Add(InfoEntry.Field("CUT_OUT_TERRAIN", volume.Material.CutOutTerrain ? "1" : "0"));
+		entries.Add(InfoEntry.Field("CUT_OUT_WATER", volume.Material.CutOutWater ? "1" : "0"));
+		foreach ((string key, string value) in (volume.Material.CutoutFields ?? new Dictionary<string, string>()).OrderBy(pair => pair.Key, StringComparer.Ordinal))
+		{
+			entries.Add(InfoEntry.Field(key, value));
+		}
+		CutoutGpu? gpu = _cutouts.FirstOrDefault(c => ReferenceEquals(c.Volume, volume));
+		entries.Add(gpu != null
+			? Ok("draw", $"{gpu.Passes.Count} pass(es): {string.Join(", ", gpu.Passes.Select(p => $"{p.Name} ({Path.GetFileName(p.Variant.Path)}, stencil ref {p.Variant.StencilRef})"))}", "pipeline")
+			: Error("draw", "not drawn: the shipped cut-out pipeline refused this volume (see the cutout NOT FOUND line)", "pipeline"));
+		entries.Add(InfoEntry.Section("PLACEMENTS"));
+		entries.Add(InfoEntry.Field("picked", $"#{hit.Sub} of {volume.Instances.Count} at {N(placement.Position.X)}, {N(placement.Position.Y)}, {N(placement.Position.Z)}"));
+		foreach ((IslandPropInstance instance, int i) in volume.Instances.Select((instance, i) => (instance, i)).Take(16))
+		{
+			entries.Add(InfoEntry.Field($"#{i}", $"{N(instance.Position.X)}, {N(instance.Position.Y)}, {N(instance.Position.Z)} scale {N(instance.Scale.X)}"));
+		}
+		if (volume.Instances.Count > 16)
+		{
+			entries.Add(Note("more", $"{volume.Instances.Count - 16} further placement(s)"));
+		}
+		logKeys.AddRange([volume.MeshPath, volume.ConfigPath, "cutout"]);
+	}
+}

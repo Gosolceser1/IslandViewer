@@ -205,6 +205,7 @@ public sealed partial class PropScene
 				{
 					DeclaredPath = declared,
 					DescriptorPath = descriptorPath,
+					PropDescriptorPath = part.PropDescriptorPath,
 					// A .cfg MODEL part has no <Type>; "Decal" is the walker's marker for a
 					// generated terrain decal grid (the same value the placement path passes).
 					Type = part.Type,
@@ -212,6 +213,7 @@ public sealed partial class PropScene
 					TypeFromPropDocument = part.Type.Length != 0,
 					Mesh = SliceForMaterial(partMesh, group.Key)!,
 					LevelMeshes = levels,
+					LevelPaths = levels == null ? null : LevelPathList(part.MeshPath, CfgLevelPath),
 					Material = CfgMaterial(cfgMaterial, part.Type),
 					DiffusePath = cfgDiffuse,
 					NormalPath = cfgNormal,

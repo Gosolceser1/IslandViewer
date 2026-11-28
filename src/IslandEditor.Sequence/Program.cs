@@ -193,6 +193,10 @@ internal static class Program
 		{
 			return ArchiveProbeCommands.Extract(args);
 		}
+		if (args.Length >= 2 && string.Equals(args[0], "--prp-type-census", StringComparison.OrdinalIgnoreCase))
+		{
+			return ArchiveProbeCommands.PrpTypeCensus(args);
+		}
 		if (args.Length >= 3 && string.Equals(args[0], "--fxo-family", StringComparison.OrdinalIgnoreCase))
 		{
 			return ArchiveProbeCommands.FxoFamily(args);
@@ -201,9 +205,17 @@ internal static class Program
 		{
 			return ArchiveProbeCommands.ArchiveGrep(args);
 		}
+		if (args.Length >= 2 && string.Equals(args[0], "--decal-census", StringComparison.OrdinalIgnoreCase))
+		{
+			return DecalCensusCommand.Run(args);
+		}
 		if (args.Length >= 3 && string.Equals(args[0], "--find", StringComparison.OrdinalIgnoreCase))
 		{
 			return ArchiveProbeCommands.Find(args);
+		}
+		if (args.Length >= 3 && string.Equals(args[0], "--archive-cat", StringComparison.OrdinalIgnoreCase))
+		{
+			return ArchiveProbeCommands.ArchiveCat(args);
 		}
 		if (args.Length >= 2 && string.Equals(args[0], "--archive", StringComparison.OrdinalIgnoreCase))
 		{

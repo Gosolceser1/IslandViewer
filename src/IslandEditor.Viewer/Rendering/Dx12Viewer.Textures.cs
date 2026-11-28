@@ -91,7 +91,7 @@ public sealed partial class Dx12Viewer
 		if (string.IsNullOrWhiteSpace(declared) || _textureReader == null)
 		{
 			Console.WriteLine($"RenderOmission  shade: <{element}> is not in the ambient document; cPrefilteredDiffuseCube is a 1x1 zero face");
-			return CreateZeroCube(format, 1);
+			return PlaceholderZeroCube("irradiance-cube-" + element, $"<{element}> did not resolve to an uploadable cube", format, 1);
 		}
 		string normalised = declared.Replace('\\', '/');
 		byte[]? dds = _textureReader(normalised) ?? _textureReader(declared);
@@ -99,14 +99,14 @@ public sealed partial class Dx12Viewer
 		{
 			Console.WriteLine($"NOT FOUND  <{element}> {declared}");
 			Console.WriteLine($"RenderOmission  shade: <{element}> names {declared}, which is not in this source; cPrefilteredDiffuseCube is a 1x1 zero face");
-			return CreateZeroCube(format, 1);
+			return PlaceholderZeroCube("irradiance-cube-" + element, $"<{element}> did not resolve to an uploadable cube", format, 1);
 		}
 		if (!TryParseIrradianceCube(dds, out int width, out int height, out mips, out format, out int dataOffset, out bool block, out int bytesPerTexel, out string why))
 		{
 			Console.WriteLine($"RenderOmission  shade: <{element}> {normalised} is not an irradiance cube this pass can upload ({why}); using a 1x1 zero face");
 			format = Format.R16G16B16A16_Float;
 			mips = 1;
-			return CreateZeroCube(format, 1);
+			return PlaceholderZeroCube("irradiance-cube-" + element, $"<{element}> did not resolve to an uploadable cube", format, 1);
 		}
 		resolved = true;
 		edge = width;
@@ -130,24 +130,19 @@ public sealed partial class Dx12Viewer
 		{
 			Console.WriteLine($"NOT FOUND  {path}");
 			Console.WriteLine("RenderOmission  shade: cPrefilteredBRDF (functions_pbr_lighting.fxh:204) did not resolve; the environment specular scale is 0");
-			return UploadFlat(Format.R16G16B16A16_Float, 8);
+			return PlaceholderFlat("brdf-lut", "cPrefilteredBRDF did not resolve; environment specular scale 0", Format.R16G16B16A16_Float, 8);
 		}
 		if (!TryParseBrdf(dds, out int width, out int height, out _brdfMips, out _brdfFormat, out int dataOffset, out bool block, out int bytesPerTexel, out string why))
 		{
 			Console.WriteLine($"RenderOmission  shade: cPrefilteredBRDF {path} is not a 2D texture this pass can upload ({why}); the environment specular scale is 0");
 			_brdfFormat = Format.R16G16B16A16_Float;
 			_brdfMips = 1;
-			return UploadFlat(Format.R16G16B16A16_Float, 8);
+			return PlaceholderFlat("brdf-lut", "cPrefilteredBRDF did not resolve; environment specular scale 0", Format.R16G16B16A16_Float, 8);
 		}
 		Console.WriteLine($"shade    cPrefilteredBRDF {path}  {width}x{height} {_brdfFormat}  {_brdfMips} mip(s)  (functions_pbr_lighting.fxh:204, renderer.c:412559)");
 		return Upload2D(dds, width, height, _brdfMips, _brdfFormat, dataOffset, block, bytesPerTexel);
 	}
 
-	private ID3D12Resource UploadFlat(Format format, int bytesPerTexel)
-	{
-		byte[] pixel = new byte[bytesPerTexel];
-		return Upload2D(pixel, 1, 1, 1, format, 0, false, bytesPerTexel);
-	}
 
 	private ID3D12Resource Upload2D(byte[] source, int width, int height, int mips, Format format, int dataOffset, bool block, int bytesPerTexel)
 	{
@@ -215,7 +210,7 @@ public sealed partial class Dx12Viewer
 		view.Texture2D.MipLevels = (uint)Math.Max(1, mips);
 		view.Texture2D.PlaneSlice = 0;
 		view.Texture2D.ResourceMinLODClamp = 0f;
-		_device.CreateShaderResourceView(resource, view, handle);
+		_device.CreateSrvNoted(resource, view, handle);
 	}
 
 	private static bool TryParseBrdf(byte[] dds, out int width, out int height, out int mips, out Format format, out int dataOffset, out bool block, out int bytesPerTexel, out string why)
@@ -289,15 +284,9 @@ public sealed partial class Dx12Viewer
 		view.TextureCube.MostDetailedMip = 0;
 		view.TextureCube.MipLevels = (uint)Math.Max(1, mips);
 		view.TextureCube.ResourceMinLODClamp = 0f;
-		_device.CreateShaderResourceView(resource, view, handle);
+		_device.CreateSrvNoted(resource, view, handle);
 	}
 
-	private ID3D12Resource CreateZeroCube(Format format, int mips)
-	{
-		int texel = format == Format.R16G16B16A16_Float ? 8 : 16;
-		byte[] pixel = new byte[6 * Math.Max(1, mips) * texel];
-		return UploadCube(pixel, 1, 1, mips, format, 0, block: false, bytesPerTexel: texel);
-	}
 
 	private ID3D12Resource UploadR32(float[] pixels, int width, int height)
 	{

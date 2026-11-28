@@ -270,7 +270,9 @@ public sealed record RiverMesh(
 				missingTurbidity++;
 			}
 			// RenderFlags absent = 3: the river property serializer's own default (CPropertyRiver
-			// FUN_140da6080 writes RenderFlags 3 before serialising, docs/anno1800/water/ANNO1800-WATER.md C5.3),
+			// FUN_140da6080 writes RenderFlags 3 before serialising, docs/anno1800/water/ANNO1800-WATER.md C5.3;
+			// the CPropertyLake serializer FUN_14105e000 writes the same RenderFlags 3 / WaterColor 0xff0a5596,
+			// catalog §29/§30),
 			// matching the 24 captured rivers; it drives the start/end fade only (water_inland_water.fx:630-638).
 			int flags = spline.RenderFlags ?? 3;
 			if (spline.Kind == "Lake")

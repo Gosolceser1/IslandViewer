@@ -307,7 +307,7 @@ internal sealed class PostChain : IDisposable
 		{
 			CpuDescriptorHandle handle = srvBase;
 			handle.Ptr = UIntPtr.Add(srvBase.Ptr, (int)(increment * (uint)i));
-			device.CreateShaderResourceView(sceneColor, null, handle);
+			device.CreateSrvNoted(sceneColor, null, handle);
 		}
 		CreatePostSrv(device, PostPassSrvWindow.BlurHorizontal, 0, _bright0!);
 		CreatePostSrv(device, PostPassSrvWindow.BlurVertical, 0, _bright1!);
@@ -343,7 +343,7 @@ internal sealed class PostChain : IDisposable
 			uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 			CpuDescriptorHandle handle = SrvHeap!.GetCPUDescriptorHandleForHeapStart();
 			handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)(window * PostSrvWindowSize + 5)));
-			device.CreateShaderResourceView(exposureBuffer, EyeAdaptationPass.StructuredView(EyeAdaptationPass.ExposureBufferBytes / sizeof(float)), handle);
+			device.CreateSrvNoted(exposureBuffer, EyeAdaptationPass.StructuredView(EyeAdaptationPass.ExposureBufferBytes / sizeof(float)), handle);
 		}
 	}
 
@@ -357,7 +357,7 @@ internal sealed class PostChain : IDisposable
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = SrvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)((int)window * PostSrvWindowSize + slot)));
-		device.CreateShaderResourceView(resource, null, handle);
+		device.CreateSrvNoted(resource, null, handle);
 	}
 
 	/// <summary>A null Texture3D view at <paramref name="slot"/> (the LUT slot when no LUT ships).</summary>
@@ -370,7 +370,7 @@ internal sealed class PostChain : IDisposable
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = SrvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)((int)window * PostSrvWindowSize + slot)));
-		device.CreateShaderResourceView(null, new ShaderResourceViewDescription
+		device.CreateSrvNoted(null, new ShaderResourceViewDescription
 		{
 			Format = Format.R8G8B8A8_UNorm,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture3D,

@@ -420,12 +420,12 @@ public sealed partial class Dx12Viewer
 			uint nullIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 			CpuDescriptorHandle nullHandle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 			nullHandle.Ptr = UIntPtr.Add(nullHandle.Ptr, (int)(nullIncrement * 3));
-			_device.CreateShaderResourceView(null, nullLut, nullHandle);
+			_device.CreateSrvNoted(null, nullLut, nullHandle);
 			if (_props.SrvHeap != null && _props.LutDescriptor >= 0)
 			{
 				CpuDescriptorHandle propNull = _props.SrvHeap.GetCPUDescriptorHandleForHeapStart();
 				propNull.Ptr = UIntPtr.Add(propNull.Ptr, (int)(nullIncrement * (uint)_props.LutDescriptor));
-				_device.CreateShaderResourceView(null, nullLut, propNull);
+				_device.CreateSrvNoted(null, nullLut, propNull);
 			}
 			return;
 		}
@@ -478,12 +478,12 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * 3));
-		_device.CreateShaderResourceView(_colorGradingLut, null, handle);
+		_device.CreateSrvNoted(_colorGradingLut, null, handle);
 		if (_props.SrvHeap != null && _props.LutDescriptor >= 0)
 		{
 			CpuDescriptorHandle propHandle = _props.SrvHeap.GetCPUDescriptorHandleForHeapStart();
 			propHandle.Ptr = UIntPtr.Add(propHandle.Ptr, (int)(increment * (uint)_props.LutDescriptor));
-			_device.CreateShaderResourceView(_colorGradingLut, null, propHandle);
+			_device.CreateSrvNoted(_colorGradingLut, null, propHandle);
 		}
 
 		_lutEnabled = 1f;
@@ -569,12 +569,12 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * 4));
-		_device.CreateShaderResourceView(_blueNoise, null, handle);
+		_device.CreateSrvNoted(_blueNoise, null, handle);
 		if (_props.SrvHeap != null && _props.NoiseDescriptor >= 0)
 		{
 			CpuDescriptorHandle propHandle = _props.SrvHeap.GetCPUDescriptorHandleForHeapStart();
 			propHandle.Ptr = UIntPtr.Add(propHandle.Ptr, (int)(increment * (uint)_props.NoiseDescriptor));
-			_device.CreateShaderResourceView(_blueNoise, null, propHandle);
+			_device.CreateSrvNoted(_blueNoise, null, propHandle);
 		}
 		_blueNoiseEnabled = 1f;
 		Console.WriteLine($"noise    {size}x{size} R8_UNORM  from {blueNoisePath} (engine name {ShippedPost.BlueNoiseEnginePath}, 0x14520a9c0)  cBlueNoiseTex (posteffect_aa_bloom.fx:98 TEXELFETCH .r, & 31)");

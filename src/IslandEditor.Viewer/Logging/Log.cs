@@ -109,6 +109,25 @@ public static partial class Log
 	/// True when the human line for <paramref name="key"/> should print. Errors always print; other
 	/// levels print the first <see cref="TextCap"/> occurrences and are counted after that.
 	/// </summary>
+	/// <summary>(code, key, text) already recorded on this island; cleared by <see cref="BeginIsland"/>.</summary>
+	private static readonly ConcurrentDictionary<string, byte> Recorded = new();
+
+	/// <summary>
+	/// A typed omission or NOT FOUND is a fact about the run, so an identical record (same code, key and
+	/// text) is recorded once per island. Call sites inside the frame loop (shader-slot binds, per-draw
+	/// paths) otherwise emitted one record per frame: RO-WATER-EFFECTS-VIS reached x15,512 in one session.
+	/// Repeats are counted in <see cref="Suppressed"/> (report.md section 5), not emitted.
+	/// </summary>
+	private static bool IsRepeat(string code, string key, string text)
+	{
+		if (Recorded.TryAdd(code + "|" + key + "|" + text, 0))
+		{
+			return false;
+		}
+		Suppressed.AddOrUpdate(key, 1, (_, n) => n + 1);
+		return true;
+	}
+
 	private static bool ShouldPrint(string key, string level)
 	{
 		if (TextCap <= 0 || level == "Error")
@@ -139,6 +158,11 @@ public static partial class Log
 
 		LogKind kind = DebugLog.ClassifyText(text);
 		string level = DebugLog.LevelForKind(kind).ToString();
+		// The same gap printed again with the same text (a frame-loop call site) is one record per island.
+		if (kind is LogKind.Omission or LogKind.NotFound && IsRepeat("legacy", key, text))
+		{
+			return;
+		}
 		// Cap only the repeated gaps (omissions / missing data). Informational tables such as the
 		// material-map dominant ids share one template but carry distinct values, and collapsing them
 		// hides the table rather than the noise.
@@ -211,9 +235,13 @@ public static partial class Log
 	public static void Omission(string code, string key, string text,
 		Confidence confidence = Confidence.Unset, params string[] evidence)
 	{
+		if (IsRepeat(code, key, text))
+		{
+			return;
+		}
 		if (ShouldPrint(key, "Warning"))
 		{
-			DebugLog.Note("RenderOmission  " + text);
+			DebugLog.Note("RenderOmission  " + text, LogLevel.Warning, code, levelFromKind: true);
 		}
 		Emit(Event("Warning", "Omission", "rd3d", "CIslandViewer::Render", key, text, 0, code, confidence, evidence));
 	}
@@ -231,9 +259,13 @@ public static partial class Log
 		string line = items.Length == 0
 			? "NOT FOUND  " + text
 			: $"NOT FOUND  {text} ({items.Length}): {string.Join(", ", items)}";
+		if (IsRepeat(code, key, line))
+		{
+			return;
+		}
 		if (ShouldPrint(key, level))
 		{
-			DebugLog.Note(line, ToLogLevel(level));
+			DebugLog.Note(line, ToLogLevel(level), code);
 		}
 		Emit(Event(level, "NotFound", "rdsdk", "CIslandViewer::Load", key, text, 0, code, Confidence.Unset,
 			Array.Empty<string>(), items: items.Length == 0 ? null : items));

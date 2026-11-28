@@ -11,14 +11,9 @@ namespace IslandEditor.Viewer;
 internal static partial class ConsoleLogLayout
 {
 	private const string Reset = "\u001b[0m";
-	private const string Grey = "\u001b[90m";
-	private const string Cyan = "\u001b[96m";
 
-	/// <summary>Width of "HH:mm:ss  TAG   ", which continuation lines are indented by.</summary>
-	internal const int Indent = 16;
-
-	[GeneratedRegex(@"^(?:RenderOmission|NOT FOUND)\s+")]
-	private static partial Regex ClassifierPrefix();
+	/// <summary>Width of "HH:mm:ss  i TAG   ", which continuation lines are indented by.</summary>
+	internal const int Indent = 18;
 
 	[GeneratedRegex(@"^([A-Za-z][\w.-]*)\s{2,}")]
 	private static partial Regex Category();
@@ -32,27 +27,30 @@ internal static partial class ConsoleLogLayout
 	/// </summary>
 	internal static bool IsPeriodicStatus(string text) => PeriodicStatus().IsMatch(text);
 
-	internal static string Tag(LogLevel level, LogKind kind) => (level, kind) switch
-	{
-		(_, LogKind.Omission) => "OMIT",
-		(_, LogKind.NotFound) => "MISS",
-		(LogLevel.Emergency or LogLevel.Alert or LogLevel.Critical or LogLevel.Error, _) => "ERROR",
-		(LogLevel.Warning, _) => "WARN",
-		_ => "info",
-	};
-
-	private static string Colour(string tag) => tag switch
-	{
-		"ERROR" or "MISS" => "\u001b[91m",
-		"WARN" or "OMIT" => "\u001b[93m",
-		_ => "\u001b[37m",
-	};
+	/// <summary>24-bit ANSI foreground for a palette colour (the shared <see cref="LogView"/> palette).</summary>
+	private static string Fg(uint rgb) => $"\u001b[38;2;{(rgb >> 16) & 0xFF};{(rgb >> 8) & 0xFF};{rgb & 0xFF}m";
 
 	/// <summary>The window's text for one entry, with colour. <paramref name="columns"/> is the window width in characters.</summary>
+	internal static string Render(LogEntry entry, int columns)
+	{
+		LogSeverity severity = LogView.SeverityOf(entry);
+		return Render(entry.Time, severity, LogView.CodeOf(entry), entry.Text, entry.Count, columns);
+	}
+
+	/// <summary>Test and compatibility form: severity from level and kind, code inferred from the text.</summary>
 	internal static string Render(DateTime time, LogLevel level, LogKind kind, string text, int count, int columns)
 	{
-		string tag = Tag(level, kind);
-		string message = ClassifierPrefix().Replace(text, "", 1);
+		LogEntry entry = new(time, 0, level, kind, LogModule.Rd3d, "", text) { Count = count };
+		return Render(entry, columns);
+	}
+
+	/// <summary>
+	/// Same columns as the log panel and the log window: time, icon + severity, code, message. Paths
+	/// stay full here: a console has no tooltip, and the text is what gets copied out of it.
+	/// </summary>
+	private static string Render(DateTime time, LogSeverity severity, string code, string text, int count, int columns)
+	{
+		string message = LogView.StripPrefix(text);
 		string category = "";
 		Match match = Category().Match(message);
 		if (match.Success)
@@ -62,14 +60,14 @@ internal static partial class ConsoleLogLayout
 		}
 		if (count > 1)
 		{
-			message += $" (x{count})";
+			message += $"  x{count}";
 		}
-		string colour = Colour(tag);
-		string lead = category.Length > 0 ? category + " " : "";
+		string colour = Fg(LogView.Rgb(severity));
+		string lead = (code.Length > 0 ? code + "  " : "") + (category.Length > 0 ? category + " " : "");
 		IReadOnlyList<string> lines = Wrap(lead + message, columns - Indent);
 		StringBuilder output = new();
-		output.Append(Grey).Append(time.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)).Append("  ");
-		output.Append(colour).Append(tag.PadRight(Indent - 10));
+		output.Append(Fg(LogView.TextTertiary)).Append(time.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)).Append("  ");
+		output.Append(colour).Append(LogView.IconAscii(severity)).Append(' ').Append(LogView.Label(severity).PadRight(Indent - 12));
 		for (int i = 0; i < lines.Count; i++)
 		{
 			if (i > 0)
@@ -77,9 +75,10 @@ internal static partial class ConsoleLogLayout
 				output.Append("\r\n").Append(' ', Indent);
 			}
 			string line = lines[i];
-			if (i == 0 && category.Length > 0)
+			if (i == 0 && lead.Length > 0 && line.Length >= lead.Length - 1)
 			{
-				output.Append(Cyan).Append(category).Append(colour).Append(line[category.Length..]);
+				int codeEnd = code.Length > 0 ? code.Length + 2 : 0;
+				output.Append(Fg(LogView.Accent)).Append(line[..Math.Min(line.Length, codeEnd + category.Length)]).Append(colour).Append(line[Math.Min(line.Length, codeEnd + category.Length)..]);
 			}
 			else
 			{

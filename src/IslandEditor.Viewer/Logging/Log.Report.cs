@@ -29,7 +29,7 @@ public static partial class Log
 		if (c.StartsWith("TERRAIN", StringComparison.Ordinal) || c is "MESH-PAGE" or "HEIGHT-PAGE" or "NORMAL-PAGE" or "CLIFF" or "TINT") return "Terrain";
 		if (c is "MATERIAL" or "DIFFUSE-ENABLED" or "ALPHAREF" or "METALLIC-AO" or "GLOSS-GLOW") return "Materials";
 		if (c.StartsWith("PROP", StringComparison.Ordinal) || c.StartsWith("PLACEMENT", StringComparison.Ordinal)
-			|| c is "NONDRAWABLE" or "CLOTH" or "SKINNED" or "CUTOUT-VOLUME" or "START-INVISIBLE" or "FLOWERS" or "FEEDBACK" or "CFG-ELEMENT" or "CFG-SCALE" or "CFG-RENDERFLAGS") return "Props and placement";
+			|| c is "NONDRAWABLE" or "CLOTH" or "SKINNED" or "CUTOUT-VOLUME" or "START-INVISIBLE" or "FLOWERS" or "FEEDBACK" or "CFG-ELEMENT" or "CFG-SCALE" or "CFG-RENDERFLAGS" or "MODEL-GLASS" or "DECAL") return "Props and placement";
 		if (c.StartsWith("WATER", StringComparison.Ordinal)) return "Water";
 		if (c is "SHADOW") return "Shadows";
 		if (c is "SKY" or "ATMOSPHERE" or "AMBIENT-FIELD") return "Sky, atmosphere, light";
@@ -80,6 +80,26 @@ public static partial class Log
 		return rows;
 	}
 
+	/// <summary>
+	/// Lines per subsystem, in report order: <c>Attention</c> counts NF-/CLAMP-/error-level codes,
+	/// <c>Omissions</c> counts RO- codes. Shared by report.md, summary.json and the log views.
+	/// </summary>
+	public static IReadOnlyList<LogSubsystemCount> SubsystemCounts()
+	{
+		return CodeCounts
+			.GroupBy(p => Subsystem(p.Key))
+			.OrderBy(g => SubsystemRank(g.Key))
+			.Select(g => new LogSubsystemCount(
+				g.Key,
+				g.Where(p => IsAttention(p.Key)).Sum(p => p.Value),
+				g.Where(p => !IsAttention(p.Key)).Sum(p => p.Value),
+				g.Count()))
+			.ToList();
+	}
+
+	private static bool IsAttention(string code) =>
+		code.StartsWith("NF-", StringComparison.Ordinal) || code.StartsWith("CLAMP-", StringComparison.Ordinal) || CodeLevelErrors.ContainsKey(code);
+
 	/// <summary>Human report: problems first, then the load timeline, metrics, and omissions by subsystem.</summary>
 	private static string BuildReport(List<string> lint)
 	{
@@ -94,6 +114,17 @@ public static partial class Log
 		b.AppendLine("|---:|---:|---:|---:|---:|---:|");
 		b.AppendLine($"| {Kind("Error")} | {Kind("NotFound")} | {Kind("Omission")} | {Kind("Clamped")} | {FailedInvariants.Count} | {Kind("Info")} |");
 		b.AppendLine();
+
+		if (SubsystemCounts() is { Count: > 0 } subsystems)
+		{
+			b.AppendLine("| subsystem | needs attention | omissions | codes |");
+			b.AppendLine("|---|---:|---:|---:|");
+			foreach (LogSubsystemCount s in subsystems)
+			{
+				b.AppendLine($"| {s.Name} | {(s.Attention > 0 ? $"**{s.Attention}**" : "0")} | {s.Omissions} | {s.Codes} |");
+			}
+			b.AppendLine();
+		}
 
 		b.AppendLine("## 1. Needs attention");
 		b.AppendLine();
@@ -185,7 +216,11 @@ public static partial class Log
 			}
 			b.AppendLine();
 		}
+		AppendReportSections(b);
 		b.AppendLine("Files: `events.jsonl` (every record), `summary.json` (machine counts), `report.md` (this).");
 		return b.ToString();
 	}
 }
+
+/// <summary>Record lines of one subsystem: needs-attention codes and known omissions.</summary>
+public readonly record struct LogSubsystemCount(string Name, int Attention, int Omissions, int Codes);

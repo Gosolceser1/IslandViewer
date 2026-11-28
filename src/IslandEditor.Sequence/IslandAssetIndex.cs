@@ -25,6 +25,13 @@ public sealed class IslandAssetIndex
 
 		/// <summary><c>Values/Mesh/InitialVisibility</c> as the asset states it; null when it does not.</summary>
 		public bool? InitialVisibility { get; init; }
+
+		/// <summary>
+		/// Every leaf under the asset's own <c>&lt;Values&gt;</c> as (path below Values, text), in document order, with
+		/// no selection of fields. Only kept by <see cref="Read"/> (the GUIDs an island places); empty otherwise.
+		/// Nested reference <c>Asset</c> elements are skipped, as for every other field.
+		/// </summary>
+		public IReadOnlyList<(string Path, string Value)> ValueFields { get; init; } = [];
 	}
 
 	private readonly Dictionary<string, List<AssetRecord>> _records;
@@ -54,7 +61,7 @@ public sealed class IslandAssetIndex
 		HashSet<string> wanted = guids.ToHashSet(StringComparer.Ordinal);
 		return new IslandAssetIndex(wanted.Count == 0
 			? new Dictionary<string, List<AssetRecord>>(StringComparer.Ordinal)
-			: Parse(assetsXml, (guid, _) => guid != null && wanted.Contains(guid))) { Visibility = visibility };
+			: Parse(assetsXml, (guid, _) => guid != null && wanted.Contains(guid), keepValues: true)) { Visibility = visibility };
 	}
 
 	/// <summary>Reads every record of the asset document that carries a GUID.</summary>
@@ -77,7 +84,7 @@ public sealed class IslandAssetIndex
 			text != null && text.Contains(token, StringComparison.OrdinalIgnoreCase);
 	}
 
-	private static Dictionary<string, List<AssetRecord>> Parse(Stream assetsXml, Func<string?, AssetRecord, bool> accept)
+	private static Dictionary<string, List<AssetRecord>> Parse(Stream assetsXml, Func<string?, AssetRecord, bool> accept, bool keepValues = false)
 	{
 		Dictionary<string, List<AssetRecord>> records = new(StringComparer.Ordinal);
 		XmlReaderSettings settings = new()
@@ -98,6 +105,9 @@ public sealed class IslandAssetIndex
 		bool? initialVisibility = null;
 		List<string> valuesSections = new();
 		List<string> configFiles = new();
+		// Element names by depth below the asset (index 0 = the asset's direct child), for ValueFields paths.
+		List<string> path = new();
+		List<(string, string)> valueFields = new();
 		// Shipped assets.xml nests Asset elements inside Asset (8,088 nested elements inside 1,601
 		// of 104,190 records in the 1800 document), e.g.
 		// Asset/Values/ConstructionAI/UnlockReferenceAssets/Item/Asset. Those are references to other
@@ -126,6 +136,7 @@ public sealed class IslandAssetIndex
 					initialVisibility = null;
 					valuesSections = new List<string>();
 					configFiles = new List<string>();
+					valueFields = new List<(string, string)>();
 					continue;
 				}
 				if (assetDepth < 0 || nestedAssets.Count > 0)
@@ -133,6 +144,15 @@ public sealed class IslandAssetIndex
 					continue;
 				}
 				int depth = reader.Depth;
+				if (keepValues)
+				{
+					int slot = depth - assetDepth - 1;
+					while (path.Count > slot)
+					{
+						path.RemoveAt(path.Count - 1);
+					}
+					path.Add(reader.LocalName);
+				}
 				if (depth == assetDepth + 2)
 				{
 					// Direct children of <Values>: the asset's own record of which subsystems it carries.
@@ -162,7 +182,7 @@ public sealed class IslandAssetIndex
 					}
 					if (reader.Depth == assetDepth)
 					{
-						AssetRecord record = new(template, name, valuesSections.ToArray(), configFiles.ToArray()) { OnlyVisibleInEditor = onlyVisibleInEditor, InitialVisibility = initialVisibility };
+						AssetRecord record = new(template, name, valuesSections.ToArray(), configFiles.ToArray()) { OnlyVisibleInEditor = onlyVisibleInEditor, InitialVisibility = initialVisibility, ValueFields = valueFields.ToArray() };
 						if (guid != null && accept(guid, record))
 						{
 							if (!records.TryGetValue(guid, out List<AssetRecord>? matches))
@@ -176,6 +196,15 @@ public sealed class IslandAssetIndex
 					}
 				}
 				continue;
+			}
+			if (keepValues && assetDepth >= 0 && nestedAssets.Count == 0)
+			{
+				// Leaf text under Values: the element path from Values' child down to the text's parent.
+				int leaf = reader.Depth - assetDepth - 1;
+				if (leaf >= 2 && leaf <= path.Count && path[0] == "Values")
+				{
+					valueFields.Add((string.Join("/", path.Take(leaf).Skip(1)), reader.Value.Trim()));
+				}
 			}
 			if (assetDepth < 0 || nestedAssets.Count > 0 || reader.Depth != leafDepth + 1)
 			{
@@ -304,6 +333,21 @@ public sealed class IslandAssetIndex
 			VariationCount = files.Count,
 		};
 	}
+}
+
+/// <summary>
+/// The asset records of the GUIDs the loaded island places (filled by the placement resolve, read-only for the
+/// viewer's inspector). Only those GUIDs are kept, so the 289 MB document is never held.
+/// </summary>
+public static class PlacedAssetRecords
+{
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, IslandAssetIndex.AssetRecord> Records = new(StringComparer.Ordinal);
+
+	public static void Add(string guid, IslandAssetIndex.AssetRecord record) => Records.TryAdd(guid, record);
+
+	public static IslandAssetIndex.AssetRecord? Find(string? guid) => guid != null && Records.TryGetValue(guid, out IslandAssetIndex.AssetRecord? record) ? record : null;
+
+	public static void Clear() => Records.Clear();
 }
 
 /// <summary>

@@ -7,9 +7,8 @@
 
   Columns: stem, region, exit, pngBytes, md5, dx12, firstFail, note
 
-  dx12 is false when the frame came from the software rasterizer ("DX12 UNAVAILABLE" in the log), so a
-  run can be exit 0 and still not have exercised the renderer - the column exists so that is visible
-  instead of being counted as a pass.
+  dx12 is false when the frame came from the software rasterizer ("DX12 UNAVAILABLE" in the log), and such a row
+  is counted as failed even when exit is 0. The viewer itself now exits 4 and writes no PNG in that case.
 #>
 param(
 	[string]$Game = "C:\Program Files (x86)\Steam\steamapps\common\Anno 1800",
@@ -84,7 +83,9 @@ foreach ($row in $rows) {
 	}
 	$note = ""
 	if ($exit -ne 0) { $fail++; $note = "exit $exit" }
-	if (-not $dx12) { $note = ($note + " software-render").Trim() }
+	# A run without a DX12 device is a FAIL whatever its exit code (an older build exited 0 and still
+	# wrote a software-rasterized PNG after an E_INVALIDARG pipeline failure).
+	if (-not $dx12) { if ($exit -eq 0) { $fail++ }; $note = ($note + " FAIL dx12-unavailable").Trim() }
 	('"{0}","{1}",{2},{3},"{4}",{5},"{6}","{7}"' -f `
 		$row.stem, $row.region, $exit, $bytes, $md5, $dx12.ToString().ToLower(), ($firstFail -replace '"', "'"), $note) |
 		Add-Content $csv

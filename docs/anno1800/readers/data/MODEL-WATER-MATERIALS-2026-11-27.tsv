@@ -1,0 +1,65 @@
+field	materials	min	max	samples
+i	630	0	4	0 | 1 | 2 | 3
+Name	397			water |  | dirtyCanal | canal
+ADJUST_TO_TERRAIN_HEIGHT	217	0	1	1 | 0
+Common	217			Common | 
+ConfigType	217			MATERIAL
+DETAIL_MAP_ENABLED	217	0	1	0 | 1
+DIFFUSE_ENABLED	217	0	1	0 | 1
+Environment	217			Environment | 
+FLOW_MAP_ENABLED	217	0	1	1 | 0
+NORMAL_ENABLED	217	0	1	1 | 0
+NumBonesPerVertex	217	0	1	0 | 1
+ShaderID	217	7	7	7
+TerrainAdaption	217			TerrainAdaption | 
+VERTEX_COLORED_TERRAIN_ADAPTION	217	0	0	0
+VERTEX_COLOR_FOAM	217	0	0	0
+VertexFormat	217			P4h_N4b_G4b_B4b_T2h | P4h_N4b_G4b_B4b_T2h_I4b
+cDiffuseColor.b	217	0.056659	1.375129	0.650980 | 0.588235 | 0.325490 | 0.290000
+cDiffuseColor.g	217	0.017988	1.882353	0.556863 | 0.427451 | 0.650980 | 0.710000
+cDiffuseColor.r	217	0.003922	2	0.235294 | 0.003922 | 0.650980 | 0.680000
+cEnvironmentBoundingBox.w	217	3.564	9.786	4.000000 | 6.676000 | 8.453000 | 6.230000
+cEnvironmentBoundingBox.x	217	0	6	0.000000 | 1.778000 | 6.000000
+cEnvironmentBoundingBox.y	217	0	7.778	0.000000 | 3.778000 | 7.778000 | 7.000000
+cEnvironmentBoundingBox.z	217	0	3.111	0.000000 | 3.111000 | 2.444000
+cFlowNormalIntensity	217	0	2.708	1.208000 | 0.688000 | 0.810000 | 1.063000
+cFlowSpeed	217	0.01	1	0.450000 | 0.264000 | 0.100000 | 0.113000
+cGlossinessFactor	217	0	2	0.692000 | 1.000000 | 0.639000 | 0.597000
+cModelDiffTex	217			data/graphics/effects/default_model_diffuse.png | data/cdlc09/graphics/props/maps/medieval_props_diff.psd | data/cdlc14/graphics/buildings/ornamental/aquarium/maps/water_plane_01_norm.psd | test_data/graphics/dummy/david/buildings/addon_01/saltfarm/maps/salt_basin_diff.psd
+cModelNormalTex	217			data/graphics/effects/water/water_plane_01_norm.psd | data/graphics/effects/default_model_normal.png | test_data/graphics/dummy/david/buildings/addon_01/saltfarm/maps/salt_basin_norm.psd | data/graphics/effects/water/algae_norm.psd
+cUseLocalEnvironmentBox	217	0	1	0 | 1
+cWaterDepth	217	0	1	0.951000 | 0.764000 | 0.950000 | 0.917000
+cWaterDepthFade	217	0	0.521	0.118000 | 0.069000 | 0.000000 | 0.076000
+cWaterDistortion	217	0.01	1	0.540000 | 0.601000 | 0.710000 | 0.691000
+cWaterFoam	217	0	0.972	0.000000 | 0.931000 | 0.444000 | 0.220000
+cWaterTexScale	217	0.929	9.221	9.221000 | 3.000000 | 4.000000 | 2.040000
+ABSOLUTE_TERRAIN_ADAPTION	215	0	0	0
+cWaterDetailNormTex	215			data/graphics/effects/water/algae_norm.psd | data/graphics/effects/default_model_normal.png | data/graphics/effects/water/duckweed_norm.psd | data/graphics/effects/water/water_plane_01_norm.psd
+cWaterDetailTex	215			data/graphics/effects/water/algae.psd | data/graphics/effects/default_model_transparent_diff.psd | data/graphics/effects/water/duckweed.psd | data/dlc02/graphics/buildings/cultural/cultural_03/cultural_03_module_02/cultural_03_module_02_a/maps/cultural_03_duckweed.psd
+DetailMap	212			DetailMap | 
+FlowMap	212			FlowMap | 
+OceanWaveTexture	212			OceanWaveTexture | 
+USE_SMALL_WAVE_TEXTURE	212	0	1	1 | 0
+cBaseReflectivity	212	0.063	1	0.167000 | 0.729000 | 0.170000 | 0.278000
+cSmallWaveTexScale	212	0.148	4.311	0.912000 | 4.311000 | 1.000000 | 2.500000
+cWaterFlowTex	192			data/graphics/effects/animated/still_water_flowmap.psd | data/graphics/effects/animated/waterfall_flowmap02.psd | data/graphics/effects/water/water_animated.psd | data/graphics/shared_textures/water/water_flowmap_twirl01.psd
+DisableReviveDistance	183	0	0	0
+FileName	180			data\cdlc05\graphics\buildings\ornamental\canal\rdm\1x1_water_plane.rdm | data\cdlc05\graphics\buildings\ornamental\canal_02\rdm\1x1_water_plane.rdm | data\cdlc05\graphics\buildings\ornamental\grass_platforms\rdm\1x1_water_plane.rdm | data\cdlc09\graphics\buildings\ornamental\fountain1404\rdm\fountain1404_lod0.rdm
+IgnoreRuinState	177	0	1	0 | 1
+Indices	153			
+DYE_MASK_ENABLED	5	0	0	0
+GLOW_ENABLED	5	0	0	0
+Glow	5			Glow | 
+cEmissiveColor.b	5	2	2	2.000000
+cEmissiveColor.g	5	2	2	2.000000
+cEmissiveColor.r	5	2	2	2.000000
+cOpacity	5	0	0.438	0.438000 | 0.000000
+cTexScrollSpeed	5	0	1	0.000000 | 1.000000
+EXCLUDE_FROM_SSR_ENABLED	3	0	0	0
+LATE_PRE_DEPTH	3	0	0	0
+LINEAR_SHADOW_INTERPOLATION_ENABLED	3	0	0	0
+cAlphaRef	3	0	1	0.503000 | 1.000000 | 0.000000
+cDynamicEnvironment	3	0	0	0
+cModelShadowBias	3	0	0	0.000000
+NIGHT_GLOW_ENABLED	2	0	0	0
+SCAO_ENABLED	2	1	1	1

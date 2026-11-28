@@ -1,4 +1,5 @@
 using System.Numerics;
+using IslandEditor.Sequence;
 using IslandEditor.Viewer.Passes;
 using IslandEditor.Viewer.Water;
 using Vortice.Direct3D12;
@@ -297,6 +298,9 @@ internal sealed class WaterPass : IDisposable
 
 	public bool HasWater => _patches != null && _constants != null;
 
+	/// <summary>Read-only: the ocean patch cascade (the water inspector picks against its visible leaves).</summary>
+	internal OceanPatchMesh? Patches => _patches;
+
 	public WaterPass(ID3D12Device device, RenderPath renderPath)
 	{
 		_device = device;
@@ -399,8 +403,10 @@ internal sealed class WaterPass : IDisposable
 	/// </summary>
 	private void ReportPatchOmissions()
 	{
-		Log.Omission("RO-WATER-PATCH", "water.patch.drycull",
-			"the ocean quadtree's dry-patch cull (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16: patches entirely over land are culled) is not applied: the viewer has no CPU island water mask over a patch rectangle - the surface rejects land per pixel from the scene depth (Water.hlsl:546) - so every leaf of the cascade is drawn and the printed patch count is the tree's full set, not the engine's visible set");
+		// The dry-patch cull is wired by SetIslandFootprint, which runs immediately after Load on every
+		// path that creates the cascade: it either installs the cull from the island's own
+		// GameSessionManager/WorldManager/Water mask or reports that the mask is absent (the omission
+		// is emitted there, so it is never reported for a run that does apply the cull).
 		Log.Omission("RO-WATER-PATCH", "water.patch.seams",
 			"the engine's patch joins are a separate no-cull triangle list, technique 1, 15 of its 161 surface draws (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #4 and .2.3); the 288/570-index seam packing is not established, so the cascade is drawn as technique 0's shared grid with the 2:1 edge stitch OceanPatchMesh.BuildIndices builds (INFERRED) and no separate seam draw is issued");
 		Log.Omission("RO-WATER-PATCH", "water.patch.visibilityblock",
@@ -414,6 +420,66 @@ internal sealed class WaterPass : IDisposable
 	public void SetIslandFootprint(TerrainMesh terrain)
 	{
 		_footprint = new Vector4(0f, 0f, terrain.GridWorldX, terrain.GridWorldZ);
+		// The engine's dry-patch cull (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16:
+		// patches entirely over land are not drawn). The mask it needs is shipped with the island:
+		// GameSessionManager/WorldManager/Water, 1 bit per world unit, 1 = land. Without it every leaf
+		// of the cascade is drawn and the omission says why.
+		// The engine's "dry" predicate is NOT FOUND: #16 is a capture observation (patches over land are
+		// missing), not a read of the test. WorldManager/Water is the gameplay navigation mask, whose
+		// land bit also covers shallow, non-navigable sea, so culling by it removed wet patches over the
+		// shallow seabed (straight patch-edge cuts on campaign_colony01_prosperity_01). Off by default;
+		// ISLAND_WATER_DRYCULL=1 re-enables the mask test as a diagnostic only.
+		bool dryCullDiagnostic = System.Environment.GetEnvironmentVariable("ISLAND_WATER_DRYCULL") == "1";
+		if (!dryCullDiagnostic && _patches != null)
+		{
+			_patches.DryCull = null;
+			Log.Omission("RO-WATER-PATCH", "water.patch.drycull",
+				"the ocean quadtree's dry-patch cull is not applied: the engine's dry test is NOT FOUND (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16 records only that patches over land are absent in captures), and the gameplay WorldManager/Water mask marks shallow non-navigable sea as land, so it culled wet patches; every leaf of the cascade is drawn (ISLAND_WATER_DRYCULL=1 re-enables the mask test as a diagnostic)");
+			return;
+		}
+		if (terrain.WorldWater is { } mask && mask.Width > 0 && mask.Height > 0 && mask.Data.Length > 0
+			&& terrain.GridWorldX > 0f && terrain.GridWorldZ > 0f && _patches != null)
+		{
+			_patches.DryCull = (min, max) => IsDryPatch(mask, terrain.GridWorldX, terrain.GridWorldZ, min, max);
+			long cells = (long)mask.Width * mask.Height;
+			long land = 0;
+			foreach (byte b in mask.Data)
+			{
+				land += System.Numerics.BitOperations.PopCount(b);
+			}
+			Console.WriteLine($"water    dry-patch cull on: WorldManager/Water {mask.Width}x{mask.Height} 1 bit per world unit over {terrain.GridWorldX:0.#}x{terrain.GridWorldZ:0.#} m, {100.0 * land / cells:0.#}% land (bit 1 = land); patches entirely over land are skipped");
+			return;
+		}
+		Log.Omission("RO-WATER-PATCH", "water.patch.drycull",
+			$"the ocean quadtree's dry-patch cull (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16: patches entirely over land are culled) is not applied for this island: its GameSessionManager/WorldManager/Water mask {(terrain.WorldWater is null ? "is not shipped" : "is empty")}, so every leaf of the cascade is drawn and the printed patch count is the tree's full set, not the engine's visible set");
+	}
+
+	/// <summary>
+	/// The engine's dry-patch rule for one patch rectangle: true when <b>every</b> cell it covers is
+	/// land. The mask is 1 bit per world unit, LSB-first, bit index <c>z * width + x</c>, 1 = land
+	/// (measured: the island rect's four corners read 0, the centre 1 on <c>moderate_l_01</c>).
+	/// </summary>
+	private static bool IsDryPatch(WaterGrid mask, float worldX, float worldZ, Vector2 min, Vector2 max)
+	{
+		int w = mask.Width, h = mask.Height;
+		float scaleX = w / worldX, scaleZ = h / worldZ;
+		int x0 = Math.Clamp((int)MathF.Floor(min.X * scaleX), 0, w - 1);
+		int x1 = Math.Clamp((int)MathF.Ceiling(max.X * scaleX) - 1, 0, w - 1);
+		int z0 = Math.Clamp((int)MathF.Floor(min.Y * scaleZ), 0, h - 1);
+		int z1 = Math.Clamp((int)MathF.Ceiling(max.Y * scaleZ) - 1, 0, h - 1);
+		for (int z = z0; z <= z1; z++)
+		{
+			for (int x = x0; x <= x1; x++)
+			{
+				int bit = z * w + x;
+				int index = bit >> 3;
+				if (index < mask.Data.Length && (mask.Data[index] & (1 << (bit & 7))) == 0)
+				{
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	/// <summary>Uploads the river ribbon mesh built by <see cref="RiverMesh.Build"/>.</summary>
@@ -490,11 +556,15 @@ internal sealed class WaterPass : IDisposable
 	private void CreateView(int slot, ID3D12Resource? resource, ShaderResourceViewDescription description, CpuDescriptorHandle handle)
 	{
 		_device.CreateShaderResourceView(resource, description, handle);
+		Placeholders.NoteBound("WaterPass", $"t{slot}", resource);
 		if (slot >= 0)
 		{
 			_views[slot] = (resource, description);
 		}
 	}
+
+	/// <summary>Diagnostic: the resource this pass's view at <paramref name="slot"/> points at, or null.</summary>
+	public ID3D12Resource? ViewResource(int slot) => _views.TryGetValue(slot, out var view) ? view.Resource : null;
 
 	/// <summary>Writes the view this pass holds at <paramref name="slot"/> into <paramref name="destination"/>; false when it holds none.</summary>
 	public bool RecreateSrv(int slot, CpuDescriptorHandle destination)
@@ -504,6 +574,7 @@ internal sealed class WaterPass : IDisposable
 			return false;
 		}
 		_device.CreateShaderResourceView(view.Resource, view.Description, destination);
+		Placeholders.NoteBound("WaterPass.RecreateSrv (shipped pass table)", $"water t{slot}", view.Resource);
 		return true;
 	}
 
@@ -777,7 +848,13 @@ internal sealed class WaterPass : IDisposable
 			return;
 		}
 		(int Leaves, int Draws, int Culled, int Dry) signature = (_patches.LeafCount, _patchDraws, _patches.Culled, _patches.DryCulled);
-		if (_patchSignature == signature)
+		// The leaf set follows the camera, so it changes almost every frame; a per-change line flooded the
+		// log. Log rule: print the first set, then only when the leaf or draw count moves by a quarter of
+		// the last printed value (a different view, not camera jitter).
+		if (_patchSignature == signature
+			|| (_patchSignature is { } shown && shown.Leaves > 0
+				&& Math.Abs(signature.Leaves - shown.Leaves) * 4 < shown.Leaves
+				&& Math.Abs(signature.Draws - shown.Draws) * 4 < Math.Max(1, shown.Draws)))
 		{
 			return;
 		}

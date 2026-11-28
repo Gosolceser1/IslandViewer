@@ -353,13 +353,13 @@ internal sealed class EyeAdaptationPass : IDisposable
 		device.CreateConstantBufferView(new ConstantBufferViewDescription(
 			_constantsBuffer.GPUVirtualAddress, 256), at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
-		device.CreateShaderResourceView(sceneColor, null, at);
+		device.CreateSrvNoted(sceneColor, null, at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
-		device.CreateShaderResourceView(_perTileHistogramBuffer, StructuredView(tilesX * tilesY * 64), at);
+		device.CreateSrvNoted(_perTileHistogramBuffer, StructuredView(tilesX * tilesY * 64), at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
-		device.CreateShaderResourceView(_mergedHistogramBuffer, StructuredView(64), at);
+		device.CreateSrvNoted(_mergedHistogramBuffer, StructuredView(64), at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
-		device.CreateShaderResourceView(ExposureBuffer, StructuredView(ExposureBufferBytes / sizeof(float)), at);
+		device.CreateSrvNoted(ExposureBuffer, StructuredView(ExposureBufferBytes / sizeof(float)), at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
 		device.CreateUnorderedAccessView(_perTileHistogramBuffer, null, StructuredUav(tilesX * tilesY * 64), at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
@@ -411,13 +411,13 @@ internal sealed class EyeAdaptationPass : IDisposable
 		CpuDescriptorHandle at = _heap.GetCPUDescriptorHandleForHeapStart();
 		device.CreateConstantBufferView(new ConstantBufferViewDescription(_constantsBuffer.GPUVirtualAddress, 256), at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
-		device.CreateShaderResourceView(sceneColor, null, at);
+		device.CreateSrvNoted(sceneColor, null, at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
-		device.CreateShaderResourceView(_perTileHistogramBuffer, StructuredView(tilesX * tilesY * 64), at);
+		device.CreateSrvNoted(_perTileHistogramBuffer, StructuredView(tilesX * tilesY * 64), at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
-		device.CreateShaderResourceView(_mergedHistogramBuffer, StructuredView(64), at);
+		device.CreateSrvNoted(_mergedHistogramBuffer, StructuredView(64), at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
-		device.CreateShaderResourceView(ExposureBuffer, StructuredView(ExposureBufferBytes / sizeof(float)), at);
+		device.CreateSrvNoted(ExposureBuffer, StructuredView(ExposureBufferBytes / sizeof(float)), at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);
 		device.CreateUnorderedAccessView(_perTileHistogramBuffer, null, StructuredUav(tilesX * tilesY * 64), at);
 		at.Ptr = UIntPtr.Add(at.Ptr, (int)increment);

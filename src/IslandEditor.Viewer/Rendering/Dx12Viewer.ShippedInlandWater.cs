@@ -49,6 +49,8 @@ public sealed partial class Dx12Viewer
 		public required Dictionary<(char Stage, string Kind, uint Space, uint Register), string> Names { get; init; }
 		/// <summary>Root parameter index -> first heap slot of that table, per (frame, cluster).</summary>
 		public Dictionary<(int Frame, int Cluster, int Parameter), int> Tables { get; } = [];
+		/// <summary>Table sets per frame when they are not the flow clusters (the water-effects ping-pong parity).</summary>
+		public int? TableSets { get; init; }
 	}
 
 	private sealed class InlandObject
@@ -114,7 +116,7 @@ public sealed partial class Dx12Viewer
 		_inlandSlotCursor = _inlandTableStart;
 		_skyMipTables.Clear(); // re-created after the inland tables by the next sky cube render
 		_ssrCopyTable = -1; // re-created after the inland tables by the next SSR copy
-		foreach (InlandPass? pass in new[] { _inlandClearDepth, _inlandRiver, _inlandLake, _inlandFlowRaster, _skyCubePass, _ssrStrip, _ssrList, _ssrBlurX, _ssrBlurY })
+		foreach (InlandPass? pass in new[] { _inlandClearDepth, _inlandRiver, _inlandLake, _inlandFlowRaster, _skyCubePass, _ssrStrip, _ssrList, _ssrBlurX, _ssrBlurY }.Concat(WaterEffectsPasses()))
 		{
 			if (pass != null)
 			{
@@ -155,6 +157,7 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
+		_inspectInlandFxo = (inland.Value.Path, cluster.Value.Path); // read-only, for the water inspector
 		BuildInlandObjects(splines);
 		if (_inlandObjects.Count == 0)
 		{
@@ -174,10 +177,12 @@ public sealed partial class Dx12Viewer
 		}
 		if (_inlandObjects.Any(item => item.Lake))
 		{
-			// LakeType 0 lake / 2 swamp -> LakeDefault / SwampDefault: which descriptor type a LakeType maps to is NOT
-			// FOUND (caller of FUN_141e3f440 not decompiled). Both techniques run vsLake/psLake; the lake one is used.
+			// LakeDefault and SwampDefault are the same technique: one pass vsLake/psLake, state block sbInlandWater,
+			// TriList, InlandWaterVertex (water_inland_water.fx:1391-1418 vs :1458-1485), and all 96 compiled variants
+			// give both the same pass, shaders, block and root (SequenceCore --fxo-family). Which LakeType selects
+			// which is therefore image-neutral.
 			_inlandLake = CreateInlandPass(inland.Value.Document, inland.Value.Effect, "LakeDefault", 0, targets, FrameDepthFormat, _msaaSamples, buffers);
-			Log.Omission("RO-WATER", "water.inland.laketype", "shipped inland: every lake is drawn with technique LakeDefault; the engine's LakeType -> LakeDefault/SwampDefault mapping is NOT FOUND (both run vsLake/psLake)");
+			Log.Info("water.inland.laketype", "shipped inland: lakes drawn with technique LakeDefault; SwampDefault is identical (one pass vsLake/psLake, sbInlandWater, TriList, InlandWaterVertex; water_inland_water.fx:1391-1418 vs :1458-1485; 96/96 compiled variants agree), so the LakeType -> technique choice changes no pixel");
 		}
 		if (rivers)
 		{
@@ -185,6 +190,7 @@ public sealed partial class Dx12Viewer
 			CreateDilatePass(cluster.Value.Document, cluster.Value.Effect);
 		}
 		CreateShippedInlandSsr(inland.Value, source, buffers);
+		CreateShippedWaterEffects(source, buffers);
 		_inlandBuffers = buffers;
 		EnsureShippedFrameResources(buffers);
 		string maxSpeed = cluster.Value.Document.GlobalDefines.Concat(cluster.Value.Document.LocalDefines).FirstOrDefault(define => define.StartsWith("MAX_RIVER_FLOW_SPEED=", StringComparison.Ordinal)) ?? "MAX_RIVER_FLOW_SPEED NOT FOUND in the variant's defines";
@@ -682,7 +688,8 @@ public sealed partial class Dx12Viewer
 	{
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle start = _inlandHeap!.GetCPUDescriptorHandleForHeapStart();
-		int clusters = Math.Max(1, _inlandClusters.Count);
+		int clusters = pass.TableSets ?? Math.Max(1, _inlandClusters.Count);
+		_allocatingPass = pass;
 		for (int p = 0; p < pass.Technique.Parameters.Count; p++)
 		{
 			FxoRootParameter parameter = pass.Technique.Parameters[p];
@@ -712,6 +719,7 @@ public sealed partial class Dx12Viewer
 				}
 			}
 		}
+		_allocatingPass = null;
 	}
 
 	private static string? NameFor(Dictionary<(char, string, uint, uint), string> names, uint visibility, string kind, uint space, uint register)
@@ -738,6 +746,7 @@ public sealed partial class Dx12Viewer
 			{
 				"cbOceanFFT" => _inlandWaterBlocks!.GPUVirtualAddress + (ulong)(frame * InlandWaterBlockBytes),
 				"cbWater" => _inlandWaterBlocks!.GPUVirtualAddress + (ulong)(frame * InlandWaterBlockBytes) + 256,
+				"cbWaterEffects" when _wfxConstants != null => _wfxConstants.GPUVirtualAddress + (ulong)(frame * WaterEffectsBlockBytes),
 				_ => 0,
 			};
 			if (address == 0)
@@ -767,6 +776,10 @@ public sealed partial class Dx12Viewer
 				Texture2D = new Texture2DShaderResourceView { MipLevels = 1 },
 				TextureCube = new TextureCubeShaderResourceView { MipLevels = 1 },
 			}, handle);
+			return;
+		}
+		if (name != null && WriteWaterEffectsDescriptor(handle, name, cluster))
+		{
 			return;
 		}
 		if (name != null && WriteSsrDescriptor(handle, name))
@@ -852,11 +865,48 @@ public sealed partial class Dx12Viewer
 
 		void Recreate(int slot)
 		{
+			ID3D12Resource? source = _water!.ViewResource(slot);
+			_inlandSlotSources[name!] = (slot, source);
+			if (ShippedDiag("inlandslots"))
+			{
+				Console.WriteLine($"DIAG     inland table write: {name} <- slot {slot} = {source?.Name ?? "(none)"} {(source != null ? source.Description.Width + "x" + source.Description.Height : "")}");
+			}
 			if (!_water!.RecreateSrv(slot, handle))
 			{
 				ReportInlandUnbound(name!, $"the water pass holds no view at slot {slot}");
 				WriteNullTexture2DSrv(handle);
 			}
+		}
+	}
+
+	private readonly Dictionary<string, (int Slot, ID3D12Resource? Resource)> _inlandSlotSources = [];
+	private int _inlandSlotChecks;
+
+	private bool InlandSlotSourceChanged()
+	{
+		foreach ((string name, (int slot, ID3D12Resource? written)) in _inlandSlotSources)
+		{
+			if (!ReferenceEquals(written, _water!.ViewResource(slot)))
+			{
+				Console.WriteLine($"shipped  inland: {name} (water slot {slot}) changed resource since the tables were written; rewriting the inland tables");
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>Diagnostic (<c>ISLAND_SHIPPED_DIAG=inlandslots</c>): at draw time, compares each recreated inland SRV's source with what the water pass holds now.</summary>
+	private void CheckInlandSlotSources()
+	{
+		if (!ShippedDiag("inlandslots") || _inlandSlotChecks >= 3)
+		{
+			return;
+		}
+		_inlandSlotChecks++;
+		foreach ((string name, (int slot, ID3D12Resource? written)) in _inlandSlotSources)
+		{
+			ID3D12Resource? now = _water!.ViewResource(slot);
+			Console.WriteLine($"DIAG     inland draw {_inlandSlotChecks}: {name} slot {slot} table={written?.Name ?? "(none)"} now={now?.Name ?? "(none)"} {(ReferenceEquals(written, now) ? "same" : "STALE")}");
 		}
 	}
 
@@ -898,7 +948,16 @@ public sealed partial class Dx12Viewer
 			{
 				_commandList.DrawInstanced((uint)item.VertexCount, 1, (uint)item.FirstVertex, 0);
 			}
-			_commandList.ResourceBarrierTransition(cluster.Raster, ResourceStates.RenderTarget, ResourceStates.NonPixelShaderResource);
+			// csDilateFlow returns early on every texel whose source alpha is > 0 (water_cluster_flow.fx:293-299) and writes
+			// cExpandFlowDst only for the empty texels around the river, so the destination must already hold the raster:
+			// the shader dilates into a copy of its source. Without the copy the dilated map was the river's one-texel
+			// outline on an uninitialised interior, psRiver's 2x2 flow fetch (water_inland_water.fx:77-112) read speed 0
+			// inside every river, and its scroll, normals and foam (:138-188, :665-700) stood still.
+			_commandList.ResourceBarrierTransition(cluster.Raster, ResourceStates.RenderTarget, ResourceStates.CopySource);
+			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.UnorderedAccess, ResourceStates.CopyDest);
+			_commandList.CopyResource(cluster.Flow, cluster.Raster);
+			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.CopyDest, ResourceStates.UnorderedAccess);
+			_commandList.ResourceBarrierTransition(cluster.Raster, ResourceStates.CopySource, ResourceStates.NonPixelShaderResource);
 			DispatchDilate(cluster, increment);
 			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.UnorderedAccess, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource);
 		}
@@ -1014,9 +1073,19 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
+		// A table copies the water pass's view at write time (RecreateSrv). A source the water pass replaces later - the scene
+		// colour copy is a 1x1 placeholder until its first frame-sized copy exists - would leave psRiver sampling the old
+		// resource, so the tables are rewritten whenever a recorded source no longer matches.
+		if (!_inlandTablesStale && (InlandSlotSourceChanged() || WaterEffectsSourceChanged()))
+		{
+			WaitForGpuIdle();
+			_inlandTablesStale = true;
+		}
 		if (_inlandTablesStale)
 		{
 			_inlandTablesStale = false;
+			_inlandSlotSources.Clear();
+			_wfxSources.Clear();
 			AllocateAllInlandTables();
 		}
 		if (!_inlandFlowBuilt)
@@ -1031,6 +1100,7 @@ public sealed partial class Dx12Viewer
 		}
 		WriteInlandWaterBlocks();
 		DumpInlandConstants();
+		CheckInlandSlotSources();
 		_commandList.SetDescriptorHeaps(_inlandHeap);
 		RenderShippedSkyCube();
 		_commandList.OMSetRenderTargets(rtv, dsv);
@@ -1112,6 +1182,60 @@ public sealed partial class Dx12Viewer
 
 	private bool _inlandInfoReported;
 
+	/// <summary>
+	/// Diagnostic (<c>ISLAND_SHIPPED_DIAG=inlandflow</c>): reads back each cluster's raster and dilated flow map after the
+	/// frame and prints how many texels carry a direction (|xy*2-1| &gt; 0.05) and a speed (a &gt; 0), so a river whose psRiver
+	/// scroll, normals and foam all collapse (water_inland_water.fx:138-188, :665-700) can be traced to the map.
+	/// </summary>
+	internal void DumpInlandFlowMaps()
+	{
+		if (!ShippedDiag("inlandflow") || !_inlandFlowBuilt)
+		{
+			return;
+		}
+		for (int c = 0; c < _inlandClusters.Count; c++)
+		{
+			InlandCluster cluster = _inlandClusters[c];
+			foreach ((string label, ID3D12Resource resource, ResourceStates state) in new[] { ("raster", cluster.Raster, ResourceStates.NonPixelShaderResource), ("flow", cluster.Flow, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource) })
+			{
+				byte[] bytes = ReadBackSubresource(resource, 0, state, out uint pitch);
+				int directed = 0, speed = 0;
+				float maxA = 0f;
+				for (int y = 0; y < cluster.Height; y++)
+				{
+					for (int x = 0; x < cluster.Width; x++)
+					{
+						int o = (int)(y * pitch) + (x * 4);
+						float dx = (bytes[o] / 255f * 2f) - 1f, dz = (bytes[o + 1] / 255f * 2f) - 1f;
+						if (MathF.Sqrt((dx * dx) + (dz * dz)) > 0.05f)
+						{
+							directed++;
+						}
+						if (bytes[o + 3] > 0)
+						{
+							speed++;
+							maxA = MathF.Max(maxA, bytes[o + 3] / 255f);
+						}
+					}
+				}
+				byte[] image = new byte[cluster.Width * cluster.Height * 4];
+				for (int y = 0; y < cluster.Height; y++)
+				{
+					for (int x = 0; x < cluster.Width; x++)
+					{
+						int o = (int)(y * pitch) + (x * 4), t = ((y * cluster.Width) + x) * 4;
+						image[t] = bytes[o + 3];
+						image[t + 1] = bytes[o + 2];
+						image[t + 2] = bytes[o];
+						image[t + 3] = 255;
+					}
+				}
+				PngWriter.Write(Path.Combine(Path.GetTempPath(), $"inland-flow-{c}-{label}.png"), cluster.Width, cluster.Height, image);
+				Console.WriteLine($"DIAG     inland flow cluster {c} {label}: {cluster.Width}x{cluster.Height}, {directed} texel(s) with a direction, {speed} with speed > 0 (max a {maxA:0.###})");
+			}
+		}
+	}
+
 	private void DisposeShippedInland()
 	{
 		foreach (InlandPass? pass in new[] { _inlandClearDepth, _inlandRiver, _inlandLake, _inlandFlowRaster })
@@ -1124,6 +1248,7 @@ public sealed partial class Dx12Viewer
 		DisposeShippedInlandSsr();
 		_inlandDilateRoot?.Dispose();
 		_inlandHeap?.Dispose();
+		DisposeShippedWaterEffects();
 		_inlandRtvHeap?.Dispose();
 		_inlandVertices?.Dispose();
 		_inlandIndices?.Dispose();

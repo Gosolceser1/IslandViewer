@@ -97,6 +97,11 @@ MipOut PSMip(float4 position : SV_Position)
 		_mips = slices > 0 ? Math.Min(EngineBakeMips, System.Numerics.BitOperations.Log2((uint)Math.Max(1, edge)) + 1) : 1;
 		_albedo = CreateSliceArray(slices);
 		_normal = CreateSliceArray(slices);
+		if (slices == 0)
+		{
+			Placeholders.Register(_albedo, "terrain-bake-albedo", "no bake slices; the shader runs its per-pixel path");
+			Placeholders.Register(_normal, "terrain-bake-normal", "no bake slices; the shader runs its per-pixel path");
+		}
 		_indirection = device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None,
 			ResourceDescription.Texture2D(Format.R16_UInt, (uint)cellsX, (uint)cellsZ, 1, 1), ResourceStates.PixelShaderResource, null);
 		WriteSrvs(srvHeap, slices);
@@ -274,13 +279,13 @@ MipOut PSMip(float4 position : SV_Position)
 			Shader4ComponentMapping = ShaderComponentMapping.Default,
 			Texture2DArray = new Texture2DArrayShaderResourceView { MipLevels = (uint)_mips, ArraySize = (uint)Math.Max(1, slices) },
 		};
-		_device.CreateShaderResourceView(_albedo, arrayView, HeapSlot(srvHeap, AlbedoSrvSlot));
-		_device.CreateShaderResourceView(_normal, arrayView, HeapSlot(srvHeap, NormalSrvSlot));
+		_device.CreateSrvNoted(_albedo, arrayView, HeapSlot(srvHeap, AlbedoSrvSlot));
+		_device.CreateSrvNoted(_normal, arrayView, HeapSlot(srvHeap, NormalSrvSlot));
 		var levelZero = arrayView;
 		levelZero.Texture2DArray = new Texture2DArrayShaderResourceView { MostDetailedMip = 0, MipLevels = 1, ArraySize = (uint)Math.Max(1, slices) };
-		_device.CreateShaderResourceView(_albedo, levelZero, HeapSlot(srvHeap, AlbedoLevel0SrvSlot));
-		_device.CreateShaderResourceView(_normal, levelZero, HeapSlot(srvHeap, NormalLevel0SrvSlot));
-		_device.CreateShaderResourceView(_indirection, null, HeapSlot(srvHeap, IndirectionSrvSlot));
+		_device.CreateSrvNoted(_albedo, levelZero, HeapSlot(srvHeap, AlbedoLevel0SrvSlot));
+		_device.CreateSrvNoted(_normal, levelZero, HeapSlot(srvHeap, NormalLevel0SrvSlot));
+		_device.CreateSrvNoted(_indirection, null, HeapSlot(srvHeap, IndirectionSrvSlot));
 	}
 
 	private CpuDescriptorHandle HeapSlot(ID3D12DescriptorHeap heap, int slot)

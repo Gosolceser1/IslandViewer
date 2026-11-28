@@ -239,7 +239,7 @@ public sealed partial class Dx12Viewer
 			WriteNullTexture2DSrv(handle);
 			return;
 		}
-		_device.CreateShaderResourceView(_shippedBakeTargets![target], new ShaderResourceViewDescription
+		_device.CreateSrvNoted(_shippedBakeTargets![target], new ShaderResourceViewDescription
 		{
 			Format = ShippedBakeFormats[target],
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,

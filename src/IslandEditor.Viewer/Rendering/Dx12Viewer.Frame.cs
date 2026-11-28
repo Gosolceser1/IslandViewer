@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using IslandEditor.Core.Data;
@@ -494,7 +494,22 @@ public sealed partial class Dx12Viewer
 			_commandList.SetPipelineState(_terrainPipeline);
 			_commandList.SetGraphicsRoot32BitConstants(0, BuildConstants(aspect, _lightDirection), 0);
 			DrawTerrainGeometry(frustum);
+			// The viewer terrain has no depth pre-pass, so its colour is already written: the cutout still marks the
+			// stencil the ocean tests and clears the depth the props/model water test against (Dx12Viewer.Cutout).
+			if (DrawCutoutVolumes(aspect, viewProjection, dsv))
+			{
+				ReportViewerTerrainCutout();
+				_commandList.OMSetRenderTargets(rtv, dsv);
+				RestoreViewerRoot();
+			}
 			_gpu.Mark(GpuMark.OpaqueTerrain);
+			return true;
+		}));
+		// Engine order: Terrain, Decals before Streets, Streets, Decals after Streets, Models, Props (ANNO1800-16-RENDERER-CORE.md
+		// rows 28-34). The viewer has no street pass, so the compiled decal_pbr Terrain decals draw here in one pass.
+		opaque.Add(new DelegatePass("decals", () =>
+		{
+			DrawShippedDecals(aspect, viewProjection, frustum, rtv, dsv);
 			return true;
 		}));
 		opaque.Add(new DelegatePass("props", () =>
@@ -502,6 +517,8 @@ public sealed partial class Dx12Viewer
 			if (_propMeshByModel.Count > 0)
 			{
 				DrawProps(viewProjection, frustum, screenshot);
+				// ShaderID 8 MODEL parts queued by DrawProps, on the compiled model_pbr ModelDefault/sbModel.
+				DrawShippedModelPbr(aspect, viewProjection, rtv, dsv);
 			}
 			_gpu.Mark(GpuMark.OpaqueProps);
 			return true;
@@ -574,8 +591,9 @@ public sealed partial class Dx12Viewer
 		// timeline and the numbers are final once this frame's fence completes.
 		_gpu.Resolve();
 
-		// Keep the interactive diagnostics on the live window, never in a screenshot artifact.
-		if (!readback)
+		// Keep the interactive diagnostics on the live window, never in a screenshot artifact,
+		// unless --overlay-in-screenshot (or --shortcuts) asked for the overlay in the image.
+		if (!readback || OverlayInScreenshot)
 		{
 			DrawTextOverlay();
 		}
@@ -870,6 +888,7 @@ public sealed partial class Dx12Viewer
 					SceneSeconds,
 					_frameIndex);
 				_water.SetPhysicalWaves(_physicalWaves.Origin!.Value, _physicalWaves.WrittenParity, true, _physicalWaves.InverseWorldSize);
+				CountSurfStep(_physicalWaves.WrittenParity);
 			}
 			// End of the ocean simulation: the FFT chain's dispatches (1800) or the spectrum's compute
 			// chain (117). Both are GPU spans on this timer; the 117 CPU arm (ISLAND_OCEAN117_CPU=1) is
@@ -918,6 +937,9 @@ public sealed partial class Dx12Viewer
 			if (ShippedInlandActive && !ShippedDiag("noinland"))
 			{
 				DrawShippedInland(aspect, viewProjection, rtv, dsv);
+				// The engine's "Render Water Effects" pass follows the water draws (pass 0x03, FUN_141d1ba30,
+				// ANNO1800-WATER.md:195/211): it reads the depth and stencil the water just wrote.
+				DrawShippedWaterEffects(rtv, dsv, viewProjection);
 			}
 			else if (!ShippedInlandActive && !ShippedInlandRequested)
 			{
@@ -931,6 +953,10 @@ public sealed partial class Dx12Viewer
 				Log.Omission("RO-WATER", "water.inland.inactive", "water    inland water: the shipped RiverDefault/LakeDefault passes are not active for this scene, so no river or lake surface is drawn (no ported stand-in)");
 			}
 			_gpu.Mark(GpuMark.WaterRivers);
+			// Object water (ShaderID 7, model_water.fx) samples the same colour/depth copies as the inland pass.
+			DrawShippedModelWater(aspect, viewProjection, rtv, dsv);
+			// Glass (ShaderID 2 MODEL, model_glass.fx) is premultiplied-alpha blended over the finished opaque and water frame.
+			DrawShippedModelGlass(aspect, viewProjection, rtv, dsv);
 			// End of the water block's widened states: the decal/waterfall/post passes sample these two
 			// as pixel shaders only, and the next frame's copy/resolve starts from PIXEL_SHADER_RESOURCE.
 			if (waterShadowMap != null)
@@ -1138,6 +1164,10 @@ public sealed partial class Dx12Viewer
 		_oceanFft?.DumpReadback();
 		_oceanWaves117?.DumpReadback();
 		_physicalWaves?.DumpReadback();
+		DumpWaterEffectsState();
+		DumpWaterEffectsGate();
+		DumpInlandFlowMaps();
+		DumpOceanFlowMap();
 		DumpReflectionColor();
 
 		Span<byte> mapped = _readback!.Map<byte>(0, (int)_readbackBytes);
@@ -1168,6 +1198,91 @@ public sealed partial class Dx12Viewer
 		}
 		PngWriter.Write(path, _width, _height, rgba);
 		stopwatch.Stop();
+		return FinishScreenshot(path, stopwatch, nonBackground);
+	}
+
+	private byte[] ReadBackRgba()
+	{
+		Span<byte> mapped = _readback!.Map<byte>(0, (int)_readbackBytes);
+		byte[] rgba = new byte[_width * _height * 4];
+		for (int y = 0; y < _height; y++)
+		{
+			ReadOnlySpan<byte> row = mapped.Slice((int)(y * _rowPitch), _width * 4);
+			for (int x = 0; x < _width; x++)
+			{
+				rgba[(y * _width + x) * 4 + 0] = row[x * 4 + 2];
+				rgba[(y * _width + x) * 4 + 1] = row[x * 4 + 1];
+				rgba[(y * _width + x) * 4 + 2] = row[x * 4 + 0];
+				rgba[(y * _width + x) * 4 + 3] = 255;
+			}
+		}
+		_readback.Unmap(0, null);
+		return rgba;
+	}
+
+	/// <summary>
+	/// Diagnostic (<c>ISLAND_FRAME_SEQUENCE=&lt;shots&gt;:&lt;every&gt;[:live]</c>): after the screenshot, runs frames the
+	/// way <see cref="RunInteractive"/> does - the frame slot alternates over <see cref="FrameCount"/> like the swap
+	/// chain's back-buffer index, and the scene clock advances every frame - and writes every
+	/// <c>every</c>-th frame as <c>&lt;path&gt;-seqNNN.png</c>. Without <c>live</c> the clock advances by a fixed 1/30 s per
+	/// frame (frames 33 ms apart, so a sequence is comparable between runs); with <c>live</c> it is the wall clock. Each
+	/// frame is waited before the next records (no Present exists headless). Viewer diagnostic, not a mode.
+	/// </summary>
+	private void RunFrameSequence(string path)
+	{
+		string? spec = Environment.GetEnvironmentVariable("ISLAND_FRAME_SEQUENCE");
+		if (string.IsNullOrEmpty(spec))
+		{
+			return;
+		}
+		string[] parts = spec.Split(':');
+		int shots = int.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture);
+		int every = parts.Length > 1 ? Math.Max(1, int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture)) : 1;
+		bool live = parts.Length > 2 && parts[2] == "live";
+		const double StepSeconds = 1.0 / 30.0;
+		double start = SceneSeconds;
+		if (live)
+		{
+			_frozenSceneSeconds = null;
+		}
+		Console.WriteLine($"frame    sequence: {shots} shot(s), one every {every} frame(s), clock {(live ? "live wall clock" : $"+{StepSeconds * 1000:0.##} ms per frame from {start:0.###} s")}, frame slot = the swap chain's back buffer (Present after every frame)");
+		string stem = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, Path.GetFileNameWithoutExtension(path));
+		// Diagnostic camera move (ISLAND_FRAME_SEQUENCE_DOLLY=<world units per frame>): the orbit distance grows by that much
+		// every frame, so distance-dependent passes (LOD, prop fade) are seen changing. Viewer diagnostic, printed.
+		float dolly = float.TryParse(Environment.GetEnvironmentVariable("ISLAND_FRAME_SEQUENCE_DOLLY"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float step) ? step : 0f;
+		if (dolly != 0f)
+		{
+			Console.WriteLine($"DIAG     frame sequence: camera distance {_camera.Distance:0.##} changes by {dolly:0.###} WS per frame (ISLAND_FRAME_SEQUENCE_DOLLY)");
+		}
+		int frame = 0;
+		for (int shot = 0; shot < shots; shot++)
+		{
+			for (int k = 0; k < every; k++)
+			{
+				frame++;
+				_camera.Distance += dolly;
+				if (!live)
+				{
+					FreezeSceneTime(start + (frame * StepSeconds));
+				}
+				// The slot is the swap chain's current back buffer, as in RunInteractive (a list that writes
+				// another back buffer is rejected: d3d12:907, then device removal), and Present rotates it.
+				_frameIndex = (int)_swapChain.CurrentBackBufferIndex;
+				WaitForFenceValue(_frameFenceValues[_frameIndex]);
+				bool capture = k == every - 1;
+				RecordFrame(screenshot: false, readback: capture);
+				_frameFenceValues[_frameIndex] = SubmitFrame();
+				_swapChain.Present(0u, PresentFlags.None);
+				WaitForFenceValue(_frameFenceValues[_frameIndex]);
+			}
+			string file = $"{stem}-seq{shot:000}.png";
+			PngWriter.Write(file, _width, _height, ReadBackRgba());
+			Console.WriteLine($"frame    sequence shot {shot}: camera distance {_camera.Distance:0.##}, frame {frame} slot {_frameIndex} scene {SceneSeconds:0.####} s -> {file}");
+		}
+	}
+
+	private string FinishScreenshot(string path, Stopwatch stopwatch, int nonBackground)
+	{
 		// Diagnostic (ISLAND_FRAME_BENCH=<frames>): after the capture, run that many frames on the live
 		// scene clock and report the frame rate and the frame's stage breakdown. It runs after the
 		// screenshot is written, so it cannot change a pixel, and it is the only way to measure a
@@ -1176,6 +1291,7 @@ public sealed partial class Dx12Viewer
 		{
 			RunFrameBenchmark(benchmarkFrames);
 		}
+		RunFrameSequence(path);
 		double fraction = (double)nonBackground / (_width * _height);
 		return $"DX12  {_width}x{_height}  non-clear {nonBackground:N0}/{_width * _height:N0} ({fraction:P1})  {stopwatch.ElapsedMilliseconds} ms";
 	}

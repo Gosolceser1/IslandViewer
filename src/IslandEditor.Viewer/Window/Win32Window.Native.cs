@@ -55,6 +55,10 @@ public static partial class Win32Window
 	private const uint WmGetMinMaxInfo = 0x0024;
 	private const uint WmDpiChanged = 0x02E0;
 	private const uint WmKeyDown = 0x0100;
+	private const uint WmChar = 0x0102;
+
+	[DllImport("user32.dll")]
+	private static extern bool ScreenToClient(nint hwnd, ref POINT point);
 
 	/// <summary>DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 ((HANDLE)-4, windef.h).</summary>
 	private static readonly nint DpiAwarenessContextPerMonitorAwareV2 = -4;

@@ -17,7 +17,8 @@ namespace IslandEditor.Viewer.Passes;
 /// One <c>DrawInstanced(6, ParticleCount)</c> per emitter instance: no vertex or index buffer, the
 /// quad is built in <c>WaterfallVS</c> from <c>SV_VertexID</c>, and every per-particle value (position,
 /// quaternion, scale, colour, age) comes from the five textures the CPU built from the <c>.rdp</c>.
-/// The state is the shipped one for every waterfall material: <c>Additive 0</c> (alpha blend),
+/// The state is sbParticleAlpha for <c>Additive 0</c> materials and the shipped sbParticleAdditive blend for
+/// <c>Additive 1</c> ones (<see cref="AdditivePipeline"/>);
 /// <c>ViewAligned 1</c>, depth test on, depth write off, cull none.
 /// </para>
 /// </summary>
@@ -46,6 +47,16 @@ internal sealed class WaterfallPass : IDisposable
 
 	public ID3D12PipelineState Pipeline { get; }
 
+	/// <summary>
+	/// The pipeline for <c>Additive 1</c> materials: the blend of the shipped particle .fxo's
+	/// <c>sbParticleAdditive</c> state block (StateBlocks slot 2, particle.fx:1213-1216); null when the caller
+	/// could not read that block, in which case additive emitters are not drawn and are counted.
+	/// </summary>
+	public ID3D12PipelineState? AdditivePipeline { get; }
+
+	/// <summary>Additive emitters left undrawn because no shipped additive blend was available.</summary>
+	public int AdditiveUndrawn { get; private set; }
+
 	/// <summary>One emitter instance: where its six SRVs start in the pass heap and what it draws.</summary>
 	private readonly record struct DrawCall(
 		int SrvSlot,
@@ -55,7 +66,7 @@ internal sealed class WaterfallPass : IDisposable
 		Quaternion Rotation,
 		float Scale);
 
-	public WaterfallPass(ID3D12Device device, int sampleCount, int streamCount, int emitterCount)
+	public WaterfallPass(ID3D12Device device, int sampleCount, int streamCount, int emitterCount, RenderTargetBlendDescription? additiveBlend = null)
 	{
 		_device = device;
 		RootSignature = CreateRootSignature(device);
@@ -77,6 +88,26 @@ internal sealed class WaterfallPass : IDisposable
 			SampleDescription = new SampleDescription((uint)Math.Max(1, sampleCount), 0),
 			SampleMask = uint.MaxValue,
 		});
+		if (additiveBlend is { } add)
+		{
+			BlendDescription blend = BlendDescription.Opaque;
+			blend.RenderTarget[0] = add;
+			AdditivePipeline = device.CreateGraphicsPipelineState(new GraphicsPipelineStateDescription
+			{
+				RootSignature = RootSignature,
+				VertexShader = vertex,
+				PixelShader = pixel,
+				BlendState = blend,
+				RasterizerState = RasterizerDescription.CullNone,
+				DepthStencilState = DepthStencilState(),
+				InputLayout = new InputLayoutDescription(),
+				PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
+				RenderTargetFormats = [Format.R16G16B16A16_Float],
+				DepthStencilFormat = Dx12Viewer.FrameDepthFormat,
+				SampleDescription = new SampleDescription((uint)Math.Max(1, sampleCount), 0),
+				SampleMask = uint.MaxValue,
+			});
+		}
 		_increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		// One more slot after the streams: t7, the scene depth the soft-particle fade reads.
 		_depthSlot = Math.Max(0, streamCount * StreamSrvCount);
@@ -111,7 +142,7 @@ internal sealed class WaterfallPass : IDisposable
 	{
 		CpuDescriptorHandle handle = _heap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_increment * (uint)_depthSlot);
-		_device.CreateShaderResourceView(depthCopy, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(depthCopy, new ShaderResourceViewDescription
 		{
 			Format = srvFormat,
 			ViewDimension = _sampleCount > 1
@@ -132,7 +163,7 @@ internal sealed class WaterfallPass : IDisposable
 	{
 		CpuDescriptorHandle handle = _heap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_increment * (uint)(_depthSlot + 1));
-		_device.CreateShaderResourceView(shadowMap, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(shadowMap, new ShaderResourceViewDescription
 		{
 			Format = Format.R32_Float,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -140,6 +171,8 @@ internal sealed class WaterfallPass : IDisposable
 			Texture2D = new Texture2DShaderResourceView { MostDetailedMip = 0, MipLevels = 1 },
 		}, handle);
 	}
+
+	private static bool _desyncOmissionPrinted;
 
 	public bool IsEmpty => _draws.Count == 0;
 
@@ -175,7 +208,7 @@ internal sealed class WaterfallPass : IDisposable
 		// rather than a structured buffer because the shader loads it by material index.
 		CpuDescriptorHandle handle = _heap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_increment * (uint)(slot + 6));
-		_device.CreateShaderResourceView(crops, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(crops, new ShaderResourceViewDescription
 		{
 			Format = Format.R32G32B32A32_Float,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -191,6 +224,7 @@ internal sealed class WaterfallPass : IDisposable
 	public void SetEmitters(IReadOnlyList<WaterfallEmitterInstance> emitters, IReadOnlyDictionary<string, int> streamGroups)
 	{
 		_draws.Clear();
+		AdditiveUndrawn = 0;
 		foreach (WaterfallEmitterInstance emitter in emitters)
 		{
 			// The group key is (stream, sampled texture): the same .rdp can be drawn with a different
@@ -198,6 +232,10 @@ internal sealed class WaterfallPass : IDisposable
 			if (!streamGroups.TryGetValue(emitter.TextureKey, out int group))
 			{
 				continue;
+			}
+			if (emitter.Additive && AdditivePipeline == null)
+			{
+				AdditiveUndrawn++;
 			}
 			_draws.Add(new DrawCall(group * StreamSrvCount, emitter, emitter.Textures.ParticleCount, emitter.Position, emitter.Rotation, emitter.Scale));
 		}
@@ -230,9 +268,20 @@ internal sealed class WaterfallPass : IDisposable
 		commandList.SetDescriptorHeaps(_heap);
 		commandList.SetGraphicsRootConstantBufferView(0, _cameraConstants.GPUVirtualAddress + (ulong)(frameIndex * CameraSlotBytes));
 		commandList.SetGraphicsRootDescriptorTable(3, HeapSlot(_depthSlot));
+		ID3D12PipelineState current = Pipeline;
 		for (int i = 0; i < _draws.Count; i++)
 		{
 			DrawCall draw = _draws[i];
+			ID3D12PipelineState? wanted = draw.Emitter.Additive ? AdditivePipeline : Pipeline;
+			if (wanted == null)
+			{
+				continue;
+			}
+			if (!ReferenceEquals(wanted, current))
+			{
+				commandList.SetPipelineState(wanted);
+				current = wanted;
+			}
 			commandList.SetGraphicsRootConstantBufferView(1, _emitterConstants.GPUVirtualAddress + (ulong)(((frameIndex * _emitterCapacity) + i) * ConstantSlotBytes));
 			commandList.SetGraphicsRootDescriptorTable(2, HeapSlot(draw.SrvSlot));
 			commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
@@ -303,10 +352,14 @@ internal sealed class WaterfallPass : IDisposable
 			// and copies are desynced by a stable function of the placement (viewer rule, printed).
 			double loop = Math.Max(0.0001, emitter.LoopSeconds);
 			float age = (float)((sceneSeconds / loop) % 1.0);
-			if (emitter.System.Looped)
+			// Engine desync: age += ((ptr & 0xfff) % 37) / 37 (0x141cb48f0, docs/anno1800/water/ANNO1800-WATER.md:4098)
+			// keyed on the effect instance pointer. The viewer has no engine instance pointer, so the
+			// offset is the neutral 0 and the omission is printed; no placement hash stands in for it.
+			if (emitter.System.Looped && !_desyncOmissionPrinted)
 			{
-				int desync = (int)(((draw.Position.X * 7.0) + (draw.Position.Z * 13.0)) % 37.0);
-				age = (float)(((sceneSeconds / loop) + ((desync & 0x3F) / 37.0)) % 1.0);
+				_desyncOmissionPrinted = true;
+				Log.Omission("RO-WATERFALL-DESYNC", "waterfall.age.desync",
+					"per-instance age desync ((ptr & 0xfff) % 37) / 37 (0x141cb48f0) needs the engine's effect instance pointer; offset is 0, looped copies run in phase");
 			}
 			slot[8] = age;
 			slot[9] = draw.ParticleCount;
@@ -355,7 +408,7 @@ internal sealed class WaterfallPass : IDisposable
 	{
 		CpuDescriptorHandle handle = _heap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_increment * (uint)slot);
-		_device.CreateShaderResourceView(resource, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(resource, new ShaderResourceViewDescription
 		{
 			Format = format,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -427,6 +480,7 @@ internal sealed class WaterfallPass : IDisposable
 	public void Dispose()
 	{
 		Pipeline?.Dispose();
+		AdditivePipeline?.Dispose();
 		RootSignature.Dispose();
 		_heap.Dispose();
 		_cameraConstants.Dispose();

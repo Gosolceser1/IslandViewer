@@ -98,6 +98,42 @@ internal static class ArchiveProbeCommands
 	}
 
 	/// <summary>
+	/// Runs <c>--prp-type-census &lt;gameFolder&gt;</c>: every shipped <c>.prp</c>'s <c>&lt;Type&gt;</c> string matched against the
+	/// engine's 9-name class table at <c>0x1451F17F0</c> (reader <c>0x141f05280</c> field +0x18, selector <c>0x141f06ef0</c>,
+	/// ENGINE-READERS-CATALOG.md section 51/52). An absent or unknown Type is the sentinel class 9 (no prop effect).
+	/// </summary>
+	internal static int PrpTypeCensus(string[] args)
+	{
+		string[] classes = ["SimplePBR", "Plant", "Grass", "Pebble", "Arctic", "Decal", "Terrain", "Decal Detail", "Impostor"];
+		string maindata = Path.Combine(Path.GetFullPath(args[1]), "maindata");
+		using GameFileDatabase db = GameFileDatabase.Open(maindata);
+		RdaFileSystem index = RdaFileSystem.FromFileDatabase(db);
+		using RdaFileSystemReader reader = index.OpenReader();
+		int[] counts = new int[classes.Length + 1];
+		Dictionary<string, int> unknown = new(StringComparer.Ordinal);
+		int absent = 0, multiple = 0, files = 0;
+		System.Text.RegularExpressions.Regex tag = new(@"<Type>\s*([^<]*?)\s*</(?:Type)?>", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+		foreach (RdaFileSystemEntry entry in index.Files.Where(e => e.Path.EndsWith(".prp", StringComparison.OrdinalIgnoreCase)))
+		{
+			files++;
+			string text = System.Text.Encoding.Latin1.GetString(reader.Read(entry));
+			System.Text.RegularExpressions.MatchCollection matches = tag.Matches(text);
+			if (matches.Count > 1) multiple++;
+			if (matches.Count == 0) { absent++; counts[classes.Length]++; continue; }
+			string type = matches[0].Groups[1].Value;
+			int cls = Array.IndexOf(classes, type);
+			if (cls < 0) { counts[classes.Length]++; unknown[type] = unknown.GetValueOrDefault(type) + 1; continue; }
+			counts[cls]++;
+		}
+		Console.WriteLine($"prp-type-census: {files:N0} .prp file(s)");
+		for (int i = 0; i < classes.Length; i++) Console.WriteLine($"  class {i}  {classes[i],-13} {counts[i],7:N0}");
+		Console.WriteLine($"  class 9  sentinel      {counts[classes.Length],7:N0}  ({absent:N0} without <Type>, {unknown.Values.Sum():N0} unknown)");
+		foreach ((string type, int count) in unknown.OrderByDescending(pair => pair.Value)) Console.WriteLine($"    unknown '{type}' {count:N0}");
+		Console.WriteLine($"  files with more than one <Type> tag (first one counted): {multiple:N0}");
+		return 0;
+	}
+
+	/// <summary>
 	/// Runs <c>--fxo-family &lt;gameFolder&gt; &lt;data/shaders/fx/name.fx&gt;</c>: every shipped variant whose hash2 is the
 	/// MD5 of that <c>.fx</c> (FxoFamily rule), with its defines, techniques, passes and root parameters.
 	/// </summary>
@@ -128,6 +164,21 @@ internal static class ArchiveProbeCommands
 				string parameters = string.Join(" | ", technique.Parameters.Select(p => $"type {p.Type} vis {p.Visibility} {string.Join(",", p.Raw.Where(kv => kv.Key is "Register" or "Space").Select(kv => kv.Key + "=" + kv.Value[0]))} {string.Join(",", p.Ranges.Select(r => $"r{r.Type}:{r.BaseRegister}+{r.Count}@{r.Space}"))}"));
 				Console.WriteLine($"   technique {technique.Name}: {technique.Passes.Count} pass(es) {passes}; root {parameters}");
 			}
+			// --bindings: the RDEF of every pass entry point (name, kind, register, space) and each cbuffer's variables.
+			if (args.Contains("--bindings", StringComparer.OrdinalIgnoreCase))
+			{
+				IslandEditor.Formats.Effects.FxoEffectFile effect = IslandEditor.Formats.Effects.FxoEffect.Read(reader.Read(entry));
+				foreach (string stage in document.Techniques.SelectMany(t => t.Passes).SelectMany(p => new[] { p.VertexShader, p.PixelShader }).Where(s => !string.IsNullOrEmpty(s)).Distinct(StringComparer.Ordinal))
+				{
+					if (effect.Find(stage)?.Dxbc is not { } dxbc) { Console.WriteLine($"   rdef {stage}: NOT FOUND"); continue; }
+					var bindings = IslandEditor.Formats.Effects.DxbcShader.ReadBindings(dxbc);
+					Console.WriteLine($"   rdef {stage}: {string.Join(", ", bindings.Bindings.Select(b => $"{b.Name}:{b.Kind}@{b.BindPoint}s{b.Space}"))}");
+					foreach (var buffer in bindings.Buffers)
+					{
+						Console.WriteLine($"     cbuffer {buffer.Name}: {string.Join(", ", (buffer.Variables ?? []).Select(v => $"{v.Name}@{v.Offset}/{v.Size}"))}");
+					}
+				}
+			}
 		}
 		Console.WriteLine($"{variants} variant(s) with hash2 {hash2}");
 		return variants > 0 ? 0 : 1;
@@ -147,6 +198,32 @@ internal static class ArchiveProbeCommands
 		foreach (RdaFileSystemEntry file in findIndex.Files.Where(entry => entry.Path.Contains(args[2], StringComparison.OrdinalIgnoreCase)))
 		{
 			Console.WriteLine($"{file.Entry.Size,12:N0}  {file.Path}");
+		}
+		return 0;
+	}
+
+	/// <summary>Runs <c>--archive-cat &lt;gameFolder&gt; &lt;entryPath&gt; [outPath]</c>: the bytes of one archived file.</summary>
+	internal static int ArchiveCat(string[] args)
+	{
+		string maindata = Path.Combine(Path.GetFullPath(args[1]), "maindata");
+		using GameFileDatabase db = GameFileDatabase.Open(maindata);
+		RdaFileSystem index = RdaFileSystem.FromFileDatabase(db);
+		using RdaFileSystemReader reader = index.OpenReader();
+		RdaFileSystemEntry entry = index.Files.FirstOrDefault(e => e.Path.Equals(args[2], StringComparison.OrdinalIgnoreCase));
+		if (entry.Path == null)
+		{
+			Console.WriteLine($"NOT FOUND  {args[2]}");
+			return 1;
+		}
+		byte[] bytes = reader.Read(entry);
+		if (args.Length >= 4)
+		{
+			File.WriteAllBytes(args[3], bytes);
+			Console.WriteLine($"{bytes.Length:N0} B  ->  {args[3]}");
+		}
+		else
+		{
+			Console.WriteLine(System.Text.Encoding.Latin1.GetString(bytes));
 		}
 		return 0;
 	}

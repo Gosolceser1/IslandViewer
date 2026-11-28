@@ -39,6 +39,15 @@ public sealed class TerrainMesh
 	public WaterGrid? WaterFlow;
 
 	/// <summary>
+	/// The island's <c>GameSessionManager/WorldManager/Water</c> mask: 1 bit per world unit, LSB-first
+	/// within each byte, bit index <c>z * width + x</c>. <b>1 = land, 0 = water</b> — measured on
+	/// <c>moderate_l_01</c>: all four corners of the island rect read 0 (sea), the centre reads 1, and
+	/// 34.23 % of the 384x384 cells are set. The ocean patch cascade reads it for the engine's dry-patch
+	/// cull (patches entirely over land are not drawn); null when the island ships no mask.
+	/// </summary>
+	public WaterGrid? WorldWater;
+
+	/// <summary>
 	/// The placed water splines (<c>River</c>/<c>Lake</c>/<c>CoastLine</c>). The renderer builds the
 	/// river ribbons from them; lakes and coastlines are not built yet.
 	/// </summary>

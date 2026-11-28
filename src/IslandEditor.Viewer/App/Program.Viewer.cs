@@ -14,6 +14,10 @@ internal static partial class Program
 {
 	private static int RunViewer(Options options)
 	{
+		// Bounded disk: each run's trace.tsv records every asset operation and measured 80.4 MB on one
+		// island, so hundreds of runs had accumulated tens of gigabytes. The oldest run folders are pruned
+		// before this run creates its own; nothing else in the log folder is touched.
+		RunRetention.Prune();
 		// A missing game folder is found through ANNO1800_DIR, the saved choice or the launchers. The island is
 		// resolved inside ViewerSession from the engine's own .a7minfo documents, never from a name or
 		// a path guess.
@@ -107,7 +111,7 @@ internal static partial class Program
 				// of the load with a measured percentage.
 				if (interactive)
 				{
-					LoadingScreen.Show(session.Source);
+					LoadingScreen.Show(session.Source, session.Profile);
 				}
 				try
 				{
@@ -413,6 +417,9 @@ internal static partial class Program
 		// cWaterInfoMap. Hand it to the mesh so the renderer uploads the data the reader already read.
 		terrain.WaterInfos = islandScene.Water?.Infos;
 		terrain.WaterFlow = islandScene.Water?.Flow;
+		// The ocean quadtree's dry-patch cull needs the 1-bit land mask (WaterManager/Water): the engine
+		// skips patches that lie entirely over land, which is a quarter to a third of the near patches.
+		terrain.WorldWater = islandScene.Water?.WorldWater;
 		terrain.WaterSplines = islandScene.Water?.Splines ?? [];
 		// The placed water splines are read into the scene and no pass draws them: the sea surface
 		// pass draws the ocean only. Register it as an omission (Log.Omission, not a bare print, so

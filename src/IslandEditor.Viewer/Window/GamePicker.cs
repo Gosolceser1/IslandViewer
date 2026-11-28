@@ -61,6 +61,7 @@ internal static class GamePicker
 			Topmost = true,
 			ResizeMode = ResizeMode.CanMinimize,
 		};
+		ViewerTheme.ApplyWpf(window);
 		for (int i = 0; i < profiles.Length; i++)
 		{
 			cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

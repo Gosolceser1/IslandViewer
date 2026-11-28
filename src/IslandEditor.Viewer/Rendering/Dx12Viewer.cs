@@ -499,7 +499,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	private int _lastCulledProps = -1;
 	/// <summary>Set once the per-tier cull inputs have been reported, so the line is not printed per frame.</summary>
 	private bool _cullParametersLogged;
-	/// <summary>Set once the first frame's cull counts have been reported at NOTICE.</summary>
+	private bool _propFadeRadiusReported;	/// <summary>Set once the first frame's cull counts have been reported at NOTICE.</summary>
 	private bool _cullCountsLogged;
 	/// <summary>
 	/// Set once the <c>.prp</c> types outside the engine's table have been reported. The set of prop
@@ -674,16 +674,18 @@ public sealed partial class Dx12Viewer : IDisposable
 	private ID3D12Resource? _textVertexBuffer;
 	private int _textVertexCapacity;
 	private TextAtlas? _textAtlas;
-	private int _logScroll;
-	private bool _logFollow = true;
+	// The log panel's filter, scroll, selection and search (pure, shared with the tests).
+	private readonly LogPanelState _logPanel = new();
+	private LogPanelFrame? _logFrame;
+	private LogPanelPaint? _logPaint;
+	private LogDock _logDock;
+	private string _logHoverPath = "";
+	private LogWindowHost? _logWindow;
 	private readonly System.Diagnostics.Stopwatch _overlayClock = System.Diagnostics.Stopwatch.StartNew();
 	private double _lastOverlayBuild;
 	private double _fps;
 	private double _frameMs;
-	private bool _logShowAll;
-	// F5: the panel shows the run grouped by subsystem (Log.GroupedRows) instead of single lines.
-	private bool _logGrouped;
-	private bool _logVisible;
+	private bool _logVisible = LogPanelAtStart;
 	private int _logVersion = -1;
 	// Viewer rule: the log panel is resizable by dragging its bottom-right corner. 0 = content-sized.
 	private float _logPanelWidth;
@@ -751,6 +753,18 @@ public sealed partial class Dx12Viewer : IDisposable
 
 		/// <summary>Set when this mesh draws through the game's own compiled shaders.</summary>
 		public ShippedPlantMesh? Shipped { get; set; }
+
+		/// <summary>Set when this ShaderID 7 mesh draws through the compiled model_water variant.</summary>
+		public ShippedModelWaterMesh? ModelWater { get; set; }
+
+		/// <summary>Set when this ShaderID 2 MODEL mesh draws through the compiled model_glass variant.</summary>
+		public ShippedModelWaterMesh? ModelGlass { get; set; }
+
+		/// <summary>The compiled model_pbr pass (ShaderID 8 MODEL part); null keeps Prop.hlsl.</summary>
+		public ShippedModelWaterMesh? ModelPbr { get; set; }
+
+		/// <summary>Set when this .cfg Terrain DECAL mesh draws through the compiled decal_pbr variant.</summary>
+		public ShippedModelWaterMesh? ShippedDecal { get; set; }
 
 		/// <summary><see cref="PropCuller.CategoryOf"/> for a <c>.prp</c> prop; <see cref="PropCuller.NotAProp"/> otherwise.</summary>
 		public int DistanceCategory { get; init; } = PropCuller.NotAProp;
@@ -969,6 +983,7 @@ public sealed partial class Dx12Viewer : IDisposable
 			// InfoQueue is attached after it. A missing Graphics Tools install is a warning, not a
 			// failure: the viewer still renders, it just cannot capture validation messages.
 			(IntPtr debugPointer, bool debugLayerEnabled) = AcquireDebugLayer();
+			EnableDred();
 			CreateDevice(adapter, debugPointer, debugLayerEnabled);
 
 			ApplyAdapterBudgets(adapter);
@@ -1452,7 +1467,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * 7);
 		if (_msaaSamples > 1)
 		{
-			_device.CreateShaderResourceView(_depth, new ShaderResourceViewDescription
+			_device.CreateSrvNoted(_depth, new ShaderResourceViewDescription
 			{
 				Format = FrameDepthSrvFormat,
 				ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2DMultisampled,
@@ -1460,7 +1475,7 @@ public sealed partial class Dx12Viewer : IDisposable
 			}, handle);
 			return;
 		}
-		_device.CreateShaderResourceView(
+		_device.CreateSrvNoted(
 			_depth,
 			new ShaderResourceViewDescription
 			{
@@ -1497,7 +1512,7 @@ public sealed partial class Dx12Viewer : IDisposable
 			null);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * (uint)WaterPass.DepthCopySrvSlot);
-		_device.CreateShaderResourceView(_depthCopy, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(_depthCopy, new ShaderResourceViewDescription
 		{
 			Format = FrameDepthSrvFormat,
 			ViewDimension = _msaaSamples > 1
@@ -1670,6 +1685,7 @@ public sealed partial class Dx12Viewer : IDisposable
 
 	public void Dispose()
 	{
+		DisposeFrameCap();
 		long shutdownStarted = Environment.TickCount64;
 		long shutdownIdleMs = 0;
 		bool gpuIdle = false;
@@ -1701,7 +1717,9 @@ public sealed partial class Dx12Viewer : IDisposable
 		// one-slot-late Retire the frame loop does, done once more at shutdown so a run shorter than a
 		// report window (a single --screenshot frame) still prints its GPU time and not a CPU-only line.
 		// A lost queue (no idle) skips it: a map of a slot the GPU may still be writing is not a measurement.
-		if (gpuIdle)
+		// An idle wait succeeds on a removed device (its fences complete), so idle is not health: read
+		// the removed reason first and skip every map when the device is gone.
+		if (gpuIdle && !CheckDeviceRemoved("shutdown"))
 		{
 			for (int slot = 0; slot < FrameCount; slot++)
 			{
@@ -1711,6 +1729,11 @@ public sealed partial class Dx12Viewer : IDisposable
 		_retiredChunks.ReleaseAll();
 		DisposeShippedTerrainDraw();
 		DisposeShippedInland();
+		DisposeShippedModelWater();
+		DisposeShippedModelGlass();
+		DisposeShippedModelPbr();
+		DisposeShippedDecals();
+		DisposeCutoutVolumes();
 		DisposeShippedTerrainBake();
 		_fenceEvent.Dispose();
 		_staticUploads?.Dispose();
@@ -1766,6 +1789,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		_waveVolumeXZ?.Dispose();
 		_waveVolumeY?.Dispose();
 		_waveFallback?.Dispose();
+		Placeholders.ReportTotals();
 		_sceneColourFallback?.Dispose();
 		_riverFlowTexture?.Dispose();
 		_waterFoamTexture?.Dispose();

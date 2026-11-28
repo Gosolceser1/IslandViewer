@@ -149,11 +149,18 @@ public static partial class DebugLog
 	/// tolerated miss stays <see cref="LogKind.NotFound"/> while the printed level is WARNING: the
 	/// text log and the JSONL record then agree instead of the prefix overriding the requested level.
 	/// </summary>
-	public static LogEntry Note(string line, LogLevel level)
+	public static LogEntry Note(string line, LogLevel level) => Note(line, level, null);
+
+	/// <summary>
+	/// <see cref="Note(string, LogLevel)"/> with the record's typed code attached for the log views'
+	/// code column. The line text, the classification and the sinks are unchanged.
+	/// <paramref name="levelFromKind"/> keeps <see cref="Note(string)"/>'s kind-derived level.
+	/// </summary>
+	internal static LogEntry Note(string line, LogLevel level, string? code, bool levelFromKind = false)
 	{
 		(LogModule module, string source, string text) = Attribute(line);
 		LogKind kind = Classify(line);
-		LogEntry entry = new(DateTime.Now, (int)GetCurrentThreadId(), level, kind, module, source, text);
+		LogEntry entry = new(DateTime.Now, (int)GetCurrentThreadId(), levelFromKind ? LevelFor(kind) : level, kind, module, source, text) { Code = code };
 		Add(entry);
 		return entry;
 	}
@@ -187,7 +194,7 @@ public static partial class DebugLog
 			}
 			else if (!ConsoleLogLayout.IsPeriodicStatus(entry.Text))
 			{
-				_console?.WriteLine(ConsoleLogLayout.Render(entry.Time, entry.Level, entry.Kind, entry.Text, entry.Count, ConsoleColumns()));
+				_console?.WriteLine(ConsoleLogLayout.Render(entry, ConsoleColumns()));
 			}
 		}
 		catch (IOException)
@@ -209,6 +216,11 @@ public static partial class DebugLog
 				if (last.Module == entry.Module && last.Source == entry.Source && last.Level == entry.Level && last.Text == entry.Text)
 				{
 					last.Count++;
+					// The title, the status bar and the panel chips all count repeats, so they agree.
+					if (last.IsFailure)
+					{
+						FailureCount++;
+					}
 					Version++;
 					return;
 				}

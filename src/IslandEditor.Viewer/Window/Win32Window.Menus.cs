@@ -24,6 +24,7 @@ public static partial class Win32Window
 	public const int IdTerrainBase = 1150; // + TerrainQuality tier
 	public const int IdAntiAliasBase = 1160; // + index into AntiAliasChoices
 	public const int IdShaderBase = 1170; // + Shader Quality tier
+	public const int IdFpsCapBase = 1180; // + index into Dx12Viewer.FpsCapChoices
 
 	/// <summary>The Anti-Aliasing row's shipped choices with their sample counts.</summary>
 	private static readonly (string Label, int Samples)[] AntiAliasChoices = [("Off", 1), ("2x", 2), ("4x", 4), ("8x", 8)];
@@ -42,6 +43,8 @@ public static partial class Win32Window
 	public const int IdAbout = 1061;
 	public const int IdExplainMissing = 1062;
 	public const int IdOpenGameFolder = 1063;
+	public const int IdShortcuts = 1064;
+	public const int IdPalette = 1065;
 	public const int IdIslandBase = 2000; // + index into _islands (File > Open Island)
 
 	/// <summary>
@@ -82,8 +85,8 @@ public static partial class Win32Window
 	private static void BuildMenu(nint hwnd)
 	{
 		nint file = CreatePopupMenu();
-		AppendMenuW(file, MfString, IdOpenGameFolder, "Open &Game Folder...");
-		AppendMenuPopup(file, MfPopup, BuildIslandMenu(), $"Open &Island  ({_islands.Count})");
+		AppendMenuW(file, MfString, IdOpenGameFolder, "Open &Game Folder...	Ctrl+O");
+		AppendMenuPopup(file, MfPopup, BuildIslandMenu(), $"Open &Island  ({_islands.Count})	Ctrl+I");
 		AppendMenuW(file, MfSeparator, 0, null);
 		AppendMenuW(file, MfString, IdExit, "E&xit\tEsc");
 
@@ -156,6 +159,14 @@ public static partial class Win32Window
 		}
 		AppendMenuPopup(_renderMenu, MfPopup, antiAlias, "&Anti-Aliasing");
 		AppendMenuW(_renderMenu, MfString, IdVsync, "Enable &V-Sync\tV");
+		// Viewer frame-rate cap (the surf steps once per frame, so its speed follows the frame rate).
+		nint fpsCap = CreatePopupMenu();
+		for (int i = 0; i < Dx12Viewer.FpsCapChoices.Length; i++)
+		{
+			int cap = Dx12Viewer.FpsCapChoices[i];
+			AppendMenuW(fpsCap, MfString, IdFpsCapBase + i, cap == 0 ? "Off" : cap == Dx12Viewer.FpsCapMonitor ? "Monitor refresh rate" : $"{cap} fps");
+		}
+		AppendMenuPopup(_renderMenu, MfPopup, fpsCap, "Frame rate &cap");
 		AppendMenuW(_renderMenu, MfSeparator, 0, null);
 		AppendMenuW(_renderMenu, MfString, IdShowSettings, "Show &settings in log");
 
@@ -203,6 +214,9 @@ public static partial class Win32Window
 		}
 
 		nint help = CreatePopupMenu();
+		AppendMenuW(help, MfString, IdPalette, "&Command palette...	Ctrl+K");
+		AppendMenuW(help, MfString, IdShortcuts, "&Keyboard shortcuts	?");
+		AppendMenuW(help, MfSeparator, 0, null);
 		AppendMenuW(help, MfString, IdOpenLog, "Open &log file");
 		AppendMenuW(help, MfString, IdAbout, "&About");
 
@@ -212,8 +226,12 @@ public static partial class Win32Window
 		AppendMenuPopup(menu, MfPopup, _renderMenu, "&Rendering");
 		AppendMenuPopup(menu, MfPopup, _optionsMenu, "&Options");
 		AppendMenuPopup(menu, MfPopup, help, "&Help");
-		SetMenu(hwnd, menu);
-		DrawMenuBar(hwnd);
+		_menuRoot = menu;
+		if (hwnd != nint.Zero)
+		{
+			SetMenu(hwnd, menu);
+			DrawMenuBar(hwnd);
+		}
 		RefreshMenuChecks();
 	}
 
@@ -309,6 +327,10 @@ public static partial class Win32Window
 		if (_renderMenu != nint.Zero)
 		{
 			CheckMenuItem(_renderMenu, IdVsync, _viewer?.VSync == true ? MfChecked : 0);
+			for (int i = 0; i < Dx12Viewer.FpsCapChoices.Length; i++)
+			{
+				CheckMenuItem(_renderMenu, IdFpsCapBase + i, _viewer?.FpsCap == Dx12Viewer.FpsCapChoices[i] ? MfChecked : 0);
+			}
 			CheckMenuItem(_renderMenu, IdWindowed, _fullscreen ? 0 : MfChecked);
 			CheckMenuItem(_renderMenu, IdBorderless, _fullscreen ? MfChecked : 0);
 			(int clientWidth, int clientHeight) = ClientSize(_hwnd);
@@ -319,7 +341,7 @@ public static partial class Win32Window
 			}
 			for (int i = 0; i < EngineQualitySettings.TierOrder.Length; i++)
 			{
-				bool active = string.Equals(TerrainBuilder.QualityTier, EngineQualitySettings.TierOrder[i], StringComparison.OrdinalIgnoreCase);
+				bool active = IsActiveQualityPreset(EngineQualitySettings.TierOrder[i], TerrainBuilder.QualityTier, GameQualityPreset.Current?.Name);
 				CheckMenuItem(_renderMenu, IdQualityBase + i, active ? MfChecked : 0);
 				CheckMenuItem(_renderMenu, IdViewDistanceBase + i, _viewer?.ViewDistanceTier == i ? MfChecked : 0);
 			}
@@ -351,6 +373,11 @@ public static partial class Win32Window
 	/// </summary>
 	private static bool HandleWindowCommand(int id)
 	{
+		if (id == IdPalette)
+		{
+			_viewer?.OpenPalette(PaletteCommands());
+			return true;
+		}
 		if (id == IdOpenGameFolder)
 		{
 			OpenGameFolder();
@@ -368,7 +395,7 @@ public static partial class Win32Window
 			// together (engine.ini "UltraHigh": {...}), so the viewer restarts with the whole preset
 			// applied instead of silently changing only the prop cull.
 			string tier = EngineQualitySettings.TierOrder[id - IdQualityBase];
-			if (!string.Equals(tier, GameQualityPreset.Current?.Name, StringComparison.OrdinalIgnoreCase))
+			if (!IsActiveQualityPreset(tier, TerrainBuilder.QualityTier, GameQualityPreset.Current?.Name))
 			{
 				Relaunch("--quality", tier);
 			}
@@ -453,7 +480,17 @@ public static partial class Win32Window
 			psi.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
 		}
 		psi.ArgumentList.Add(folder);
-		System.Diagnostics.Process.Start(psi);
+		try
+		{
+			System.Diagnostics.Process.Start(psi);
+		}
+		catch (Exception exc) when (exc is System.ComponentModel.Win32Exception or InvalidOperationException)
+		{
+			// The other relaunch paths already caught this; this one threw out of the window procedure.
+			Console.WriteLine($"NOT FOUND  could not start a viewer for {folder}: {exc.Message}");
+			return;
+		}
+		Console.WriteLine($"game     opening {folder} in a new viewer; this one closes");
 		PostMessage(_hwnd, WmClose, nint.Zero, nint.Zero);
 	}
 
@@ -466,6 +503,43 @@ public static partial class Win32Window
 		}
 	}
 
+	/// <summary>
+	/// The rows the engine.ini preset bundle supplies (Program.Viewer: Texture / Terrain / Shader /
+	/// Anti-Aliasing). A command-line value for one of them overrides the preset, so a Graphics Quality
+	/// relaunch drops them; otherwise a Texture choice made earlier silently survived the new preset.
+	/// </summary>
+	private static readonly string[] PresetRowFlags = ["--texture", "--terrain", "--shader", "--msaa"];
+
+	/// <summary>
+	/// True when the Graphics Quality row <paramref name="tier"/> is the running state: the prop-cull
+	/// tier matches, and the engine.ini preset (when one was loaded) is that same named preset. A
+	/// Custom preset therefore checks no row, which is the truth. The check mark and the click handler
+	/// both use this, so a checked row never relaunches and an unchecked one always does.
+	/// </summary>
+	internal static bool IsActiveQualityPreset(string tier, string? activeTier, string? presetName)
+	{
+		return string.Equals(tier, activeTier, StringComparison.OrdinalIgnoreCase)
+			&& (presetName == null || string.Equals(tier, presetName, StringComparison.OrdinalIgnoreCase));
+	}
+
+	/// <summary>The relaunch command line: <paramref name="flag"/> set, and for --quality the preset rows removed.</summary>
+	internal static List<string> RelaunchArguments(IReadOnlyList<string> arguments, string flag, string value)
+	{
+		List<string> kept = [];
+		bool quality = string.Equals(flag, "--quality", StringComparison.OrdinalIgnoreCase);
+		for (int i = 0; i < arguments.Count; i++)
+		{
+			if (quality && i + 1 < arguments.Count && PresetRowFlags.Contains(arguments[i], StringComparer.OrdinalIgnoreCase))
+			{
+				Console.WriteLine($"settings Graphics Quality {value}: dropping {arguments[i]} {arguments[i + 1]} so the preset supplies that row");
+				i++;
+				continue;
+			}
+			kept.Add(arguments[i]);
+		}
+		return TextureQuality.WithOption(kept, flag, value);
+	}
+
 	/// <summary>Launches a copy of this process with <paramref name="flag"/> set; false (and logged) if it cannot start.</summary>
 	internal static bool StartRelaunch(string flag, string value)
 	{
@@ -476,7 +550,7 @@ public static partial class Win32Window
 		{
 			psi.ArgumentList.Add(argv[0]); // the viewer .dll
 		}
-		foreach (string argument in TextureQuality.WithOption(argv[1..], flag, value))
+		foreach (string argument in RelaunchArguments(argv[1..], flag, value))
 		{
 			psi.ArgumentList.Add(argument);
 		}

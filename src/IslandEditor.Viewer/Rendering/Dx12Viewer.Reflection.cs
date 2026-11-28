@@ -52,23 +52,46 @@ public sealed partial class Dx12Viewer
 			// water_ocean.fx:429).
 			_reflectionColorFallback?.Dispose();
 			_reflectionDepthFallback?.Dispose();
-			_reflectionColorFallback = Upload2D(new byte[8], 1, 1, 1, Format.R16G16B16A16_Float, 0, false, 8);
-			_reflectionDepthFallback = Upload2D([0, 0, 0x80, 0x3F], 1, 1, 1, Format.R32_Float, 0, false, 4);
+			_reflectionColorFallback = Placeholder2D("reflection-colour", "planar reflection not created; waterEdge.y = 0 keeps the shader off it", new byte[8], 1, 1, Format.R16G16B16A16_Float, false, 8);
+			_reflectionDepthFallback = Placeholder2D("reflection-depth", "planar reflection not created; waterEdge.y = 0 keeps the shader off it", [0, 0, 0x80, 0x3F], 1, 1, Format.R32_Float, false, 4);
 			_water.WriteReflectionSrvs(_srvHeap, _reflectionColorFallback, _reflectionDepthFallback, 1);
 			_water.SetReflectionBound(false);
 			Log.Omission("RO-WATER", "water.reflection.disabled",
 				"ISLAND_NO_WATER_REFLECTION=1 (diagnostic): RT_REFLECTION_MAP_COLOR/_DEPTH/_TEMP are not created, the mirrored terrain render does not run and t9/t10 are 1x1 neutrals, so the water keeps the sky-scattering reflection (water_ocean.fx:429, the #else arm); this is the A/B arm, not a rendering option");
 			return;
 		}
-		_reflection = new ReflectionPass(_device, _width, _height);
+		// tWaterReflection runs from its compiled variant (data/shaders/fx/water_reflection.fx, the .fxo whose hash2 is
+		// that file's MD5 and whose globals match this device); no source is compiled for it.
+		(IslandEditor.Formats.Effects.FxoDocument Document, IslandEditor.Formats.Effects.FxoEffectFile Effect, string Path)? reflectionEffect =
+			(ShippedArchive ?? _shippedSource) is { } reflectionSource ? LoadSingleVariant(reflectionSource, "water_reflection") : null;
+		if (reflectionEffect == null)
+		{
+			Log.NotFound("NF-WATER", "water.reflection.effect", "planar reflection: no compiled water_reflection.fx variant for this device (no archive source, or not exactly one local define set), so tWaterReflection cannot run");
+		}
+		else
+		{
+			Console.WriteLine($"reflection blur: tWaterReflection from {System.IO.Path.GetFileName(reflectionEffect.Value.Path)} (compiled vsWaterReflection/psWaterReflection, sbWaterReflection)");
+		}
+		// The reflection targets are the back buffer multiplied by settings+0xf0, which the Water tier
+		// applier 0x14f8dc270 writes as 0.5 / 0.5 / 1.0 (WaterQuality.ReflectionScale). Rendering them
+		// at half resolution on tiers 0/1 is the engine's own saving, not a viewer shortcut.
+		float reflectionScale = WaterQuality.ReflectionScale(WaterQuality.Tier);
+		int reflectionWidth = Math.Max(1, (int)MathF.Round(_width * reflectionScale));
+		int reflectionHeight = Math.Max(1, (int)MathF.Round(_height * reflectionScale));
+		Console.WriteLine(
+			$"reflection targets: {reflectionWidth}x{reflectionHeight} = back buffer {_width}x{_height} x {reflectionScale:0.##}"
+			+ (WaterQuality.Tier is { } waterTier
+				? $" (Water tier {waterTier}, settings+0xf0 from 0x14f8dc270)"
+				: " (no engine.ini preset: the captured +0xf0 = 1.0 is kept)"));
+		_reflection = new ReflectionPass(_device, reflectionWidth, reflectionHeight, reflectionEffect?.Document, reflectionEffect?.Effect);
 		if (!_reflection.Ready)
 		{
 			_reflection.Dispose();
 			_reflection = null;
 			_reflectionColorFallback?.Dispose();
 			_reflectionDepthFallback?.Dispose();
-			_reflectionColorFallback = Upload2D(new byte[8], 1, 1, 1, Format.R16G16B16A16_Float, 0, false, 8);
-			_reflectionDepthFallback = Upload2D([0, 0, 0x80, 0x3F], 1, 1, 1, Format.R32_Float, 0, false, 4);
+			_reflectionColorFallback = Placeholder2D("reflection-colour", "planar reflection not created; waterEdge.y = 0 keeps the shader off it", new byte[8], 1, 1, Format.R16G16B16A16_Float, false, 8);
+			_reflectionDepthFallback = Placeholder2D("reflection-depth", "planar reflection not created; waterEdge.y = 0 keeps the shader off it", [0, 0, 0x80, 0x3F], 1, 1, Format.R32_Float, false, 4);
 			_water.WriteReflectionSrvs(_srvHeap, _reflectionColorFallback, _reflectionDepthFallback, 1);
 			_water.SetReflectionBound(false);
 			Log.Omission("RO-WATER", "water.reflection.targets",

@@ -35,6 +35,30 @@ internal static class TerrainQuality
 }
 
 /// <summary>
+/// The game's Graphics options row <c>Water</c> (<c>settings+0x4c</c>, max 2), whose visible effect on
+/// this port is the planar reflection target scale <c>settings+0xf0</c>: the tier applier
+/// <c>0x14f8dc270</c> writes <b>0.5 / 0.5 / 1.0</b> (0.5 is XOR-stored, decoded
+/// <c>0x1526A9F50 ^ 0x6486882A = 0x3F000000</c>; 1.0 is written literally at <c>0x14f8dc2bd</c>), and
+/// the reflection targets are the back buffer multiplied by it (`ENGINE-ANTIALIASING.md` §ocean planar
+/// reflection; live <c>+0xf0 = 1.0</c> at 3840x2160). Without a preset the viewer keeps scale 1.0, the
+/// captured value, and says so.
+/// </summary>
+internal static class WaterQuality
+{
+	/// <summary>Reflection target scale for a Water tier; 1.0 when no tier selected.</summary>
+	public static float ReflectionScale(int? tier) => tier switch
+	{
+		0 => 0.5f,
+		1 => 0.5f,
+		2 => 1.0f,
+		_ => 1.0f,
+	};
+
+	/// <summary>The tier the process is running with, or null when <c>engine.ini</c> carries no preset.</summary>
+	public static int? Tier => GameQualityPreset.Current?.Water;
+}
+
+/// <summary>
 /// The player's active Graphics Quality preset from the game's own <c>engine.ini</c>
 /// (<c>RenderEngine.QualitySetting</c> and that preset's option block, read by the engine at
 /// <c>0x140a6f7a0</c> / <c>0x140a70580</c>). Null fields mean the document does not carry the option.
@@ -96,29 +120,36 @@ internal sealed record GameQualityPreset(
 	/// </summary>
 	public IEnumerable<string> Unapplied()
 	{
-		if (Shadow is { } shadow)
-		{
-			yield return $"Shadow {shadow} (the viewer's shadow pass is one 2048^2 partition; the shipped per-tier cascade count and resolution are not recovered)";
-		}
+		// The Shadow row is not a gap: exhaustive scan of the shadow manager's range
+		// (0x141e90000..0x141eb0000) for disp 0x1e4/0x1e8 finds the map edges written ONLY by the ctor
+		// (0x141e9dac0 / 0x141e9dbc4 / 0x141e9daca / 0x141e9dbce, all 2048) and read only by the rebuild
+		// 0x141ea05d0 (0x141ea0605 / 0x141ea060f). The tier's settings+0x108 = 2048..5120 therefore never
+		// reaches the map, so the fixed 2048^2 this build uses is the engine's own behaviour, not an
+		// unimplemented row. Catalogue §44.
 		if (Lighting is { } lighting)
 		{
-			yield return $"Lighting {lighting} (the viewer evaluates the shipped forward lighting once per pixel; the tier's own quality switches are not recovered)";
+			// The Lighting row is the SSAO preset: +0x154 NUM_DIRECTIONS 6/8, +0x158 NUM_STEPS 2/4,
+			// +0x15c KERNEL_RADIUS 2/4 (0x14f8db900, ANNO1800-17-GRAPHICS-SETTINGS.md §3.4).
+			yield return $"Lighting {lighting} (the tier is the SSAO preset - NUM_DIRECTIONS 6/8, NUM_STEPS 2/4, KERNEL_RADIUS 2/4 at +0x154/+0x158/+0x15c; this build has no SSAO pass, so nothing reads them)";
 		}
-		if (Water is { } water)
-		{
-			yield return $"Water {water} (the ocean chain is the shipped FFT plus this build's patch cascade, which has no tier switch)";
-		}
+		// The Water row is acted on: `settings+0xf0` is the planar reflection target scale and the tier
+		// writes 0.5 / 0.5 / 1.0 (0x14f8dc270; 0.5 XOR-decoded at 0x1526A9F50 ^ 0x6486882A, 1.0 written
+		// literally at 0x14f8dc2bd). See WaterQuality.ReflectionScale.
 		if (Smaa is { } smaa)
 		{
-			yield return $"SMAA {smaa} (this build has MSAA only; the shipped SMAA pass is not implemented)";
+			yield return $"SMAA {smaa} (the shipped SMAA pass is a post effect this build does not have; it renders with hardware MSAA instead, see AntiAliasing)";
 		}
 		if (PostEffects is { } post)
 		{
-			yield return $"PostEffects {post} (the post chain is fixed: bloom, tone map, LUT)";
+			yield return $"PostEffects {post} (the post chain is the fixed bloom + tone map + LUT of default.pfx; the tier's own effect set is not switched)";
 		}
 		if (Shader is { } shader)
 		{
-			yield return $"Shader {shader} (shader quality selects the shipped effect variants by their compiled defines, which this build matches from the device rather than from this row)";
+			// Not a gap: the tier selects effect variants by their compiled defines, and this build picks
+			// the variant from the device's own defines (DX11/DX12, quality, MSAA), which is the same
+			// mechanism the engine's compile key uses. Printed because a Custom preset can still ask for
+			// a different row than the device implies.
+			yield return $"Shader {shader} (the row selects compiled variants by define; this build matches the device's defines instead, so the effect set is the same but not driven by this row)";
 		}
 		if (FsrUpscaling is { } fsr && fsr != 0)
 		{

@@ -109,6 +109,7 @@ public sealed record WaterfallScene(
 		List<string> skipped = [];
 		Dictionary<string, List<PlacedParticle>> effects = new(StringComparer.OrdinalIgnoreCase);
 		HashSet<string> reported = new(StringComparer.OrdinalIgnoreCase);
+		HashSet<string> mixedBlendReported = new(StringComparer.OrdinalIgnoreCase);
 		Dictionary<string, int> gated = new(StringComparer.Ordinal);
 		HashSet<string> gatedConfigs = new(StringComparer.OrdinalIgnoreCase);
 		int placementsWithParticles = 0, noConfig = 0, nested = 0, dayNight = 0, terrainAdapt = 0;
@@ -216,6 +217,13 @@ public sealed record WaterfallScene(
 						material = emitter.Particle.Materials[materialIndex];
 					}
 				}
+				// One draw binds one blend state, so a stream whose materials disagree on Additive is drawn
+				// with the primary material's blend; the mismatch is listed, not hidden.
+				if (material != null && emitter.Particle.Materials.Any(m => ((m.Additive ?? 0) != 0) != ((material.Additive ?? 0) != 0))
+					&& mixedBlendReported.Add(emitter.ParticlePath ?? document))
+				{
+					skipped.Add($"{document} emitter {emitter.Index}: the materials of {emitter.ParticlePath} mix Additive 0 and 1; the stream is drawn with the primary material's Additive {material.Additive ?? 0} (one blend state per draw)");
+				}
 				// A stream is one texture in the pass (t5). A material that declares MovieFPS names an
 				// animated filmstrip instead of an atlas cell (particle.fx:80-99, 271-346), and the
 				// shipped movie materials ship no cropUVWH at all, so the two forms are exclusive here.
@@ -288,10 +296,12 @@ public sealed record WaterfallScene(
 		if (gatedTotal > 0)
 		{
 			// ParticleGate: a SEQUENCE plays the entry, or a transformer makes it depend on an object state
-			// (VISIBILITY/COLOR/DAMAGE/BONELINK). The readers are confirmed (0x141ccb370, 0x141c95780, 0x14f918080);
-			// the run-time test of the condition bits is NOT FOUND, so a placed object draws none of them.
-			Log.Omission("RO-PARTICLES", "particles.state-gated", $"placed particle streams: {gatedTotal} entr(ies) of {gatedConfigs.Count} document(s) play only in an object state a placed object does not have ("
-				+ string.Join(", ", gated.OrderByDescending(pair => pair.Value).Select(pair => $"{pair.Key} {pair.Value}")) + "); the engine's run-time test of the state bits is NOT FOUND, so they are not drawn");
+			// (VISIBILITY/COLOR/DAMAGE/BONELINK). The readers and the test are confirmed (0x141ccb370, 0x141c95780,
+			// 0x141cca420 TEST [RDX+0x34],R8D; 0x141c952b0). The state the test reads is the load-time
+			// Mesh/Conditions (default 0) and CurrentSequenceID; the gameplay producers that set later condition bits
+			// (0x140ad76c0/0x140ad7b60) are not simulated, so these entries are not drawn.
+			Log.Omission("RO-PARTICLES", "particles.state-gated", $"placed particle streams: {gatedTotal} entr(ies) of {gatedConfigs.Count} document(s) play only in an object state the load-time mask does not have ("
+				+ string.Join(", ", gated.OrderByDescending(pair => pair.Value).Select(pair => $"{pair.Key} {pair.Value}")) + "); the test is the engine's (VISIBILITY 0x141cca420), but the gameplay bits that enable them are not simulated");
 		}
 		if (dayNight > 0)
 		{
@@ -369,7 +379,7 @@ public sealed record WaterfallScene(
 		if (fields.Count > 0)
 		{
 			Log.Omission("RO-WATER", "water.waterfall.unread",
-				$"waterfall config {effect.ConfigPath}: {fields.Values.Sum()} field occurrence(s) are kept but not interpreted by the reader: "
+				$"particle-stream config {effect.ConfigPath}: {fields.Values.Sum()} field occurrence(s) are kept but not interpreted by the reader: "
 				+ string.Join(", ", fields.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key} x{pair.Value}")));
 		}
 	}

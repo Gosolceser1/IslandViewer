@@ -196,7 +196,7 @@ public static class GpuTextureDecode
 			EnsureTarget(device, width, height);
 
 			_stage = "bind";
-			device.CreateShaderResourceView(texture, null, _srvHeap!.GetCPUDescriptorHandleForHeapStart());
+			device.CreateSrvNoted(texture, null, _srvHeap!.GetCPUDescriptorHandleForHeapStart());
 			list.SetDescriptorHeaps(_srvHeap!);
 			list.SetGraphicsRootSignature(_rootSignature!);
 			list.SetPipelineState(_pipeline!);

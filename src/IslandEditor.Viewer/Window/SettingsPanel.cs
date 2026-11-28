@@ -175,7 +175,15 @@ internal static class SettingsPanel
 								int tier = EngineQualitySettings.TierIndexOfChoice(option.Choices[box.SelectedIndex]);
 								if (tier >= 0)
 								{
-									viewer.SetQualityTier(EngineQualitySettings.TierOrder[tier]);
+									// Same rule as Rendering > Graphics Quality: the preset is a bundle (Texture /
+									// Terrain / Shader / Anti-Aliasing / View Distance), so it relaunches with the whole
+									// preset. Setting only the cull tier here left the other rows on the old preset.
+									string name = EngineQualitySettings.TierOrder[tier];
+									if (!Win32Window.IsActiveQualityPreset(name, TerrainBuilder.QualityTier, GameQualityPreset.Current?.Name)
+										&& Win32Window.StartRelaunch("--quality", name))
+									{
+										Application.Current.Shutdown();
+									}
 								}
 								else
 								{

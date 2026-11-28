@@ -6,6 +6,9 @@ public static partial class Win32Window
 	private static IReadOnlyList<IslandEditor.Sequence.IslandCatalog.Entry> _islands = Array.Empty<IslandEditor.Sequence.IslandCatalog.Entry>();
 	private static string _currentIsland = "";
 
+	/// <summary>The island this viewer opened (title and status bar).</summary>
+	public static string CurrentIsland => _currentIsland;
+
 	/// <summary>The shipped island index for File &gt; Open Island; set before the window is created.</summary>
 	public static void SetIslandCatalog(IReadOnlyList<IslandEditor.Sequence.IslandCatalog.Entry> entries, string current)
 	{

@@ -40,7 +40,8 @@ public sealed partial class PropScene
 	/// </summary>
 	private sealed record PlacementResult(
 		List<IslandPropInstance> Instances,
-		Dictionary<int, IslandPlacementInstance> Origins);
+		Dictionary<int, IslandPlacementInstance> Origins,
+		List<CutoutVolume> CutoutVolumes);
 
 	private static PlacementResult LoadPlacements(
 		IslandScene scene,
@@ -52,14 +53,19 @@ public sealed partial class PropScene
 	{
 		List<string> placementWaterfalls = new();
 		List<IslandPlacementInstance> feedbackPlacements = new();
+		// The placement ledger: one record per declared placement (PlacementLedger.Write -> placements.jsonl).
+		List<PlacementLedgerRecord> ledgerRecords = new();
 		(List<IslandPlacementInstance> placementInstances, List<string> placementNotDrawable, List<string> placementMissing, List<string> placementUnresolved) =
-			IslandPlacementAssets.ResolveInstances(scene, profile, source, placementWaterfalls, feedbackPlacements);
+			IslandPlacementAssets.ResolveInstances(scene, profile, source, placementWaterfalls, feedbackPlacements, ledgerRecords);
+		HashSet<IslandPlacementInstance> actorInstances = new(ReferenceEqualityComparer.Instance);
+		Dictionary<int, PlacementLedgerLog.Tally> ledgerTallies = new();
 		// Feedback objects (walkers, animals, patrols): their .fc actors become placements of the actors' own configs.
 		using (Log.Time("load.feedback"))
 		{
 			FeedbackActors.Report feedbackReport = new();
 			// Both the mesh-less feedback objects and drawn objects with a .fc (a kontor, a fisher hut) carry actors.
 			List<IslandPlacementInstance> feedbackActors = FeedbackActors.Expand([.. placementInstances, .. feedbackPlacements], source, feedbackReport);
+			actorInstances.UnionWith(feedbackActors);
 			placementInstances = [.. placementInstances, .. feedbackActors];
 			ReportFeedback(feedbackReport);
 		}
@@ -72,6 +78,8 @@ public sealed partial class PropScene
 		// an unshipped LOD). They are data conditions, printed as RenderOmission, not reader failures.
 		List<string> placementMissingFiles = new();
 		HashSet<string> cutoutConfigs = new(StringComparer.OrdinalIgnoreCase);
+		List<CutoutVolume> cutoutVolumes = new();
+		Dictionary<string, List<CutoutVolume>> cutoutByKey = new(StringComparer.OrdinalIgnoreCase);
 		HashSet<string> invisibleConfigs = new(StringComparer.OrdinalIgnoreCase);
 		HashSet<string> propConfigs = new(StringComparer.OrdinalIgnoreCase);
 		int placementModels = 0;
@@ -83,6 +91,9 @@ public sealed partial class PropScene
 		// object does not have), per placement instance, by kind and reason.
 		Dictionary<string, int> heldKinds = new(StringComparer.Ordinal);
 		HashSet<string> heldConfigs = new(StringComparer.OrdinalIgnoreCase);
+		// Per config: held entries over all its placements and the first entry with its reason, so the
+		// state-gated total is attributable to a config and a transformer instead of one opaque count.
+		Dictionary<string, (int Count, string Example)> heldByConfig = new(StringComparer.OrdinalIgnoreCase);
 		HashSet<string> boneLinkedShown = new(StringComparer.OrdinalIgnoreCase);
 		int terrainAdaptedInstances = 0;
 		int invisiblePlacements = 0;
@@ -153,6 +164,16 @@ public sealed partial class PropScene
 			{
 				Console.WriteLine($"placement BONELINK first instance: {placement.ConfigPath} at world ({placement.Position.X:0.##}, {placement.Position.Y:0.##}, {placement.Position.Z:0.##})");
 			}
+			bool isActor = actorInstances.Contains(placement);
+			if (!ledgerTallies.TryGetValue(placement.PlacementIndex, out PlacementLedgerLog.Tally? ledgerTally))
+			{
+				ledgerTally = new PlacementLedgerLog.Tally();
+				ledgerTallies[placement.PlacementIndex] = ledgerTally;
+			}
+			if (isActor)
+			{
+				ledgerTally.Actors++;
+			}
 			foreach (string heldEntry in graphic.Held)
 			{
 				// "KIND path: REASON ..." -> "KIND REASON" for the per-island count.
@@ -160,6 +181,10 @@ public sealed partial class PropScene
 				string kind = heldEntry.Split(' ', 2)[0] + " " + heldEntry[(colon + 2)..].Split(' ', 2)[0];
 				heldKinds[kind] = heldKinds.GetValueOrDefault(kind) + 1;
 				heldConfigs.Add(placement.ConfigPath);
+				(int Count, string Example) seen = heldByConfig.GetValueOrDefault(placement.ConfigPath, (0, heldEntry));
+				heldByConfig[placement.ConfigPath] = (seen.Count + 1, seen.Example);
+				ledgerTally.Held++;
+				ledgerTally.Example ??= "held " + heldEntry;
 			}
 
 			// A PROPCONTAINER's PROP mesh is spawned at the container's own local transform; a MODEL
@@ -173,8 +198,10 @@ public sealed partial class PropScene
 					propParts++;
 					propConfigs.Add(placement.ConfigPath);
 				}
+				ledgerTally.Parts++;
 				if (part.InvisibleAtStart)
 				{
+					ledgerTally.InvisibleAtStart++;
 					// The shipped COLOR_TRANSFORM starts this model invisible (<StartInvisible>1 or an
 					// ApplyAlways state with Color.a 0); the sequence that fades it in is runtime state
 					// the viewer does not simulate, so the engine's frame-0 render does not draw it.
@@ -214,6 +241,8 @@ public sealed partial class PropScene
 								placementUnresolved.Add($"{part.MeshPath}: named by {placement.ConfigPath}, .rdm could not be decoded ({meshError})");
 							}
 						}
+						ledgerTally.NoDrawModel++;
+						ledgerTally.Example ??= $"part {part.MeshPath}: .rdm not decoded ({meshError})";
 						continue;
 					}
 					// One draw model per distinct instance material index: each model carries only
@@ -260,6 +289,19 @@ public sealed partial class PropScene
 							// rectangle — the pure-black slabs this replaced.
 							cutoutModels++;
 							cutoutConfigs.Add(placement.ConfigPath);
+							// Kept for the cutout pass (Dx12Viewer.Cutout): once per mesh key and material index.
+							if (!cutoutByKey.TryGetValue(meshKey, out List<CutoutVolume>? keyed))
+							{
+								keyed = new();
+								cutoutByKey[meshKey] = keyed;
+							}
+							if (material.CutoutFields != null && part.DecalGrid == null && SliceForMaterial(mesh, group.Key) is { } cutMesh
+								&& !keyed.Any(volume => ReferenceEquals(volume.Material, material)))
+							{
+								CutoutVolume volume = new() { MeshPath = part.MeshPath, ConfigPath = placement.ConfigPath, Mesh = cutMesh, Material = material };
+								keyed.Add(volume);
+								cutoutVolumes.Add(volume);
+							}
 							if (!cutoutPlacementCounted)
 							{
 								cutoutPlacements++;
@@ -379,6 +421,7 @@ public sealed partial class PropScene
 						{
 							DeclaredPath = part.MeshPath,
 							DescriptorPath = placement.ConfigPath,
+							PropDescriptorPath = part.PropDescriptorPath,
 							Type = part.Type,
 							AlwaysVisible = part.AlwaysVisible,
 							// Only the .prp branch of PlacementGraphic fills part.Type; a .cfg MODEL
@@ -386,6 +429,7 @@ public sealed partial class PropScene
 							TypeFromPropDocument = part.Type.Length != 0,
 							Mesh = SliceForMaterial(mesh, materialKey)!,
 							LevelMeshes = part.DecalGrid != null ? null : ReadLevelMeshes(source, part.MeshPath, level => SliceForMaterial(level, materialKey)),
+							LevelPaths = part.DecalGrid != null ? null : LevelPathList(part.MeshPath),
 							// DIFFUSE_ENABLED=0 makes the model shader use the constant (0.5,0.5,0.5,1) instead
 							// of a texture (include/model_common.fxh:325,361). The white 1x1 default texture
 							// (pow(1, 2.2) == 1) times cDiffuseColor * 0.5 reproduces that exactly.
@@ -402,10 +446,16 @@ public sealed partial class PropScene
 							MetallicPath = metallic,
 							TerrainDiffusePath = terrainDiffuse,
 							TerrainNormalPath = terrainNormal,
+							PropTintPath = string.Equals(part.Type, "Plant", StringComparison.Ordinal) ? ResolveTexture(source, propSource?.PropTintPath) : null,
 							UseTerrainTint = part.UseTerrainTint,
 							BoostTerrainTint = part.BoostTerrainTint,
 							TerrainDecal = part.DecalGrid != null,
+							DecalMaterial = part.DecalGrid != null && material.DecalFields != null ? material : null,
+							DecalExtents = part.DecalExtents,
 							ModelDecal = part.DecalGrid == null && material.ShaderId == ModelDecalShaderId,
+							ModelWaterMaterial = part.DecalGrid == null && material.ShaderId == ObjectConfig.ModelWaterShaderId && material.ModelWaterFields != null ? material : null,
+							ModelGlassMaterial = part.DecalGrid == null && part.Type.Length == 0 && material.ShaderId == ObjectConfig.ModelGlassShaderId && material.ModelWaterFields != null ? material : null,
+							ModelPbrMaterial = part.DecalGrid == null && part.Type.Length == 0 && material.ShaderId == ObjectConfig.ModelPbrShaderId && material.ModelWaterFields != null ? material : null,
 							GlossFactorDisabled = material.ShaderId is ModelPbrShaderId or ModelDecalShaderId or ModelIconShaderId,
 							AdjustToTerrainHeight = part.DecalGrid == null && material.AdjustToTerrainHeight && !material.AbsoluteTerrainAdaption && !material.VertexColoredTerrainAdaption,
 						});
@@ -428,6 +478,36 @@ public sealed partial class PropScene
 							splitMeshPaths.Add(part.MeshPath);
 						}
 					}
+				}
+				if (cutoutByKey.TryGetValue(meshKey, out List<CutoutVolume>? partVolumes) && partVolumes.Count > 0)
+				{
+					(Float3 cutPosition, Quaternion cutRotation, Vector3 cutScale) = ComposePlacementInstance(placement, part, placementScale, rotation);
+					foreach (CutoutVolume volume in partVolumes)
+					{
+						volume.Instances.Add(new IslandPropInstance(-1, cutPosition, cutRotation, new Float3(cutScale.X, cutScale.Y, cutScale.Z), placement.Color, true));
+					}
+				}
+				if (modelIndices.Length > 0)
+				{
+					if (isActor)
+					{
+						ledgerTally.ActorDraws++;
+					}
+					else
+					{
+						ledgerTally.DrawnParts++;
+					}
+				}
+				else if (cutoutByKey.TryGetValue(meshKey, out List<CutoutVolume>? cutParts) && cutParts.Count > 0)
+				{
+					ledgerTally.Cutout++;
+				}
+				else
+				{
+					// Decoded, but no draw model: no UV, a material with no texture key, or a cutout material whose
+					// volume could not be sliced (each counted by the placement report above).
+					ledgerTally.NoDrawModel++;
+					ledgerTally.Example ??= $"part {part.MeshPath}: no draw model (no UV, untextured material or cutout)";
 				}
 				if (modelIndices.Length > 0)
 				{
@@ -485,6 +565,10 @@ public sealed partial class PropScene
 			Log.Omission("RO-PLACEMENT", "placement.state-gated", $"placement state-gated parts: {heldKinds.Values.Sum():N0} MODEL/FILE/PROP entr(ies) of {heldConfigs.Count} config(s) are not drawn because a transformer ties them to a state, bone or object a placed object does not have ("
 				+ string.Join(", ", heldKinds.OrderByDescending(pair => pair.Value).Select(pair => $"{pair.Key} {pair.Value:N0}"))
 				+ "); readers 0x141ccb370 (VISIBILITY), 0x14f918080 (DAMAGE); the run-time test of the state bits and the bone/object link are NOT FOUND");
+			foreach ((string config, (int count, string example)) in heldByConfig.OrderByDescending(pair => pair.Value.Count))
+			{
+				Console.WriteLine($"placement state-gated  x{count,-4} {config}  first: {(example.Length > 260 ? example[..260] : example)}");
+			}
 		}
 		PlacementReport report = new()
 		{
@@ -531,7 +615,8 @@ public sealed partial class PropScene
 			authoredAlphaRefs = authoredAlphaRefs,
 		};
 		report.Write(scene);
-		return new PlacementResult(allInstances, placementOrigins);
+		PlacementLedgerLog.Write(scene, ledgerRecords, ledgerTallies);
+		return new PlacementResult(allInstances, placementOrigins, cutoutVolumes);
 	}
 
 	/// <summary>

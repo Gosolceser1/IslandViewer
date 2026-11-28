@@ -80,7 +80,7 @@ void CopySampleZero(uint3 id : SV_DispatchThreadID)
 			ResourceStates.PixelShaderResource,
 			null);
 		CpuDescriptorHandle cpu = _heap.GetCPUDescriptorHandleForHeapStart();
-		_device.CreateShaderResourceView(source, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(source, new ShaderResourceViewDescription
 		{
 			Format = sourceSrvFormat,
 			ViewDimension = ShaderResourceViewDimension.Texture2DMultisampled,

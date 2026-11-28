@@ -117,7 +117,7 @@ public sealed partial class Dx12Viewer
 			}
 			list.ResourceBarrierTransition(texture, ResourceStates.CopyDest, ResourceStates.PixelShaderResource);
 		});
-		_device.CreateShaderResourceView(texture, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(texture, new ShaderResourceViewDescription
 		{
 			Format = raw.Format,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -164,7 +164,7 @@ public sealed partial class Dx12Viewer
 			}
 			list.ResourceBarrierTransition(texture, ResourceStates.CopyDest, ResourceStates.PixelShaderResource);
 		});
-		_device.CreateShaderResourceView(texture, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(texture, new ShaderResourceViewDescription
 		{
 			Format = raw.Format,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture3D,

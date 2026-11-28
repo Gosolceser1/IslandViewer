@@ -1,0 +1,71 @@
+group	index	name	handler
+0xe	2	Dynamic vegetation generation	
+0xb	1	Terrain (Z Pre-Pass)	0x141de4180
+0xb	3	Streets (Z Pre-Pass)	
+0xb	4	Decals (Z Pre-Pass)	0x141ccdf00
+0xb	0	CutOut (Z Pre-Pass)	0x141ed5410
+0xb	0	Model (Z Pre-Pass)	0x141ed5e10
+0xb	2	Props (Z Pre-Pass)	0x141f07ce0
+0xd	0x18	SDSM Screen-Space Analysis	0x141dc1350
+9	10	Wave Particles	
+10	0	Model SSR (Z Pre-Pass)	0x141ed6170
+10	0	Model SSR	0x141ed5fd0
+10	9	Inland Water SSR	0x141e42360
+0x12	8	Water FFT simulation	0x141d1a1b0
+0x12	8	Physical waves simulation	
+0x12	7	SSAO	0x141dc28d0
+iVar3	1	Terrain Shadow	0x141c39400
+iVar3	0	CutOut Shadow	0x141ed55c0
+iVar3	5	Cloth Shadow	0x141c826d0
+iVar3	0x12	Physics Shadow	0x141ee2ea0
+iVar3	0x10	Ghost Shadows	0x141c39480
+iVar3	0	Model Shadow	0x141ed5290
+iVar3	2	Props Shadow	0x141f07920
+iVar3 + 7	0	Model Reflection	0x141ed5910
+iVar3 + 7	2	Prop Reflection	0x141f07c40
+iVar3 + 7	1	Terrain Reflection	0x141c39500
+iVar3 + 7	5	Cloth Reflection	0x141c82610
+iVar3 + 7	10	Particle Reflection	
+iVar3 + 1	1	Terrain	0x141c39550
+iVar3 + 1	4	Decals before Streets	0x141ccdd80
+iVar3 + 1	3	Streets	
+iVar3 + 1	4	Decals after Streets	0x141ccde40
+iVar3 + 1	0xf	Debug	0x141c395c0
+iVar3 + 1	0	Models	0x141ed5760
+iVar3 + 1	2	Props	0x141f07a90
+iVar3 + 1	5	Cloth	0x141c82490
+iVar3 + 1	0x19	Distance Cluster	0x141cd48a0
+iVar3 + 1	0x16	Underwater	0x141def770
+iVar3 + 1	0x12	Physics	0x141ee2f10
+iVar3 + 1	0x10	Opaque Ghost Effects	0x141c39640
+iVar3 + 1	0xb	Sky (after opaque)	0x141dc2670
+iVar3 + 1	0	Transparent Models before Water	0x141ed5ab0
+iVar3 + 1	10	Early Particles	
+iVar3 + 1	0x14	Opaque Arrows (e.g. under-water)	0x141c396b0
+iVar3 + 1	0xc	Copy Default	0x141ee68f0
+iVar3 + 0xf	8	Ocean water rendering	0x141d1a460
+iVar3 + 2	9	Render Inland Waters	0x141e42270
+iVar3 + 2	0	Transparent Models	0x141ed5c60
+iVar3 + 2	2	Transparent Props	0x141f07b30
+iVar3 + 2	5	Transparent Cloth	0x141c82550
+iVar3 + 2	0x12	Transparent Physics	0x141ee2f80
+iVar3 + 2	0xe	Transparent Light Volumes	0x141e49170
+iVar3 + 2	0xc	Bind ReadOnly Depth	0x141ee6af0
+iVar3 + 2	8	Render Water Effects	0x141d1ba30
+iVar3 + 2	0x15	Transparent Environment	0x141e32790
+iVar3 + 2	10	Particles After Transparent	
+iVar3 + 2	0xc	Unbind ReadOnly Depth	0x141d9ee30
+iVar3 + 2	0x10	Ghost Transparent	0x141e3b140
+iVar3 + 2	0x14	Misc (Arrows etc.)	0x141ecf6c0
+iVar3 + 2	0xf	Transparent Debug	0x141c397d0
+iVar3 + 2	0x13	BorderLine	0x141c74a10
+iVar3 + 2	0x17	Undiscovered	0x141df23b0
+iVar3 + 2	0xe	Light Lens-Flares	0x141e496a0
+iVar3 + 2	0x15	CloudLayer, Rain & Snow etc.	0x141c39830
+uVar2 & 0xffffffff	0xc	Post Effects	0x141ee6030
+uVar2 & 0xffffffff	0x11	Phoenix	0x141ee0ae0
+uVar2 & 0xffffffff	0xd	GUI	0x141e3d590
+uVar2 & 0xffffffff	0xd	ImGui	
+uVar2 & 0xffffffff	0xc	Post-GUI Post Effects	0x141ee66a0
+uVar2 & 0xffffffff	0x18	Copy Depth After Transparent	0x141dc1d30
+uVar2 & 0xffffffff	0xe	Copy SSR Source Targets	

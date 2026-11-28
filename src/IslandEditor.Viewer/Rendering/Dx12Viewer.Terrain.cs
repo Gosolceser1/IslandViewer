@@ -35,14 +35,14 @@ public sealed partial class Dx12Viewer
 		if (pages == null || _pageInterior <= 0 || _pageSpan <= 0f)
 		{
 			Console.WriteLine("RenderOmission  terrain normal pages: no decoded height page, so the per-pixel node normal (terrain.fxh:857-884) is not applied; the vertex normal is used");
-			_device.CreateShaderResourceView(null, new ShaderResourceViewDescription
+			_device.CreateSrvNoted(null, new ShaderResourceViewDescription
 			{
 				Format = Format.R8G8B8A8_UNorm,
 				ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2DArray,
 				Shader4ComponentMapping = ShaderComponentMapping.Default,
 				Texture2DArray = new Texture2DArrayShaderResourceView { MipLevels = 1, ArraySize = 1 },
 			}, arraySlot);
-			_device.CreateShaderResourceView(null, new ShaderResourceViewDescription
+			_device.CreateSrvNoted(null, new ShaderResourceViewDescription
 			{
 				Format = Format.R16_UInt,
 				ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -63,7 +63,7 @@ public sealed partial class Dx12Viewer
 			new HeapProperties(HeapType.Default), HeapFlags.None,
 			ResourceDescription.Texture2D(Format.R8G8B8A8_UNorm, (uint)_pageInterior, (uint)_pageInterior, (ushort)_pageSlices, 1),
 			ResourceStates.PixelShaderResource, null);
-		_device.CreateShaderResourceView(_pageNormalArray, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(_pageNormalArray, new ShaderResourceViewDescription
 		{
 			Format = Format.R8G8B8A8_UNorm,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2DArray,
@@ -74,7 +74,7 @@ public sealed partial class Dx12Viewer
 			new HeapProperties(HeapType.Default), HeapFlags.None,
 			ResourceDescription.Texture2D(Format.R16_UInt, (uint)_pageCellsX, (uint)_pageCellsZ, 1, 1),
 			ResourceStates.PixelShaderResource, null);
-		_device.CreateShaderResourceView(_pageIndirection, null, indirectionSlot);
+		_device.CreateSrvNoted(_pageIndirection, null, indirectionSlot);
 		Console.WriteLine($"normals  node normal pages: {_pageShipped.Count} finest-level page(s) of {_pageInterior}^2 over {_pageSpan:0.##} WS; {_pageSlices} resident slice(s) = EngineResidencyBudget {EngineResidencyBudget:N0} B / {sliceBytes:N0} B per RGBA8 page (0x5000000); filled nearest-to-camera, csComputeNormalMap over csSynthesize heights");
 	}
 
@@ -654,7 +654,7 @@ public sealed partial class Dx12Viewer
 			_fenceEvent.WaitOne();
 		}
 
-		_device.CreateShaderResourceView(_tintTexture, null, _srvHeap.GetCPUDescriptorHandleForHeapStart());
+		_device.CreateSrvNoted(_tintTexture, null, _srvHeap.GetCPUDescriptorHandleForHeapStart());
 	}
 
 	/// <summary>
@@ -1044,7 +1044,7 @@ public sealed partial class Dx12Viewer
 		});
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * descriptor);
-		_device.CreateShaderResourceView(texture, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(texture, new ShaderResourceViewDescription
 		{
 			Format = Format.R32_UInt,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -1128,7 +1128,7 @@ public sealed partial class Dx12Viewer
 		});
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * descriptor);
-		_device.CreateShaderResourceView(texture, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(texture, new ShaderResourceViewDescription
 		{
 			Format = Format.R32G32B32A32_Float,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -1176,7 +1176,7 @@ public sealed partial class Dx12Viewer
 		});
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * descriptor);
-		_device.CreateShaderResourceView(texture, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(texture, new ShaderResourceViewDescription
 		{
 			Format = Format.R8G8B8A8_UNorm,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -1267,7 +1267,7 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * 2));
-		_device.CreateShaderResourceView(_cliffTexture, null, handle);
+		_device.CreateSrvNoted(_cliffTexture, null, handle);
 		CreateIrradianceCubes();
 	}
 

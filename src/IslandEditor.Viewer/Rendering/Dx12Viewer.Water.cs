@@ -114,7 +114,7 @@ public sealed partial class Dx12Viewer
 				Log.Info("water.river.turbidity", $"water    {rivers.MissingTurbidity} river/lake spline(s) store no <Turbidity>: the serializer omits it when it equals the default 1.0 (FUN_140da6080 compares |Turbidity| at +0x20 against 0x3f800000 and skips the write), so cInlandWaterTurbidity = {RiverMesh.DefaultTurbidity:0.###} is the shipped value");
 			}
 			step = "wave-fallback";
-			_waveFallback = UploadWaveVolume(new byte[16], Format.BC6H_Sf16, 4, 4, 1);
+			_waveFallback = PlaceholderVolume("water-wave-volume", "no shipped wave volume uploaded; one zero BC6H block", new byte[16], Format.BC6H_Sf16, 4, 4, 1);
 			_water.WriteWaveSrvs(_srvHeap, _waveFallback, _waveFallback, Format.BC6H_Sf16);
 			_water.SetWaveVolumes(null, null, 1f);
 			step = "shadow";
@@ -122,12 +122,14 @@ public sealed partial class Dx12Viewer
 			{
 				// t46 is its own R32_Float view of the same shadow map (no descriptor copy).
 				WriteShadowMapSrv(WaterPass.ShadowSrvSlot, _shadowPass.Map!);
+				Log.Omission("RO-WATER-SHADOW-TAPS", "water.shadow.taps",
+					"water shadow: psShadow2Obj(8, 10) takes 10 taps at cShadowSampleOffsets (water_ocean.fx:432, functions_shadow.fxh:64); the offsets are runtime state in no shipped file (NOT FOUND), so one centre tap is taken");
 			}
 			else
 			{
 				// A 1x1 R32_Float depth of 1.0 keeps every pixel lit (psShadow2Obj returns 1), so the
 				// descriptor is valid even when no shadow map exists.
-				_shadowFallback = Upload2D([0, 0, 0x80, 0x3F], 1, 1, 1, Format.R32_Float, 0, false, 4, ResourceStates.AllShaderResource);
+				_shadowFallback = Placeholder2D("water-shadow-depth", "no shadow map; depth 1.0 = lit (psShadow2Obj)", [0, 0, 0x80, 0x3F], 1, 1, Format.R32_Float, false, 4, ResourceStates.AllShaderResource);
 				_water.WriteShadowFallbackSrv(_srvHeap, _shadowFallback);
 				Log.Omission("RO-WATER", "water.shadowmap", "no shadow map exists this frame, so the water samples a 1x1 depth of 1.0 and stays lit (psShadow2Obj returns 1)");
 			}
@@ -151,7 +153,7 @@ public sealed partial class Dx12Viewer
 			// cColorBufferCopy (t57) is filled per frame; a 1x1 black keeps the descriptor valid before
 			// the first frame and whenever the copy target could not be created.
 			step = "scene-colour";
-			_sceneColourFallback = Upload2D(new byte[8], 1, 1, 1, Format.R16G16B16A16_Float, 0, false, 8, ResourceStates.AllShaderResource);
+			_sceneColourFallback = Placeholder2D("cColorBufferCopy", "scene colour copy not created or not yet filled; refraction reads black", new byte[8], 1, 1, Format.R16G16B16A16_Float, false, 8, ResourceStates.AllShaderResource);
 			_water.WriteSceneColourSrv(_srvHeap, _sceneColourFallback);
 			// The river flow map samples the coarse height that the surf step created above.
 			step = "river-flow";
@@ -282,7 +284,7 @@ public sealed partial class Dx12Viewer
 		else
 		{
 			Log.Omission("RO-WATER", "water.foam", $"{foamPath} did not resolve; cWaterFoamMap is a 1x1 fallback and no painted foam is drawn (water_ocean.fx:596-660)");
-			foam = Upload2D(new byte[16], 4, 4, 1, Format.BC7_UNorm, 0, true, 16, ResourceStates.AllShaderResource);
+			foam = Placeholder2D("cWaterFoamMap", "foam01 did not resolve; one zero BC7 block", new byte[16], 4, 4, Format.BC7_UNorm, true, 16, ResourceStates.AllShaderResource);
 		}
 
 		// Noise: data/graphics/effects/noise/noise_3d.dds, the 64^3 R8 volume the foam bubbles and the
@@ -305,7 +307,7 @@ public sealed partial class Dx12Viewer
 		else
 		{
 			Log.Omission("RO-WATER", "water.noise3d", "noise_3d.dds did not resolve; cNoiseTex3D is a 1x1x1 volume and the foam bubbles are constant (:272, :650)");
-			noise = UploadWaveVolume([0], Format.R8_UNorm, 1, 1, 1);
+			noise = PlaceholderVolume("cNoiseTex3D", "noise_3d.dds did not resolve", [0], Format.R8_UNorm, 1, 1, 1);
 		}
 
 		// Flow: the island's WaterFlow grid, 4 bytes per cell (functions_water.fxh:56-63).
@@ -322,7 +324,7 @@ public sealed partial class Dx12Viewer
 		else
 		{
 			Log.NotFound("NF-WATER-FLOW", "water.flow", "WaterFlow is absent; the foam has no flow direction or coast distance (functions_water.fxh:56-63)");
-			flowTexture = Upload2D(new byte[4], 1, 1, 1, Format.R8G8B8A8_UNorm, 0, false, 4, ResourceStates.AllShaderResource);
+			flowTexture = Placeholder2D("water-flow", "WaterFlow absent (NF-WATER-FLOW)", new byte[4], 1, 1, Format.R8G8B8A8_UNorm, false, 4, ResourceStates.AllShaderResource);
 		}
 
 		_waterFoamTexture?.Dispose();
@@ -390,7 +392,7 @@ public sealed partial class Dx12Viewer
 		{
 			Log.Omission("RO-WATER-SURF", "water.surf.noise",
 				$"{noisePath} did not resolve; cNoiseTex2 is a 1x1 neutral, so the surf foam noise, the coast/beach wave break-up and the fake-cloud reflection are constant");
-			noise = Upload2D(new byte[4], 1, 1, 1, Format.R8G8B8A8_UNorm, 0, false, 4, ResourceStates.AllShaderResource);
+			noise = Placeholder2D("cNoiseTex2", "surf noise did not resolve", new byte[4], 1, 1, Format.R8G8B8A8_UNorm, false, 4, ResourceStates.AllShaderResource);
 		}
 
 		EnsurePropHeightTexture();
@@ -426,9 +428,9 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
-		_surfNeutral8 ??= Upload2D(new byte[4], 1, 1, 1, Format.R8G8B8A8_UNorm, 0, false, 4, ResourceStates.AllShaderResource);
-		_surfNeutralHeight ??= Upload2D(new byte[4], 1, 1, 1, Format.R32_Float, 0, false, 4, ResourceStates.AllShaderResource);
-		_surfNeutral16 ??= Upload2D(new byte[8], 1, 1, 1, Format.R16G16B16A16_Float, 0, false, 8, ResourceStates.AllShaderResource);
+		_surfNeutral8 ??= Placeholder2D("surf-neutral-rgba8", "surf input not produced", new byte[4], 1, 1, Format.R8G8B8A8_UNorm, false, 4, ResourceStates.AllShaderResource);
+		_surfNeutralHeight ??= Placeholder2D("surf-neutral-height", "surf terrain height not produced", new byte[4], 1, 1, Format.R32_Float, false, 4, ResourceStates.AllShaderResource);
+		_surfNeutral16 ??= Placeholder2D("surf-neutral-rgba16f", "surf state not produced", new byte[8], 1, 1, Format.R16G16B16A16_Float, false, 8, ResourceStates.AllShaderResource);
 		EnsurePropHeightTexture();
 		_water.WriteSurfInputSrvs(_srvHeap, _surfNeutral8, Format.R8G8B8A8_UNorm, _propHeightTexture ?? _surfNeutralHeight);
 		_water.WritePhysicalWaveSrvs(_srvHeap, _surfNeutral16, _surfNeutral16, _surfNeutral16);
@@ -544,10 +546,11 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 		RiverFlowMap flow = RiverFlowMap.Build(terrain.WaterSplines, GroundHeight, _renderPath.Game);
+		_inspectRiverFlow = flow; // read-only copy for the water inspector (Rendering/Dx12Viewer.WaterInspect.cs)
 		if (flow.Width <= 0 || flow.Height <= 0 || flow.Texels.Length < flow.Width * flow.Height * 4)
 		{
 			_riverFlowTexture?.Dispose();
-			_riverFlowTexture = Upload2D(new byte[4], 1, 1, 1, Format.R8G8B8A8_UNorm, 0, false, 4, ResourceStates.AllShaderResource);
+			_riverFlowTexture = Placeholder2D("cInlandWaterClusterFlowTex", "no river flow map built", new byte[4], 1, 1, Format.R8G8B8A8_UNorm, false, 4, ResourceStates.AllShaderResource);
 			_water.WriteRiverFlowSrv(_srvHeap, _riverFlowTexture);
 			_water.SetRiverFlow(Vector2.Zero, Vector2.One, Vector2.One, false);
 			int riverSplines = terrain.WaterSplines.Count(s => s.Kind == "River");
@@ -632,7 +635,7 @@ public sealed partial class Dx12Viewer
 	{
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
 		handle.Ptr += (nuint)(_device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView) * (uint)slot);
-		_device.CreateShaderResourceView(map, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(map, new ShaderResourceViewDescription
 		{
 			Format = Format.R32_Float,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -658,7 +661,7 @@ public sealed partial class Dx12Viewer
 			Log.NotFound("NF-WATER-INFOS", "water.infos",
 				$"WaterInfos ({grid?.Width ?? 0}x{grid?.Height ?? 0}, {(grid != null ? grid.Data.Length : 0)} B): the view-depth range stays <ViewDepth>, so the shallow shelf is not per-cell");
 			_waterInfoTexture?.Dispose();
-			_waterInfoTexture = Upload2D(new byte[4], 1, 1, 1, Format.R8G8B8A8_UNorm, 0, false, 4, ResourceStates.AllShaderResource);
+			_waterInfoTexture = Placeholder2D("cWaterInfoMap", "island ships no WaterInfos grid (NF-WATER-INFOS)", new byte[4], 1, 1, Format.R8G8B8A8_UNorm, false, 4, ResourceStates.AllShaderResource);
 			_water.WriteInfoSrv(_srvHeap, _waterInfoTexture);
 			return;
 		}

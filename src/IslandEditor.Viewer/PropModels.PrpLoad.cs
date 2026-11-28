@@ -266,12 +266,14 @@ public sealed partial class PropScene
 			BoostTerrainTint = descriptor.BoostTerrainTint,
 			Mesh = mesh,
 			LevelMeshes = ReadLevelMeshes(source, descriptor.MeshFileName, level => ReferenceEquals(mesh, shippedMesh) ? level : NegateTangents(level)),
+			LevelPaths = LevelPathList(descriptor.MeshFileName),
 			Material = material,
 			DiffusePath = diffuse,
 			NormalPath = propNormal,
 			MetallicPath = propMetallic,
 			TerrainDiffusePath = terrainDiffuse,
 			TerrainNormalPath = terrainNormal,
+			PropTintPath = isPlant ? ResolveTexture(source, material.PropTintPath) : null,
 		};
 		return new PrpDocumentLoad(model, unresolved, terrainMaterialMissing, materialIndexOutOfRange, Counters());
 	}

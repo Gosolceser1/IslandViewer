@@ -120,6 +120,7 @@ public static partial class Log
 		CodeCounts.Clear();
 		ConfidenceCounts.Clear();
 		Suppressed.Clear();
+		Recorded.Clear();
 		KeySample.Clear();
 		CodeSamples.Clear();
 		CodeLevelErrors.Clear();

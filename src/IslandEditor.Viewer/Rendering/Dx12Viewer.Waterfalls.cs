@@ -47,6 +47,7 @@ public sealed partial class Dx12Viewer
 		}
 		// LineType-1 streams go to the shipped marching volume line (Dx12Viewer.WaterfallVolumeLines.cs);
 		// the quad pass below draws what remains. ISLAND_WATERFALL_NO_VOLUMELINE=1 keeps them here.
+		_inspectWaterfalls = scene; // read-only copy for the water inspector (Rendering/Dx12Viewer.WaterInspect.cs)
 		scene = CreateWaterfallVolumeLines(scene, textureReader);
 		// One group per (stream, texture): the baked textures are identical for every placement of the
 		// same .rdp, and the texture a stream samples is a property of the stream, not of the placement.
@@ -233,13 +234,20 @@ public sealed partial class Dx12Viewer
 					$"{lightingCount} waterfall emitter(s) define PARTICLE_ENABLE_LIGHTING: ParticleNormalEnabled and cParticleNormalTex are NOT FOUND (no shipped waterfall material names a normal texture, and the per-draw flag's source is not traced), so the ParticleNormalEnabled = 0 path is used: CalculateNormalWSQuadParticle (functions_particle.fxh:567-578, SPHERE_NORMAL_CURVATURE 0.8 at particle.fx:5) and no normal-map perturbation");
 			}
 		}
-		_waterfallPass = new WaterfallPass(_device, _msaaSamples, positions.Count, scene.Emitters.Count);
+		int additiveCount = scene.Emitters.Count(e => e.Additive);
+		RenderTargetBlendDescription? additiveBlend = additiveCount > 0 ? ShippedParticleAdditiveBlend(additiveCount) : null;
+		_waterfallPass = new WaterfallPass(_device, _msaaSamples, positions.Count, scene.Emitters.Count, additiveBlend);
 		for (int i = 0; i < positions.Count; i++)
 		{
 			_waterfallPass.FormatFromTexture = textureFormats[i];
 			_waterfallPass.WriteStream(i, positions[i], rotations[i], scales[i], colours[i], borns[i], materialTextures[i], cropBuffers[i]);
 		}
 		_waterfallPass.SetEmitters(scene.Emitters, groups);
+		if (_waterfallPass.AdditiveUndrawn > 0)
+		{
+			Log.Omission("RO-WATERFALL", "waterfall.additive",
+				$"{_waterfallPass.AdditiveUndrawn} Additive 1 particle emitter instance(s) not drawn: the shipped sbParticleAdditive blend could not be read from a particle .fxo (see the NOT FOUND above)");
+		}
 		_waterfallPass.WriteDepthSrv(_depthCopy, FrameDepthSrvFormat);
 		// t8: the same R32_Float view of RT_SHADOW_DEPTH the water reads at t46.
 		_waterfallPass.WriteShadowSrv(shadowMapBound ? _shadowPass!.Map : null);
@@ -247,7 +255,7 @@ public sealed partial class Dx12Viewer
 		// resolve contributes no draw, and saying otherwise was how the report overstated the pass.
 		int draws = _waterfallPass.DrawCount;
 		long particles = scene.Emitters.Where(e => groups.ContainsKey(e.TextureKey)).Sum(e => (long)e.Textures.ParticleCount);
-		Console.WriteLine($"water    waterfall draw: {positions.Count} stream texture set(s) ({atlasStreams} atlas, {movieStreams} filmstrip), {draws} of {scene.Emitters.Count} emitter instance draw(s), {particles:N0} particle(s), alpha blend (Additive 0), ViewAligned, depth test on / write off (ENGINE-WATERFALLS §6)");
+		Console.WriteLine($"water    waterfall draw: {positions.Count} stream texture set(s) ({atlasStreams} atlas, {movieStreams} filmstrip), {draws} of {scene.Emitters.Count} emitter instance draw(s), {particles:N0} particle(s), {scene.Emitters.Count(e => !e.Additive)} alpha-blend (sbParticleAlpha) + {scene.Emitters.Count(e => e.Additive)} additive (sbParticleAdditive) instance(s), ViewAligned, depth test on / write off (ENGINE-WATERFALLS §6)");
 		// The placement report's RO-WATER line predates this pass and says the falls are not drawn.
 		// The pass is the truth, so the run states it with the counts it actually recorded; the
 		// stale sentence is PropModels.cs's and is corrected there by its owner.

@@ -1023,6 +1023,23 @@ parts typed `Grass` with no `.prp` (`data/eoy21/graphics/buildings/storytelling/
 `NF-SHIPPED-GRASS-VARIANT` buckets. `Type=Pebble` not wired (`prop_pebble.fx`, `ENABLE_PROP_Y_POSITIONING_BY_SCALE`,
 `ENABLE_PROP_SHADOW_CASTING`); 0 of 335 configurations declare it, `RO-PROP-PEBBLE` guard.
 
+**Correction 2026-11-27 — a Grass reached through a placement `.cfg` PROPCONTAINER.** `PlacementGraphic.Walk`'s
+`.prp` branch added a `PlacementPart` without the `.prp` it had just read, so `PropModel.DescriptorPath` was the
+enclosing `.cfg` and `PropGrassEffect.CreateShippedGrass` rejected it as "no shipped .prp" before it ever matched a
+variant. That is the `mining_blocker_colony02_*.cfg` case (the station placement draws its grass through
+`grass_moderate_05.prp`, and the model is shared with the `main_left` placement, which is why the report named
+`main_left.cfg`). `PlacementPart.PropDescriptorPath` now carries the `.prp`, `PropModel.PropDescriptorPath` records it,
+and the resolver reads that document for both the define set and `cbMaterialPropTerrainObject`. Measured on
+`colony02_3rdparty10_01` (`--target 84.2,0.9,160.4 --distance 10 --pitch 20 --scene-time 100 --no-water`,
+960x540): before 20 Grass mesh(es) / 3 variants / 3 fallbacks (10,970 instances, 2,043 drawn in 6 batches); after
+23 / 5 / 0 (11,052, 2,046 in 8). Frame diff 14,782 of 518,400 px = 2.851 %, mean |dRGB| 63.35, bbox x 266..761
+y 241..539. The `.prp`'s keys give the local set `{ENABLE_PROP_SHADOW_GPU_CULLING, cUseTerrainTinting}`, which is one
+of the 6 shipped `prop_grass` local sets (`engine-shader-cache.tsv`: 576 variants). A `.cfg` MODEL part typed `Grass`
+with no `.prp` still falls back, unchanged. The same shape is still in `CreateShippedPlants` (37 Plant mesh(es) report
+"no matching .fxo" on that island, first `production_colony02_05_field_01.cfg`; the counter conflates a missing `.prp`
+with a genuine variant miss) and was not touched. Population gate: the 145 island renders and the all-island
+`--dump-props` were **not** re-run for this correction.
+
 Frames (`--scene-time 100 --size 1280x720`, vs `ISLAND_SHIPPED_GRASS=0`, water off `--no-water`, `ISLAND_NO_WATERFALLS=1`):
 colony01_l_06_river_01 `892595B3441295703E7D43EA175F2FE2` vs `ED035A8384EDE53039F7F4226DDAA800`, 2,005 px = 0.218 %, mean
 14.84, bbox x 270..937, y 164..609, sky (y<144)/sea 0 px; campaign_moderate_player01_01 `DD9DB6F431EDAA2D7E983FCCD34BD19B`

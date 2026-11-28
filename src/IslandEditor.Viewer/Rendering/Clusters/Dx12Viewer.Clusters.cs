@@ -559,7 +559,7 @@ public sealed partial class Dx12Viewer
 		_clusterDrawHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(
 			DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, ClusterDrawSlots, DescriptorHeapFlags.ShaderVisible, 0));
 		CpuDescriptorHandle drawBase = _clusterDrawHeap.GetCPUDescriptorHandleForHeapStart();
-		_device.CreateShaderResourceView(_clusterMaterialBuffer, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(_clusterMaterialBuffer, new ShaderResourceViewDescription
 		{
 			Format = Format.Unknown,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Buffer,
@@ -593,7 +593,7 @@ public sealed partial class Dx12Viewer
 		// tint at identity.
 		if (_tintTexture != null)
 		{
-			_device.CreateShaderResourceView(_tintTexture, new ShaderResourceViewDescription
+			_device.CreateSrvNoted(_tintTexture, new ShaderResourceViewDescription
 			{
 				Format = _tintTexture.Description.Format,
 				ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -617,8 +617,8 @@ public sealed partial class Dx12Viewer
 		// t5/t6: the prop path's prefiltered diffuse cubes (Prop.hlsl:152-153), the ambient term the
 		// cluster shader samples at mip 100. A zero cube is the neutral irradiance, the same fallback
 		// the prop path uses when the ambient document names no <DiffuseCubePath0/1>.
-		_irradiance0 ??= CreateZeroCube(Format.R16G16B16A16_Float, 1);
-		_irradiance1 ??= CreateZeroCube(Format.R16G16B16A16_Float, 1);
+		_irradiance0 ??= PlaceholderZeroCube("irradiance-cube-0", "no <DiffuseCubePath0> cube uploaded; ambient term 0", Format.R16G16B16A16_Float, 1);
+		_irradiance1 ??= PlaceholderZeroCube("irradiance-cube-1", "no <DiffuseCubePath1> cube uploaded; ambient term 0", Format.R16G16B16A16_Float, 1);
 		WriteCubeSrv(drawBase, 5, _irradiance0, _irradiance0Format, _irradiance0Mips);
 		WriteCubeSrv(drawBase, 6, _irradiance1, _irradiance1Format, _irradiance1Mips);
 
@@ -755,7 +755,7 @@ public sealed partial class Dx12Viewer
 
 	private void WriteClusterAtlasSrv(ID3D12Resource texture, CpuDescriptorHandle handle)
 	{
-		_device.CreateShaderResourceView(texture, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(texture, new ShaderResourceViewDescription
 		{
 			Format = Format.R8G8B8A8_UNorm,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -785,7 +785,7 @@ public sealed partial class Dx12Viewer
 			WriteNullTexture2DSrv(handle);
 			return;
 		}
-		_device.CreateShaderResourceView(texture, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(texture, new ShaderResourceViewDescription
 		{
 			Format = texture.Description.Format,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,

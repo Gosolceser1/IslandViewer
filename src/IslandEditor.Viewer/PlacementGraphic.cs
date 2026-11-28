@@ -193,6 +193,10 @@ public sealed class PlacementGraphic
 				// has no descriptor and leaves it false.
 				UseTerrainTint = descriptor.UseTerrainTint,
 				BoostTerrainTint = descriptor.BoostTerrainTint,
+				// The document this part's <Type>, material record and effect defines come from. The
+				// part is reached through a PROPCONTAINER/PROP of the placement's own .cfg, so that
+				// path (not the .cfg) is what a shipped-effect resolver has to read.
+				PropDescriptorPath = path,
 			});
 			return;
 		}
@@ -273,6 +277,7 @@ public sealed class PlacementGraphic
 				"Decal")
 			{
 				DecalGrid = grid,
+				DecalExtents = new Vector2(decal.ExtentX, decal.ExtentZ),
 			});
 		}
 		if (config.Props.Count == 0 && config.Files.Count == 0)
@@ -444,4 +449,15 @@ public sealed record PlacementPart(
 
 	/// <summary>The generated grid of a <c>.cfg</c> Terrain <c>DECAL</c> (<see cref="DecalMesh"/>); null for a shipped mesh.</summary>
 	public (int Columns, int Rows)? DecalGrid { get; init; }
+
+	/// <summary>The DECAL's shipped <c>Extents.x</c>/<c>Extents.z</c> (the <c>FUN_141e6a490</c> size input); zero for a shipped mesh.</summary>
+	public Vector2 DecalExtents { get; init; }
+
+	/// <summary>
+	/// The <c>.prp</c> that authored this part when the placement's own document is a <c>.cfg</c> that
+	/// reaches it through a <c>PROPCONTAINER</c>/<c>PROP</c> node. The part's <see cref="Type"/>,
+	/// material record and effect defines are that document's; the enclosing <c>.cfg</c> only names it.
+	/// Null for a <c>.cfg</c> <c>MODEL</c> part, which has no prop descriptor.
+	/// </summary>
+	public string? PropDescriptorPath { get; init; }
 }

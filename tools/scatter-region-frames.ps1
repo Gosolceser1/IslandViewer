@@ -26,5 +26,6 @@ foreach ($r in $regions) {
 	$target = "{0},{1},{2}" -f $r[2], ($r[3] + 8), $r[4]
 	$file = Join-Path $Out "scatter-$name.png"
 	& dotnet $Viewer $Game $r[1] --screenshot $file --size 320x180 --scene-time 1 --target $target --distance 55 --pitch 38 --no-event-log *> (Join-Path $Out "scatter-$name.log")
+	if ($LASTEXITCODE -ne 0) { Write-Host "FAIL  exit $LASTEXITCODE for $file (exit 4 = DX12 UNAVAILABLE, no screenshot)"; $script:failed++ }
 	if (-not (Test-Path $file)) { Write-Output "FAILED $name" } else { Write-Output ("{0,-11} {1}" -f $name, $r[1]) }
 }

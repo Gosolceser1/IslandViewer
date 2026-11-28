@@ -731,6 +731,15 @@ normal map (e.g. `ice_cracks_04.cfg`) bakes only the normal into the terrain (`d
 after Streets` `0x141c395b0` → `0x141ccde40`. `0x141ccdf00` calls `FUN_141cf1f60(DAT_1462bc6e0, 8, flags, pass)` and,
 when bit 15 of `*(DAT_1462d7748+0x310)` is clear, again with `0x10`. **INFERRED:** those arguments select decal subsets.
 
+### 6.4a Viewer (2026-11-27)
+
+`Type Terrain` DECALs draw with the compiled `decal_pbr` variant chosen by the material's own defines (FxoFamily), technique
+`TerrainDecal`, state block `sbDecal` by name, `cbDecal` and the material blocks/textures by RDEF name, after the terrain and
+before the props (`Dx12Viewer.ShippedDecals.cs`). Decal-only configs with a `Type Terrain` DECAL are no longer dropped by
+`IslandPlacementAssets` (`PL-DECAL-TERRAIN`); configs whose DECALs are all `Terrain-Baked`/`Vehicle`/`Projected` are
+`PL-DECAL-BAKED`. Census and open decode jobs: `audit/DEEPSEEK-DECODE-JOBS-DECALS-2026-11-27.md` (re-run 2026-11-27 with
+`SequenceCore --decal-census`, same counts as §6.1).
+
 ### 6.5 Decal mesh `FUN_141e6a490` (`DecalMeshVB`, instruction-read)
 
 Caller `FUN_141e6bd10` passes `[RDX]` and `[RDX+8]` as X and Z size (`0x141e6c391..0x141e6c39d`). That this vector is a

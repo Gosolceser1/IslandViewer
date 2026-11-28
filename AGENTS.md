@@ -351,7 +351,14 @@ Two RenderDoc replays of a 5–7 GB Anno capture at once exhaust it and crash (D
 exit). Every GPU job — a replay, a game capture session under RenderDoc, a GPU test — runs inside one
 lock:
 
-1. **One GPU job at a time.** Nothing that creates a D3D12 device starts while another holds the lock.
+1. **One heavy GPU job at a time.** A RenderDoc replay, a game capture session, or anything expected to need
+   more than ~4 GB of VRAM holds `%TEMP%\gpu-replay.lock` exclusively; nothing else that creates a D3D12 device
+   starts while it is held.
+   **Exception, approved by the user 2026-11-27: small viewer runs** (headless IslandViewer screenshots, frame
+   sequences, `--debug-device` checks, ~1-2 GB each) may run up to **3 at once**. Each takes one of
+   `%TEMP%\gpu-viewer-slot-1.lock` .. `-3.lock` (same CreateNew + JSON rule) instead of the replay lock; it must
+   not start while `gpu-replay.lock` is held, and must check free dedicated VRAM first and wait while less than
+   8 GB is free. A heavy job waits until all viewer slots are free.
 2. **Take the lock first**: `%TEMP%\gpu-replay.lock`, created with `CreateNew` (atomic; fails if it
    exists), holding JSON `{"owner","pid","started","what"}`. Delete it when the job ends.
 3. **A lock whose `pid` no longer runs is stale and may be removed**; a lock whose pid is alive is

@@ -167,13 +167,16 @@ public static partial class IslandPlacementAssets
 			}
 			if (graphic.Meshes.Count == 0)
 			{
-				if (graphic.DecalCount > 0)
+				if (graphic.DecalCount > 0 && graphic.TerrainDecalCount == 0)
 				{
-					// A decal-only config (gras_decal_3rdparty_01.cfg, sand_decal_01.cfg, cobblestone_decal_01.cfg): the
-					// viewer's decal pass draws these as opaque quads (no blend by the diffuse alpha) - measured
-					// 2026-11-26 on colony02_3rdparty10_01, 146 placements covered the market in flat squares - so they
-					// stay out until the decal pass blends; counted here by name instead of "declares no mesh".
-					notDrawable.Add($"{placement.Guid}: decal-only config {configPath} ({graphic.DecalCount} DECAL entr(ies)) NOT drawn: the viewer's decal pass does not yet blend by the diffuse alpha");
+					// A decal-only config whose DECALs are all Terrain-Baked / Vehicle / Projected (underwater_01.cfg): the engine bakes
+					// Terrain-Baked into the terrain (TerrainBakeDecal), which the viewer's bake does not run. A config with a
+					// Type Terrain DECAL goes on: the viewer draws it with the compiled decal_pbr variant (Dx12Viewer.ShippedDecals.cs).
+					notDrawable.Add($"{placement.Guid}: decal-only config {configPath} ({graphic.DecalCount} DECAL entr(ies), none of Type Terrain) NOT drawn: Terrain-Baked/Vehicle/Projected decals are not run (TerrainBakeDecal not in the viewer bake)");
+					continue;
+				}
+				if (graphic.TerrainDecalCount > 0)
+				{
 					continue;
 				}
 				foreach ((AssetGap gap, string message) in AbsenceMessages(placement, configPath, graphic))
@@ -419,7 +422,8 @@ public static partial class IslandPlacementAssets
 		GameProfile profile,
 		IGameDataSource source,
 		List<string>? waterfallPlacements = null,
-		List<IslandPlacementInstance>? feedbackPlacements = null)
+		List<IslandPlacementInstance>? feedbackPlacements = null,
+		List<PlacementLedgerRecord>? outcomes = null)
 	{
 		List<IslandPlacementInstance> instances = new();
 		List<string> notDrawable = new();
@@ -449,9 +453,16 @@ public static partial class IslandPlacementAssets
 		foreach (AreaObjectPlacement placement in placements)
 		{
 			placementIndex++;
+			int outcomeIndex = placementIndex;
+			IslandAssetResolution? outcomeResolution = null;
+			// One ledger record per declared placement: the last stage it reached and why it stopped there.
+			void Outcome(string stage, string code, string reason) => outcomes?.Add(new PlacementLedgerRecord(
+				outcomeIndex, placement.Guid, placement.Container, outcomeResolution?.Template, outcomeResolution?.AssetName,
+				placement.Variation, placement.Position, outcomeResolution?.ConfigPath, stage, code, reason));
 			if (placement.Guid == null)
 			{
 				unresolved.Add("placement without GUID");
+				Outcome("read", "PL-NO-GUID", "placement without GUID");
 				continue;
 			}
 			string? directConfig = DirectConfig(placement);
@@ -470,10 +481,12 @@ public static partial class IslandPlacementAssets
 				if (shipped == null)
 				{
 					notDrawable.Add($"{placement.Guid}: no assets.xml record and no DynamicVariation/ConfigFilename (runtime marker)");
+					Outcome("read", "PL-NO-ASSET", "no assets.xml record and no DynamicVariation/ConfigFilename (runtime marker)");
 					continue;
 				}
 				resolution = shipped;
 			}
+			outcomeResolution = resolution;
 			if (waterfallPlacements != null && ResolutionNamesWaterfall(resolution))
 			{
 				// The island names a GUID; the shipped asset record is the only place the family name
@@ -485,11 +498,16 @@ public static partial class IslandPlacementAssets
 			if (resolution.ConfigPath == null)
 			{
 				(resolution.NonGraphic ? notDrawable : unresolved).Add($"{placement.Guid}: {resolution.Reason}");
+				Outcome("resolved", !resolution.NonGraphic ? "PL-NO-GRAPHIC"
+					: resolution.Reason.Contains("OnlyVisibleInEditor", StringComparison.Ordinal) ? "PL-EDITOR-ONLY"
+					: resolution.Reason.Contains("InitialVisibility", StringComparison.Ordinal) ? "PL-INVISIBLE-ON-LOAD"
+					: "PL-NON-GRAPHIC", resolution.Reason);
 				continue;
 			}
 			if (!TryParsePosition(placement.Position, out Float3 position))
 			{
 				unresolved.Add($"{placement.Guid}: position '{placement.Position}' is not three numbers");
+				Outcome("resolved", "PL-BAD-POSITION", $"position '{placement.Position}' is not three numbers");
 				continue;
 			}
 			float yaw = 0f;
@@ -497,6 +515,7 @@ public static partial class IslandPlacementAssets
 				&& !float.TryParse(placement.Direction, NumberStyles.Float, CultureInfo.InvariantCulture, out yaw))
 			{
 				unresolved.Add($"{placement.Guid}: direction '{placement.Direction}' is not a number");
+				Outcome("resolved", "PL-BAD-DIRECTION", $"direction '{placement.Direction}' is not a number");
 				continue;
 			}
 			string configPath = resolution.ConfigPath!;
@@ -510,23 +529,26 @@ public static partial class IslandPlacementAssets
 			bool feedbackOnly = false;
 			if (graphic.Meshes.Count == 0)
 			{
-				if (graphic.DecalCount > 0)
+				if (graphic.DecalCount > 0 && graphic.TerrainDecalCount == 0)
 				{
-					// A decal-only config (gras_decal_3rdparty_01.cfg, sand_decal_01.cfg, cobblestone_decal_01.cfg): the
-					// viewer's decal pass draws these as opaque quads (no blend by the diffuse alpha) - measured
-					// 2026-11-26 on colony02_3rdparty10_01, 146 placements covered the market in flat squares - so they
-					// stay out until the decal pass blends; counted here by name instead of "declares no mesh".
-					notDrawable.Add($"{placement.Guid}: decal-only config {configPath} ({graphic.DecalCount} DECAL entr(ies)) NOT drawn: the viewer's decal pass does not yet blend by the diffuse alpha");
+					// See the copy rule above: only Terrain-Baked/Vehicle/Projected DECALs, none the viewer draws.
+					notDrawable.Add($"{placement.Guid}: decal-only config {configPath} ({graphic.DecalCount} DECAL entr(ies), none of Type Terrain) NOT drawn: Terrain-Baked/Vehicle/Projected decals are not run (TerrainBakeDecal not in the viewer bake)");
+					Outcome("resolved", "PL-DECAL-BAKED", $"decal-only config ({graphic.DecalCount} DECAL entr(ies), none of Type Terrain); Terrain-Baked/Vehicle/Projected are not run (TerrainBakeDecal not in the viewer bake)");
 					continue;
 				}
 				// A mesh-less config with a sibling feedback file (the engine's .cfg -> .fc rule, 0x140ca8960) is a feedback
 				// object: its actors are what it shows, so it is kept for FeedbackActors with its transform, not dropped.
-				feedbackOnly = feedbackPlacements != null && FeedbackDocument.PathFor(configPath) is { } feedbackPath && source.TryFind(feedbackPath, out _);
-				if (!feedbackOnly)
+				feedbackOnly = graphic.TerrainDecalCount == 0 && feedbackPlacements != null && FeedbackDocument.PathFor(configPath) is { } feedbackPath && source.TryFind(feedbackPath, out _);
+				if (!feedbackOnly && graphic.TerrainDecalCount == 0)
 				{
 					foreach ((AssetGap gap, string message) in AbsenceMessages(placement, configPath, graphic))
 					{
 						(gap == AssetGap.NotDrawable ? notDrawable : gap == AssetGap.Missing ? missing : unresolved).Add(message);
+						Outcome("resolved", gap == AssetGap.Missing ? "PL-FILE-MISSING"
+							: message.Contains("Particles", StringComparison.Ordinal) ? "PL-PARTICLE-ONLY"
+							: message.Contains("sections: Lights", StringComparison.Ordinal) ? "PL-LIGHT-ONLY"
+							: gap == AssetGap.NotDrawable ? "PL-NO-MESH" : "PL-UNRESOLVED",
+							message.StartsWith(placement.Guid + ": ", StringComparison.Ordinal) ? message[(placement.Guid.Length + 2)..] : message);
 					}
 					continue;
 				}
@@ -592,6 +614,11 @@ public static partial class IslandPlacementAssets
 					Console.WriteLine($"NOT FOUND  placement transform: {placement.Guid} colour '{colorText}' is not a float3/float4; using (1,1,1,1)");
 				}
 			}
+			bool terrainDecalOnly = graphic.Meshes.Count == 0 && graphic.TerrainDecalCount > 0;
+			Outcome("resolved", feedbackOnly ? "PL-FEEDBACK-OBJECT" : terrainDecalOnly ? "PL-DECAL-TERRAIN" : "PL-RESOLVED",
+				feedbackOnly ? "mesh-less config with a .fc: its actors are expanded"
+				: terrainDecalOnly ? $"decal-only config ({graphic.TerrainDecalCount} of {graphic.DecalCount} DECAL entr(ies) Type Terrain): the viewer draws it with the compiled decal_pbr variant"
+				: "graphic resolved");
 			(feedbackOnly ? feedbackPlacements! : instances).Add(new IslandPlacementInstance(
 				placement.Guid,
 				placement.Variation,
@@ -686,6 +713,10 @@ public static partial class IslandPlacementAssets
 			}
 			using MemoryStream stream = new(source.Read(document), writable: false);
 			IslandAssetIndex assetIndex = IslandAssetIndex.Read(stream, guids, visibility);
+			foreach ((string guid, IslandAssetIndex.AssetRecord record) in assetIndex.Records)
+			{
+				PlacedAssetRecords.Add(guid, record);
+			}
 			foreach (AreaObjectPlacement placement in placements)
 			{
 				if (placement.Guid == null)
@@ -715,6 +746,7 @@ public static partial class IslandPlacementAssets
 		List<string> missing = new();
 		List<string> sections = new();
 		int decals = 0;
+		int terrainDecals = 0;
 		HashSet<string> visited = new(StringComparer.OrdinalIgnoreCase) { entryPath };
 		HashSet<string> meshSeen = new(StringComparer.OrdinalIgnoreCase);
 		HashSet<string> textureSeen = new(StringComparer.OrdinalIgnoreCase);
@@ -754,6 +786,7 @@ public static partial class IslandPlacementAssets
 			// geometry too: the viewer's walk builds the engine's decal grid for it (FUN_141e6a490). Until 2026-11-26 such
 			// placements were classed "declares no mesh" here and never reached the viewer.
 			decals += DecalConfig().Count(text);
+			terrainDecals += TerrainDecalType().Count(text);
 			foreach (Match match in MeshPath().Matches(text))
 			{
 				string mesh = Normalize(match.Value);
@@ -797,7 +830,7 @@ public static partial class IslandPlacementAssets
 		{
 			Console.WriteLine($"NOT FOUND  placement config chain {entryPath}: the walk stopped at {MaxChainFiles} files; {pending.Count} reference(s) not read, first {pending.Peek()}");
 		}
-		return new PlacementGraphic(files, meshes, textures, missing, sections, pending.Count) { DecalCount = decals };
+		return new PlacementGraphic(files, meshes, textures, missing, sections, pending.Count) { DecalCount = decals, TerrainDecalCount = terrainDecals };
 	}
 
 	/// <summary>
@@ -965,6 +998,10 @@ public static partial class IslandPlacementAssets
 	[GeneratedRegex(@"<ConfigType>\s*DECAL\s*</ConfigType>", RegexOptions.CultureInvariant)]
 	private static partial Regex DecalConfig();
 
+	/// <summary><c>&lt;Type&gt;Terrain&lt;/Type&gt;</c>: in a .cfg only DECAL, LIGHT and SEQUENCE nodes carry a Type, and only DECAL uses this value (census 2026-11-27, 3,497 nodes).</summary>
+	[GeneratedRegex(@"<Type>\s*Terrain\s*</Type>", RegexOptions.CultureInvariant)]
+	private static partial Regex TerrainDecalType();
+
 	/// <summary>
 	/// Matches a material texture key: the same five keys the engine's material reader looks up by name
 	/// (<c>cModelDiffTex</c>/<c>cPropDiffuseTex</c>, <c>cModelNormalTex</c>/<c>cPropNormalTex</c>,
@@ -998,6 +1035,9 @@ public static partial class IslandPlacementAssets
 
 		/// <summary>The <c>&lt;ConfigType&gt;DECAL</c> entries the chain's documents hold.</summary>
 		public int DecalCount { get; init; }
+
+		/// <summary>DECAL entries of <c>&lt;Type&gt;Terrain&lt;/Type&gt;</c>: the ones the viewer draws with the compiled decal_pbr variant.</summary>
+		public int TerrainDecalCount { get; init; }
 	}
 
 	private static bool TryParsePosition(string? text, out Float3 position)
@@ -1028,6 +1068,20 @@ public static partial class IslandPlacementAssets
 		return true;
 	}
 }
+
+/// <summary>One ledger record: a declared placement, the last loader stage it reached and the reason code it stopped with.</summary>
+public sealed record PlacementLedgerRecord(
+	int Index,
+	string? Guid,
+	string? Container,
+	string? Template,
+	string? AssetName,
+	string? Variation,
+	string? Position,
+	string? ConfigPath,
+	string Stage,
+	string Code,
+	string Reason);
 
 /// <summary>
 /// One static placement that resolves to drawable geometry: the shipped config it selects, the

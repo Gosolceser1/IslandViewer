@@ -92,6 +92,12 @@ public sealed partial class Dx12Viewer
 			{
 				normalPaths.Add(terrainNormal);
 			}
+			// cPropTintTex (prop_plant.fx:173,500) is a colour map sampled by the Plant PS; it is uploaded
+			// with the diffuse maps and bound at the Plant material table's fourth slot (ShippedPlants.cs).
+			if (model.PropTintPath is { } propTint && seen.Add(propTint))
+			{
+				texturePaths.Add(propTint);
+			}
 		}
 		// [0..n-1] diffuse, [n] LUT, [n+1] blue noise, [n+2..] normal maps. No 1x1 diffuse or
 		// flat-normal placeholder: a missing map is skipped by the shader's toneMap.x/y flags.
@@ -238,7 +244,7 @@ public sealed partial class Dx12Viewer
 				slot.Ptr = UIntPtr.Add(slot.Ptr, (int)(increment * (uint)(triple + k)));
 				if (tripleResources[k] is { } resource)
 				{
-					_device.CreateShaderResourceView(resource, null, slot);
+					_device.CreateSrvNoted(resource, null, slot);
 				}
 				else
 				{
@@ -336,10 +342,18 @@ public sealed partial class Dx12Viewer
 		using (Log.Time("init.shippedplants"))
 		{
 			CreateShippedPlants(props, textureResource, normalResource);
+			CreateShippedModelWater(props, textureResource, normalResource);
+			CreateShippedModelGlass(props, textureResource, normalResource);
+			CreateShippedModelPbr(props, textureResource, normalResource);
+			CreateShippedDecals(props, textureResource, normalResource);
+			CreateCutoutVolumes(props);
 			// Grass is a different shipped effect (prop_grass, not prop_plant), with its own family,
 			// material block and instance buffer; it reuses the archive source and frame resources the
 			// Plant path just created.
 			CreateShippedGrass(props, textureResource);
+			// .prp classes 0/4 -> prop_simple_pbr, 6 -> prop_terrain, 7 -> prop_decal_detail (effect table 0x1451FD340).
+			CreateShippedFamilies(props, textureResource, normalResource);
+			ReportPropShaderRouting(props);
 		}
 		Console.WriteLine($"props    LOD: {shippedLevels} shipped coarser mesh level(s) over {_propMeshByModel.Count} mesh(es) (<stem>_lodN.rdm, 0x141e7ec90), selected per instance by LODDistances (0x141e50380)");
 		Console.WriteLine($"props    distance category (0x141f06470, names at 0x1451f17c0): {string.Join(", ", _propMeshByModel.Values.GroupBy(m => m.DistanceCategory).OrderBy(g => g.Key).Select(g => $"{g.Key}: {g.Count()}"))} mesh(es); 2 trees and 3 rocks stay raw, -1 is a .cfg MODEL, the others scale by PropFadeDistanceMultiplier");
@@ -580,7 +594,7 @@ public sealed partial class Dx12Viewer
 			}
 			list.ResourceBarrierTransition(texture, ResourceStates.CopyDest, ResourceStates.PixelShaderResource);
 		});
-		_device.CreateShaderResourceView(texture, null, handle);
+		_device.CreateSrvNoted(texture, null, handle);
 		_propTextureResources.Add(texture);
 		return texture;
 	}
@@ -588,7 +602,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>A null 2D SRV: keeps a static descriptor range valid where a draw samples nothing.</summary>
 	private void WriteNullTexture2DSrv(CpuDescriptorHandle handle)
 	{
-		_device.CreateShaderResourceView(null, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(null, new ShaderResourceViewDescription
 		{
 			Format = Format.R8G8B8A8_UNorm,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -691,6 +705,18 @@ public sealed partial class Dx12Viewer
 			_cullParametersLogged = true;
 		}
 
+		// Distance fade of the shipped Grass/Plant families: no CPU ramp is applied. The engine's per-instance alpha
+		// (0x141da6d90, ANNO1800-11 §6.2) reaches the shaders only as FadeState (data0.w), and FadeState is read only by the
+		// depth pre-pass and shadow pixel shaders (psGrassNormalsDepth prop_terrain_object.fxh:805, psGrassShadow :649-657;
+		// psPlantNormalsDepth prop_plant.fx:1003); the colour passes psGrass (:400-527) and psPlant never dither and draw with
+		// ZFunc EQUAL behind that pre-pass (sbGrass :838-846). GetDistanceAlpha (:221-233, cGrassViewDistance) is called only
+		// inside commented-out blocks (:478-487, :807-816), so the compiled shader has no distance fade of its own.
+		if (!decalPass && !_propFadeRadiusReported)
+		{
+			_propFadeRadiusReported = true;
+			Log.Omission("RO-PROP-FADE", "props.fade.prepass",
+				"props    distance fade: data0.w carries only the LOD cross-fade (0x141d82d40, PropFadeState); the per-instance distance alpha of 0x141da6d90 (ANNO1800-11 §6.2) is not fed: its radius is min(cell², OV²/m) with the cluster cell size (0x141eba140) NOT FOUND numerically, and it has no else branch (an instance past R keeps its last alpha), so reproducing it needs the cluster hand-off the viewer does not match; the dither itself runs in the compiled NormalsDepth pre-pass (GetDistanceAlpha/cGrassViewDistance is dead code: its call sites prop_terrain_object.fxh:478-487 and :807-816 are commented out)");
+		}
 		var culler = new PropCuller(objectViewDistance, propFadeMultiplier, minimumObjectSizeInPixels, _camera.FieldOfView, _height, distanceCullsEnabled: !screenshot || ShippedDiag("cull"));
 		// The parser squares LODDistances into settings+0xd4..+0xe4 (0x141c72425..0x141c72469).
 		float[] squaredLodDistances = quality != null && tier < quality.LodDistances.Count
@@ -724,11 +750,20 @@ public sealed partial class Dx12Viewer
 				: (int)Math.Min(_propFadeClock.ElapsedMilliseconds, PropFadeState.FadeMilliseconds);
 			_propFadeClock.Restart();
 		}
+		if (!decalPass && _propLevelThisFrame.Length != _propScene.Instances.Count)
+		{
+			_propLevelThisFrame = new int[_propScene.Instances.Count];
+		}
 		int instanceIndex = -1;
 		foreach (IslandPropInstance instance in _propScene.Instances)
 		{
 			instanceIndex++;
 			if (!_propMeshByModel.TryGetValue(instance.FileIndex, out PropGpuMesh? mesh) || (mesh.PropType == DecalPropType) != decalPass)
+			{
+				continue;
+			}
+			// A Terrain DECAL with a compiled decal_pbr variant already drew after the terrain (Dx12Viewer.ShippedDecals.cs).
+			if (mesh.ShippedDecal != null)
 			{
 				continue;
 			}
@@ -751,8 +786,14 @@ public sealed partial class Dx12Viewer
 			// Engine-grade frustum cull: the mesh's local bounding sphere through the instance's world
 			// matrix, tested against the six view-projection planes. A culled instance is one draw less.
 			(Vector3 worldCenter, float worldRadius) = PropCullSphere(instanceIndex, instance, mesh, world);
+			// Object Info "isolate" (viewer debug view): every other instance is skipped in this pass.
+			if (_isolatedInstance >= 0 && instanceIndex != _isolatedInstance)
+			{
+				continue;
+			}
 			if (!SphereInFrustum(frustum, worldCenter, worldRadius))
 			{
+				NoteInspectorLevel(decalPass, instanceIndex, PropLevelFrustumCulled);
 				culled++;
 				continue;
 			}
@@ -775,6 +816,7 @@ public sealed partial class Dx12Viewer
 			{
 				fade = _propFade.Update(instanceIndex, selectedLevel, position, Vector3.DistanceSquared(position, cameraPosition), _propFadeFrame, fadeElapsedMs);
 			}
+			NoteInspectorLevel(decalPass, instanceIndex, fade.Draw ? fade.Level : PropLod.NotDrawn);
 			if (!fade.Draw)
 			{
 				continue;
@@ -788,6 +830,24 @@ public sealed partial class Dx12Viewer
 			if (!decalPass && _clusterInitialised)
 			{
 				NotePropDrawn(position, cameraPosition);
+			}
+			// ShaderID 7 parts draw in the model_water pass after the water block (Dx12Viewer.ShippedModelWater.cs).
+			if (!decalPass && mesh.ModelWater != null && QueueShippedModelWater(mesh, instance, fade.Level))
+			{
+				drawn++;
+				continue;
+			}
+			// ShaderID 2 MODEL parts draw in the blended model_glass pass after the water block (Dx12Viewer.ShippedModelGlass.cs).
+			// ShaderID 8 MODEL parts draw in the opaque model_pbr pass right after the props (Dx12Viewer.ShippedModelPbr.cs).
+			if (!decalPass && mesh.ModelPbr != null && QueueShippedModelPbr(mesh, instance, fade.Level))
+			{
+				drawn++;
+				continue;
+			}
+			if (!decalPass && mesh.ModelGlass != null && QueueShippedModelGlass(mesh, instance, fade.Level))
+			{
+				drawn++;
+				continue;
 			}
 			if (!decalPass && mesh.Shipped != null && QueueShippedProp(mesh, instance, fade.Level, fade.Fading, fade.FadeIn ? fade.Alpha : 1f - fade.Alpha))
 			{
@@ -851,6 +911,7 @@ public sealed partial class Dx12Viewer
 		}
 		DrawShippedPlants(viewProjection, (float)_width / _height);
 		DrawShippedGrass(viewProjection, (float)_width / _height);
+		DrawShippedFamilies(viewProjection, (float)_width / _height);
 		// Distance clusters, after the per-instance props they replace: opaque geometry in the band.
 		DrawDistanceClusters(constants, decalPass);
 		ReportClusterBands(drawn, individualCalls);
@@ -1180,9 +1241,9 @@ public sealed partial class Dx12Viewer
 		EnsurePropHeightTexture();
 		CpuDescriptorHandle height = heapStart;
 		height.Ptr = UIntPtr.Add(height.Ptr, (int)(increment * (uint)slot));
-		_device.CreateShaderResourceView(_propHeightTexture, null, height);
-		_irradiance0 ??= CreateZeroCube(Format.R16G16B16A16_Float, 1);
-		_irradiance1 ??= CreateZeroCube(Format.R16G16B16A16_Float, 1);
+		_device.CreateSrvNoted(_propHeightTexture, null, height);
+		_irradiance0 ??= PlaceholderZeroCube("irradiance-cube-0", "no <DiffuseCubePath0> cube uploaded; ambient term 0", Format.R16G16B16A16_Float, 1);
+		_irradiance1 ??= PlaceholderZeroCube("irradiance-cube-1", "no <DiffuseCubePath1> cube uploaded; ambient term 0", Format.R16G16B16A16_Float, 1);
 		WriteCubeSrv(heapStart, slot + 1, _irradiance0, _irradiance0Format, _irradiance0Mips);
 		WriteCubeSrv(heapStart, slot + 2, _irradiance1, _irradiance1Format, _irradiance1Mips);
 		// t13..t15 (root parameter 2): cPrefilteredSpecularCube0/1 and the BRDF LUT, the resources the
@@ -1214,7 +1275,7 @@ public sealed partial class Dx12Viewer
 			gritSlot.Ptr = UIntPtr.Add(gritSlot.Ptr, (int)(increment * (uint)(slot + 4 + k)));
 			if (grit[k] is { } gritResource)
 			{
-				_device.CreateShaderResourceView(gritResource, null, gritSlot);
+				_device.CreateSrvNoted(gritResource, null, gritSlot);
 			}
 			else
 			{
@@ -1225,11 +1286,11 @@ public sealed partial class Dx12Viewer
 		tint.Ptr = UIntPtr.Add(tint.Ptr, (int)(increment * (uint)(slot + 3)));
 		if (_tintTexture != null)
 		{
-			_device.CreateShaderResourceView(_tintTexture, null, tint);
+			_device.CreateSrvNoted(_tintTexture, null, tint);
 		}
 		else
 		{
-			_device.CreateShaderResourceView(null, new ShaderResourceViewDescription
+			_device.CreateSrvNoted(null, new ShaderResourceViewDescription
 			{
 				Format = Format.R8G8B8A8_UNorm,
 				ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,

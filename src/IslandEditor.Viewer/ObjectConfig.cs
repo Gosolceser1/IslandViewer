@@ -132,6 +132,19 @@ public sealed class ObjectConfig
 	/// </summary>
 	private static int _modelWaterConfigs;
 
+	/// <summary><c>ShaderID</c> of <c>model_water.fx</c> (dispatch doc section 5: 217 materials carry <c>FLOW_MAP_ENABLED</c>/<c>cWater*Tex</c>).</summary>
+	public const int ModelWaterShaderId = 7;
+
+	/// <summary>
+	/// <c>ShaderID</c> of <c>model_glass.fx</c> on a MODEL material (owner-node census over 7,927 <c>.cfg</c>: 98 MODEL materials,
+	/// engine shader record table <c>0x145f246d0</c>, catalogue section 14; <c>docs/anno1800/audit/ANNO1800-GAP-LEDGER.md</c>).
+	/// The same id on a DECAL node is <c>decal_terrain.fx</c> (67/67 <c>Terrain-Baked</c>), so it is applied to MODEL parts only.
+	/// </summary>
+	public const int ModelGlassShaderId = 2;
+
+	/// <summary><c>ShaderID</c> of <c>model_pbr.fx</c> (shader record table <c>0x145f246d0</c>, ANNO1800-GAP-LEDGER.md: "8 <c>model_pbr</c>").</summary>
+	public const int ModelPbrShaderId = 8;
+
 	private static readonly HashSet<string> ReportedModelWater = new(StringComparer.Ordinal);
 
 	/// <summary>How many distinct configs carried a model-water material (printed by the placement report).</summary>
@@ -198,6 +211,17 @@ public sealed class ObjectConfig
 		"Common [Flipbook]", "FLIPBOOK_ENABLED",
 		"cNumSubImagesX", "cNumSubImagesY", "cNumFrames", "cFrameDuration",
 		"cFlipbookTiling.x", "cFlipbookTiling.y",
+		// ShaderID 7 (model_water.fx) material fields, read by name into ObjectMaterial.ModelWaterFields and written to
+		// the compiled variant's cbMaterialModelWater / cbMaterialModelCommon / material textures by RDEF name
+		// (Rendering/Dx12Viewer.ShippedModelWater.cs). The section labels (FlowMap, DetailMap, ...) carry no value.
+		"VertexFormat", "NumBonesPerVertex",
+		"cWaterDepth", "cBaseReflectivity", "cWaterFoam", "VERTEX_COLOR_FOAM",
+		"FLOW_MAP_ENABLED", "cWaterFlowTex", "cFlowSpeed",
+		"USE_SMALL_WAVE_TEXTURE", "cSmallWaveTexScale",
+		"DETAIL_MAP_ENABLED", "cWaterDetailTex", "cWaterDetailNormTex",
+		"cUseLocalEnvironmentBox",
+		"cEnvironmentBoundingBox.x", "cEnvironmentBoundingBox.y", "cEnvironmentBoundingBox.z", "cEnvironmentBoundingBox.w",
+		"ADJUST_TO_TERRAIN_HEIGHT", "ABSOLUTE_TERRAIN_ADAPTION", "VERTEX_COLORED_TERRAIN_ADAPTION",
 	};
 
 	/// <summary>
@@ -302,18 +326,17 @@ public sealed class ObjectConfig
 				undeclared.Add(candidate);
 			}
 		}
-		ObjectMaterial? water = models.SelectMany(model => model.Materials).FirstOrDefault(material => material.ModelWater != null);
+		// ShaderID 7 = model_water.fx (dispatch doc section 5). The draw is the viewer's shipped model_water pass
+		// (Rendering/Dx12Viewer.ShippedModelWater.cs), which prints the drawn-part count and every unimplemented input.
+		ObjectMaterial? water = models.SelectMany(model => model.Materials).FirstOrDefault(material => material.ShaderId == ModelWaterShaderId || material.ModelWater != null);
 		if (water != null)
 		{
 			Interlocked.Increment(ref _modelWaterConfigs);
 			lock (ReportedModelWater)
 			{
-				if (ReportedModelWater.Add(path))
+				if (ReportedModelWater.Add(path) && water.Flipbook is { Enabled: true } book)
 				{
-					string flip = water.Flipbook is { } book
-						? $"{book.SubImagesX}x{book.SubImagesY} {book.Frames} frame(s) at {book.FrameDuration.ToString("0.###", CultureInfo.InvariantCulture)} s"
-						: "absent";
-					Console.WriteLine($"RenderOmission  model-water material: {path} carries ShaderID {water.ShaderId} 'Common [ModelWater]' (absorption {water.ModelWater!.Absorption.ToString("0.###", CultureInfo.InvariantCulture)}, scattering {water.ModelWater.Scattering.ToString("0.###", CultureInfo.InvariantCulture)}, flip-book {flip}); the ModelWater shading and its flip-book animation are not implemented, so the mesh draws with the generic prop shading");
+					Log.Omission("RO-MODEL-WATER", "modelwater.flipbook:" + path, $"model-water material: {path} enables FLIPBOOK_ENABLED ({book.SubImagesX}x{book.SubImagesY}, {book.Frames} frame(s) at {book.FrameDuration.ToString("0.###", CultureInfo.InvariantCulture)} s); the flip-book animation is not implemented by the model_water pass");
 				}
 			}
 		}
@@ -587,7 +610,12 @@ public sealed class ObjectConfig
 			{
 				if (string.Equals(child.Type?.Name, "MATERIAL", StringComparison.Ordinal))
 				{
-					decalMaterials.Add(ReadMaterial(child.Source));
+					// Every scalar field by shipped name: the decal pass selects the compiled decal_pbr variant from the material's
+					// own defines and writes its material blocks and textures by RDEF name (Dx12Viewer.ShippedDecals.cs).
+					decalMaterials.Add(ReadMaterial(child.Source) with
+					{
+						DecalFields = child.Source.Children.Where(field => field.Children.Count == 0).GroupBy(field => field.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Value.Trim(), StringComparer.Ordinal),
+					});
 				}
 			}
 			(Vector3 position, Quaternion rotation, Vector3 scale) = ReadOrientation(node.Source);
@@ -918,6 +946,18 @@ public sealed class ObjectConfig
 			AdjustToTerrainHeight = material.Text("ADJUST_TO_TERRAIN_HEIGHT")?.Trim() == "1",
 			AbsoluteTerrainAdaption = material.Text("ABSOLUTE_TERRAIN_ADAPTION")?.Trim() == "1",
 			VertexColoredTerrainAdaption = material.Text("VERTEX_COLORED_TERRAIN_ADAPTION")?.Trim() == "1",
+			// Every scalar field of a ShaderID 7 MATERIAL, by its shipped name: the model_water pass writes them into the
+			// compiled variant's constant blocks by RDEF variable name and resolves its textures from them.
+			CutOutTerrain = (material.Text("CUT_OUT_TERRAIN") ?? "0") == "1",
+			CutOutWater = (material.Text("CUT_OUT_WATER") ?? "0") == "1",
+			// Every scalar field of a cutout MATERIAL (CUT_OUT_TERRAIN / CUT_OUT_WATER = 1), by shipped name: the cutout pass
+			// selects the compiled model_cutout / model_volume_cutout variant from them and writes cbMaterialCutOut by name.
+			CutoutFields = (material.Text("CUT_OUT_WATER") ?? "0") == "1" || (material.Text("CUT_OUT_TERRAIN") ?? "0") == "1"
+				? material.Children.Where(child => child.Children.Count == 0).GroupBy(child => child.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Value.Trim(), StringComparer.Ordinal)
+				: null,
+			ModelWaterFields = Integer(material, "ShaderID") is ModelWaterShaderId or ModelGlassShaderId or ModelPbrShaderId
+				?material.Children.Where(child => child.Children.Count == 0).GroupBy(child => child.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Value.Trim(), StringComparer.Ordinal)
+				: null,
 			ModelWater = material.Child("Common [ModelWater]") == null ? null : new ModelWaterMaterial(
 				Float(material, "cFlowNormalIntensity") ?? 0f,
 				Float(material, "cWaterTexScale") ?? 1f,
@@ -1107,8 +1147,23 @@ public sealed record ObjectMaterial(
 	/// <summary>The <c>Common [ModelWater]</c> parameters, or null when the material is not model water.</summary>
 	public ModelWaterMaterial? ModelWater { get; init; }
 
+	/// <summary>Every scalar field of a <c>ShaderID 7</c> (<c>model_water.fx</c>) or <c>ShaderID 2</c> (<c>model_glass.fx</c> on a MODEL) material by shipped name; null for other shaders.</summary>
+	public IReadOnlyDictionary<string, string>? ModelWaterFields { get; init; }
+
+	/// <summary>Every scalar field of a <c>.cfg</c> <c>DECAL</c> <c>Type Terrain</c> material by shipped name (<c>decal_pbr.fx</c>); null otherwise.</summary>
+	public IReadOnlyDictionary<string, string>? DecalFields { get; init; }
+
 	/// <summary>The <c>Common [Flipbook]</c> parameters, or null when the material is not a flip-book.</summary>
 	public FlipbookMaterial? Flipbook { get; init; }
+
+	/// <summary><c>&lt;CUT_OUT_TERRAIN&gt;1</c> (<c>model_cutout.fx:13-19</c>): the volume clears the terrain depth (technique CutOut p1).</summary>
+	public bool CutOutTerrain { get; init; }
+
+	/// <summary><c>&lt;CUT_OUT_WATER&gt;1</c> (<c>model_cutout.fx:21-27</c>): the volume marks WATER_CUTOUT_STENCIL_REF, which the ocean tests.</summary>
+	public bool CutOutWater { get; init; }
+
+	/// <summary>Every scalar field of a cutout material by shipped name; null when the material is not a cutout.</summary>
+	public IReadOnlyDictionary<string, string>? CutoutFields { get; init; }
 }
 
 /// <summary>

@@ -53,6 +53,7 @@ public sealed partial class Dx12Viewer
 	private FxoTechnique? _ssrCopyTechnique;
 	private Dictionary<(char, string, uint, uint), string>? _ssrCopyNames;
 	private int _ssrCopyTable = -1;
+	private readonly Dictionary<int, int> _ssrCopyTableStarts = [];
 	private bool _ssrOmissionReported;
 	private ID3D12DescriptorHeap? _ssrRtvHeap;
 	private ID3D12DescriptorHeap? _ssrDsvHeap;
@@ -152,7 +153,7 @@ public sealed partial class Dx12Viewer
 				return true;
 			case "cScreenReflectStencilMap" when _ssrDepth != null:
 				// The stencil plane of the D32S8 target (plane 1).
-				_device.CreateShaderResourceView(_ssrDepth, new ShaderResourceViewDescription
+				_device.CreateSrvNoted(_ssrDepth, new ShaderResourceViewDescription
 				{
 					Format = Format.X32_Typeless_G8X24_UInt,
 					ViewDimension = ShaderResourceViewDimension.Texture2D,
@@ -303,8 +304,18 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle start = _inlandHeap!.GetCPUDescriptorHandleForHeapStart();
 		bool msaa = _msaaSamples > 1 && _msaaColor != null;
-		foreach (FxoRootParameter parameter in _ssrCopyTechnique.Parameters.Where(item => item.Type == 0 && !item.Ranges.Any(range => range.Space == 1)))
+		_ssrCopyTableStarts.Clear();
+		for (int p = 0; p < _ssrCopyTechnique.Parameters.Count; p++)
 		{
+			FxoRootParameter parameter = _ssrCopyTechnique.Parameters[p];
+			if (parameter.Type != 0 || parameter.Ranges.Any(range => range.Space == 1))
+			{
+				continue;
+			}
+			// One start per root table: SSRCopy has two space-0 tables (t0..t2 SRVs, u0..u1 UAVs). Keeping only the
+			// last start bound the UAV table to the SRV parameter too, so t0..t2 read two UAV descriptors and
+			// whatever slot followed - DXGI_ERROR_DEVICE_HUNG in this Dispatch (DRED) once that slot changed.
+			_ssrCopyTableStarts[p] = _inlandSlotCursor;
 			_ssrCopyTable = _inlandSlotCursor;
 			foreach (FxoDescriptorRange range in parameter.Ranges)
 			{
@@ -316,7 +327,7 @@ public sealed partial class Dx12Viewer
 					switch (name)
 					{
 						case "cDefaultMRT":
-							_device.CreateShaderResourceView(msaa ? _msaaColor : _sceneColor, new ShaderResourceViewDescription
+							_device.CreateSrvNoted(msaa ? _msaaColor : _sceneColor, new ShaderResourceViewDescription
 							{
 								Format = Format.R16G16B16A16_Float,
 								ViewDimension = msaa ? ShaderResourceViewDimension.Texture2DMultisampled : ShaderResourceViewDimension.Texture2D,
@@ -326,7 +337,7 @@ public sealed partial class Dx12Viewer
 							break;
 						case "cDefaultMRTDepth":
 						case "cDefaultMRTStencil":
-							_device.CreateShaderResourceView(_depth, new ShaderResourceViewDescription
+							_device.CreateSrvNoted(_depth, new ShaderResourceViewDescription
 							{
 								Format = name == "cDefaultMRTDepth" ? FrameDepthSrvFormat : Format.X32_Typeless_G8X24_UInt,
 								ViewDimension = msaa ? ShaderResourceViewDimension.Texture2DMultisampled : ShaderResourceViewDimension.Texture2D,
@@ -364,6 +375,8 @@ public sealed partial class Dx12Viewer
 	/// csSSRCopyDefault at the end of the scene (after the decals and waterfalls, before the MSAA resolve): the frame's
 	/// colour, depth and stencil into next frame's cLastFrameColorMap / cLastFrameDepthMap. The depth is DEPTH_WRITE here.
 	/// </summary>
+	private bool _ssrCopyLayoutLogged;
+
 	private void RecordShippedSsrCopy()
 	{
 		if (!ShippedInlandActive || !ShippedSsrRequested || _ssrCopyPipeline == null || _ssrLastColor == null || _inlandHeap == null || _depth == null)
@@ -372,6 +385,9 @@ public sealed partial class Dx12Viewer
 		}
 		if (_ssrCopyTable < 0)
 		{
+			// The slots past the inland tables may still be read by a frame in flight (d3d12:1001: a STATIC
+			// descriptor rewritten while its list executes). Allocation is rare (after a table rewrite), so wait.
+			WaitForGpuIdle();
 			AllocateSsrCopyTable();
 			if (_ssrCopyTable < 0)
 			{
@@ -387,6 +403,11 @@ public sealed partial class Dx12Viewer
 		{
 			_ssrOmissionReported = true;
 			Log.Omission("RO-WATER", "water.inland.ssr.factor", $"shipped inland SSR: cScreenReflectEnabled 1 and cScreenReflectResFactor {ScreenReflectResFactor} are the frame-100367 values (settings +0x70 -> 0x141e68100/0x141e6810f); which setting the engine derives them from is NOT FOUND");
+		}
+		if (!_ssrCopyLayoutLogged)
+		{
+			_ssrCopyLayoutLogged = true;
+			Console.WriteLine($"shipped  inland SSR copy: root parameters {string.Join(" | ", _ssrCopyTechnique!.Parameters.Select(item => $"type {item.Type} {string.Join(",", item.Ranges.Select(range => $"r{range.Type}:{range.BaseRegister}+{range.Count}@{range.Space}"))}"))}; table {_ssrCopyTable}");
 		}
 		bool msaa = _msaaSamples > 1 && _msaaColor != null;
 		ResourceStates read = ResourceStates.NonPixelShaderResource;
@@ -411,7 +432,7 @@ public sealed partial class Dx12Viewer
 			FxoRootParameter parameter = _ssrCopyTechnique.Parameters[p];
 			if (parameter.Type == 0)
 			{
-				int first = parameter.Ranges.Any(range => range.Space == 1) ? _frameIndex * ShippedGlobalSlots : _ssrCopyTable;
+				int first = parameter.Ranges.Any(range => range.Space == 1) ? _frameIndex * ShippedGlobalSlots : _ssrCopyTableStarts[p];
 				_commandList.SetComputeRootDescriptorTable((uint)p, Offset(gpu, increment, first));
 			}
 			else if (parameter.Type == 2)

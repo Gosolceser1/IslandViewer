@@ -82,6 +82,12 @@ public sealed partial class Dx12Viewer
 	/// <summary>Grass instances whose <c>objectScale.y</c> came from the shipped <c>&lt;Coverages&gt;</c> byte.</summary>
 	private int _grassCoverageInstances;
 	private bool _grassDrawReported;
+	private bool _grassCapacityReported;
+	private bool _plantCapacityReported;
+	private bool _noiseTex2Reported;
+
+	/// <summary><c>cPropFadeType</c> byte offset in <c>cbProp</c>: 2048 float4 = <c>0x8000</c> (<c>constants_prop.fxh:11,17-24</c>; write <c>0x141f20845</c> at <c>+0x8020 - 0x20</c>).</summary>
+	private const int PropFadeTypeOffset = 0x8000;
 	private HashSet<(float X, float Z, float Coverage)>? _groundObjectKeys;
 
 	/// <summary>
@@ -123,7 +129,7 @@ public sealed partial class Dx12Viewer
 		_grassFamily = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), indexPath, globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		Console.WriteLine($"shipped  prop_grass: {_grassFamily.Variants} variant(s) for this device, {_grassFamily.Vocabulary.Count} local define(s), index {indexPath}");
 
-		List<(PropModel Model, PropGpuMesh Mesh, string Variant)> grass = [];
+		List<(PropModel Model, PropGpuMesh Mesh, string Variant, string Document)> grass = [];
 		int noRawBlock = 0, noDescriptor = 0, noVariant = 0;
 		string? firstFallback = null;
 		foreach ((int modelIndex, PropGpuMesh mesh) in _propMeshByModel)
@@ -142,13 +148,18 @@ public sealed partial class Dx12Viewer
 				firstFallback ??= $"{model.DescriptorPath} (no raw vertex block for {model.Mesh.Format})";
 				continue;
 			}
-			if (!model.DescriptorPath.EndsWith(".prp", StringComparison.OrdinalIgnoreCase) || !source.TryFind(model.DescriptorPath, out _))
+			// The document that authored this Grass part. A placement .cfg reaches a Grass through a
+			// PROPCONTAINER/PROP, and then the .prp is the one with <Type>, the material keys and the
+			// define switches; model.DescriptorPath only names the enclosing .cfg, which has none of
+			// them (and is shared by every placement whose .cfg names the same .prp).
+			string descriptor = model.PropDescriptorPath ?? model.DescriptorPath;
+			if (!descriptor.EndsWith(".prp", StringComparison.OrdinalIgnoreCase) || !source.TryFind(descriptor, out _))
 			{
 				noDescriptor++;
-				firstFallback ??= model.DescriptorPath;
+				firstFallback ??= descriptor;
 				continue;
 			}
-			byte[] document = source.Read(model.DescriptorPath);
+			byte[] document = source.Read(descriptor);
 			HashSet<string> locals = GrassLocals(document);
 			// ENABLE_PROP_SHADOW_GPU_CULLING is the engine's compile-time switch (functions_prop.fxh:6),
 			// not a .prp key, so every shipped set carries it or none does: try both, like Plant.
@@ -162,10 +173,11 @@ public sealed partial class Dx12Viewer
 			if (path == null)
 			{
 				noVariant++;
-				firstFallback ??= $"{model.DescriptorPath} [{string.Join(' ', locals.Order(StringComparer.Ordinal))}]";
+				firstFallback ??= $"{descriptor} [{string.Join(' ', locals.Order(StringComparer.Ordinal))}]";
 				continue;
 			}
-			grass.Add((model, mesh, path));
+			grass.Add((model, mesh, path, descriptor));
+			RecordShaderChoice(mesh, new ShaderChoice("grass (shipped prop_grass)", GrassEffectFile, path, GrassTechniqueName, locals.Order(StringComparer.Ordinal).ToList(), null));
 		}
 		int fallback = noRawBlock + noDescriptor + noVariant;
 		if (fallback > 0)
@@ -192,7 +204,7 @@ public sealed partial class Dx12Viewer
 		int slot = 0;
 		int instances = 0;
 		float minCoverage = float.MaxValue, maxCoverage = float.MinValue, sumCoverage = 0f;
-		foreach ((PropModel model, PropGpuMesh mesh, string path) in grass)
+		foreach ((PropModel model, PropGpuMesh mesh, string path, string document) in grass)
 		{
 			ShippedPlantVariant variant;
 			try
@@ -205,17 +217,17 @@ public sealed partial class Dx12Viewer
 				// (.fxo x vertex format), not of the island: the mesh keeps the model shader and the
 				// reason is printed rather than the run failing.
 				Log.NotFound("NF-SHIPPED-GRASS-PSO", "shipped.grass.pso",
-					$"shipped grass: {Path.GetFileName(path)} for {model.DescriptorPath} ({model.Mesh.Format}) has no usable pipeline: {exception.GetType().Name}: {exception.Message}; the mesh keeps the model shader");
+					$"shipped grass: {Path.GetFileName(path)} for {document} ({model.Mesh.Format}) has no usable pipeline: {exception.GetType().Name}: {exception.Message}; the mesh keeps the model shader");
 				continue;
 			}
 			if (!variant.Buffers.TryGetValue(GrassMaterialBuffer, out DxbcShader.ConstantBuffer? layout))
 			{
 				Log.NotFound("NF-SHIPPED-GRASS-MATERIAL", "shipped.grass.material",
-					$"shipped grass: the compiled {Path.GetFileName(path)} declares no {GrassMaterialBuffer}; {model.DescriptorPath} keeps the model shader");
+					$"shipped grass: the compiled {Path.GetFileName(path)} declares no {GrassMaterialBuffer}; {document} keeps the model shader");
 				continue;
 			}
 			Span<byte> block = materialData.Slice(slot * GrassMaterialBytes, GrassMaterialBytes);
-			WriteGrassMaterial(block, layout, source.Read(model.DescriptorPath));
+			WriteGrassMaterial(block, layout, source.Read(document));
 			int materialSlot = materialBase + (slot * ShippedMaterialSlots);
 			_device.CreateConstantBufferView(new ConstantBufferViewDescription(_grassMaterials.GPUVirtualAddress + (ulong)(slot * GrassMaterialBytes), GrassMaterialBytes), Handle(heapStart, increment, materialSlot));
 			ShippedSrv(Handle(heapStart, increment, materialSlot + 1), model.DiffusePath != null && textures.TryGetValue(model.DiffusePath, out ID3D12Resource? diffuse) ? diffuse : null);
@@ -283,7 +295,10 @@ public sealed partial class Dx12Viewer
 				$"shipped  prop_grass: objectScale.y (the coverage ENABLE_PROP_Y_SCALING multiplies the mesh by, prop_terrain_object.fxh:288) over {instances:N0} instance(s): " +
 				$"min {minCoverage:0.####}  mean {sumCoverage / instances:0.####}  max {maxCoverage:0.####}; {fromCoverage:N0} take it from the .tmc <Coverages> byte (prop_pebble.fx:16-18 names that channel), the rest from the rd3d <Scale>");
 		}
-		_grassInstanceBytesPerFrame = AlignRootCbv((instances * ShippedInstanceBytes) + (instances * 256) + ShippedInstanceBufferBytes);
+		// One whole cbProp per batch (the cPropFadeType tail is written per batch): at most one batch per
+		// (mesh, level, fade) key plus one per ShippedInstancesPerBatch instances.
+		int maxBatches = (_grassMeshes.Count * PropLod.NotDrawn * 2) + (instances / ShippedInstancesPerBatch) + 1;
+		_grassInstanceBytesPerFrame = AlignRootCbv(maxBatches * (ShippedInstanceBufferBytes + 256));
 		_grassInstanceBuffer = CreateUploadBuffer((ulong)(_grassInstanceBytesPerFrame * FrameCount));
 		EnsureShippedFrameResources(_grassMeshes.Values.First().Variant.Buffers);
 		Console.WriteLine($"shipped  prop_grass: {_grassMeshes.Count} Grass mesh(es) on the game's own shader through {_grassVariants.Count} variant(s); {fallback} left on the model shader");
@@ -375,11 +390,16 @@ public sealed partial class Dx12Viewer
 				context = i;
 			}
 		}
+		ShippedPrePass? prePass = BuildPrePass(document, effect, "GrassNormalsDepth", layout);
 		ShippedPlantVariant variant = new()
 		{
 			Root = root, Opaque = opaque, Fade = fade, GlobalTable = global, MaterialTable = material,
 			PerContext = context, Instances = instances, VertexTable = vertexTable, Buffers = buffers, RootSrvs = rootSrvs,
+			PrePass = prePass,
+			// GrassDefault slot 0 = sbGrass (prop_terrain_object.fxh:944), the colour state behind the pre-pass.
+			Equal = prePass == null ? null : _device.CreateGraphicsPipelineState(ShippedPipelines.Pipeline(document, effect, pass, 0, root, layout, Format.R16G16B16A16_Float, Dx12Viewer.FrameDepthFormat, _msaaSamples)),
 		};
+		ReportPrePass("prop_grass", path, prePass, pass.StateBlocks[0]);
 		_grassVariants[(path, format)] = variant;
 		if (!_grassVariantReported)
 		{
@@ -470,10 +490,13 @@ public sealed partial class Dx12Viewer
 			Console.WriteLine($"shipped  grass instance colour sample {instance.Color}  scale.y {instance.Scale.Y:0.####}");
 		}
 		(Vector3 objectScale, Vector4 objectColor) = GrassScaleAndColour(instance);
-		byte alphaByte = (byte)Math.Clamp((int)MathF.Round((fading ? alpha : objectColor.W) * 255f), 0, 255);
+		// With the GrassNormalsDepth pre-pass the fade is FadeState = saturate(data0.w) (prop_terrain_object.fxh:706,775,805);
+		// the colour alpha stays the instance's own (psGrass premultiplies by it, :474,499).
+		bool prePass = shipped.Variant.PrePass != null;
+		byte alphaByte = (byte)Math.Clamp((int)MathF.Round((fading && !prePass ? alpha : objectColor.W) * 255f), 0, 255);
 		uint color = ((uint)alphaByte << 24) | ((uint)Channel(objectColor.X) << 16) | ((uint)Channel(objectColor.Y) << 8) | Channel(objectColor.Z);
 		list.Add([
-			new Vector4(instance.Position.X, instance.Position.Y, instance.Position.Z, 0f),
+			new Vector4(instance.Position.X, instance.Position.Y, instance.Position.Z, prePass ? (fading ? alpha : 1f) : 0f),
 			new Vector4(instance.Rotation.X, instance.Rotation.Y, instance.Rotation.Z, instance.Rotation.W),
 			// objectScale.y is the coverage: ENABLE_PROP_Y_SCALING keeps it, and
 			// #if !defined(ENABLE_PROP_Y_SCALING) objectScale.y = 1.0 would flatten it
@@ -526,7 +549,7 @@ public sealed partial class Dx12Viewer
 	private bool QueueShippedProp(PropGpuMesh mesh, IslandPropInstance instance, int level, bool fading, float alpha) =>
 		_grassMeshes.ContainsKey(mesh)
 			? QueueShippedGrass(mesh, instance, level, fading, alpha)
-			: QueueShippedPlant(mesh, instance, level, fading, alpha);
+			: QueueShippedFamilies(mesh, instance, level, fading, alpha, out bool owned) || (!owned && QueueShippedPlant(mesh, instance, level, fading, alpha));
 
 	/// <summary>Writes this frame's constants and instance data, then records every queued grass batch.</summary>
 	private void DrawShippedGrass(Matrix4x4 viewProjection, float aspect)
@@ -556,12 +579,25 @@ public sealed partial class Dx12Viewer
 			{
 				int count = Math.Min(ShippedInstancesPerBatch, list.Count - start);
 				int at = (cursor + 255) & ~255;
+				// Each batch owns a whole cbProp (constants_prop.fxh:17-24): 2048 float4 then cPropFadeType at +0x8000,
+				// which DitheredClip reads as invert (functions.fxh:630-640). The viewer draws one pass per level with
+				// data0.w = the coverage it wants, so cPropFadeType = 1 (fade in, coverage = alpha, §6.8 pass 1).
+				if (at + ShippedInstanceBufferBytes > _grassInstanceBytesPerFrame)
+				{
+					if (!_grassCapacityReported)
+					{
+						_grassCapacityReported = true;
+						Log.Omission("RO-PROP-FADE", "shipped.grass.capacity", $"shipped  prop_grass: this frame's batches exceed the per-frame cbProp capacity ({_grassInstanceBytesPerFrame:N0} B); the remaining grass batches are not drawn");
+					}
+					break;
+				}
 				for (int i = 0; i < count; i++)
 				{
 					System.Runtime.InteropServices.MemoryMarshal.AsBytes(list[start + i].AsSpan()).CopyTo(instances[(frameOffset + at + (i * ShippedInstanceBytes))..]);
 				}
+				BitConverter.TryWriteBytes(instances[(frameOffset + at + PropFadeTypeOffset)..], 1f);
 				draws.Add((key, _grassInstanceBuffer.GPUVirtualAddress + (ulong)(frameOffset + at), (uint)count));
-				cursor = at + (count * ShippedInstanceBytes);
+				cursor = at + ShippedInstanceBufferBytes;
 			}
 		}
 		_grassInstanceBuffer.Unmap(0, null);
@@ -572,6 +608,7 @@ public sealed partial class Dx12Viewer
 		if (!_grassDrawReported)
 		{
 			_grassDrawReported = true;
+			Log.Omission("RO-PROP-FADE", "shipped.grass.dither", "shipped  prop_grass: data2.w bit 0x20 PRPF_USE_ALPHA_DITHERING (functions_prop.fxh:93-97; ApplyAlphaDithering :213-217 at prop_terrain_object.fxh:561,727) is not set - which instances the engine flags is not traced; it only changes FadeState in the shadow and normals-depth passes, which the viewer does not run for grass");
 			Console.WriteLine($"shipped  prop_grass: drew {queued:N0} instance(s) in {draws.Count} batch(es), {coverageInstances:N0} with objectScale.y from the shipped .tmc <Coverages> byte");
 		}
 
@@ -580,43 +617,7 @@ public sealed partial class Dx12Viewer
 		_commandList.SetDescriptorHeaps(_grassHeap);
 		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		ulong contextAddress = _shippedFrameConstants!.GPUVirtualAddress + (ulong)((_frameIndex * _shippedFrameBytes) + 2816);
-		ShippedPlantVariant? boundVariant = null;
-		ID3D12PipelineState? boundPipeline = null;
-		foreach ((ShippedDraw key, ulong address, uint count) in draws)
-		{
-			ShippedPlantMesh shipped = _grassMeshes[key.Mesh];
-			if (!ReferenceEquals(boundVariant, shipped.Variant))
-			{
-				boundVariant = shipped.Variant;
-				_commandList.SetGraphicsRootSignature(boundVariant.Root);
-				_commandList.SetGraphicsRootDescriptorTable(boundVariant.GlobalTable, Offset(heap, increment, (int)_frameIndex * ShippedGlobalSlots));
-				_commandList.SetGraphicsRootConstantBufferView(boundVariant.PerContext, contextAddress);
-				foreach (uint rootSrv in boundVariant.RootSrvs)
-				{
-					_commandList.SetGraphicsRootShaderResourceView(rootSrv, _emptyLightClusters!.GPUVirtualAddress);
-				}
-				if (boundVariant.VertexTable >= 0)
-				{
-					_commandList.SetGraphicsRootDescriptorTable((uint)boundVariant.VertexTable, Offset(heap, increment, ShippedGlobalSlots * FrameCount));
-				}
-			}
-			ID3D12PipelineState pipeline = key.Fade ? boundVariant.Fade : boundVariant.Opaque;
-			if (!ReferenceEquals(boundPipeline, pipeline))
-			{
-				boundPipeline = pipeline;
-				_commandList.SetPipelineState(pipeline);
-			}
-			_commandList.SetGraphicsRootDescriptorTable(boundVariant.MaterialTable, Offset(heap, increment, shipped.MaterialSlot));
-			_commandList.SetGraphicsRootConstantBufferView(boundVariant.Instances, address);
-			ID3D12Resource vertices = shipped.VertexBuffers[key.Level]!;
-			_commandList.IASetVertexBuffers(0, new VertexBufferView(vertices.GPUVirtualAddress, (uint)vertices.Description.Width, shipped.Stride));
-			PropLevelBuffers? level = key.Level == 0 ? null : key.Mesh.Levels?[key.Level];
-			ID3D12Resource indexBuffer = level?.IndexBuffer ?? key.Mesh.IndexBuffer;
-			uint indexCount = level?.IndexCount ?? key.Mesh.IndexCount;
-			_commandList.IASetIndexBuffer(indexBuffer.GPUVirtualAddress, indexCount * 4, Format.R32_UInt);
-			FrameStats.CountIndexedDraw(indexCount, count);
-		_commandList.DrawIndexedInstanced(indexCount, count, 0, 0, 0);
-		}
+		DrawShippedBatches(draws, key => _grassMeshes[key.Mesh], heap, increment, contextAddress);
 	}
 
 	/// <summary>

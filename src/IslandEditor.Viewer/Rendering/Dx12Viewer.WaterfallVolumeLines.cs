@@ -291,6 +291,42 @@ public sealed partial class Dx12Viewer
 		return buffers;
 	}
 
+	private bool _vlDesyncPrinted;
+
+	/// <summary>
+	/// The blend of the shipped <c>sbParticleAdditive</c> block (StateBlocks slot 2 of ParticleDefault p0,
+	/// particle.fx:1213-1216), read from one particle .fxo variant that carries PARTICLE_ADDITIVE. Null with a
+	/// NOT FOUND line when no such variant is in this session's source.
+	/// </summary>
+	private RenderTargetBlendDescription? ShippedParticleAdditiveBlend(int additiveEmitters)
+	{
+		if (ShippedArchive is not { } source || !source.TryFind("data/shaders/fx/particle.fx", out _))
+		{
+			Log.NotFound("NF-WATERFALL", "waterfall.additive", $"{additiveEmitters} Additive 1 emitter(s): no data/shaders/fx/particle.fx in this session's source, so the sbParticleAdditive blend cannot be read");
+			return null;
+		}
+		string hash = Convert.ToHexString(MD5.HashData(source.Read("data/shaders/fx/particle.fx")));
+		string indexPath = Path.Combine(Path.GetTempPath(), "IslandEditor", $"fxo-index-{hash}.tsv");
+		FxoFamily family = FxoFamily.Load(hash, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), indexPath, globals => ShippedGlobalsMatch(globals, _msaaSamples));
+		string[] fixedLocals = family.Vocabulary.Where(v => v.StartsWith("PARTICLE_MAX_", StringComparison.Ordinal) || v.StartsWith("PARTICLE_LINE_SEGMENT_COUNT=", StringComparison.Ordinal)).ToArray();
+		string? path = family.Find([.. fixedLocals, "PARTICLE_ADDITIVE"]);
+		if (path == null)
+		{
+			Log.NotFound("NF-WATERFALL", "waterfall.additive", $"{additiveEmitters} Additive 1 emitter(s): no shipped particle .fxo for this device carries exactly [PARTICLE_ADDITIVE], so the sbParticleAdditive blend cannot be read");
+			return null;
+		}
+		FxoDocument document = FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path);
+		FxoPass pass = document.Techniques.First(t => t.Name == "ParticleDefault").Passes[0];
+		if (pass.StateBlocks.Count < 3)
+		{
+			Log.NotFound("NF-WATERFALL", "waterfall.additive", $"{path} ParticleDefault p0 has {pass.StateBlocks.Count} state block slot(s), no slot 2 (sbParticleAdditive)");
+			return null;
+		}
+		RenderTargetBlendDescription blend = ShippedPipelines.TargetBlend(document, pass, 2);
+		Console.WriteLine($"water    particle additive blend <- {path} ParticleDefault p0 state slot 2 '{pass.StateBlocks[2]}': enable {blend.BlendEnable}, {blend.SourceBlend}/{blend.DestinationBlend} {blend.BlendOperation}, alpha {blend.SourceBlendAlpha}/{blend.DestinationBlendAlpha}; {additiveEmitters} additive emitter instance(s)");
+		return blend;
+	}
+
 	private VlVariant VlVariantFor(ArchiveGameDataSource source, string path, bool additive)
 	{
 		string key = path + (additive ? "|add" : "|alpha");
@@ -471,7 +507,11 @@ public sealed partial class Dx12Viewer
 		}
 		_vlConfigData.Unmap(0, null);
 
-		_vlFrameBytes = _vlDraws.Count * (VlPerConfigBytes + VlDrawCallBytes);
+		// Each frame slot's region starts on a whole per-config element: the structured views address it as
+		// FirstElement = offset / stride, so a slot base of n * 144 bytes (not a multiple of 128 unless n % 8 == 0)
+		// truncated slot 1's per-config view to the wrong element and every odd frame read shifted emitter data
+		// (the waterfall strobe). 128 is a multiple of the 16-byte draw-call stride, so both views stay exact.
+		_vlFrameBytes = (((_vlDraws.Count * (VlPerConfigBytes + VlDrawCallBytes)) + VlPerConfigBytes - 1) / VlPerConfigBytes) * VlPerConfigBytes;
 		_vlFrameBuffer = CreateUploadBuffer((ulong)(_vlFrameBytes * FrameCount));
 		_waterfallResources.Add(_vlFrameBuffer);
 		_waterfallResources.Add(_vlConfigData);
@@ -526,7 +566,7 @@ public sealed partial class Dx12Viewer
 		{
 			int baseSlot = _vlStreamBase + (s * 5);
 			ID3D12Resource[] t = streams[s].Tracks;
-			_device.CreateShaderResourceView(t[0], new ShaderResourceViewDescription
+			_device.CreateSrvNoted(t[0], new ShaderResourceViewDescription
 			{
 				Format = Format.R8G8B8A8_UNorm,
 				ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture1D,
@@ -542,7 +582,7 @@ public sealed partial class Dx12Viewer
 
 	private void VlStructured(CpuDescriptorHandle handle, ID3D12Resource buffer, ulong firstElement, int count, int stride)
 	{
-		_device.CreateShaderResourceView(buffer, new ShaderResourceViewDescription
+		_device.CreateSrvNoted(buffer, new ShaderResourceViewDescription
 		{
 			Format = Format.Unknown,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Buffer,
@@ -563,7 +603,7 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		for (int frame = 0; frame < FrameCount; frame++)
 		{
-			_device.CreateShaderResourceView(depthCopy, new ShaderResourceViewDescription
+			_device.CreateSrvNoted(depthCopy, new ShaderResourceViewDescription
 			{
 				Format = FrameDepthSrvFormat,
 				ViewDimension = _msaaSamples > 1 ? Vortice.Direct3D12.ShaderResourceViewDimension.Texture2DMultisampled : Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
@@ -609,13 +649,17 @@ public sealed partial class Dx12Viewer
 			f[26] = emitter.Colour.Z;
 			f[27] = emitter.Alpha;
 			f[28] = emitter.Scale;
-			// The quad pass's clock and desync rule (WaterfallPass.cs WriteConstants), so both paths age alike.
+			// The quad pass's clock and desync rule (WaterfallPass.cs WriteConstants), so both paths age alike:
+			// the engine's ((ptr & 0xfff) % 37) / 37 offset (0x141cb48f0) needs the effect instance pointer,
+			// which the viewer does not have, so the offset is the neutral 0 (RO-WATERFALL-DESYNC). The
+			// position hash used here before was an invented stand-in.
 			double loop = Math.Max(0.0001, emitter.LoopSeconds);
 			float age = (float)((SceneSeconds / loop) % 1.0);
-			if (emitter.System.Looped)
+			if (emitter.System.Looped && !_vlDesyncPrinted)
 			{
-				int desync = (int)(((emitter.Position.X * 7.0) + (emitter.Position.Z * 13.0)) % 37.0);
-				age = (float)(((SceneSeconds / loop) + ((desync & 0x3F) / 37.0)) % 1.0);
+				_vlDesyncPrinted = true;
+				Log.Omission("RO-WATERFALL-DESYNC", "waterfall.volumeline.age.desync",
+					"volume lines: per-instance age desync ((ptr & 0xfff) % 37) / 37 (0x141cb48f0) needs the engine's effect instance pointer; offset is 0, looped copies run in phase");
 			}
 			f[29] = age;
 			Span<byte> call = frame.Slice((n * VlPerConfigBytes) + (i * VlDrawCallBytes), VlDrawCallBytes);

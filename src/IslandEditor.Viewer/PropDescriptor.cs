@@ -265,6 +265,7 @@ public sealed class PropDescriptor
 			ShadowAlphaRef = Float(material, "cShadowAlphaRef"),
 			TerrainDiffusePath = material.Text("cPropTerrainDiffuseTex"),
 			TerrainNormalPath = material.Text("cPropTerrainNormalTex"),
+			PropTintPath = material.Text("cPropTintTex"),
 			TerrainRepetition = Float(material, "cTerrainTexRepetition"),
 			AdaptToTerrainNormal = material.Text("cAdaptToTerrainNormal") == "1",
 			NormalSkirtHeight = Float(material, "cNormalSkirtHeight") ?? ShippedNormalSkirtHeightDefault,
@@ -457,6 +458,9 @@ public sealed record PropMaterial(
 
 	/// <summary><c>cPropTerrainNormalTex</c> (<c>:128-134</c>), as authored.</summary>
 	public string? TerrainNormalPath { get; init; }
+
+	/// <summary><c>cPropTintTex</c> of a Plant material (<c>prop_plant.fx:173</c>, sampled at <c>:492-505</c>), as authored.</summary>
+	public string? PropTintPath { get; init; }
 
 	/// <summary>
 	/// <c>cTerrainTexRepetition</c> (<c>:136-143</c>). Null when the material omits it; the effect's own

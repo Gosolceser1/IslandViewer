@@ -56,6 +56,10 @@ internal sealed record Options
 	public required bool StartPaused { get; init; }
 	public required int WarmupFrames { get; init; }
 	public required bool HeightAgreement { get; init; }
+	/// <summary>Headless pick after the screenshot: "x,y" back-buffer pixel(s), several separated by ';'.</summary>
+	public string? Pick { get; init; }
+	/// <summary>Where the picked inspector body is written: &lt;stem&gt;-N.png and .txt.</summary>
+	public string? PickOut { get; init; }
 
 	public static Options Parse(string[] args)
 	{
@@ -102,11 +106,19 @@ internal sealed record Options
 		int warmupFrames = 0;
 		string? dumpTint = null;
 		string? dumpHeightPages = null;
+		string? pick = null;
+		string? pickOut = null;
 		List<string> positional = new();
 		for (int i = 0; i < args.Length; i++)
 		{
 			switch (args[i])
 			{
+				case "--pick":
+					pick = args[++i];
+					break;
+				case "--pick-out":
+					pickOut = args[++i];
+					break;
 				case "--screenshot":
 					screenshot = args[++i];
 					break;
@@ -214,6 +226,12 @@ internal sealed record Options
 				case "--stream-shots":
 					streamShots = args[++i];
 					break;
+				case "--why":
+					// Load the island like --dump-props and print the placement ledger record(s) whose GUID, asset name,
+					// template or config contains the query: why a declared object is or is not drawn.
+					PlacementLedgerLog.Why = args[++i];
+					dumpProps = true;
+					break;
 				case "--dump-props":
 					dumpProps = true;
 					break;
@@ -230,6 +248,26 @@ internal sealed record Options
 					break;
 				case "--dump-lut":
 					dumpLut = true;
+					break;
+				case "--shortcuts":
+					Dx12Viewer.ShortcutsAtStart = true; // open the keyboard shortcuts overlay (?) on the first frame
+					Dx12Viewer.OverlayInScreenshot = true;
+					break;
+				case "--palette":
+					Dx12Viewer.PaletteAtStart = args[++i]; // open the command palette with this query (screenshots)
+					Dx12Viewer.OverlayInScreenshot = true;
+					break;
+				case "--fps-cap" when i + 1 < args.Length:
+					// Frame-rate cap: off | monitor | N fps (default monitor, viewer rule; Dx12Viewer.FrameCap.cs).
+					Dx12Viewer.FpsCapAtStart = Dx12Viewer.ParseFpsCap(args[++i])
+						?? throw new ArgumentException($"--fps-cap expects off, monitor or a positive integer, got '{args[i]}'");
+					break;
+				case "--log-panel":
+					// Open the log panel (F1) on the first frame; with --overlay-in-screenshot it is in the image.
+					Dx12Viewer.LogPanelAtStart = true;
+					break;
+				case "--overlay-in-screenshot":
+					Dx12Viewer.OverlayInScreenshot = true; // status bar / toasts / panels also go into --screenshot
 					break;
 				case "--failure-markers":
 					failureMarkers = true;
@@ -267,6 +305,10 @@ internal sealed record Options
 					// Read before this parser runs (Program.AttachLogging): the engine-log console
 					// window is off by default, so a launch is one window. Accepted here so it is not
 					// an unknown option.
+					break;
+				case "--menu-script":
+					// Test hook: posts WM_COMMAND ids (or "palette", "remove-device") through the menu path, then closes.
+					Dx12Viewer.MenuScript = args[++i];
 					break;
 				case "--debug-device":
 					// D3D12 debug layer + InfoQueue drain; every validation message becomes a log line.
@@ -369,6 +411,8 @@ internal sealed record Options
 			StartPaused = startPaused,
 			WarmupFrames = warmupFrames,
 			HeightAgreement = heightAgreement,
+			Pick = pick,
+			PickOut = pickOut,
 		};
 	}
 

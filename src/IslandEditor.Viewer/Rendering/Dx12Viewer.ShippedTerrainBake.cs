@@ -337,7 +337,7 @@ public sealed partial class Dx12Viewer
 				CpuDescriptorHandle srv = Handle(cpu, increment, at + 1 + t);
 				if (resource != null && resource.Description.Format == Format.R32_UInt)
 				{
-					_device.CreateShaderResourceView(resource, new ShaderResourceViewDescription
+					_device.CreateSrvNoted(resource, new ShaderResourceViewDescription
 					{
 						Format = Format.R32_UInt,
 						ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,

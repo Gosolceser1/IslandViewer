@@ -471,7 +471,7 @@ internal sealed class ShippedOceanFftChain : IDisposable
 			}
 			else if (i < 8 + 28)
 			{
-				device.CreateShaderResourceView(null, NullSrv(), handle);
+				device.CreateSrvNoted(null, NullSrv(), handle);
 			}
 			else
 			{
@@ -486,7 +486,7 @@ internal sealed class ShippedOceanFftChain : IDisposable
 		int cbSpectrumSlot = next;
 		device.CreateConstantBufferView(new ConstantBufferViewDescription(constantBuffer.GPUVirtualAddress + CbOceanFft, CbvSize(80)), Slot());
 		int omegaSrvSlot = next;
-		device.CreateShaderResourceView(omega, StructuredSrv(OmegaElements), Slot());
+		device.CreateSrvNoted(omega, StructuredSrv(OmegaElements), Slot());
 		int cbWrapUpSlot = next;
 		device.CreateConstantBufferView(new ConstantBufferViewDescription(constantBuffer.GPUVirtualAddress + CbOceanFft, CbvSize(80)), Slot());
 		int largeWaveUavSlot = next;
@@ -494,13 +494,13 @@ internal sealed class ShippedOceanFftChain : IDisposable
 		int cbSmallSlot = next;
 		device.CreateConstantBufferView(new ConstantBufferViewDescription(constantBuffer.GPUVirtualAddress + CbOceanFft, CbvSize(80)), Slot());
 		int waveZSlot = next;
-		device.CreateShaderResourceView(waveXZ, VolumeSrv(Format.BC6H_Sf16), Slot());
+		device.CreateSrvNoted(waveXZ, VolumeSrv(Format.BC6H_Sf16), Slot());
 		int waveHeightSlot = next;
-		device.CreateShaderResourceView(waveY, VolumeSrv(Format.BC6H_Sf16), Slot());
+		device.CreateSrvNoted(waveY, VolumeSrv(Format.BC6H_Sf16), Slot());
 		int cbLargeSlot = next;
 		device.CreateConstantBufferView(new ConstantBufferViewDescription(constantBuffer.GPUVirtualAddress + CbOceanFft, CbvSize(80)), Slot());
 		int largeSrvSlot = next;
-		device.CreateShaderResourceView(largeWave, Texture2DSrv(Format.R16G16B16A16_Float, 0, 1), Slot());
+		device.CreateSrvNoted(largeWave, Texture2DSrv(Format.R16G16B16A16_Float, 0, 1), Slot());
 
 		// Per-level UAVs: the gradient passes write level 0, the mip generator reads level L and writes
 		// level L+1, and a UAV of one level needs its own descriptor (a root UAV cannot name a subresource).

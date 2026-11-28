@@ -17,8 +17,11 @@ namespace IslandEditor.Sequence;
 /// <c>StartInvisible</c> bit 1 of +0x20, states at +0x28 of 0x1c bytes with their own <c>Condition</c> at +0x14),
 /// <c>DAMAGE_TRANSFORM</c> (reader <c>0x14f918080</c>: <c>StartDamage</c>/<c>EndDamage</c>/<c>StartScale</c>),
 /// <c>BONELINK_TRANSFORM</c> (follows an animated bone) and an <c>ORIENTATION_TRANSFORM</c> with non-zero
-/// <c>Conditions</c>. The readers are confirmed; the run-time test of the condition bits against the object's state is
-/// NOT FOUND, so such an entry is not drawn and its reason is printed.</item>
+/// <c>Conditions</c>. The readers and the run-time test are confirmed (VISIBILITY <c>0x141cca420</c>
+/// <c>TEST dword ptr [RDX+0x34],R8D</c>; COLOR <c>0x141c952b0</c>). What is simulated is only the <b>load-time</b>
+/// object state (<c>Mesh/Conditions</c>, default 0, and <c>CurrentSequenceID</c>); the gameplay producers that set
+/// later condition bits (<c>0x140ad76c0</c>/<c>0x140ad7b60</c>) are not, so an entry the load-time state does not
+/// satisfy is not drawn and its reason is printed.</item>
 /// <item>A transformer type this rule does not know: not drawn, named in the reason.</item>
 /// </list>
 /// <para><c>DAYNIGHT_TRANSFORM</c> (reader <c>0x14f91acf0</c>) and <c>UNEVENTERRAIN_TRANSFORM</c> do not hold an entry

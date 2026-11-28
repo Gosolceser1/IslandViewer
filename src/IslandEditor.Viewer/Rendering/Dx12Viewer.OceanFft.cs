@@ -66,7 +66,7 @@ public sealed partial class Dx12Viewer
 		// 1x1 R16G16B16A16_FLOAT, all lanes 0: no displacement, no gradient, no perlin. Left in
 		// NON_PIXEL|PIXEL because the surface's table is visible to every stage and the surf step reads
 		// t48..t50 from a compute table: a PIXEL_SHADER_RESOURCE-only fallback is d3d12:538.
-		_waterFftFallback = Upload2D(new byte[8], 1, 1, 1, Format.R16G16B16A16_Float, 0, false, 8, ResourceStates.AllShaderResource);
+		_waterFftFallback = Placeholder2D("water-fft", "ocean FFT maps not produced; zero displacement/gradient", new byte[8], 1, 1, Format.R16G16B16A16_Float, false, 8, ResourceStates.AllShaderResource);
 		_water?.WriteSrv(_srvHeap, WaterPass.LargeWaveDisplacementSrvSlot, _waterFftFallback, Format.R16G16B16A16_Float, false);
 		_water?.WriteSrv(_srvHeap, WaterPass.LargeWaveGradientSrvSlot, _waterFftFallback, Format.R16G16B16A16_Float, false);
 		_water?.WriteSrv(_srvHeap, WaterPass.SmallWaveGradientSrvSlot, _waterFftFallback, Format.R16G16B16A16_Float, false);
@@ -237,7 +237,7 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private ID3D12Resource NeutralWaveVolume()
 	{
-		return UploadWaveVolume(new byte[16], Format.BC6H_Sf16, 4, 4, 1);
+		return PlaceholderVolume("water-wave-volume-neutral", "neutral wave volume; one zero BC6H block", new byte[16], Format.BC6H_Sf16, 4, 4, 1);
 	}
 
 	/// <summary>
@@ -287,7 +287,7 @@ public sealed partial class Dx12Viewer
 			Log.Omission("RO-WATER-FFT", "water.perlin",
 				$"{path} did not resolve as an R16G16B16A16_FLOAT 2D texture (cPerlinNoiseTex); the far-field perlin blend (water_ocean.fx:260-268) is off and its 1x1 fallback contributes no gradient");
 			_perlinTexture?.Dispose();
-			_perlinTexture = Upload2D(new byte[8], 1, 1, 1, Format.R16G16B16A16_Float, 0, false, 8, ResourceStates.AllShaderResource);
+			_perlinTexture = Placeholder2D("cPerlinNoiseTex", "perlin noise did not resolve", new byte[8], 1, 1, Format.R16G16B16A16_Float, false, 8, ResourceStates.AllShaderResource);
 			_water?.WriteSrv(_srvHeap, WaterPass.PerlinSrvSlot, _perlinTexture, Format.R16G16B16A16_Float, false);
 			_water?.SetPerlinBound(false);
 			return;

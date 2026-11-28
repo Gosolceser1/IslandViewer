@@ -222,6 +222,23 @@ internal static class ShippedPipelines
 			0f, anisotropy, compare, StaticBorderColor.OpaqueBlack, 0f, float.MaxValue, ShaderVisibility.All, 0);
 	}
 
+	/// <summary>The blend of one pass's <c>StateBlockName</c> slot, as <see cref="Pipeline(FxoDocument, FxoEffectFile, FxoPass, int, ID3D12RootSignature, InputElementDescription[], Format[], Format, int)"/> applies it to each target.</summary>
+	internal static RenderTargetBlendDescription TargetBlend(FxoDocument document, FxoPass pass, int stateSlot) =>
+		TargetBlend(ApplyStates(document.RenderStates[pass.StateBlocks[stateSlot]]));
+
+	private static RenderTargetBlendDescription TargetBlend(PipelineState state) => new()
+	{
+		BlendEnable = state.Blend,
+		SourceBlend = state.Blend ? (Blend)state.Src : Blend.One,
+		DestinationBlend = state.Blend ? (Blend)state.Dst : Blend.Zero,
+		BlendOperation = state.Blend ? (BlendOperation)state.Op : BlendOperation.Add,
+		SourceBlendAlpha = state.Blend ? (Blend)state.SrcAlpha : Blend.One,
+		DestinationBlendAlpha = state.Blend ? (Blend)state.DstAlpha : Blend.Zero,
+		BlendOperationAlpha = state.Blend ? (BlendOperation)state.OpAlpha : BlendOperation.Add,
+		LogicOp = LogicOp.Noop,
+		RenderTargetWriteMask = (ColorWriteEnable)state.WriteMask,
+	};
+
 	/// <summary>The pipeline state of one pass and one of its <c>StateBlockName</c> slots.</summary>
 	internal static GraphicsPipelineStateDescription Pipeline(FxoDocument document, FxoEffectFile bytecode, FxoPass pass, int stateSlot, ID3D12RootSignature root, InputElementDescription[] layout, Format target, Format depth, int samples) =>
 		Pipeline(document, bytecode, pass, stateSlot, root, layout, [target], depth, samples);
@@ -238,18 +255,7 @@ internal static class ShippedPipelines
 		BlendDescription blend = BlendDescription.Opaque;
 		for (int i = 0; i < targets.Length; i++)
 		{
-			blend.RenderTarget[i] = new RenderTargetBlendDescription
-			{
-				BlendEnable = state.Blend,
-				SourceBlend = state.Blend ? (Blend)state.Src : Blend.One,
-				DestinationBlend = state.Blend ? (Blend)state.Dst : Blend.Zero,
-				BlendOperation = state.Blend ? (BlendOperation)state.Op : BlendOperation.Add,
-				SourceBlendAlpha = state.Blend ? (Blend)state.SrcAlpha : Blend.One,
-				DestinationBlendAlpha = state.Blend ? (Blend)state.DstAlpha : Blend.Zero,
-				BlendOperationAlpha = state.Blend ? (BlendOperation)state.OpAlpha : BlendOperation.Add,
-				LogicOp = LogicOp.Noop,
-				RenderTargetWriteMask = (ColorWriteEnable)state.WriteMask,
-			};
+			blend.RenderTarget[i] = TargetBlend(state);
 		}
 		DepthStencilDescription depthStencil = DepthStencilDescription.Default;
 		depthStencil.DepthEnable = depth != Format.Unknown && state.DepthEnable;

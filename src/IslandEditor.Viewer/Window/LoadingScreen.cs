@@ -59,9 +59,15 @@ internal static class LoadingScreen
 	private static nint _screenDc, _memDc, _dib, _oldBitmap, _bits;
 
 	/// <summary>Reads the loading screen's data and painting on the calling thread, then opens the window.</summary>
-	public static void Show(IGameDataSource source)
+	/// <summary>
+	/// Reads the loading screen's data and painting on the calling thread, then opens the window.
+	/// <paramref name="profile"/> is the session's game and decides which asset document and text folder
+	/// are read, so Anno 1800 and Anno 117 each show their own screen instead of one game's data on the
+	/// other's path.
+	/// </summary>
+	public static void Show(IGameDataSource source, IslandEditor.Core.Games.GameProfile? profile = null)
 	{
-		LoadingSceneData? data = LoadingScene.Read(source);
+		LoadingSceneData? data = LoadingScene.Read(source, profile);
 		if (data == null)
 		{
 			Log.NotFound("NF-LOADING-SCENE", "loading.scene",
@@ -137,17 +143,55 @@ internal static class LoadingScreen
 		{
 			return null;
 		}
+		// Diagnostic only: ISLAND_LOADING_PAINTING=<archive path> pins the artwork so two captures compare
+		// identical content. A normal run is unaffected.
+		string? pinned = Environment.GetEnvironmentVariable("ISLAND_LOADING_PAINTING");
+		if (pinned is { Length: > 0 } && data.BackgroundImages.Contains(pinned, StringComparer.OrdinalIgnoreCase))
+		{
+			Console.WriteLine($"loading  painting pinned to {pinned} by ISLAND_LOADING_PAINTING (diagnostic)");
+			data = data with { BackgroundImages = [pinned] };
+		}
 		int start = (int)((uint)Environment.TickCount % (uint)data.BackgroundImages.Count);
 		// Not every painting is a format the CPU block decoder reads (some are BC7); take the first
 		// one the shipped decoders can read instead of failing the whole screen on a random pick.
 		for (int i = 0; i < data.BackgroundImages.Count; i++)
 		{
 			string candidate = data.BackgroundImages[(start + i) % data.BackgroundImages.Count];
-			byte[] bytes = source.Read(candidate);
-			DdsImage? image = DdsTexture.Decode(bytes, out string error);
-			if (image == null && error.StartsWith("unsupported format", StringComparison.Ordinal))
+			// The artwork list is data: a listed path is not proof the file ships. Anno 117 lists 20
+			// paintings and several are absent from the archive, so a miss is reported and the next artwork
+			// is tried instead of taking the whole screen down.
+			if (!source.TryFind(candidate, out _))
 			{
-				image = GpuTextureDecode.Decode(bytes, out error);
+				Log.NotFound("NF-LOADING-PAINTING", "loading.painting",
+					$"loading painting: {candidate} is listed by the shipped LoadingScene but is not in this data source; the next artwork is tried");
+				continue;
+			}
+			byte[] bytes;
+			try
+			{
+				bytes = source.Read(candidate);
+			}
+			catch (Exception exception) when (exception is InvalidDataException or IOException or FileNotFoundException)
+			{
+				Log.NotFound("NF-LOADING-PAINTING", "loading.painting",
+					$"loading painting: {candidate} could not be read ({exception.GetType().Name}); the next artwork is tried");
+				continue;
+			}
+			DdsImage? image;
+			string error;
+			if (candidate.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+			{
+				// Anno 117 ships its loading artworks as PNG (data/ui/4k/base/features/images_loading_screen),
+				// Anno 1800 as DDS. The engine links stb_image for PNG, so the same decoder is used here.
+				image = DecodePng(bytes, out error);
+			}
+			else
+			{
+				image = DdsTexture.Decode(bytes, out error);
+				if (image == null && error.StartsWith("unsupported format", StringComparison.Ordinal))
+				{
+					image = GpuTextureDecode.Decode(bytes, out error);
+				}
 			}
 			if (image == null)
 			{
@@ -159,6 +203,27 @@ internal static class LoadingScreen
 			return candidate;
 		}
 		return null;
+	}
+
+	/// <summary>A shipped PNG artwork, decoded through the same stb_image binding the engine links.</summary>
+	private static DdsImage? DecodePng(byte[] bytes, out string error)
+	{
+		try
+		{
+			StbImageSharp.ImageResult png = StbImageSharp.ImageResult.FromMemory(bytes, StbImageSharp.ColorComponents.RedGreenBlueAlpha);
+			if (png == null || png.Width <= 0 || png.Height <= 0 || png.Data == null)
+			{
+				error = "stb_image returned no pixels";
+				return null;
+			}
+			error = string.Empty;
+			return new DdsImage(png.Width, png.Height, png.Data, "PNG");
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			error = $"stb_image failed: {exception.Message}";
+			return null;
+		}
 	}
 
 	/// <summary>The decoded painting, kept between the pick and the composition.</summary>
@@ -196,9 +261,22 @@ internal static class LoadingScreen
 				frame[destination + 3] = 255;
 			}
 		}
-		// The shipped bands the LoadingScene names: brush_stroke_top/bottom (their alpha is the veil).
-		BlendBand(source, "data/ui/2kimages/main/assets16/brush_stroke_top_0.dds", frame, screenWidth, screenHeight, top: true);
-		BlendBand(source, "data/ui/2kimages/main/assets16/brush_stroke_bottom_0.dds", frame, screenWidth, screenHeight, top: false);
+		// The frame belongs to the compiled scene, not the viewer: Anno 1800's loading scene names
+		// brush_stroke_top.png / brush_stroke_bottom.png, Anno 117's names Top_Trim/Bottom_Trim with
+		// Texture_*/Pattern/Mask instead. Drawing 1800's brush strokes on a 117 session was another game's
+		// art, so the scene's own named records decide, and a frame that is not implemented draws nothing.
+		HashSet<string> sceneNames = ReadSceneNames(source);
+		bool drawsBrushFrame = sceneNames.Count == 0 || sceneNames.Contains("brush_stroke_top.png");
+		if (drawsBrushFrame)
+		{
+			BlendBand(source, "data/ui/2kimages/main/assets16/brush_stroke_top_0.dds", frame, screenWidth, screenHeight, top: true);
+			BlendBand(source, "data/ui/2kimages/main/assets16/brush_stroke_bottom_0.dds", frame, screenWidth, screenHeight, top: false);
+		}
+		else
+		{
+			Log.Omission("RO-LOADING-FRAME", "loading.frame",
+				$"loading screen: this game's compiled scene declares {DescribeSceneFrame(sceneNames)} instead of the brush strokes, and those frame elements are not decoded yet - the painting is shown without a frame rather than with another game's");
+		}
 		_frame = frame;
 		_width = screenWidth;
 		_height = screenHeight;
@@ -221,6 +299,81 @@ internal static class LoadingScreen
 			frame[i + 3] = 255;
 		}
 		_frame = frame;
+	}
+
+	/// <summary>
+	/// The element names the compiled loading scene carries. A PHX file stores every named record as
+	/// <c>&lt;u32 crc32(name)&gt;&lt;u8 length&gt;&lt;u8 0x01&gt;&lt;name&gt;</c> (the PHX reader handoff §5), so the
+	/// names are readable without decoding the numeric property stream: scan for that shape and keep only the
+	/// records whose CRC re-hashes to the stored word (an empty name hashes to 0 and proves nothing).
+	/// </summary>
+	private static HashSet<string> ReadSceneNames(IGameDataSource source)
+	{
+		const string scenePath = "data/ui/studio/generated/loadingscene";
+		HashSet<string> names = new(StringComparer.Ordinal);
+		if (!source.TryFind(scenePath, out _))
+		{
+			Log.NotFound("NF-LOADING-SCENE", "loading.scene.file", $"loading screen: {scenePath} is not in this data source, so its element names are unknown");
+			return names;
+		}
+		byte[] bytes = source.Read(scenePath);
+		for (int at = 0; at + 7 < bytes.Length; at++)
+		{
+			int length = bytes[at + 4];
+			if (length < 2 || bytes[at + 5] != 0x01 || at + 6 + length > bytes.Length)
+			{
+				continue;
+			}
+			uint stored = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(at));
+			if (Crc32(bytes.AsSpan(at + 6, length)) != stored)
+			{
+				continue;
+			}
+			bool printable = true;
+			for (int i = 0; i < length; i++)
+			{
+				if (bytes[at + 6 + i] < 0x20 || bytes[at + 6 + i] > 0x7E)
+				{
+					printable = false;
+					break;
+				}
+			}
+			if (printable)
+			{
+				names.Add(System.Text.Encoding.ASCII.GetString(bytes, at + 6, length));
+			}
+		}
+		if (names.Count > 0)
+		{
+			Console.WriteLine($"loading  scene elements: {names.Count} named record(s) in {scenePath}: {string.Join(", ", names.Order(StringComparer.Ordinal))}");
+		}
+		return names;
+	}
+
+	/// <summary>CRC-32 (zlib polynomial): the hash the PHX named records are keyed by.</summary>
+	private static uint Crc32(ReadOnlySpan<byte> data)
+	{
+		uint crc = 0xFFFFFFFFu;
+		foreach (byte value in data)
+		{
+			crc ^= value;
+			for (int bit = 0; bit < 8; bit++)
+			{
+				crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+			}
+		}
+		return ~crc;
+	}
+
+	/// <summary>The frame element names a scene declares, for the omission text.</summary>
+	private static string DescribeSceneFrame(HashSet<string> names)
+	{
+		string[] frame = [.. names
+			.Where(name => name.Contains("Trim", StringComparison.Ordinal)
+				|| name.Contains("Pattern", StringComparison.Ordinal)
+				|| name.Contains("Texture_", StringComparison.Ordinal))
+			.Order(StringComparer.Ordinal)];
+		return frame.Length > 0 ? string.Join(", ", frame) : "no frame element";
 	}
 
 	/// <summary>Stretches one shipped band across the screen width and alpha-blends it at the top or bottom edge.</summary>
@@ -276,7 +429,10 @@ internal static class LoadingScreen
 	private static void LoadFonts(IGameDataSource source)
 	{
 		_faces = new PrivateFontCollection();
-		foreach (string path in new[] { "data/fonts/kelvinch.ttf", "data/fonts/roboto-light.ttf" })
+		// Both games ship roboto-regular.ttf. The light face was hard to read over the paintings at splash
+		// size; the regular weight is the same shipped family one step heavier (no system font, no synthetic
+		// bold). roboto-light stays in the list as the fallback.
+		foreach (string path in new[] { "data/fonts/kelvinch.ttf", "data/fonts/roboto-regular.ttf", "data/fonts/roboto-light.ttf" })
 		{
 			if (!source.TryFind(path, out _))
 			{
@@ -562,7 +718,7 @@ internal static class LoadingScreen
 			float plateHeight = Math.Max(measured.Height + 44 * unit, height * 0.08f);
 			RectangleF plate = new(layout.X - 24 * unit, layout.Y + (layout.Height - plateHeight) / 2, layout.Width + 48 * unit, plateHeight);
 			using (GraphicsPath path = RoundedRect(plate, 6 * unit))
-			using (SolidBrush veil = new(Color.FromArgb(165, 8, 10, 14)))
+			using (SolidBrush veil = new(Color.FromArgb(190, 8, 10, 14)))
 			{
 				graphics.FillPath(veil, path);
 			}

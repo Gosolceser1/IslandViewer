@@ -83,16 +83,24 @@ namespace IslandEditor.Viewer.Water;
 /// </list>
 ///
 /// <para>
-/// <b>Known discrepancy, printed at build.</b> The captured ocean draw carries
-/// <c>indexCount 8190</c> and the following ones <c>8320</c> (<c>docs/anno1800/water/ANNO1800-WATER.md §K.X</c>
-/// §2). Neither is divisible by 3, so they are triangle-<i>strip</i> counts, and both are exactly 63 and
-/// 64 strips of 130 indices: 8,188 / 8,318 triangles, i.e. about 4,096 quads per patch (64x64 cells).
-/// A full 129x129 vertex grid is 128x128 = 16,384 quads = 98,304 list indices, four times as many. So
-/// either the engine's per-patch grid is half the linear resolution the doc states, or its tick is not
-/// one row of 128 cells, and nothing available here settles which. This file follows the documented
-/// 129x129 grid; the resulting 4x per-patch quad increase over the captured draw is a real cost (about
-/// five million triangles for a frustum-culled sky-worth of patches) and is reported rather than
-/// silently averaged away.
+/// <b>The captured 8190/8320 index counts are a Water-tier difference, now decoded.</b> The engine's
+/// patch grid resolution is not a constant: it is <c>settings+0xfc</c>, which the Water tier applier
+/// <c>0x14f8dc270</c> writes as <b>32 / 64 / 128</b> cells per side for tiers 0 / 1 / 2. The mesh
+/// builder <c>0x141ec29b0</c> reads it (<c>uVar8 = *(uint *)(settings + 0xfc)</c>), allocates
+/// <c>(n+1)^2 * 8</c> bytes for the shared vertex grid and fills each vertex with <c>(col, row)</c> as
+/// floats - the 8-byte patch-local vertex this file mirrors.
+///
+/// A patch drawn as a triangle strip is <c>n</c> rows of <c>2n+2</c> indices, i.e. <c>2n^2 + 2n</c>:
+/// <c>n = 64</c> gives <b>8,320</b> and <c>n = 32</c> gives 2,112 - so the capture's <c>8320</c> (and
+/// <c>8190</c>, one row short) came from a session whose <c>settings+0xfc</c> was <b>64</b>, i.e.
+/// **Water tier 1**, not tier 2. The 129x129 grid this file builds is exactly tier 2's
+/// <c>n = 128</c> (128 rows of 258 = 33,024 indices), so both are right for their own tier and there
+/// is no 4x overdraw to explain - only a tier the capture happened to use.
+///
+/// The same builder derives the cascade's level count from <c>n</c> (<c>log2(n)</c>, stored at
+/// <c>watermgr+0x1fc</c>), which is why the engine's extent clamp is <c>+0x1fc - 2</c>
+/// (<c>docs/anno1800/water/ANNO1800-WATER.md</c> §5.3), and holds per-level index counts
+/// <c>{0, 0, 4284, 18828, 69444, 254412, 956916, 3689820, 14464836}</c> at <c>0x141ec2c1x</c>.
 /// </para>
 ///
 /// <para>
@@ -148,8 +156,16 @@ internal sealed class OceanPatchMesh : IDisposable
 
 	private const uint VertexCount = GridVertices * GridVertices;
 
-	/// <summary>Full grid: 128x128 cells, 2 triangles each, triangle list.</summary>
+	/// <summary>Full grid as a triangle list: 128x128 cells, 2 triangles each (the stitch path's size).</summary>
 	private const int FullIndexCount = GridCells * GridCells * 6;
+
+	/// <summary>
+	/// Full grid as the engine's serpentine strip: <c>2n^2 + 2n</c> indices (33,024 at n = 128 against the
+	/// list's 98,304), transcribed from <c>FUN_141ec6cb0</c> and validated against the captured
+	/// <c>indexCount 8320</c> at <c>settings+0xfc = 64</c>
+	/// (docs/anno1800/readers/ENGINE-READERS-CATALOG.md §43.2).
+	/// </summary>
+	private const int StripIndexCount = 2 * GridCells * (GridCells + 1);
 
 	private readonly ID3D12Device _device;
 	private readonly ID3D12Resource _vertices;
@@ -269,7 +285,7 @@ internal sealed class OceanPatchMesh : IDisposable
 		if (!_reported && _visible.Count > 0)
 		{
 			_reported = true;
-			Log.Info("water.mesh.patches", $"water    ocean patch mesh: {Describe()}, shared {GridVertices}x{GridVertices} grid, {RingRatio:0}x ring rule, full set {FullIndexCount} indices / edge-dropped {IndexSet(EdgeAll).Count} (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16); the captured per-draw index count is 8190/8320 = about 4,096 quads, a quarter of this 128x128 cell grid - NOT FOUND which grid the engine draws, see the file header");
+			Log.Info("water.mesh.patches", $"water    ocean patch mesh: {Describe()}, shared {GridVertices}x{GridVertices} grid, {RingRatio:0}x ring rule, stripe {StripIndexCount} indices (FUN_141ec6cb0: 2n^2+2n, drawn as a triangle strip) / 2:1-stitched list {FullIndexCount} / edge-dropped {IndexSet(EdgeAll).Count} (docs/anno1800/readers/ENGINE-READERS-CATALOG.md 43.1-43.2); the captured 8190/8320 is n = 64 (settings+0xfc = 64, Water tier 1), so this 129x129 grid is tier 2");
 		}
 	}
 
@@ -294,14 +310,22 @@ internal sealed class OceanPatchMesh : IDisposable
 		commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		int boundMask = -1;
 		uint boundCount = 0;
+		bool boundStrip = false;
 		int draws = 0;
 		foreach (OceanPatch patch in _visible)
 		{
-			if (patch.DropMask != boundMask)
+			// Mask 0 is the engine's serpentine strip over the whole grid (FUN_141ec6cb0, drawn as the
+			// shipped technique 0's TriStrip); a stitched set is a triangle list.
+			bool strip = patch.DropMask == 0;
+			if (patch.DropMask != boundMask || strip != boundStrip)
 			{
 				IndexRange range = IndexSet(patch.DropMask);
 				commandList.IASetIndexBuffer(range.Buffer.GPUVirtualAddress, range.Count * 4, Format.R32_UInt);
+				commandList.IASetPrimitiveTopology(strip
+					? Vortice.Direct3D.PrimitiveTopology.TriangleStrip
+					: Vortice.Direct3D.PrimitiveTopology.TriangleList);
 				boundMask = patch.DropMask;
+				boundStrip = strip;
 				boundCount = range.Count;
 			}
 			writePerCall?.Invoke(commandList, patch);
@@ -312,9 +336,10 @@ internal sealed class OceanPatchMesh : IDisposable
 	}
 
 	/// <summary>
-	/// The index buffer for one edge mask, built on first use. Mask 0 is the full 128x128 grid
-	/// (<see cref="FullIndexCount"/> = 98,304 indices); <see cref="EdgeAll"/> is the 2:1 stitch on all
-	/// four edges. Every patch of the same mask shares one buffer.
+	/// The index buffer for one edge mask, built on first use. Mask 0 is the engine's serpentine strip
+	/// over the full grid (<see cref="StripIndexCount"/> = 33,024 indices at n = 128, drawn as a triangle
+	/// strip); <see cref="EdgeAll"/> is the 2:1 stitch on all four edges as a triangle list
+	/// (<see cref="FullIndexCount"/>-sized). Every patch of the same mask shares one buffer.
 	/// </summary>
 	public (ID3D12Resource Buffer, int Count) IndexBuffer(int dropMask)
 	{
@@ -546,25 +571,60 @@ internal sealed class OceanPatchMesh : IDisposable
 	// ------------------------------------------------------------------ index sets
 
 	/// <summary>
-	/// Builds one index set. Mask 0 is the plain 128x128 grid. On a dropped side the edge keeps only
-	/// every second vertex and the strip between it and the first full row is closed by a three-triangle
-	/// fan (<see cref="AddStitch"/>), so the patch joins a neighbour twice its size on exactly that
-	/// neighbour's vertex positions with no T-junction on either side of the join. The horizontal bands
-	/// own the four corner cells, so no cell is emitted twice.
+	/// The engine's patch index list for a cell rectangle: <b>one serpentine triangle strip</b>, transcribed
+	/// line for line from <c>FUN_141ec6cb0</c> (docs/anno1800/readers/ENGINE-READERS-CATALOG.md §43.1).
+	/// Even rows walk right to left, odd rows left to right, two indices per column step and one extra
+	/// pair to turn the row; the strip is drawn with <c>PrimitiveTopology.TriangleStrip</c>, which is the
+	/// topology the shipped technique 0 declares. <c>2n^2 + 2n</c> indices for a full patch.
+	/// </summary>
+	private static uint[] BuildStrip(int colStart, int rowStart, int colEnd, int rowEnd)
+	{
+		int cols = colEnd - colStart;
+		int rows = rowEnd - rowStart;
+		List<uint> indices = new(2 * rows * (cols + 1));
+		bool flip = false;
+		for (int row = 0; row < rows; row++)
+		{
+			int r = rowStart + row;
+			if (!flip)
+			{
+				indices.Add(Vertex(colStart + cols, r + 1));
+				indices.Add(Vertex(colStart + cols, r));
+				for (int c = cols - 1; c >= 0; c--)
+				{
+					indices.Add(Vertex(colStart + c, r + 1));
+					indices.Add(Vertex(colStart + c, r));
+				}
+			}
+			else
+			{
+				indices.Add(Vertex(colStart, r));
+				indices.Add(Vertex(colStart, r + 1));
+				for (int c = 0; c < cols; c++)
+				{
+					indices.Add(Vertex(colStart + c + 1, r));
+					indices.Add(Vertex(colStart + c + 1, r + 1));
+				}
+			}
+			flip = !flip;
+		}
+		return indices.ToArray();
+	}
+
+	/// <summary>
+	/// Builds one index set. Mask 0 is the engine's serpentine strip over the whole grid
+	/// (<see cref="BuildStrip"/>). On a dropped side the edge keeps only every second vertex and the
+	/// strip between it and the first full row is closed by a three-triangle fan (<see cref="AddStitch"/>),
+	/// so the patch joins a neighbour twice its size on exactly that neighbour's vertex positions with no
+	/// T-junction on either side of the join. The horizontal bands own the four corner cells, so no cell
+	/// is emitted twice.
 	/// </summary>
 	private static uint[] BuildIndices(int mask)
 	{
 		List<uint> indices = new(FullIndexCount);
 		if (mask == 0)
 		{
-			for (int j = 0; j < GridCells; j++)
-			{
-				for (int i = 0; i < GridCells; i++)
-				{
-					AddQuad(indices, i, j, i + 1, j + 1);
-				}
-			}
-			return indices.ToArray();
+			return BuildStrip(0, 0, GridCells, GridCells);
 		}
 
 		// Interior: cells 1..126 on both axes, at full density.

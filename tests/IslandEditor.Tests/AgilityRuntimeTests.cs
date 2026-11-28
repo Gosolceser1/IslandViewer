@@ -5,9 +5,15 @@ namespace IslandEditor.Tests;
 
 public class AgilityRuntimeTests
 {
-	private static string AgilityCore()
+	private static string AgilityCore() => AgilityCoreFrom();
+
+	/// <summary>
+	/// The repository is located from this source file's compile-time path (tests/IslandEditor.Tests/), not from the
+	/// output folder, so a build to any -o directory still finds third_party.
+	/// </summary>
+	private static string AgilityCoreFrom([System.Runtime.CompilerServices.CallerFilePath] string source = "")
 	{
-		DirectoryInfo? dir = new(AppContext.BaseDirectory);
+		DirectoryInfo? dir = new(Path.GetDirectoryName(source)!);
 		while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "third_party")))
 		{
 			dir = dir.Parent;

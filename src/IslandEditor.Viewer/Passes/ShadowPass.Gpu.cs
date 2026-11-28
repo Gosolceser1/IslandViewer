@@ -113,7 +113,7 @@ public sealed partial class ShadowPass
 				ResourceMinLODClamp = 0f,
 			},
 		};
-		device.CreateShaderResourceView(_map, srv, _srvHeap.GetCPUDescriptorHandleForHeapStart());
+		device.CreateSrvNoted(_map, srv, _srvHeap.GetCPUDescriptorHandleForHeapStart());
 		_dsvCpu = _dsvHeap.GetCPUDescriptorHandleForHeapStart();
 	}
 

@@ -49,6 +49,7 @@ internal static class WpfViewerHost
 			Background = Brushes.Black,
 			WindowStartupLocation = WindowStartupLocation.CenterScreen,
 		};
+		ViewerTheme.ApplyWpf(window);
 		Grid root = new();
 		root.Children.Add(surface);
 		// Live stats overlay: fps and v-sync are viewer state, so they are labelled as such.
@@ -127,9 +128,11 @@ internal static class WpfViewerHost
 			{
 				viewer = Dx12Viewer.Create(hwnd, options.Width, options.Height, false, profile, camera, terrain, tint, water, props, textureReader, image);
 				LoadingScreen.Close();
-				viewer.SelectionChanged += text => window.Dispatcher.BeginInvoke(() =>
+				// The WPF panel is a plain TextBlock, so it takes the line model flattened back to text:
+				// the colour-coded view is the Win32 Object Info window.
+				viewer.SelectionChanged += lines => window.Dispatcher.BeginInvoke(() =>
 				{
-					objectInfo.Text = text;
+					objectInfo.Text = ObjectInspector.ToText(lines);
 					objectInfo.Visibility = Visibility.Visible;
 				});
 				started.Set();
@@ -233,7 +236,8 @@ internal static class WpfViewerHost
 		surface.MouseWheel += (_, e) =>
 		{
 			int delta = e.Delta;
-			Post(v => v.OnWheel(delta));
+			System.Windows.Point at = e.GetPosition(surface);
+			Post(v => v.OnWheel(delta, (int)at.X, (int)at.Y));
 			e.Handled = true;
 		};
 		window.PreviewKeyDown += (_, e) =>
@@ -247,15 +251,38 @@ internal static class WpfViewerHost
 			bool repeat = e.IsRepeat;
 			Post(v => v.OnKeyDown(vk, repeat));
 		};
+		// Text for the log panel's search box (the viewer ignores it unless the box is open).
+		window.PreviewTextInput += (_, e) =>
+		{
+			foreach (char c in e.Text)
+			{
+				Post(v => v.OnChar(c));
+			}
+		};
 
 
 		window.Closed += (_, _) => viewer?.Stop();
 		FrameworkElement? settingsPanel = null;
+		(IReadOnlyList<GameSettingOption> Options, string Source)? settingsCatalog = null;
 		void ToggleSettings()
 		{
 			if (settingsPanel != null)
 			{
-				settingsPanel.Visibility = settingsPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+				if (settingsPanel.Visibility == Visibility.Visible)
+				{
+					settingsPanel.Visibility = Visibility.Collapsed;
+					return;
+				}
+				// Rebuild from the cached catalog on every open: the controls read their current value only
+				// when created, so a V-key VSync change made while the panel was hidden showed stale.
+				if (viewer != null && settingsCatalog is { } cached)
+				{
+					root.Children.Remove(settingsPanel);
+					settingsPanel = SettingsPanel.Create(options, viewer, cached.Options, cached.Source);
+					root.Children.Add(settingsPanel);
+					return;
+				}
+				settingsPanel.Visibility = Visibility.Visible;
 				return;
 			}
 			if (viewer == null)
@@ -285,6 +312,7 @@ internal static class WpfViewerHost
 					return;
 				}
 				(IReadOnlyList<GameSettingOption> catalog, string source) = task.Result;
+				settingsCatalog = (catalog, source);
 				settingsPanel = SettingsPanel.Create(options, live, catalog, source);
 				root.Children.Add(settingsPanel);
 				Console.WriteLine("settings  menu opened (labels, controls and choices from the shipped SettingsMenu asset; active values are user state unless the viewer owns them)");
@@ -345,7 +373,7 @@ internal static class WpfViewerHost
 				return;
 			}
 			(int width, int height) = viewer.RenderSize;
-			stats.Text = $"{viewer.Fps,6:0.0} fps   {width}x{height}   V-Sync {(viewer.VSync ? "On" : "Off")}   MSAA {viewer.MsaaSamples}x";
+			stats.Text = $"{viewer.Fps,6:0.0} fps   {width}x{height}   V-Sync {(viewer.VSync ? "On" : "Off")}   Cap {viewer.FpsCapText}   MSAA {viewer.MsaaSamples}x";
 		};
 		statsTimer.Start();
 

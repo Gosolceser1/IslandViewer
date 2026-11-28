@@ -39,3 +39,5 @@ generated_code = true
 [*.cs]
 # Mutable, externally visible static fields: use internal state or a property with a private setter.
 dotnet_diagnostic.CA2211.severity = warning
+# CancellationToken must be the last parameter of a method.
+dotnet_diagnostic.CA1068.severity = warning

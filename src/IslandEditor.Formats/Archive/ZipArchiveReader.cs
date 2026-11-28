@@ -253,7 +253,7 @@ public sealed class ZipArchiveReader
 	/// A folder-backed island opens folder sessions instead, where each read is an independent
 	/// File.ReadAllText and the parallelism is safe for the same reason.
 	/// </summary>
-	public ArchiveReadStats ProcessEntriesTextPipelined(string archivePath, IEnumerable<string> relativePaths, int batchSize, int readers, CancellationToken token, Action<IReadOnlyList<string>, IReadOnlyList<string>> consumeBatch)
+	public ArchiveReadStats ProcessEntriesTextPipelined(string archivePath, IEnumerable<string> relativePaths, int batchSize, int readers, Action<IReadOnlyList<string>, IReadOnlyList<string>> consumeBatch, CancellationToken token)
 	{
 		ArgumentNullException.ThrowIfNull(archivePath, "archivePath");
 		ArgumentNullException.ThrowIfNull(relativePaths, "relativePaths");

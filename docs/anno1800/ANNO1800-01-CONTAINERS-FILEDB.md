@@ -1091,6 +1091,12 @@ reproduces **422 / 9,136**; the unmatched records are **valid metadata** — tag
 file-backed path, not empty slots. The earlier 0-hit scan was `.dds`-only and missed the `.png`
 session-map/UI images.
 
+**Payload semantics (2026-11-28).** The record's `+0x18/+0x1C` size is exactly `w*h*4` for format 28
+(RGBA8) and `w*h*3` for format 88 on every matched and unmatched record (one 2.0-ratio anomaly). There are
+no mips: the size is the base level only. The 422 file-backed and 9,136 file-less IDs obey the same rule, so
+the 9,136 are valid **uncompressed-texture metadata** without an archive path, not placeholders. The
+`+0x08` packed field yields `w = (v>>4)&0x3fff`, `h = v>>0x12`; `+0x0C` is always `0x00404001`.
+
 ### 8.6 Reader provenance (2026-11-07)
 
 `RdaConsole list "<gameFolder>" --all`: 441,373 files, 115 extensions + 6,439 extension-less. Labels exe / spec /

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using IslandEditor.Core.Logging;
 using IslandEditor.Formats.Archive;
 using IslandEditor.Rendering;
 using IslandEditor.Sequence;
@@ -42,16 +43,39 @@ internal sealed class ShippedTextureCache : IDisposable
 			return cached;
 		}
 		ID3D12Resource? texture = null;
-		if (_resolve(source, declared) is { } resolved && source.TryFind(resolved, out _))
+		string? missing = null;
+		if (_resolve(source, declared) is not { } resolved)
+		{
+			missing = "the declared texture resolves to no shipped .dds (<stem>_0.dds rule)";
+		}
+		else if (!source.TryFind(resolved, out _))
+		{
+			missing = $"the resolved {resolved} is not in this installation's index";
+		}
+		else
 		{
 			byte[] bytes = source.Read(resolved);
-			if (RawDds.TryParse(bytes, out RawDds? raw) && raw != null)
+			if (!RawDds.TryParse(bytes, out RawDds? raw) || raw == null)
+			{
+				missing = $"the resolved {resolved} is not a readable DDS ({bytes.Length:N0} B)";
+			}
+			else
 			{
 				using ID3D12DescriptorHeap scratch = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 1, DescriptorHeapFlags.None);
 				texture = _upload(raw, bytes, scratch.GetCPUDescriptorHandleForHeapStart());
 				_owned.Add(texture);
 				Console.WriteLine($"shipped  {_label}: texture {declared} <- {resolved} {raw.Width}x{raw.Height} {raw.Format}");
 			}
+		}
+		if (texture == null)
+		{
+			// The cache used to store the null silently, which broke the no-silent-fallback rule: the
+			// family writers then bound a null SRV with no line saying why. One line per material texture,
+			// not per draw (the result is cached below).
+			Log.NotFound(
+				"NF-SHIPPED-TEXTURE",
+				$"texture.{_label}.{declared}",
+				$"{_label}: material texture {declared} is not bound: {missing}; the pass draws with no texture for it");
 		}
 		_byPath[declared] = texture;
 		return texture;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using IslandEditor.Core.Logging;
+using IslandEditor.Core.Performance;
 
 using IslandEditor.Rendering;
 
@@ -34,6 +35,7 @@ internal static class ViewerSwitches
 		new("ISLAND_WATER_SURF_VIEW", false, Kind.Diagnostic, "surface outputs the surf data"),
 		new("ISLAND_WATER_QUAD", false, Kind.Diagnostic, "single camera-centred quad instead of the patch cascade"),
 		new("ISLAND_WATER_DRYCULL", false, Kind.Diagnostic, "re-enables the mask dry-patch cull test"),
+		new("ISLAND_WATER_DRY_OFF", false, Kind.Diagnostic, "no dry-patch cull (A/B arm; the default classifies a patch from the island's own terrain heights)"),
 		new("ISLAND_WATER_GRID_STATS", false, Kind.Diagnostic, "per-channel distribution of a water grid"),
 		new("ISLAND_WATER_SURF_READBACK", false, Kind.Diagnostic, "copies the surf state and normals map to a readback buffer"),
 		new("ISLAND_WATER_SURF_THROTTLE", false, Kind.Diagnostic, "steps the surf at most once per the shipped interval"),
@@ -52,9 +54,10 @@ internal static class ViewerSwitches
 		new("ISLAND_WATERFALL_NO_LIGHTING", false, Kind.Diagnostic, "waterfall A/B arm with the pre-port shading"),
 		new("ISLAND_WATERFALL_NO_VOLUMELINE", false, Kind.Diagnostic, "draws LineType-1 emitters as quads, not as the marching volume line"),
 		new("ISLAND_WATERFALL_OLD_SCALE", false, Kind.Diagnostic, "pre-fix view-aligned waterfall scale"),
-		new("ISLAND_WATERFALL_NODEPTH", true, Kind.Diagnostic, "disables the waterfall depth test"),
+		new("ISLAND_WATERFALL_NODEPTH", false, Kind.Diagnostic, "disables the waterfall depth test"),
 		new("ISLAND_NO_DECALS", false, Kind.Diagnostic, "skips the decal pass"),
 		new("ISLAND_GPU_TIMERS", true, Kind.Diagnostic, "prints the per-pass GPU spans"),
+		new("ISLAND_MODEL_ANIM", true, Kind.Feature, "play a MODEL's shipped .rdm clip on its skinned palette (off = rest pose, the A/B arm)"),
 		new("ISLAND_OPEN_SETTINGS", false, Kind.Diagnostic, "opens the settings panel on the first frame"),
 		new("ISLAND_PROP_DEBUG", false, Kind.Diagnostic, "debug shader source for the prop pass"),
 		new("ISLAND_SCATTERING_LIVE_START", false, Kind.Diagnostic, "starts the scattering live view at the far plane"),
@@ -94,6 +97,22 @@ internal static class ViewerSwitches
 		"ISLAND_SHIPPED_PSO",
 		"ISLAND_SHIPPED_PSO_DUMP",
 		"ISLAND_SHIPPED_DIAG",
+		// Atmosphere overrides read by PhysicalAtmosphere.ParseOverride; listed here so the startup report
+		// names them like every other diagnostic (the 2026-11-28 review: four lookups were outside the registry).
+		"ISLAND_117_SUN_STRENGTH",
+		"ISLAND_117_MIE_STRENGTH",
+	];
+
+	/// <summary>
+	/// Environment knobs read outside this table by Core (the terrain scheduler and memory monitor). They keep
+	/// their own readers because Core cannot reference this assembly, so the report reads the same names here:
+	/// a run that changes them is never silent.
+	/// </summary>
+	private static readonly (string Name, string Purpose)[] ExternalKnobs =
+	[
+		(TerrainComputeScheduler.MaxThreadsEnvironmentVariable, "terrain compute thread cap"),
+		(TerrainMemoryMonitor.PageBatchEnvironmentVariable, "terrain page import batch size"),
+		(TerrainMemoryMonitor.RetainRawPagesEnvironmentVariable, "keeps a page's raw text after import"),
 	];
 
 	private static readonly Dictionary<string, string?> Values = new(StringComparer.Ordinal);
@@ -119,6 +138,9 @@ internal static class ViewerSwitches
 
 	private static string? Text(string name) => Values.TryGetValue(name, out string? value) ? value : null;
 
+	/// <summary>The registered text value of <paramref name="name"/>; null when unset or not a registered switch.</summary>
+	internal static string? RawText(string name) => Text(name);
+
 	public static bool NoWaterFft => One("ISLAND_NO_WATER_FFT");
 
 	public static bool NoWaterSurf => One("ISLAND_NO_WATER_SURF");
@@ -136,6 +158,12 @@ internal static class ViewerSwitches
 	public static bool WaterQuad => One("ISLAND_WATER_QUAD");
 
 	public static bool WaterDryCull => One("ISLAND_WATER_DRYCULL");
+
+	/// <summary>No dry-patch cull at all: the A/B arm that proves the height-cell cull removes no visible pixel.</summary>
+	public static bool WaterDryOff => One("ISLAND_WATER_DRY_OFF");
+
+	/// <summary>A MODEL's shipped clip drives its skinned palette (default on); off keeps the rest pose.</summary>
+	public static bool ModelAnim => !string.Equals(Text("ISLAND_MODEL_ANIM"), "0", StringComparison.Ordinal);
 
 	public static bool WaterGridStats => One("ISLAND_WATER_GRID_STATS");
 
@@ -268,6 +296,20 @@ internal static class ViewerSwitches
 	private static string? Family(string code)
 	{
 		string name = "ISLAND_SHIPPED_" + code;
+		// A family code that collides with a fixed switch would silently read the fixed switch's value
+		// (ISLAND_SHIPPED_TERRAIN did exactly that once). Only a comment held the two apart before; fail
+		// instead, so a new family code cannot take over a fixed switch.
+		foreach (Definition definition in BooleanSwitches)
+		{
+			if (string.Equals(definition.Name, name, StringComparison.Ordinal))
+			{
+				throw new InvalidOperationException($"shipped family code '{code}' collides with the fixed switch {name}; pick another family code");
+			}
+		}
+		if (TextSwitches.Contains(name, StringComparer.Ordinal))
+		{
+			throw new InvalidOperationException($"shipped family code '{code}' collides with the text switch {name}; pick another family code");
+		}
 		lock (FamilyGate)
 		{
 			if (!FamilyValues.TryGetValue(name, out string? value))
@@ -283,23 +325,52 @@ internal static class ViewerSwitches
 		}
 	}
 
+	/// <summary>
+	/// The switches whose effective value differs from their default, with the value the viewer runs. A switch
+	/// declared <see cref="Definition.DefaultOn"/> is read the way its consumer reads it — on unless the
+	/// environment says <c>0</c> — and every other switch is on only when the environment says <c>1</c>.
+	/// Comparing the raw <c>== "1"</c> against the default (the 2026-11-28 review's bug) inverted every
+	/// default-on switch and hid a real change to a default-off one.
+	/// </summary>
+	internal static IReadOnlyList<(string Name, bool Effective)> NonDefaultSwitches(Func<string, string?>? read = null)
+	{
+		List<(string Name, bool Effective)> changed = [];
+		foreach (Definition definition in BooleanSwitches)
+		{
+			string? value = read != null
+				? read(definition.Name)
+				: Values.TryGetValue(definition.Name, out string? stored) ? stored : null;
+			bool effective = definition.DefaultOn
+				? !string.Equals(value, "0", StringComparison.Ordinal)
+				: string.Equals(value, "1", StringComparison.Ordinal);
+			if (effective != definition.DefaultOn)
+			{
+				changed.Add((definition.Name, effective));
+			}
+		}
+		return changed;
+	}
+
 	/// <summary>Reports every switch that is not at its default; called once when the viewer starts.</summary>
 	public static void ReportNonDefaults()
 	{
-		foreach (Definition definition in BooleanSwitches)
+		foreach ((string name, bool effective) in NonDefaultSwitches())
 		{
-			bool on = One(definition.Name);
-			if (on == definition.DefaultOn)
-			{
-				continue;
-			}
-			Log.Info("switch." + definition.Name.ToLowerInvariant(), $"{definition.Name}={(on ? "1" : "0")} ({definition.Kind}) - {definition.Purpose}");
+			Definition definition = BooleanSwitches.First(item => item.Name == name);
+			Log.Info("switch." + name.ToLowerInvariant(), $"{name}={(effective ? "1" : "0")} ({definition.Kind}, default {(definition.DefaultOn ? "1" : "0")}) - {definition.Purpose}");
 		}
 		foreach (string name in TextSwitches)
 		{
 			if (Values[name] is { Length: > 0 } value)
 			{
 				Log.Info("switch." + name.ToLowerInvariant(), $"{name}={value} (Diagnostic)");
+			}
+		}
+		foreach ((string name, string purpose) in ExternalKnobs)
+		{
+			if (Environment.GetEnvironmentVariable(name) is { Length: > 0 } value)
+			{
+				Log.Info("switch." + name.ToLowerInvariant(), $"{name}={value} (Diagnostic) - {purpose}");
 			}
 		}
 	}

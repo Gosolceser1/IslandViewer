@@ -6,7 +6,7 @@ namespace IslandEditor.Core.Performance;
 
 public static class TerrainComputeScheduler
 {
-	private const string MaxThreadsEnvironmentVariable = "ANNO1800_ISLAND_TOOL_MAX_THREADS";
+	public const string MaxThreadsEnvironmentVariable = "ANNO1800_ISLAND_TOOL_MAX_THREADS";
 
 	private static readonly Lazy<int> MaxDegreeOfParallelismValue = new Lazy<int>(ResolveMaxDegreeOfParallelism);
 

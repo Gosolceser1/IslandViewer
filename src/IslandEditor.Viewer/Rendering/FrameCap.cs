@@ -17,7 +17,7 @@ namespace IslandEditor.Viewer;
 /// never spins.
 /// </para>
 /// </summary>
-internal sealed class FrameCap
+internal sealed class FrameCap : IDisposable
 {
 	/// <summary>Cap value meaning "the monitor's refresh rate".</summary>
 	public const int Monitor = -1;

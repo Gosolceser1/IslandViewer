@@ -50,4 +50,43 @@ public class ViewerSwitchesTests
 		Assert.Null(ViewerSwitches.LightScale);
 		Assert.Null(ViewerSwitches.UploadBatchMb);
 	}
+
+	[Fact]
+	public void An_empty_environment_reports_no_switch()
+	{
+		// The 2026-11-28 review bug: the report compared the raw "== 1" with DefaultOn, so every one of the
+		// eight default-on switches printed as non-default on a plain run.
+		Assert.Empty(ViewerSwitches.NonDefaultSwitches(_ => null));
+	}
+
+	[Fact]
+	public void A_default_on_switch_is_reported_only_when_it_is_turned_off()
+	{
+		IReadOnlyList<(string Name, bool Effective)> off = ViewerSwitches.NonDefaultSwitches(name =>
+			name == "ISLAND_SHIPPED_INLAND" ? "0" : null);
+		Assert.Single(off);
+		Assert.Equal("ISLAND_SHIPPED_INLAND", off[0].Name);
+		Assert.False(off[0].Effective);
+	}
+
+	[Fact]
+	public void A_negative_switch_is_reported_when_it_is_turned_on()
+	{
+		// ISLAND_WATERFALL_NODEPTH is off by default (the depth test is on); setting it is a frame change
+		// the report must carry — with the inverted comparison it was suppressed instead.
+		IReadOnlyList<(string Name, bool Effective)> on = ViewerSwitches.NonDefaultSwitches(name =>
+			name == "ISLAND_WATERFALL_NODEPTH" ? "1" : null);
+		Assert.Single(on);
+		Assert.Equal("ISLAND_WATERFALL_NODEPTH", on[0].Name);
+		Assert.True(on[0].Effective);
+	}
+
+	[Fact]
+	public void A_family_code_that_collides_with_a_fixed_switch_fails()
+	{
+		// ISLAND_SHIPPED_TERRAIN is a fixed boolean and ISLAND_SHIPPED_PSO a fixed text switch; a family
+		// code "TERRAIN"/"PSO" would silently take over their values, so Family() must fail instead.
+		Assert.Throws<InvalidOperationException>(() => ViewerSwitches.ShippedFamilyOnByDefault("TERRAIN"));
+		Assert.Throws<InvalidOperationException>(() => ViewerSwitches.ShippedFamilyOnlyWhenOne("PSO"));
+	}
 }

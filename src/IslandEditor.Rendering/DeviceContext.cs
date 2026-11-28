@@ -24,7 +24,13 @@ internal sealed class DeviceContext : IDisposable
 
 	public void Dispose()
 	{
-		Queue?.Dispose();
-		Device?.Dispose();
+		// Idempotent: the viewer disposes the context on both the normal and the exception path, and the
+		// second call used to touch an already-released COM pointer.
+		ID3D12CommandQueue? queue = Queue;
+		Queue = null!;
+		queue?.Dispose();
+		ID3D12Device? device = Device;
+		Device = null!;
+		device?.Dispose();
 	}
 }

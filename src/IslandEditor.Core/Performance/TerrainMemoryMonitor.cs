@@ -6,9 +6,9 @@ namespace IslandEditor.Core.Performance;
 
 public static class TerrainMemoryMonitor
 {
-	private const string PageBatchEnvironmentVariable = "ANNO1800_ISLAND_TOOL_PAGE_BATCH";
+	public const string PageBatchEnvironmentVariable = "ANNO1800_ISLAND_TOOL_PAGE_BATCH";
 
-	private const string RetainRawPagesEnvironmentVariable = "ANNO1800_ISLAND_TOOL_RETAIN_RAW_PAGES";
+	public const string RetainRawPagesEnvironmentVariable = "ANNO1800_ISLAND_TOOL_RETAIN_RAW_PAGES";
 
 	// Editor memory policy, not island content: how many height/mesh pages to hold in flight and when
 	// to compact the managed heap. The page size itself comes from the archive entries.

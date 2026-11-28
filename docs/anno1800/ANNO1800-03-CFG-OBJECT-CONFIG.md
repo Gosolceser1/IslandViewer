@@ -564,6 +564,10 @@ No — the split is §4.1–§4.4. The viewer reader reads the geometry node (`M
 (`ORIENTATION_TRANSFORM`), the draw-time material keys of §3.1 and the `COLOR_TRANSFORM` start-invisible state.
 Everything else is a container, runtime animation/sequence data, or a shader input the material path does not bind.
 Families that change the frame and are not bound (particles, decals, light, cloth, animation) print an omission; the
+CLOTH and BILLBOARD serializers are **live engine-side** — CLOTH vtable `0x1451efdf0` set by ctor `0x141c92fb0`
+(pool allocator `0x141f155b0`, pool `registry+0x3a88`), BILLBOARD vtable `0x1451f0258` set by ctor `0x141c8e680`
+(pool allocator `0x141f14ca0`, pool `registry+0x39a8`) — so their viewer omission is a **delivery gap**, not an
+unused serializer;
 material keys of §4.2 were the remaining silent gap (2026-11-07). The engine's MATERIAL serializer `0x141ca8e70` reads
 only `Name`/`ShaderID`/`ShaderIndex`/`VertexFormat`/`NumBonesPerVertex`; the 209 shader-parameter tags go through
 another path (dispatch doc §2a, NOT FOUND there; one key reader by string literal is `0x141ca9ff0`, §5.1).

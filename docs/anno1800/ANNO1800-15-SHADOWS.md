@@ -298,6 +298,32 @@ Corpus: `141ea1380` at `renderer.c:440078` (4590 B). Other callees: `141eaa430` 
 `141f21090` (164). An older chain (`FUN_141eab130` → `FUN_141ea5ce0`/`FUN_141ea82a0` → `FUN_141ea9640` →
 `FUN_141eaa100` → `FUN_141ea5470`) is the same.
 
+### 4.1a `141ea82a0` — the `+0x204 == 3` branch (structure CONFIRMED, formula OPEN)
+
+The function takes `(this, corners[8], ray, out)`: `param_2` is the eight light-space frustum corners (0x18
+floats: A=`0..2`, B=`3..5`, C=`6..8`, D=`9..0xb`, E=`0xc..0xe`, F=`0xf..0x11`, G=`0x12..0x14`,
+H=`0x15..0x17`), `param_3` the ray (2 qwords), `param_4` the output (four 0x30-byte transforms at
+`+0x00/+0x30/+0x60/+0x90`).
+
+- Side sign: `fVar17 = (dot(*(this+0x218)+0x10, *(this+0x210)+0x30) >= 0) ? 1.0 : -1.0` (first block).
+- Four projective transforms, each from four of the eight corners, through
+  `FUN_141ea7570(this, points4, 4, ray, out+off)`:
+  | call | corners | output |
+  |---|---|---|
+  | `0x141ea854e` | C, D, G, H | `param_4 + 0x00` |
+  | `0x141ea876b` | A, B, C, D | `param_4 + 0x30` |
+  | `0x141ea8985` | E, F, A, B | `param_4 + 0x60` |
+  | `0x141ea8bb0` | E, F, G, H | `param_4 + 0x90` |
+- `FUN_141ea7570` normalises the four points into a projective frame, writes a six-float transform into
+  `param_5` (`param_5[0..5]`), and derives a depth range from the light-space z (`0.1`/`0.6` constants).
+- A degenerate quad (the cross-product test before each call) zeroes that output's 0x30 bytes.
+- After the four calls, `0x141ea8bff CALL 0x141eabe80` runs (the eight-corner producer §4.2 is the same
+  helper), then the function reads `*(this+0x210)+0x318..0x34c` (camera matrix) for a final projection.
+
+**OPEN:** whether the four outputs are four partitions or four corner transforms of the `+0x204 == 3`
+partition; the split-distance formula; the `141eabe80` call's role. The row in §O 3 is therefore
+"structure decoded, formula not".
+
 ### 4.2 `141eab130` — frustum corners in light space
 
 1. `M = camera[+0x310 .. +0x34c]` (4×4, `:35-47`). 2. `141eabe80` fills 8 clip-space corners (x, y = ±1, z ∈ {0, 1});
@@ -865,7 +891,9 @@ Carried here only so the source can retire; facts are CONFIRMED (decompile, `ghp
    `141eaa430` (78), `141eaa8b0` (128), `141f21090` (164) for `0x58`, `0x60`, `500`, `1.1`, `SplitDistance` — 0 hits.
    Next: `fsearch 500.0` and `454.545` (500/1.1) + `refs`; find a `4 * 0x60 = 384`-byte buffer creation; `dossier` the
    driver's caller.
-3. **`141ea82a0`** (3-partition builder) — not decoded. `141ea2570` (5) and `141ea0cd0` (0) not read line by line.
+3. **`141ea82a0`** (3-partition branch) — structure decoded 2026-11-28 (§4.1a: eight corners, four
+   `FUN_141ea7570` transforms, side sign); the split formula and the four-output role are still OPEN.
+   `141ea2570` (5) and `141ea0cd0` (0) not read line by line.
 4. **What sets `+0x1f0`** (assumed 1 on the default path).
 5. **Constant addresses** for §4.3/§4.4 literals (`verify`/`const`).
 6. **Pixel format** of `RT_SHADOW_DEPTH` (§7.3). Failed: `ghidra.ps1 xref 0x1451f5920` (46 call sites, all

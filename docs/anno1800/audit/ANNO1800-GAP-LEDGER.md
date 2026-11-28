@@ -245,7 +245,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | post constants (LUT weights, darkening, gamma, blue noise) | **HAVE** | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§4.3) | VW |
 | eye adaptation | **HAVE**, gate OFF | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§4.5) | VW |
 | MSAA | **MISSING** (sample table NOT FOUND) | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§5.2) | DS |
-| `141ea82a0` 3-partition shadow builder decoded | **MISSING** | `ANNO1800-15-SHADOWS.md` §Z (§O 3) | DS |
+| `141ea82a0` 3-partition shadow builder decoded | **PARTIAL** (2026-11-28) — structure decoded: eight corners, four `FUN_141ea7570` projective transforms (`0x141ea854e/876b/8985/8bb0`), side sign from light/camera dot; split formula and four-output role OPEN | `ANNO1800-15-SHADOWS.md` §4.1a, §O 3 | DS |
 | `SplitDistance` writer on the CPU path | **MISSING** | `ANNO1800-15-SHADOWS.md` §Z (§O 2) | DS |
 | `RT_SHADOW_DEPTH` pixel format | **MISSING** | `ANNO1800-15-SHADOWS.md` §Z (§7.3); `ANNO1800-16-RENDERER-CORE.md` §Z (§7.1, C-10: `RTT_SHADOW` depth-only `RF_D32FS8` have in exe, viewer to adopt, VW) | DS |
 | light-direction sign | **MISSING** | `ANNO1800-15-SHADOWS.md` §Z (§O 7) | DS |

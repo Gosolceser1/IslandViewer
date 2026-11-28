@@ -446,6 +446,8 @@ The remaining four shipped tags have no reader in this path:
 - `+0x24` `ApplyRandomOffset` (bool);
 - `+0x25` `TimeSlice` (`FUN_141c24310`, the bool/child reader — not a float vector).
 
+Its transform type index is **4** in the `0x145f04880` table (§4.4i).
+
 The block is a **time-window switch with a fade and an optional per-object random offset** (4,796 shipped
 occurrences). The runtime application — when it flips the material/visibility and how it compares
 `cTimeOfDay`/`cDayNight` — is still **not decoded**; the viewer has no animation-sequence pass, so these

@@ -3354,6 +3354,29 @@ index `0, 1, 3, 4, 6, 5` (index 2 is not drawn).
 Still **OPEN:** the vertex builder that turns a street id/tile into vertices and the tile->texture
 region mapping (§49.3/§49.4 data rules are proven; the exe-side builder is not found).
 
+### 49.6 Street update cell storage (PARTIAL, 2026-11-28)
+
+The `STREET_UPDATE 0x139` case is at `0x141c528f3` inside `ProcessRenderMessage` (`0x141c46150`). It reads
+two buffers from the stream object at `[RDI+0xa8]` (`vtable+0x50`), takes `count = firstBufferSize >> 4`
+16-byte records, and calls `FUN_141c6b090(ctx, records, count, mode, firstDword, param6)`.
+
+`FUN_141c6b090`:
+- resolves the street object from the id (`param_5` index into `ctx+0x178`; `0xffffffff` = the global
+  `[0x1462bc740]+0x10`), rejects the `+0x400` byte bit 0x20, and takes `street+0x98` as the street map;
+- creates one update entry (`func_0x141e051e0`, fields `+0x28` street, `+0x30/+0x32` min x/y,
+  `+0x50` mode, `+0x54` time, `+0x5c` mode byte);
+- for each record: `FUN_141dcb150(street, record, mode)` validates/removes an existing cell at the same
+  x/y; `FUN_141dc7040(street, x>>5, y>>5)` finds the **chunk**; `FUN_141dc5cb0(street, chunk, record,
+  mode, param)` stores the cell; a second `FUN_141dc5cb0` call adds the overlay when the record's byte is
+  non-zero;
+- commits through `FUN_141ceeaa0(street+0x98, ...)`.
+
+Cell storage (`FUN_141dc5cb0`): a chunk holds a **32 x 32 grid** at `chunk+0xb0`; the index is
+`(y & 0x1f) * 0x20 + (x & 0x1f)`. Each cell is 0x10 bytes: `+0x00` x, `+0x02` y, `+0x04` data dword,
+`+0x06` flags, `+0x08` index. The flags seen are `0x1ff8000` (tile/rotation bits), `0x6000000`
+(overlay/animation bits), `0x8000000` (a "keep bits" marker) and the `0xf00000ff` mask; the exact bit
+meanings and the tile-to-UV/geometry step (in `FUN_141ceeaa0`/`FUN_141dcc610`) are still **OPEN**.
+
 ### 49.2 The ids on campaign_colony01_prosperity_01
 
 | StreetID | cells | asset (GUID, name) | cfg | DecalMapping | DecalVariation |

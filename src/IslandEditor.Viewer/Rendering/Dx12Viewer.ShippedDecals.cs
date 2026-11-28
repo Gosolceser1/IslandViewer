@@ -238,9 +238,7 @@ public sealed partial class Dx12Viewer
 		{
 			return existing;
 		}
-		byte[] bytes = source.Read(path);
-		FxoDocument document = FxoDocument.Read(bytes, GameProfiles.Anno1800.FileDb, path);
-		FxoEffectFile effect = FxoEffect.Read(bytes);
+		(byte[] bytes, FxoDocument document, FxoEffectFile effect) = LoadShippedEffect1800(source, path);
 		FxoTechnique? technique = document.Techniques.FirstOrDefault(item => item.Name == DecalTechniqueName);
 		if (technique == null || technique.Passes.Count == 0)
 		{
@@ -331,13 +329,8 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource? DecalTexture(ArchiveGameDataSource source, string declared) =>
 		ShippedTexture(_decalTextureByPath, _decalTextures, "decal_pbr", source, declared);
 
-	private void ReportDecalUnbound(string name, string reason)
-	{
-		if (_decalUnbound.Add(name))
-		{
-			Log.Omission("RO-DECAL", "decal.unbound." + name, $"decal_pbr: {name} is bound as a null view - {reason}");
-		}
-	}
+	private void ReportDecalUnbound(string name, string reason) =>
+		ReportShippedUnbound(_decalUnbound, "RO-DECAL", "decal.unbound.", "decal_pbr", name, reason);
 
 	/// <summary>
 	/// Packs <c>UnpackColor</c>'s inverse (<c>functions.fxh:184-196</c>, precision 128, base 129) for one channel triple in [0,1].

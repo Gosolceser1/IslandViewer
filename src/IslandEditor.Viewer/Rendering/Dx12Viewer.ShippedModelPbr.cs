@@ -288,9 +288,7 @@ public sealed partial class Dx12Viewer
 		{
 			return existing;
 		}
-		byte[] bytes = source.Read(path);
-		FxoDocument document = FxoDocument.Read(bytes, GameProfiles.Anno1800.FileDb, path);
-		FxoEffectFile effect = FxoEffect.Read(bytes);
+		(byte[] bytes, FxoDocument document, FxoEffectFile effect) = LoadShippedEffect1800(source, path);
 		FxoTechnique technique = document.Techniques.First(item => item.Name == "ModelDefault");
 		FxoPass pass = technique.Passes[0];
 		int slot = -1;
@@ -383,13 +381,8 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource? ModelPbrTexture(ArchiveGameDataSource source, string declared) =>
 		ShippedTexture(_modelPbrTextureByPath, _modelPbrTextures, "model_pbr", source, declared);
 
-	private void ReportModelPbrUnbound(string name, string reason)
-	{
-		if (_modelPbrUnbound.Add(name))
-		{
-			Log.Omission("RO-MODEL-PBR", "modelpbr.unbound." + name, $"model_pbr: {name} is bound as a null view - {reason}");
-		}
-	}
+	private void ReportModelPbrUnbound(string name, string reason) =>
+		ReportShippedUnbound(_modelPbrUnbound, "RO-MODEL-PBR", "modelpbr.unbound.", "model_pbr", name, reason);
 
 	/// <summary>Queues one instance; false when this mesh level has no shipped vertex block (the generic path draws it).</summary>
 	private bool QueueShippedModelPbr(PropGpuMesh mesh, IslandPropInstance instance, int level)

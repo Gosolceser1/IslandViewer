@@ -339,9 +339,7 @@ public sealed partial class Dx12Viewer
 		{
 			return existing;
 		}
-		byte[] bytes = source.Read(path);
-		FxoDocument document = FxoDocument.Read(bytes, GameProfiles.Anno1800.FileDb, path);
-		FxoEffectFile effect = FxoEffect.Read(bytes);
+		(byte[] bytes, FxoDocument document, FxoEffectFile effect) = LoadShippedEffect1800(source, path);
 		FxoTechnique technique = document.Techniques.First(item => item.Name == "Default");
 		FxoPass pass = technique.Passes[0];
 		ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
@@ -450,13 +448,8 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource? ModelWaterTexture(ArchiveGameDataSource source, string declared) =>
 		ShippedTexture(_modelWaterTextureByPath, _modelWaterTextures, "model_water", source, declared);
 
-	private void ReportModelWaterUnbound(string name, string reason)
-	{
-		if (_modelWaterUnbound.Add(name))
-		{
-			Log.Omission("RO-MODEL-WATER", "modelwater.unbound." + name, $"model_water: {name} is bound as a null view - {reason}");
-		}
-	}
+	private void ReportModelWaterUnbound(string name, string reason) =>
+		ReportShippedUnbound(_modelWaterUnbound, "RO-MODEL-WATER", "modelwater.unbound.", "model_water", name, reason);
 
 	/// <summary>Queues one instance; false when this mesh level has no shipped vertex block (the generic path draws it).</summary>
 	private bool QueueShippedModelWater(PropGpuMesh mesh, IslandPropInstance instance, int level)

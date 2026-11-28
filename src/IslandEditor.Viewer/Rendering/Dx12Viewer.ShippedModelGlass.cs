@@ -238,9 +238,7 @@ public sealed partial class Dx12Viewer
 		{
 			return existing;
 		}
-		byte[] bytes = source.Read(path);
-		FxoDocument document = FxoDocument.Read(bytes, GameProfiles.Anno1800.FileDb, path);
-		FxoEffectFile effect = FxoEffect.Read(bytes);
+		(byte[] bytes, FxoDocument document, FxoEffectFile effect) = LoadShippedEffect1800(source, path);
 		FxoTechnique technique = document.Techniques.First(item => item.Name == "Default");
 		FxoPass pass = technique.Passes[0];
 		int slot = -1;
@@ -293,13 +291,8 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource? ModelGlassTexture(ArchiveGameDataSource source, string declared) =>
 		ShippedTexture(_modelGlassTextureByPath, _modelGlassTextures, "model_glass", source, declared);
 
-	private void ReportModelGlassUnbound(string name, string reason)
-	{
-		if (_modelGlassUnbound.Add(name))
-		{
-			Log.Omission("RO-MODEL-GLASS", "modelglass.unbound." + name, $"model_glass: {name} is bound as a null view - {reason}");
-		}
-	}
+	private void ReportModelGlassUnbound(string name, string reason) =>
+		ReportShippedUnbound(_modelGlassUnbound, "RO-MODEL-GLASS", "modelglass.unbound.", "model_glass", name, reason);
 
 	/// <summary>Queues one instance; false when this mesh level has no shipped vertex block (the generic path draws it).</summary>
 	private bool QueueShippedModelGlass(PropGpuMesh mesh, IslandPropInstance instance, int level)

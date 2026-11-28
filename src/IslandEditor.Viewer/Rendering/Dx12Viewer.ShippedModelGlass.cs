@@ -34,8 +34,7 @@ public sealed partial class Dx12Viewer
 	private ID3D12DescriptorHeap? _modelGlassHeap;
 	private ID3D12Resource? _modelGlassMaterials;
 	private ID3D12Resource? _modelGlassInstances;
-	private readonly List<ID3D12Resource> _modelGlassTextures = [];
-	private readonly Dictionary<string, ID3D12Resource?> _modelGlassTextureByPath = new(StringComparer.OrdinalIgnoreCase);
+	private ShippedTextureCache? _modelGlassTextures;
 	private readonly Dictionary<string, ShippedModelVariant1800> _modelGlassVariants = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<ShippedModelDraw, List<(Matrix4x4 World, IslandPropInstance Instance)>> _modelGlassBatches = [];
 	private readonly HashSet<string> _modelGlassUnbound = new(StringComparer.Ordinal);
@@ -289,7 +288,7 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>A material texture by the engine's <c>.psd</c> -&gt; <c>&lt;stem&gt;_0.dds</c> rule, loaded once.</summary>
 	private ID3D12Resource? ModelGlassTexture(ArchiveGameDataSource source, string declared) =>
-		ShippedTexture(_modelGlassTextureByPath, _modelGlassTextures, "model_glass", source, declared);
+		(_modelGlassTextures ??= new ShippedTextureCache(_device, "model_glass", PropScene.ResolveTexture, UploadRawDdsTexture)).Get(source, declared);
 
 	private void ReportModelGlassUnbound(string name, string reason) =>
 		ReportShippedUnbound(_modelGlassUnbound, "RO-MODEL-GLASS", "modelglass.unbound.", "model_glass", name, reason);
@@ -426,7 +425,8 @@ public sealed partial class Dx12Viewer
 	private void DisposeShippedModelGlass()
 	{
 		DisposeShippedVariants(_modelGlassVariants);
-		DisposeShippedTextures(_modelGlassTextures);
+		_modelGlassTextures?.Dispose();
+		_modelGlassTextures = null;
 		_modelGlassHeap?.Dispose();
 		_modelGlassMaterials?.Dispose();
 		_modelGlassInstances?.Dispose();

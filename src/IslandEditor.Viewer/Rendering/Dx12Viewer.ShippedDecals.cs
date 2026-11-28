@@ -54,8 +54,7 @@ public sealed partial class Dx12Viewer
 	private ID3D12DescriptorHeap? _decalHeap;
 	private ID3D12Resource? _decalMaterials;
 	private ID3D12Resource? _decalInstances;
-	private readonly List<ID3D12Resource> _decalTextures = [];
-	private readonly Dictionary<string, ID3D12Resource?> _decalTextureByPath = new(StringComparer.OrdinalIgnoreCase);
+	private ShippedTextureCache? _decalTextures;
 	private readonly Dictionary<string, ShippedModelVariant1800> _decalVariants = new(StringComparer.OrdinalIgnoreCase);
 	private readonly HashSet<string> _decalUnbound = new(StringComparer.Ordinal);
 	private readonly HashSet<string> _decalRootSrvReported = new(StringComparer.Ordinal);
@@ -327,7 +326,7 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>A material texture by the engine's <c>.psd</c> -&gt; <c>&lt;stem&gt;_0.dds</c> rule, loaded once.</summary>
 	private ID3D12Resource? DecalTexture(ArchiveGameDataSource source, string declared) =>
-		ShippedTexture(_decalTextureByPath, _decalTextures, "decal_pbr", source, declared);
+		(_decalTextures ??= new ShippedTextureCache(_device, "decal_pbr", PropScene.ResolveTexture, UploadRawDdsTexture)).Get(source, declared);
 
 	private void ReportDecalUnbound(string name, string reason) =>
 		ReportShippedUnbound(_decalUnbound, "RO-DECAL", "decal.unbound.", "decal_pbr", name, reason);
@@ -497,7 +496,8 @@ public sealed partial class Dx12Viewer
 	private void DisposeShippedDecals()
 	{
 		DisposeShippedVariants(_decalVariants);
-		DisposeShippedTextures(_decalTextures);
+		_decalTextures?.Dispose();
+		_decalTextures = null;
 		_decalHeap?.Dispose();
 		_decalMaterials?.Dispose();
 		_decalInstances?.Dispose();

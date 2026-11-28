@@ -74,8 +74,7 @@ public sealed partial class Dx12Viewer
 	private ID3D12DescriptorHeap? _modelWaterHeap;
 	private ID3D12Resource? _modelWaterMaterials;
 	private ID3D12Resource? _modelWaterInstances;
-	private readonly List<ID3D12Resource> _modelWaterTextures = [];
-	private readonly Dictionary<string, ID3D12Resource?> _modelWaterTextureByPath = new(StringComparer.OrdinalIgnoreCase);
+	private ShippedTextureCache? _modelWaterTextures;
 	private readonly Dictionary<string, ShippedModelVariant1800> _modelWaterVariants = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<ShippedModelDraw, List<(Matrix4x4 World, IslandPropInstance Instance)>> _modelWaterBatches = [];
 	private readonly HashSet<string> _modelWaterUnbound = new(StringComparer.Ordinal);
@@ -446,7 +445,7 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>A material texture by the engine's <c>.psd</c> -&gt; <c>&lt;stem&gt;_0.dds</c> rule (<see cref="PropScene.ResolveTexture"/>), loaded once.</summary>
 	private ID3D12Resource? ModelWaterTexture(ArchiveGameDataSource source, string declared) =>
-		ShippedTexture(_modelWaterTextureByPath, _modelWaterTextures, "model_water", source, declared);
+		(_modelWaterTextures ??= new ShippedTextureCache(_device, "model_water", PropScene.ResolveTexture, UploadRawDdsTexture)).Get(source, declared);
 
 	private void ReportModelWaterUnbound(string name, string reason) =>
 		ReportShippedUnbound(_modelWaterUnbound, "RO-MODEL-WATER", "modelwater.unbound.", "model_water", name, reason);
@@ -665,7 +664,8 @@ public sealed partial class Dx12Viewer
 	private void DisposeShippedModelWater()
 	{
 		DisposeShippedVariants(_modelWaterVariants);
-		DisposeShippedTextures(_modelWaterTextures);
+		_modelWaterTextures?.Dispose();
+		_modelWaterTextures = null;
 		_modelWaterHeap?.Dispose();
 		_modelWaterMaterials?.Dispose();
 		_modelWaterInstances?.Dispose();

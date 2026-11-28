@@ -66,9 +66,9 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>Disposes and clears a family's variant cache (pipeline and root signature).</summary>
-	private static void DisposeShippedVariants<TKey>(Dictionary<TKey, ShippedModelWaterVariant> variants) where TKey : notnull
+	private static void DisposeShippedVariants<TKey>(Dictionary<TKey, ShippedModelVariant1800> variants) where TKey : notnull
 	{
-		foreach (ShippedModelWaterVariant variant in variants.Values)
+		foreach (ShippedModelVariant1800 variant in variants.Values)
 		{
 			variant.Pipeline.Dispose();
 			variant.Root.Dispose();
@@ -94,12 +94,12 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>Appends one instance to the batch of its mesh level; the caller owns the family's mesh check.</summary>
 	private static void QueueShippedModelInstance(
-		Dictionary<ModelWaterDraw, List<(Matrix4x4, IslandPropInstance)>> batches,
+		Dictionary<ShippedModelDraw, List<(Matrix4x4, IslandPropInstance)>> batches,
 		PropGpuMesh mesh,
 		int level,
 		IslandPropInstance instance)
 	{
-		ModelWaterDraw key = new(mesh, level);
+		ShippedModelDraw key = new(mesh, level);
 		if (!batches.TryGetValue(key, out List<(Matrix4x4, IslandPropInstance)>? list))
 		{
 			list = [];

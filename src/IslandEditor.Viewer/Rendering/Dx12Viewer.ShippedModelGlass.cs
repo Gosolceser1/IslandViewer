@@ -36,10 +36,10 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource? _modelGlassInstances;
 	private readonly List<ID3D12Resource> _modelGlassTextures = [];
 	private readonly Dictionary<string, ID3D12Resource?> _modelGlassTextureByPath = new(StringComparer.OrdinalIgnoreCase);
-	private readonly Dictionary<string, ShippedModelWaterVariant> _modelGlassVariants = new(StringComparer.OrdinalIgnoreCase);
-	private readonly Dictionary<ModelWaterDraw, List<(Matrix4x4 World, IslandPropInstance Instance)>> _modelGlassBatches = [];
+	private readonly Dictionary<string, ShippedModelVariant1800> _modelGlassVariants = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<ShippedModelDraw, List<(Matrix4x4 World, IslandPropInstance Instance)>> _modelGlassBatches = [];
 	private readonly HashSet<string> _modelGlassUnbound = new(StringComparer.Ordinal);
-	private readonly List<ShippedModelWaterVariant> _modelGlassPixelOrder = [];
+	private readonly List<ShippedModelVariant1800> _modelGlassPixelOrder = [];
 	private int _modelGlassCapacity;
 	private int _modelGlassPixelBase;
 	private int _modelGlassPixelSlots;
@@ -71,7 +71,7 @@ public sealed partial class Dx12Viewer
 		FxoFamily family = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), ShippedTerrainDefines.IndexPath(hash2), globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		Console.WriteLine($"shipped  model_glass: {family.Variants} local define set(s) for this device, vocabulary {string.Join(' ', family.Vocabulary.Order(StringComparer.Ordinal))}");
 
-		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelWaterVariant Variant)> drawn = [];
+		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelVariant1800 Variant)> drawn = [];
 		Dictionary<string, int> refused = new(StringComparer.Ordinal);
 		string? firstRefused = null;
 		foreach ((PropModel model, PropGpuMesh mesh) in parts)
@@ -86,7 +86,7 @@ public sealed partial class Dx12Viewer
 			{
 				// The material's own switches, NUM_BONES_PER_VERTEX and the engine's per-object set (0x141cb02a0, the rule the
 				// model_water path documents) - the selector is the model family's, not water-specific.
-				HashSet<string> locals = ModelWaterLocals(family, fields);
+				HashSet<string> locals = ShippedModelLocals(family, fields);
 				string? path = family.Find(locals);
 				if (path == null)
 				{
@@ -96,7 +96,7 @@ public sealed partial class Dx12Viewer
 				{
 					try
 					{
-						ShippedModelWaterVariant? variant = ModelGlassVariant(source, path, format);
+						ShippedModelVariant1800? variant = ModelGlassVariant(source, path, format);
 						if (variant == null)
 						{
 							reason = $"the compiled pass declares no {ModelGlassStateBlock} state block";
@@ -134,30 +134,30 @@ public sealed partial class Dx12Viewer
 		}
 
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-		_modelGlassPixelSlots = drawn.Max(item => ModelWaterTableSlots(item.Variant, ModelWaterTableKind.Pixel));
+		_modelGlassPixelSlots = drawn.Max(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Pixel));
 		_modelGlassPixelOrder.Clear();
 		_modelGlassPixelOrder.AddRange(_modelGlassVariants.Values);
 		_modelGlassPixelBase = ShippedGlobalSlots * FrameCount;
 		int materialBase = _modelGlassPixelBase + (_modelGlassPixelSlots * FrameCount * _modelGlassPixelOrder.Count);
-		int materialSlots = drawn.Sum(item => ModelWaterTableSlots(item.Variant, ModelWaterTableKind.Material));
+		int materialSlots = drawn.Sum(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Material));
 		_modelGlassHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, materialBase + materialSlots), DescriptorHeapFlags.ShaderVisible, 0));
 		CpuDescriptorHandle start = _modelGlassHeap.GetCPUDescriptorHandleForHeapStart();
-		_modelGlassMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ModelWaterBlockBytes));
-		Span<byte> materialData = _modelGlassMaterials.Map<byte>(0, drawn.Count * 2 * ModelWaterBlockBytes);
+		_modelGlassMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ShippedModelBlockBytes));
+		Span<byte> materialData = _modelGlassMaterials.Map<byte>(0, drawn.Count * 2 * ShippedModelBlockBytes);
 		materialData.Clear();
 		int cursor = materialBase;
 		HashSet<string> unwritten = new(StringComparer.Ordinal);
 		for (int m = 0; m < drawn.Count; m++)
 		{
-			(PropModel model, PropGpuMesh mesh, ShippedModelWaterVariant variant) = drawn[m];
+			(PropModel model, PropGpuMesh mesh, ShippedModelVariant1800 variant) = drawn[m];
 			IReadOnlyDictionary<string, string> fields = model.ModelGlassMaterial!.ModelWaterFields!;
-			ulong blockAddress = _modelGlassMaterials.GPUVirtualAddress + (ulong)(m * 2 * ModelWaterBlockBytes);
+			ulong blockAddress = _modelGlassMaterials.GPUVirtualAddress + (ulong)(m * 2 * ShippedModelBlockBytes);
 			int nextBlock = 0;
 			Dictionary<int, int> tables = [];
 			for (int p = 0; p < variant.Technique.Parameters.Count; p++)
 			{
 				FxoRootParameter parameter = variant.Technique.Parameters[p];
-				if (ModelWaterKind(parameter) != ModelWaterTableKind.Material)
+				if (ModelWaterKind(parameter) != ShippedModelTableKind.Material)
 				{
 					continue;
 				}
@@ -173,8 +173,8 @@ public sealed partial class Dx12Viewer
 						{
 							if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 							{
-								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ModelWaterBlockBytes, ModelWaterBlockBytes), layout, fields, unwritten);
-								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ModelWaterBlockBytes), ModelWaterBlockBytes), handle);
+								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten);
+								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ShippedModelBlockBytes), ShippedModelBlockBytes), handle);
 								nextBlock++;
 							}
 							else
@@ -183,7 +183,7 @@ public sealed partial class Dx12Viewer
 								{
 									ReportModelGlassUnbound(name, "the material table names a constant block the viewer does not write");
 								}
-								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress, ModelWaterBlockBytes), handle);
+								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress, ShippedModelBlockBytes), handle);
 							}
 							continue;
 						}
@@ -212,7 +212,7 @@ public sealed partial class Dx12Viewer
 					buffers[level] = _staticUploads.Create(raw);
 				}
 			}
-			mesh.ModelGlass = new ShippedModelWaterMesh { Variant = variant, MaterialTables = tables, VertexBuffers = buffers, Stride = (uint)model.Mesh.RawStride };
+			mesh.ModelGlass = new ShippedModelMesh1800 { Variant = variant, MaterialTables = tables, VertexBuffers = buffers, Stride = (uint)model.Mesh.RawStride };
 		}
 		_modelGlassMaterials.Unmap(0, null);
 		foreach (string name in unwritten)
@@ -222,7 +222,7 @@ public sealed partial class Dx12Viewer
 
 		HashSet<int> glassModels = [.. _propMeshByModel.Where(pair => pair.Value.ModelGlass != null).Select(pair => pair.Key)];
 		_modelGlassCapacity = Math.Max(1, props.Instances.Count(instance => glassModels.Contains(instance.FileIndex)));
-		_modelGlassInstances = CreateUploadBuffer((ulong)(_modelGlassCapacity * (ModelWaterMatrixBytes + ModelWaterInstanceBytes) * FrameCount));
+		_modelGlassInstances = CreateUploadBuffer((ulong)(_modelGlassCapacity * (ShippedModelMatrixBytes + ShippedModelInstanceBytes) * FrameCount));
 		EnsureShippedFrameResources(drawn[0].Variant.Buffers);
 
 		Log.Info("modelglass.drawn", $"shipped  model_glass: {drawn.Count} of {parts.Count} ShaderID 2 MODEL part(s) are drawn with the compiled model_glass variant (technique Default, state block {ModelGlassStateBlock}) through {_modelGlassVariants.Count} variant(s), {_modelGlassCapacity} instance(s); {parts.Count - drawn.Count} keep the opaque generic prop shading");
@@ -231,10 +231,10 @@ public sealed partial class Dx12Viewer
 		Log.Omission("RO-MODEL-GLASS", "modelglass.instance", "model_glass: cModelInstanceDataBuffer is packed as the model_water path packs it (colour ARGB4444, packed object Y + EffectsEnabled + NoTerrainAdapt, no sequence time); the engine's CModelConfig::m_ModelConstant producer is not traced");
 	}
 
-	private ShippedModelWaterVariant? ModelGlassVariant(ArchiveGameDataSource source, string path, string vertexFormat)
+	private ShippedModelVariant1800? ModelGlassVariant(ArchiveGameDataSource source, string path, string vertexFormat)
 	{
 		string key = path + "|" + vertexFormat;
-		if (_modelGlassVariants.TryGetValue(key, out ShippedModelWaterVariant? existing))
+		if (_modelGlassVariants.TryGetValue(key, out ShippedModelVariant1800? existing))
 		{
 			return existing;
 		}
@@ -281,7 +281,7 @@ public sealed partial class Dx12Viewer
 				}
 			}
 		}
-		ShippedModelWaterVariant variant = new() { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
+		ShippedModelVariant1800 variant = new() { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
 		_modelGlassVariants[key] = variant;
 		Console.WriteLine($"shipped  model_glass: variant {Path.GetFileName(path)} [{string.Join(' ', document.LocalDefines)}], layout {vertexFormat}, state block {pass.StateBlocks[slot]}");
 		return variant;
@@ -327,12 +327,12 @@ public sealed partial class Dx12Viewer
 		GpuDescriptorHandle gpu = _modelGlassHeap.GetGPUDescriptorHandleForHeapStart();
 		int frame = _frameIndex;
 
-		int matrixRegion = _modelGlassCapacity * ModelWaterMatrixBytes, instanceRegion = _modelGlassCapacity * ModelWaterInstanceBytes;
+		int matrixRegion = _modelGlassCapacity * ShippedModelMatrixBytes, instanceRegion = _modelGlassCapacity * ShippedModelInstanceBytes;
 		int frameBytes = matrixRegion + instanceRegion;
 		Span<byte> data = _modelGlassInstances.Map<byte>(0, frameBytes * FrameCount).Slice(frame * frameBytes, frameBytes);
-		List<(ModelWaterDraw Key, uint First, uint Count)> draws = [];
+		List<(ShippedModelDraw Key, uint First, uint Count)> draws = [];
 		uint index = 0;
-		foreach ((ModelWaterDraw key, List<(Matrix4x4 World, IslandPropInstance Instance)> list) in _modelGlassBatches)
+		foreach ((ShippedModelDraw key, List<(Matrix4x4 World, IslandPropInstance Instance)> list) in _modelGlassBatches)
 		{
 			uint first = index;
 			foreach ((Matrix4x4 w, IslandPropInstance instance) in list)
@@ -342,11 +342,11 @@ public sealed partial class Dx12Viewer
 					break;
 				}
 				// float4x3 in column-major storage (constants_model.fxh:66-67).
-				Span<float> matrix = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(data.Slice((int)index * ModelWaterMatrixBytes, ModelWaterMatrixBytes));
+				Span<float> matrix = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(data.Slice((int)index * ShippedModelMatrixBytes, ShippedModelMatrixBytes));
 				matrix[0] = w.M11; matrix[1] = w.M21; matrix[2] = w.M31; matrix[3] = w.M41;
 				matrix[4] = w.M12; matrix[5] = w.M22; matrix[6] = w.M32; matrix[7] = w.M42;
 				matrix[8] = w.M13; matrix[9] = w.M23; matrix[10] = w.M33; matrix[11] = w.M43;
-				Span<uint> constant = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(data.Slice(matrixRegion + ((int)index * ModelWaterInstanceBytes), ModelWaterInstanceBytes));
+				Span<uint> constant = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(data.Slice(matrixRegion + ((int)index * ShippedModelInstanceBytes), ShippedModelInstanceBytes));
 				uint Nibble(float value) => (uint)Math.Clamp((int)MathF.Round(value * 15f), 0, 15);
 				// model_base.fxh:98-111 GetObjectColor: a(15..12) r(11..8) g(7..4) b(3..0).
 				constant[0] = (Nibble(instance.Color.W) << 12) | (Nibble(instance.Color.X) << 8) | (Nibble(instance.Color.Y) << 4) | Nibble(instance.Color.Z);
@@ -373,12 +373,12 @@ public sealed partial class Dx12Viewer
 		ulong matrices = _modelGlassInstances.GPUVirtualAddress + (ulong)(frame * frameBytes);
 		ulong constants = matrices + (ulong)matrixRegion;
 		ulong context = _shippedFrameConstants!.GPUVirtualAddress + (ulong)((frame * _shippedFrameBytes) + 2816);
-		Dictionary<ShippedModelWaterVariant, int> pixelTables = [];
-		foreach (ShippedModelWaterVariant variant in draws.Select(draw => draw.Key.Mesh.ModelGlass!.Variant).Distinct())
+		Dictionary<ShippedModelVariant1800, int> pixelTables = [];
+		foreach (ShippedModelVariant1800 variant in draws.Select(draw => draw.Key.Mesh.ModelGlass!.Variant).Distinct())
 		{
 			int tableFirst = _modelGlassPixelBase + (((_modelGlassPixelOrder.IndexOf(variant) * FrameCount) + frame) * _modelGlassPixelSlots);
 			pixelTables[variant] = tableFirst;
-			foreach (FxoRootParameter parameter in variant.Technique.Parameters.Where(parameter => ModelWaterKind(parameter) == ModelWaterTableKind.Pixel))
+			foreach (FxoRootParameter parameter in variant.Technique.Parameters.Where(parameter => ModelWaterKind(parameter) == ShippedModelTableKind.Pixel))
 			{
 				int slot = tableFirst;
 				foreach (FxoDescriptorRange range in parameter.Ranges)
@@ -390,12 +390,12 @@ public sealed partial class Dx12Viewer
 				}
 			}
 		}
-		ShippedModelWaterVariant? bound = null;
+		ShippedModelVariant1800? bound = null;
 		int parts = 0;
-		foreach ((ModelWaterDraw key, uint first, uint count) in draws)
+		foreach ((ShippedModelDraw key, uint first, uint count) in draws)
 		{
-			ShippedModelWaterMesh glass = key.Mesh.ModelGlass!;
-			ShippedModelWaterVariant variant = glass.Variant;
+			ShippedModelMesh1800 glass = key.Mesh.ModelGlass!;
+			ShippedModelVariant1800 variant = glass.Variant;
 			if (!ReferenceEquals(bound, variant))
 			{
 				bound = variant;

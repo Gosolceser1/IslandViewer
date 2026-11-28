@@ -753,6 +753,8 @@ public sealed partial class Dx12Viewer : IDisposable
 		public required Vector3 DiffuseColor { get; init; }
 		public required float AlphaRef { get; init; }
 		public required bool DoubleSided { get; init; }
+		/// <summary>The MATERIAL's <c>WATER_CUTOUT_ENABLED</c>: the fallback PSO writes the ocean cut-out stencil.</summary>
+		public bool WaterCutout { get; init; }
 		/// <summary>The shipped coarser levels by level (slot 0 is the mesh's own buffers); null with no ladder.</summary>
 		public PropLevelBuffers?[]? Levels { get; init; }
 
@@ -762,16 +764,16 @@ public sealed partial class Dx12Viewer : IDisposable
 		public ShippedPlantMesh? Shipped { get; set; }
 
 		/// <summary>Set when this ShaderID 7 mesh draws through the compiled model_water variant.</summary>
-		public ShippedModelWaterMesh? ModelWater { get; set; }
+		public ShippedModelMesh1800? ModelWater { get; set; }
 
 		/// <summary>Set when this ShaderID 2 MODEL mesh draws through the compiled model_glass variant.</summary>
-		public ShippedModelWaterMesh? ModelGlass { get; set; }
+		public ShippedModelMesh1800? ModelGlass { get; set; }
 
 		/// <summary>The compiled model_pbr pass (ShaderID 8 MODEL part); null keeps Prop.hlsl.</summary>
-		public ShippedModelWaterMesh? ModelPbr { get; set; }
+		public ShippedModelMesh1800? ModelPbr { get; set; }
 
 		/// <summary>Set when this .cfg Terrain DECAL mesh draws through the compiled decal_pbr variant.</summary>
-		public ShippedModelWaterMesh? ShippedDecal { get; set; }
+		public ShippedModelMesh1800? ShippedDecal { get; set; }
 
 		/// <summary><see cref="PropCuller.CategoryOf"/> for a <c>.prp</c> prop; <see cref="PropCuller.NotAProp"/> otherwise.</summary>
 		public int DistanceCategory { get; init; } = PropCuller.NotAProp;

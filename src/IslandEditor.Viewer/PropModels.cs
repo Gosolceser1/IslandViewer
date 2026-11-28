@@ -787,7 +787,7 @@ public sealed partial class PropScene
 	/// 0.5 constant, glow only when the material declares it), shared so the same document cannot
 	/// shade differently depending on whether a PropGrid or a placement reached it.
 	/// </summary>
-	private static PropMaterial CfgMaterial(ObjectMaterial material, string partType)
+	internal static PropMaterial CfgMaterial(ObjectMaterial material, string partType)
 	{
 		return new PropMaterial(
 			material.DiffuseEnabled ? material.DiffusePath : null,
@@ -811,6 +811,13 @@ public sealed partial class PropScene
 		{
 			GlossinessFactor = material.GlossinessFactor,
 			Opacity = material.Opacity,
+			// The .cfg switches are the model_pbr defines; the draw's texture binding already follows
+			// NormalPath/MetallicPath, and the inspector must not report the normal as "switch off" when
+			// the shipped MATERIAL turned it on.
+			ModelNormalEnabled = material.NormalEnabled,
+			ModelNormalPath = material.NormalEnabled ? material.NormalPath : null,
+			MetallicEnabled = material.MetallicEnabled,
+			WaterCutout = material.WaterCutout,
 		};
 	}
 

@@ -44,7 +44,7 @@ public sealed partial class Dx12Viewer
 
 	private sealed class CutoutPass
 	{
-		public required ShippedModelWaterVariant Variant { get; init; }
+		public required ShippedModelVariant1800 Variant { get; init; }
 		public required string Name { get; init; }
 	}
 
@@ -52,7 +52,7 @@ public sealed partial class Dx12Viewer
 	{
 		public required CutoutVolume Volume { get; init; }
 		public required List<CutoutPass> Passes { get; init; }
-		public required Dictionary<ShippedModelWaterVariant, ShippedModelWaterMesh> Tables { get; init; }
+		public required Dictionary<ShippedModelVariant1800, ShippedModelMesh1800> Tables { get; init; }
 		public required ID3D12Resource Vertices { get; init; }
 		public required ID3D12Resource Indices { get; init; }
 		public required uint Stride { get; init; }
@@ -61,7 +61,7 @@ public sealed partial class Dx12Viewer
 	}
 
 	private readonly List<CutoutGpu> _cutouts = [];
-	private readonly Dictionary<string, ShippedModelWaterVariant> _cutoutVariants = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, ShippedModelVariant1800> _cutoutVariants = new(StringComparer.OrdinalIgnoreCase);
 	private ID3D12DescriptorHeap? _cutoutHeap;
 	private ID3D12Resource? _cutoutMaterials;
 	private ID3D12Resource? _cutoutInstances;
@@ -112,7 +112,7 @@ public sealed partial class Dx12Viewer
 					families[effectPath] = family;
 					Console.WriteLine($"shipped  cutout {Path.GetFileName(effectPath)}: {family.Variants} local define set(s) for this device, vocabulary {string.Join(' ', family.Vocabulary.Order(StringComparer.Ordinal))}");
 				}
-				HashSet<string> locals = ModelWaterLocals(family, fields);
+				HashSet<string> locals = ShippedModelLocals(family, fields);
 				string? path = family.Find(locals);
 				if (path == null)
 				{
@@ -159,31 +159,31 @@ public sealed partial class Dx12Viewer
 		int blocks = 0, materialSlots = 0;
 		foreach ((_, List<CutoutPass> passes) in accepted)
 		{
-			foreach (ShippedModelWaterVariant variant in passes.Select(pass => pass.Variant).Distinct())
+			foreach (ShippedModelVariant1800 variant in passes.Select(pass => pass.Variant).Distinct())
 			{
-				materialSlots += ModelWaterTableSlots(variant, ModelWaterTableKind.Material);
+				materialSlots += ShippedModelTableSlots(variant, ShippedModelTableKind.Material);
 				blocks += 2;
 			}
 		}
 		_cutoutHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, materialBase + materialSlots), DescriptorHeapFlags.ShaderVisible, 0));
 		CpuDescriptorHandle start = _cutoutHeap.GetCPUDescriptorHandleForHeapStart();
-		_cutoutMaterials = CreateUploadBuffer((ulong)(Math.Max(1, blocks) * ModelWaterBlockBytes));
-		Span<byte> materialData = _cutoutMaterials.Map<byte>(0, Math.Max(1, blocks) * ModelWaterBlockBytes);
+		_cutoutMaterials = CreateUploadBuffer((ulong)(Math.Max(1, blocks) * ShippedModelBlockBytes));
+		Span<byte> materialData = _cutoutMaterials.Map<byte>(0, Math.Max(1, blocks) * ShippedModelBlockBytes);
 		materialData.Clear();
 		int cursor = materialBase, block = 0, instanceCursor = 0;
 		HashSet<string> unwritten = new(StringComparer.Ordinal);
 		foreach ((CutoutVolume volume, List<CutoutPass> passes) in accepted)
 		{
 			IReadOnlyDictionary<string, string> fields = volume.Material.CutoutFields!;
-			Dictionary<ShippedModelWaterVariant, ShippedModelWaterMesh> tables = [];
-			foreach (ShippedModelWaterVariant variant in passes.Select(pass => pass.Variant).Distinct())
+			Dictionary<ShippedModelVariant1800, ShippedModelMesh1800> tables = [];
+			foreach (ShippedModelVariant1800 variant in passes.Select(pass => pass.Variant).Distinct())
 			{
 				Dictionary<int, int> parameterTables = [];
 				int nextBlock = 0;
 				for (int p = 0; p < variant.Technique.Parameters.Count; p++)
 				{
 					FxoRootParameter parameter = variant.Technique.Parameters[p];
-					if (ModelWaterKind(parameter) != ModelWaterTableKind.Material)
+					if (ModelWaterKind(parameter) != ShippedModelTableKind.Material)
 					{
 						continue;
 					}
@@ -195,19 +195,19 @@ public sealed partial class Dx12Viewer
 							string kind = RangeClass(range.Type);
 							string? name = NameFor(variant.Names, parameter.Visibility, kind, range.Space, range.BaseRegister + i);
 							CpuDescriptorHandle handle = Handle(start, increment, cursor++);
-							ulong address = _cutoutMaterials.GPUVirtualAddress + (ulong)((block + Math.Min(nextBlock, 1)) * ModelWaterBlockBytes);
+							ulong address = _cutoutMaterials.GPUVirtualAddress + (ulong)((block + Math.Min(nextBlock, 1)) * ShippedModelBlockBytes);
 							if (kind == "cbv")
 							{
 								if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 								{
-									WriteModelWaterBlock(materialData.Slice((block + nextBlock) * ModelWaterBlockBytes, ModelWaterBlockBytes), layout, fields, unwritten);
+									WriteModelWaterBlock(materialData.Slice((block + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten);
 									nextBlock++;
 								}
 								else if (name != null)
 								{
 									Log.Omission("RO-CUTOUT", "cutout.cbv:" + name, $"cutout: constant block {name} of {Path.GetFileName(variant.Path)} is not written by the cutout pass; it reads zeros");
 								}
-								_device.CreateConstantBufferView(new ConstantBufferViewDescription(address, ModelWaterBlockBytes), handle);
+								_device.CreateConstantBufferView(new ConstantBufferViewDescription(address, ShippedModelBlockBytes), handle);
 								continue;
 							}
 							if (name != null)
@@ -219,7 +219,7 @@ public sealed partial class Dx12Viewer
 					}
 				}
 				block += 2;
-				tables[variant] = new ShippedModelWaterMesh { Variant = variant, MaterialTables = parameterTables, VertexBuffers = [], Stride = (uint)volume.Mesh.RawStride };
+				tables[variant] = new ShippedModelMesh1800 { Variant = variant, MaterialTables = parameterTables, VertexBuffers = [], Stride = (uint)volume.Mesh.RawStride };
 			}
 			byte[] indexBytes = new byte[volume.Mesh.Indices.Length * 4];
 			Buffer.BlockCopy(volume.Mesh.Indices, 0, indexBytes, 0, indexBytes.Length);
@@ -244,7 +244,7 @@ public sealed partial class Dx12Viewer
 			Log.NotFound("NF-CUTOUT", "cutout.constant:" + name, $"cutout: material constant {name} is declared by the compiled variant but at least one cutout MATERIAL of this scene does not carry the field; it stays 0 there");
 		}
 		_cutoutCapacity = Math.Max(1, instanceCursor);
-		_cutoutInstances = CreateUploadBuffer((ulong)(_cutoutCapacity * (ModelWaterMatrixBytes + ModelWaterInstanceBytes) * FrameCount));
+		_cutoutInstances = CreateUploadBuffer((ulong)(_cutoutCapacity * (ShippedModelMatrixBytes + ShippedModelInstanceBytes) * FrameCount));
 		EnsureShippedFrameResources(_cutoutVariants.Values.First().Buffers);
 		WriteCutoutInstances();
 
@@ -262,7 +262,7 @@ public sealed partial class Dx12Viewer
 		FxoDocument document = FxoDocument.Read(bytes, GameProfiles.Anno1800.FileDb, path);
 		FxoEffectFile effect = FxoEffect.Read(bytes);
 		FxoTechnique technique = document.Techniques.First(item => item.Name == "CutOut");
-		if (technique.Parameters.Any(parameter => ModelWaterKind(parameter) == ModelWaterTableKind.Pixel))
+		if (technique.Parameters.Any(parameter => ModelWaterKind(parameter) == ShippedModelTableKind.Pixel))
 		{
 			throw new InvalidDataException($"{Path.GetFileName(path)} CutOut declares a per-frame input table the cutout pass does not fill");
 		}
@@ -270,7 +270,7 @@ public sealed partial class Dx12Viewer
 		for (int index = 0; index < technique.Passes.Count; index++)
 		{
 			string key = path + "|" + vertexFormat + "|" + index;
-			if (!_cutoutVariants.TryGetValue(key, out ShippedModelWaterVariant? variant))
+			if (!_cutoutVariants.TryGetValue(key, out ShippedModelVariant1800? variant))
 			{
 				FxoPass pass = technique.Passes[index];
 				ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
@@ -300,7 +300,7 @@ public sealed partial class Dx12Viewer
 				}
 				DepthStencilDescription ds = description.DepthStencilState;
 				Console.WriteLine($"shipped  cutout: {Path.GetFileName(path)} [{string.Join(' ', document.LocalDefines)}] CutOut p{index} {pass.VertexShader}/{pass.PixelShader} block {pass.StateBlocks[0]}: depth {ds.DepthEnable}/{ds.DepthFunc}/{ds.DepthWriteMask}, stencil {ds.StencilEnable} read 0x{ds.StencilReadMask:x2} write 0x{ds.StencilWriteMask:x2} front {ds.FrontFace.StencilFunc}/{ds.FrontFace.StencilPassOp} back {ds.BackFace.StencilFunc}/{ds.BackFace.StencilPassOp} ref {state.StencilRef?.ToString() ?? "none"}, cull {description.RasterizerState.CullMode}, write mask 0x{state.WriteMask:x}; root params {technique.Parameters.Count}");
-				variant = new ShippedModelWaterVariant { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
+				variant = new ShippedModelVariant1800 { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
 				_cutoutVariants[key] = variant;
 			}
 			passes.Add(new CutoutPass { Variant = variant, Name = "p" + index });
@@ -311,7 +311,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>The placements are static: their records are written once into every frame's region.</summary>
 	private void WriteCutoutInstances()
 	{
-		int matrixRegion = _cutoutCapacity * ModelWaterMatrixBytes, frameBytes = matrixRegion + (_cutoutCapacity * ModelWaterInstanceBytes);
+		int matrixRegion = _cutoutCapacity * ShippedModelMatrixBytes, frameBytes = matrixRegion + (_cutoutCapacity * ShippedModelInstanceBytes);
 		Span<byte> all = _cutoutInstances!.Map<byte>(0, frameBytes * FrameCount);
 		for (int frame = 0; frame < FrameCount; frame++)
 		{
@@ -326,11 +326,11 @@ public sealed partial class Dx12Viewer
 						* Matrix4x4.CreateFromQuaternion(instance.Rotation)
 						* Matrix4x4.CreateTranslation(instance.Position.X, instance.Position.Y, instance.Position.Z);
 					// float4x3 in column-major storage (constants_model.fxh:66-67), the layout DrawShippedModelWater writes.
-					Span<float> matrix = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(data.Slice(index * ModelWaterMatrixBytes, ModelWaterMatrixBytes));
+					Span<float> matrix = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(data.Slice(index * ShippedModelMatrixBytes, ShippedModelMatrixBytes));
 					matrix[0] = w.M11; matrix[1] = w.M21; matrix[2] = w.M31; matrix[3] = w.M41;
 					matrix[4] = w.M12; matrix[5] = w.M22; matrix[6] = w.M32; matrix[7] = w.M42;
 					matrix[8] = w.M13; matrix[9] = w.M23; matrix[10] = w.M33; matrix[11] = w.M43;
-					Span<uint> constant = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(data.Slice(matrixRegion + (index * ModelWaterInstanceBytes), ModelWaterInstanceBytes));
+					Span<uint> constant = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(data.Slice(matrixRegion + (index * ShippedModelInstanceBytes), ShippedModelInstanceBytes));
 					uint Nibble(float value) => (uint)Math.Clamp((int)MathF.Round(value * 15f), 0, 15);
 					// model_base.fxh:98-111 GetObjectColor a(15..12) r g b; :207-213 object Y 6.9 fixed point from -4; :197-202 bit 16.
 					constant[0] = (Nibble(instance.Color.W) << 12) | (Nibble(instance.Color.X) << 8) | (Nibble(instance.Color.Y) << 4) | Nibble(instance.Color.Z);
@@ -368,7 +368,7 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		GpuDescriptorHandle gpu = _cutoutHeap.GetGPUDescriptorHandleForHeapStart();
 		int frame = _frameIndex;
-		int matrixRegion = _cutoutCapacity * ModelWaterMatrixBytes, frameBytes = matrixRegion + (_cutoutCapacity * ModelWaterInstanceBytes);
+		int matrixRegion = _cutoutCapacity * ShippedModelMatrixBytes, frameBytes = matrixRegion + (_cutoutCapacity * ShippedModelInstanceBytes);
 		ulong matrices = _cutoutInstances.GPUVirtualAddress + (ulong)(frame * frameBytes);
 		ulong constants = matrices + (ulong)matrixRegion;
 		ulong context = _shippedFrameConstants!.GPUVirtualAddress + (ulong)((frame * _shippedFrameBytes) + 2816);
@@ -382,7 +382,7 @@ public sealed partial class Dx12Viewer
 			_commandList.IASetIndexBuffer(cutout.Indices.GPUVirtualAddress, cutout.IndexCount * 4, Format.R32_UInt);
 			foreach (CutoutPass pass in cutout.Passes)
 			{
-				ShippedModelWaterVariant variant = pass.Variant;
+				ShippedModelVariant1800 variant = pass.Variant;
 				_commandList.SetGraphicsRootSignature(variant.Root);
 				_commandList.SetPipelineState(variant.Pipeline);
 				_commandList.OMSetStencilRef(variant.StencilRef);
@@ -414,7 +414,7 @@ public sealed partial class Dx12Viewer
 
 	private void DisposeCutoutVolumes()
 	{
-		foreach (ShippedModelWaterVariant variant in _cutoutVariants.Values)
+		foreach (ShippedModelVariant1800 variant in _cutoutVariants.Values)
 		{
 			variant.Pipeline.Dispose();
 			variant.Root.Dispose();

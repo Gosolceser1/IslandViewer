@@ -489,6 +489,30 @@ public sealed partial class Dx12Viewer
 		propDescription.RasterizerState = RasterizerDescription.CullNone;
 		_props.PipelineTwoSided = _device.CreateGraphicsPipelineState(propDescription);
 
+		// model_footer.fxh:473-482, the WATER_CUTOUT_ENABLED state block: the model writes
+		// WATER_CUTOUT_STENCIL_REF (1800 bit 1) where it passes the depth test; the ocean's NOT_EQUAL
+		// test on that bit (water_ocean.fx:1228-1239) then leaves the water off the marked pixels.
+		WaterStencil waterCutout = WaterStencil.For(_renderPath.Game);
+		DepthStencilDescription waterCutoutDepth = DepthStencilDescription.Default;
+		DepthStencilOperationDescription waterCutoutFace = new()
+		{
+			StencilFailOp = StencilOperation.Keep,
+			StencilDepthFailOp = StencilOperation.Keep,
+			StencilPassOp = StencilOperation.Replace,
+			StencilFunc = ComparisonFunction.Always,
+		};
+		waterCutoutDepth.StencilEnable = true;
+		waterCutoutDepth.StencilReadMask = (byte)waterCutout.OceanCutoutRef;
+		waterCutoutDepth.StencilWriteMask = (byte)waterCutout.OceanCutoutRef;
+		waterCutoutDepth.FrontFace = waterCutoutFace;
+		waterCutoutDepth.BackFace = waterCutoutFace;
+		propDescription.DepthStencilState = waterCutoutDepth;
+		propDescription.RasterizerState = new RasterizerDescription(CullMode.Back, FillMode.Solid);
+		_props.PipelineWaterCutout = _device.CreateGraphicsPipelineState(propDescription);
+		propDescription.RasterizerState = RasterizerDescription.CullNone;
+		_props.PipelineWaterCutoutTwoSided = _device.CreateGraphicsPipelineState(propDescription);
+		Log.Info("prop.watercutout", $"prop water cut-out: WATER_CUTOUT_ENABLED materials draw with the model pre-pass stencil state (StencilEnable, StencilFunc ALWAYS, StencilPass REPLACE, fail/zfail KEEP, read/write mask {waterCutout.OceanCutoutRef}, per-draw ref {waterCutout.OceanCutoutRef}; model_footer.fxh:473-482) so the ocean's NotEqual {waterCutout.OceanCutoutRef} test skips them");
+
 		// prop_decal.fx:317-334: PREMULT_ALPHA_BLEND_STATES (defines.fxh:266-271), ZWriteEnable FALSE.
 		propDescription.PixelShader = CompileShader(DxcShaderStage.Pixel, "PropPS", "#define PROP_DECAL\n" + propSource, "Prop.hlsl");
 		propDescription.BlendState = new BlendDescription(Blend.One, Blend.InverseSourceAlpha, Blend.InverseDestinationAlpha, Blend.One);

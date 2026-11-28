@@ -22,7 +22,7 @@ namespace IslandEditor.Viewer;
 /// (<c>decal_pbr.fx:530-538</c>: CCW cull, depth test, no depth write, <c>PREMULT_ALPHA_BLEND_STATES</c>).
 ///
 /// <para>The variant is the FxoFamily of <c>data/shaders/fx/decal_pbr.fx</c> chosen by the material's own defines (the model
-/// family's rule, <see cref="ModelWaterLocals"/>). Root signature, input layout, samplers and states come from the variant's FXO
+/// family's rule, <see cref="ShippedModelLocals"/>). Root signature, input layout, samplers and states come from the variant's FXO
 /// records; the per-instance block <c>cbDecal.cDecalInstanceData</c> (<c>constants_decal.fxh</c>, 4 float4 per decal) and every
 /// material constant and texture are written by the RDEF name the compiled stages declare. The decal grid is the engine's
 /// <c>FUN_141e6a490</c> mesh (<see cref="DecalMesh"/>), laid out as the material's <c>P3f_N3f_G3f_T2f_T1f_T1f_T1f</c>.</para>
@@ -56,7 +56,7 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource? _decalInstances;
 	private readonly List<ID3D12Resource> _decalTextures = [];
 	private readonly Dictionary<string, ID3D12Resource?> _decalTextureByPath = new(StringComparer.OrdinalIgnoreCase);
-	private readonly Dictionary<string, ShippedModelWaterVariant> _decalVariants = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, ShippedModelVariant1800> _decalVariants = new(StringComparer.OrdinalIgnoreCase);
 	private readonly HashSet<string> _decalUnbound = new(StringComparer.Ordinal);
 	private readonly HashSet<string> _decalRootSrvReported = new(StringComparer.Ordinal);
 	private int _decalBatchesPerFrame;
@@ -88,7 +88,7 @@ public sealed partial class Dx12Viewer
 		FxoFamily family = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), ShippedTerrainDefines.IndexPath(hash2), globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		Console.WriteLine($"shipped  decal_pbr: {family.Variants} local define set(s) for this device, vocabulary {string.Join(' ', family.Vocabulary.Order(StringComparer.Ordinal))}");
 
-		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelWaterVariant Variant)> drawn = [];
+		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelVariant1800 Variant)> drawn = [];
 		Dictionary<string, int> refused = new(StringComparer.Ordinal);
 		string? firstRefused = null;
 		foreach ((PropModel model, PropGpuMesh mesh) in parts)
@@ -101,7 +101,7 @@ public sealed partial class Dx12Viewer
 			}
 			else
 			{
-				HashSet<string> locals = ModelWaterLocals(family, fields);
+				HashSet<string> locals = ShippedModelLocals(family, fields);
 				string? path = family.Find(locals);
 				if (path == null)
 				{
@@ -111,7 +111,7 @@ public sealed partial class Dx12Viewer
 				{
 					try
 					{
-						ShippedModelWaterVariant? variant = DecalVariant(source, path);
+						ShippedModelVariant1800? variant = DecalVariant(source, path);
 						if (variant == null)
 						{
 							reason = $"the compiled {DecalTechniqueName} pass declares no {DecalStateBlock} state block";
@@ -146,25 +146,25 @@ public sealed partial class Dx12Viewer
 
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		int materialBase = ShippedGlobalSlots * FrameCount;
-		int materialSlots = drawn.Sum(item => ModelWaterTableSlots(item.Variant, ModelWaterTableKind.Material));
+		int materialSlots = drawn.Sum(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Material));
 		_decalHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, materialBase + materialSlots), DescriptorHeapFlags.ShaderVisible, 0));
 		CpuDescriptorHandle start = _decalHeap.GetCPUDescriptorHandleForHeapStart();
-		_decalMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ModelWaterBlockBytes));
-		Span<byte> materialData = _decalMaterials.Map<byte>(0, drawn.Count * 2 * ModelWaterBlockBytes);
+		_decalMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ShippedModelBlockBytes));
+		Span<byte> materialData = _decalMaterials.Map<byte>(0, drawn.Count * 2 * ShippedModelBlockBytes);
 		materialData.Clear();
 		int cursor = materialBase;
 		HashSet<string> unwritten = new(StringComparer.Ordinal);
 		for (int m = 0; m < drawn.Count; m++)
 		{
-			(PropModel model, PropGpuMesh mesh, ShippedModelWaterVariant variant) = drawn[m];
+			(PropModel model, PropGpuMesh mesh, ShippedModelVariant1800 variant) = drawn[m];
 			IReadOnlyDictionary<string, string> fields = model.DecalMaterial!.DecalFields!;
-			ulong blockAddress = _decalMaterials.GPUVirtualAddress + (ulong)(m * 2 * ModelWaterBlockBytes);
+			ulong blockAddress = _decalMaterials.GPUVirtualAddress + (ulong)(m * 2 * ShippedModelBlockBytes);
 			int nextBlock = 0;
 			Dictionary<int, int> tables = [];
 			for (int p = 0; p < variant.Technique.Parameters.Count; p++)
 			{
 				FxoRootParameter parameter = variant.Technique.Parameters[p];
-				if (ModelWaterKind(parameter) != ModelWaterTableKind.Material)
+				if (ModelWaterKind(parameter) != ShippedModelTableKind.Material)
 				{
 					continue;
 				}
@@ -180,8 +180,8 @@ public sealed partial class Dx12Viewer
 						{
 							if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 							{
-								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ModelWaterBlockBytes, ModelWaterBlockBytes), layout, fields, unwritten);
-								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ModelWaterBlockBytes), ModelWaterBlockBytes), handle);
+								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten);
+								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ShippedModelBlockBytes), ShippedModelBlockBytes), handle);
 								nextBlock++;
 							}
 							else
@@ -190,7 +190,7 @@ public sealed partial class Dx12Viewer
 								{
 									ReportDecalUnbound(name, "the material table names a constant block the viewer does not write");
 								}
-								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress, ModelWaterBlockBytes), handle);
+								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress, ShippedModelBlockBytes), handle);
 							}
 							continue;
 						}
@@ -210,7 +210,7 @@ public sealed partial class Dx12Viewer
 					}
 				}
 			}
-			mesh.ShippedDecal = new ShippedModelWaterMesh { Variant = variant, MaterialTables = tables, VertexBuffers = [_staticUploads!.Create(MemoryMarshal.AsBytes(DecalVertices(model).AsSpan()))], Stride = DecalVertexFloats * 4 };
+			mesh.ShippedDecal = new ShippedModelMesh1800 { Variant = variant, MaterialTables = tables, VertexBuffers = [_staticUploads!.Create(MemoryMarshal.AsBytes(DecalVertices(model).AsSpan()))], Stride = DecalVertexFloats * 4 };
 		}
 		_decalMaterials.Unmap(0, null);
 		foreach (string name in unwritten)
@@ -232,9 +232,9 @@ public sealed partial class Dx12Viewer
 		Log.Omission("RO-DECAL", "decal.order", "decal_pbr: 'Decals before Streets' and 'Decals after Streets' draw as one pass after the terrain (the viewer runs no street pass; the subset split by OnStreets is INFERRED, decode job DECAL-1); decals are frustum-culled by their grid sphere only - the decal renderer's distance/fade culling (FadeDuration) is not traced");
 	}
 
-	private ShippedModelWaterVariant? DecalVariant(ArchiveGameDataSource source, string path)
+	private ShippedModelVariant1800? DecalVariant(ArchiveGameDataSource source, string path)
 	{
-		if (_decalVariants.TryGetValue(path, out ShippedModelWaterVariant? existing))
+		if (_decalVariants.TryGetValue(path, out ShippedModelVariant1800? existing))
 		{
 			return existing;
 		}
@@ -286,7 +286,7 @@ public sealed partial class Dx12Viewer
 				}
 			}
 		}
-		ShippedModelWaterVariant variant = new() { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
+		ShippedModelVariant1800 variant = new() { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
 		_decalVariants[path] = variant;
 		string roots = string.Join(", ", technique.Parameters.Select((parameter, p) => parameter.Type == 2
 			? $"[{p}] root CBV {NameFor(names, parameter.Visibility, "cbv", ShippedRootField(parameter, "Space"), ShippedRootField(parameter, "Register")) ?? "(unnamed)"}"
@@ -423,12 +423,12 @@ public sealed partial class Dx12Viewer
 		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		ulong instances = _decalInstances.GPUVirtualAddress + (ulong)(frame * frameBytes);
 		ulong context = _shippedFrameConstants!.GPUVirtualAddress + (ulong)((frame * _shippedFrameBytes) + 2816);
-		ShippedModelWaterVariant? bound = null;
+		ShippedModelVariant1800? bound = null;
 		uint drawnInstances = 0;
 		foreach ((PropGpuMesh mesh, int batchIndex, uint count) in draws)
 		{
-			ShippedModelWaterMesh decal = mesh.ShippedDecal!;
-			ShippedModelWaterVariant variant = decal.Variant;
+			ShippedModelMesh1800 decal = mesh.ShippedDecal!;
+			ShippedModelVariant1800 variant = decal.Variant;
 			if (!ReferenceEquals(bound, variant))
 			{
 				bound = variant;
@@ -441,10 +441,10 @@ public sealed partial class Dx12Viewer
 				FxoRootParameter parameter = variant.Technique.Parameters[p];
 				switch (ModelWaterKind(parameter))
 				{
-					case ModelWaterTableKind.Global:
+					case ShippedModelTableKind.Global:
 						_commandList.SetGraphicsRootDescriptorTable((uint)p, Offset(gpu, increment, frame * ShippedGlobalSlots));
 						continue;
-					case ModelWaterTableKind.Material:
+					case ShippedModelTableKind.Material:
 						_commandList.SetGraphicsRootDescriptorTable((uint)p, Offset(gpu, increment, decal.MaterialTables[p]));
 						continue;
 				}

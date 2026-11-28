@@ -33,13 +33,13 @@ namespace IslandEditor.Viewer;
 public sealed partial class Dx12Viewer
 {
 	/// <summary><c>cModelMatrixBuffer</c> element: <c>float4x3</c> = 48 bytes (RDEF <c>$Element@0:48</c>).</summary>
-	private const int ModelWaterMatrixBytes = 48;
+	private const int ShippedModelMatrixBytes = 48;
 
 	/// <summary><c>cModelInstanceDataBuffer</c> element: <c>int4</c> = 16 bytes (RDEF <c>$Element@0:16</c>).</summary>
-	private const int ModelWaterInstanceBytes = 16;
+	private const int ShippedModelInstanceBytes = 16;
 
 	/// <summary>Per-material constant block size: one 256-byte CBV per material block (D3D12 CBV alignment).</summary>
-	private const int ModelWaterBlockBytes = 256;
+	private const int ShippedModelBlockBytes = 256;
 
 	/// <summary>
 	/// Local defines the engine adds per object, not the material (catalog section 27.2, <c>0x141cb02a0</c>):
@@ -49,7 +49,7 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private static readonly string[] ModelWaterEngineDefines = ["ENABLE_MODEL_SHADOW_GPU_CULLING", "FAST_DX12_MODEL_RENDER_PATH", "VOLUME_DAMAGE_EFFECT"];
 
-	internal sealed class ShippedModelWaterVariant
+	internal sealed class ShippedModelVariant1800
 	{
 		public required string Path { get; init; }
 		public required ID3D12RootSignature Root { get; init; }
@@ -60,26 +60,26 @@ public sealed partial class Dx12Viewer
 		public required uint StencilRef { get; init; }
 	}
 
-	internal sealed class ShippedModelWaterMesh
+	internal sealed class ShippedModelMesh1800
 	{
-		public required ShippedModelWaterVariant Variant { get; init; }
+		public required ShippedModelVariant1800 Variant { get; init; }
 		/// <summary>First descriptor of this mesh's material table (one per root table that is neither global nor per-frame).</summary>
 		public required Dictionary<int, int> MaterialTables { get; init; }
 		public required ID3D12Resource?[] VertexBuffers { get; init; }
 		public required uint Stride { get; init; }
 	}
 
-	private readonly record struct ModelWaterDraw(PropGpuMesh Mesh, int Level);
+	private readonly record struct ShippedModelDraw(PropGpuMesh Mesh, int Level);
 
 	private ID3D12DescriptorHeap? _modelWaterHeap;
 	private ID3D12Resource? _modelWaterMaterials;
 	private ID3D12Resource? _modelWaterInstances;
 	private readonly List<ID3D12Resource> _modelWaterTextures = [];
 	private readonly Dictionary<string, ID3D12Resource?> _modelWaterTextureByPath = new(StringComparer.OrdinalIgnoreCase);
-	private readonly Dictionary<string, ShippedModelWaterVariant> _modelWaterVariants = new(StringComparer.OrdinalIgnoreCase);
-	private readonly Dictionary<ModelWaterDraw, List<(Matrix4x4 World, IslandPropInstance Instance)>> _modelWaterBatches = [];
+	private readonly Dictionary<string, ShippedModelVariant1800> _modelWaterVariants = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<ShippedModelDraw, List<(Matrix4x4 World, IslandPropInstance Instance)>> _modelWaterBatches = [];
 	private readonly HashSet<string> _modelWaterUnbound = new(StringComparer.Ordinal);
-	private readonly List<ShippedModelWaterVariant> _modelWaterPixelOrder = [];
+	private readonly List<ShippedModelVariant1800> _modelWaterPixelOrder = [];
 	private int _modelWaterCapacity;
 	private int _modelWaterProbes;
 
@@ -124,7 +124,7 @@ public sealed partial class Dx12Viewer
 		Console.WriteLine($"shipped  model_water: {family.Variants} local define set(s) for this device, vocabulary {string.Join(' ', family.Vocabulary.Order(StringComparer.Ordinal))}");
 		ReportModelWaterEngineDefines(family);
 
-		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelWaterVariant Variant)> drawn = [];
+		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelVariant1800 Variant)> drawn = [];
 		Dictionary<string, int> refused = new(StringComparer.Ordinal);
 		string? firstRefused = null;
 		foreach ((_, PropModel model, PropGpuMesh mesh) in parts)
@@ -143,7 +143,7 @@ public sealed partial class Dx12Viewer
 			}
 			else
 			{
-				HashSet<string> locals = ModelWaterLocals(family, fields);
+				HashSet<string> locals = ShippedModelLocals(family, fields);
 				path = family.Find(locals);
 				if (path == null)
 				{
@@ -153,7 +153,7 @@ public sealed partial class Dx12Viewer
 				{
 					try
 					{
-						ShippedModelWaterVariant variant = ModelWaterVariant(source, path, format);
+						ShippedModelVariant1800 variant = ModelWaterVariant(source, path, format);
 						if (ShippedPipelines.InputLayout(format).Sum(element => element.Format == Format.R16G16B16A16_Float ? 8 : element.Format == Format.R16G16_Float || element.Format == Format.R8G8B8A8_UNorm ? 4 : 0) != model.Mesh.RawStride)
 						{
 							reason = $"<VertexFormat> {format} does not sum to the mesh's stride {model.Mesh.RawStride}";
@@ -188,33 +188,33 @@ public sealed partial class Dx12Viewer
 
 		// --- descriptor heap: per-frame global tables, per-frame pixel tables, then one table set per mesh -------------
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-		_modelWaterPixelSlots = drawn.Max(item => ModelWaterTableSlots(item.Variant, ModelWaterTableKind.Pixel));
+		_modelWaterPixelSlots = drawn.Max(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Pixel));
 		// The compiled variants pack their per-frame textures into different registers (register 4 is cSmallWaveGradientMap in one
 		// and cWaterFoamMap in another), so every variant owns one per-frame input table per frame, named from its own RDEF.
 		_modelWaterPixelOrder.Clear();
 		_modelWaterPixelOrder.AddRange(_modelWaterVariants.Values);
 		_modelWaterPixelBase = ShippedGlobalSlots * FrameCount;
 		int materialBase = _modelWaterPixelBase + (_modelWaterPixelSlots * FrameCount * _modelWaterPixelOrder.Count);
-		int materialSlots = drawn.Sum(item => ModelWaterTableSlots(item.Variant, ModelWaterTableKind.Material));
+		int materialSlots = drawn.Sum(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Material));
 		_modelWaterHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, materialBase + materialSlots), DescriptorHeapFlags.ShaderVisible, 0));
 		CpuDescriptorHandle start = _modelWaterHeap.GetCPUDescriptorHandleForHeapStart();
-		_modelWaterMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ModelWaterBlockBytes));
-		Span<byte> materialData = _modelWaterMaterials.Map<byte>(0, drawn.Count * 2 * ModelWaterBlockBytes);
+		_modelWaterMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ShippedModelBlockBytes));
+		Span<byte> materialData = _modelWaterMaterials.Map<byte>(0, drawn.Count * 2 * ShippedModelBlockBytes);
 		materialData.Clear();
 		int cursor = materialBase;
 		HashSet<string> unwritten = new(StringComparer.Ordinal);
 		for (int m = 0; m < drawn.Count; m++)
 		{
-			(PropModel model, PropGpuMesh mesh, ShippedModelWaterVariant variant) = drawn[m];
+			(PropModel model, PropGpuMesh mesh, ShippedModelVariant1800 variant) = drawn[m];
 			IReadOnlyDictionary<string, string> fields = model.ModelWaterMaterial!.ModelWaterFields!;
-			ulong blockAddress = _modelWaterMaterials.GPUVirtualAddress + (ulong)(m * 2 * ModelWaterBlockBytes);
+			ulong blockAddress = _modelWaterMaterials.GPUVirtualAddress + (ulong)(m * 2 * ShippedModelBlockBytes);
 			Dictionary<string, (ulong Address, int Offset)> blocks = new(StringComparer.Ordinal);
 			int nextBlock = 0;
 			Dictionary<int, int> tables = [];
 			for (int p = 0; p < variant.Technique.Parameters.Count; p++)
 			{
 				FxoRootParameter parameter = variant.Technique.Parameters[p];
-				if (ModelWaterKind(parameter) != ModelWaterTableKind.Material)
+				if (ModelWaterKind(parameter) != ShippedModelTableKind.Material)
 				{
 					continue;
 				}
@@ -230,9 +230,9 @@ public sealed partial class Dx12Viewer
 						{
 							if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 							{
-								int offset = ((m * 2) + nextBlock) * ModelWaterBlockBytes;
-								WriteModelWaterBlock(materialData.Slice(offset, ModelWaterBlockBytes), layout, fields, unwritten);
-								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ModelWaterBlockBytes), ModelWaterBlockBytes), handle);
+								int offset = ((m * 2) + nextBlock) * ShippedModelBlockBytes;
+								WriteModelWaterBlock(materialData.Slice(offset, ShippedModelBlockBytes), layout, fields, unwritten);
+								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ShippedModelBlockBytes), ShippedModelBlockBytes), handle);
 								nextBlock++;
 							}
 							else
@@ -241,7 +241,7 @@ public sealed partial class Dx12Viewer
 								{
 									ReportModelWaterUnbound(name, "the material table names a constant block the viewer does not write");
 								}
-								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress, ModelWaterBlockBytes), handle);
+								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress, ShippedModelBlockBytes), handle);
 							}
 							continue;
 						}
@@ -258,7 +258,7 @@ public sealed partial class Dx12Viewer
 					buffers[level] = _staticUploads.Create(raw);
 				}
 			}
-			mesh.ModelWater = new ShippedModelWaterMesh { Variant = variant, MaterialTables = tables, VertexBuffers = buffers, Stride = (uint)model.Mesh.RawStride };
+			mesh.ModelWater = new ShippedModelMesh1800 { Variant = variant, MaterialTables = tables, VertexBuffers = buffers, Stride = (uint)model.Mesh.RawStride };
 		}
 		_modelWaterMaterials.Unmap(0, null);
 		foreach (string name in unwritten)
@@ -268,7 +268,7 @@ public sealed partial class Dx12Viewer
 
 		HashSet<int> waterModels = [.. _propMeshByModel.Where(pair => pair.Value.ModelWater != null).Select(pair => pair.Key)];
 		_modelWaterCapacity = Math.Max(1, props.Instances.Count(instance => waterModels.Contains(instance.FileIndex)));
-		_modelWaterInstances = CreateUploadBuffer((ulong)(_modelWaterCapacity * (ModelWaterMatrixBytes + ModelWaterInstanceBytes) * FrameCount));
+		_modelWaterInstances = CreateUploadBuffer((ulong)(_modelWaterCapacity * (ShippedModelMatrixBytes + ShippedModelInstanceBytes) * FrameCount));
 		EnsureShippedFrameResources(drawn[0].Variant.Buffers);
 
 		Log.Info("modelwater.drawn", $"shipped  model_water: {drawn.Count} of {parts.Count} ShaderID 7 part(s) are drawn with the compiled model_water variant (technique Default) through {_modelWaterVariants.Count} variant(s), {_modelWaterCapacity} instance(s); {parts.Count - drawn.Count} keep the generic prop shading");
@@ -282,20 +282,20 @@ public sealed partial class Dx12Viewer
 		Log.Omission("RO-MODEL-WATER", "modelwater.instance", "model_water: cModelInstanceDataBuffer x = instance colour as ARGB4444 (dye 0, no brightness boost, not electrified), y = packed object Y (6.9 fixed point, model_base.fxh:207-213) + EffectsEnabled 1 (no running sequence) + NoTerrainAdapt = !instance.AdaptTerrainHeight, z = 0 (no accumulated sequence time, no damage impacts); the engine's CModelConfig::m_ModelConstant producer is not traced");
 	}
 
-	private enum ModelWaterTableKind { Global, Pixel, Material, Other }
+	private enum ShippedModelTableKind { Global, Pixel, Material, Other }
 
 	/// <summary>A descriptor table's role, read from its ranges: space 1 = global table, space 2 = material, space 0 = per-frame inputs.</summary>
-	private static ModelWaterTableKind ModelWaterKind(FxoRootParameter parameter) =>
-		parameter.Type != 0 || parameter.Ranges.Count == 0 ? ModelWaterTableKind.Other
-		: parameter.Ranges.Any(range => range.Space == 1) ? ModelWaterTableKind.Global
-		: parameter.Ranges.All(range => range.Space == 2) ? ModelWaterTableKind.Material
-		: ModelWaterTableKind.Pixel;
+	private static ShippedModelTableKind ModelWaterKind(FxoRootParameter parameter) =>
+		parameter.Type != 0 || parameter.Ranges.Count == 0 ? ShippedModelTableKind.Other
+		: parameter.Ranges.Any(range => range.Space == 1) ? ShippedModelTableKind.Global
+		: parameter.Ranges.All(range => range.Space == 2) ? ShippedModelTableKind.Material
+		: ShippedModelTableKind.Pixel;
 
-	private static int ModelWaterTableSlots(ShippedModelWaterVariant variant, ModelWaterTableKind kind) =>
+	private static int ShippedModelTableSlots(ShippedModelVariant1800 variant, ShippedModelTableKind kind) =>
 		variant.Technique.Parameters.Where(parameter => ModelWaterKind(parameter) == kind).Sum(parameter => parameter.Ranges.Sum(range => (int)range.Count));
 
 	/// <summary>The local define set: every bare define of the family the material sets non-zero, NUM_BONES_PER_VERTEX=n, and the engine's set.</summary>
-	private static HashSet<string> ModelWaterLocals(FxoFamily family, IReadOnlyDictionary<string, string> fields)
+	private static HashSet<string> ShippedModelLocals(FxoFamily family, IReadOnlyDictionary<string, string> fields)
 	{
 		HashSet<string> locals = new(StringComparer.Ordinal);
 		foreach (string name in family.Vocabulary)
@@ -332,10 +332,10 @@ public sealed partial class Dx12Viewer
 		Log.Info("modelwater.define.shadow", "shipped  model_water: ENABLE_MODEL_SHADOW_GPU_CULLING is defined for every part (added unconditionally by 0x141cb02a0 at 141cb03a6)");
 	}
 
-	private ShippedModelWaterVariant ModelWaterVariant(ArchiveGameDataSource source, string path, string vertexFormat)
+	private ShippedModelVariant1800 ModelWaterVariant(ArchiveGameDataSource source, string path, string vertexFormat)
 	{
 		string key = path + "|" + vertexFormat;
-		if (_modelWaterVariants.TryGetValue(key, out ShippedModelWaterVariant? existing))
+		if (_modelWaterVariants.TryGetValue(key, out ShippedModelVariant1800? existing))
 		{
 			return existing;
 		}
@@ -386,7 +386,7 @@ public sealed partial class Dx12Viewer
 				}
 			}
 		}
-		ShippedModelWaterVariant variant = new() { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
+		ShippedModelVariant1800 variant = new() { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
 		_modelWaterVariants[key] = variant;
 		Console.WriteLine($"shipped  model_water: variant {Path.GetFileName(path)} [{string.Join(' ', document.LocalDefines)}], layout {vertexFormat}, state block {pass.StateBlocks[slot]}");
 		return variant;
@@ -521,12 +521,12 @@ public sealed partial class Dx12Viewer
 		int frame = _frameIndex;
 
 		// Instance records of this frame: matrices first, then the int4 constants, each region frame-indexed.
-		int matrixRegion = _modelWaterCapacity * ModelWaterMatrixBytes, instanceRegion = _modelWaterCapacity * ModelWaterInstanceBytes;
+		int matrixRegion = _modelWaterCapacity * ShippedModelMatrixBytes, instanceRegion = _modelWaterCapacity * ShippedModelInstanceBytes;
 		int frameBytes = matrixRegion + instanceRegion;
 		Span<byte> data = _modelWaterInstances.Map<byte>(0, frameBytes * FrameCount).Slice(frame * frameBytes, frameBytes);
-		List<(ModelWaterDraw Key, uint First, uint Count)> draws = [];
+		List<(ShippedModelDraw Key, uint First, uint Count)> draws = [];
 		uint index = 0;
-		foreach ((ModelWaterDraw key, List<(Matrix4x4 World, IslandPropInstance Instance)> list) in _modelWaterBatches)
+		foreach ((ShippedModelDraw key, List<(Matrix4x4 World, IslandPropInstance Instance)> list) in _modelWaterBatches)
 		{
 			uint first = index;
 			foreach ((Matrix4x4 w, IslandPropInstance instance) in list)
@@ -536,11 +536,11 @@ public sealed partial class Dx12Viewer
 					break;
 				}
 				// float4x3 in column-major storage (constants_model.fxh:66-67): three columns of (M1j, M2j, M3j, M4j).
-				Span<float> matrix = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(data.Slice((int)index * ModelWaterMatrixBytes, ModelWaterMatrixBytes));
+				Span<float> matrix = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(data.Slice((int)index * ShippedModelMatrixBytes, ShippedModelMatrixBytes));
 				matrix[0] = w.M11; matrix[1] = w.M21; matrix[2] = w.M31; matrix[3] = w.M41;
 				matrix[4] = w.M12; matrix[5] = w.M22; matrix[6] = w.M32; matrix[7] = w.M42;
 				matrix[8] = w.M13; matrix[9] = w.M23; matrix[10] = w.M33; matrix[11] = w.M43;
-				Span<uint> constant = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(data.Slice(matrixRegion + ((int)index * ModelWaterInstanceBytes), ModelWaterInstanceBytes));
+				Span<uint> constant = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(data.Slice(matrixRegion + ((int)index * ShippedModelInstanceBytes), ShippedModelInstanceBytes));
 				uint Nibble(float value) => (uint)Math.Clamp((int)MathF.Round(value * 15f), 0, 15);
 				// model_base.fxh:98-111 GetObjectColor: a(15..12) r(11..8) g(7..4) b(3..0).
 				constant[0] = (Nibble(instance.Color.W) << 12) | (Nibble(instance.Color.X) << 8) | (Nibble(instance.Color.Y) << 4) | Nibble(instance.Color.Z);
@@ -577,12 +577,12 @@ public sealed partial class Dx12Viewer
 		ulong context = _shippedFrameConstants!.GPUVirtualAddress + (ulong)((frame * _shippedFrameBytes) + 2816);
 		// The per-frame inputs are re-created every frame, so a source the water pass replaced since the last frame
 		// (the scene colour copy starts as a placeholder) is never sampled stale.
-		Dictionary<ShippedModelWaterVariant, int> pixelTables = [];
-		foreach (ShippedModelWaterVariant variant in draws.Select(draw => draw.Key.Mesh.ModelWater!.Variant).Distinct())
+		Dictionary<ShippedModelVariant1800, int> pixelTables = [];
+		foreach (ShippedModelVariant1800 variant in draws.Select(draw => draw.Key.Mesh.ModelWater!.Variant).Distinct())
 		{
 			int tableFirst = _modelWaterPixelBase + (((_modelWaterPixelOrder.IndexOf(variant) * FrameCount) + frame) * _modelWaterPixelSlots);
 			pixelTables[variant] = tableFirst;
-			foreach (FxoRootParameter parameter in variant.Technique.Parameters.Where(parameter => ModelWaterKind(parameter) == ModelWaterTableKind.Pixel))
+			foreach (FxoRootParameter parameter in variant.Technique.Parameters.Where(parameter => ModelWaterKind(parameter) == ShippedModelTableKind.Pixel))
 			{
 				int slot = tableFirst;
 				foreach (FxoDescriptorRange range in parameter.Ranges)
@@ -594,12 +594,12 @@ public sealed partial class Dx12Viewer
 				}
 			}
 		}
-		ShippedModelWaterVariant? bound = null;
+		ShippedModelVariant1800? bound = null;
 		int parts = 0;
-		foreach ((ModelWaterDraw key, uint first, uint count) in draws)
+		foreach ((ShippedModelDraw key, uint first, uint count) in draws)
 		{
-			ShippedModelWaterMesh water = key.Mesh.ModelWater!;
-			ShippedModelWaterVariant variant = water.Variant;
+			ShippedModelMesh1800 water = key.Mesh.ModelWater!;
+			ShippedModelVariant1800 variant = water.Variant;
 			if (!ReferenceEquals(bound, variant))
 			{
 				bound = variant;
@@ -628,20 +628,20 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>Binds every root parameter of <paramref name="variant"/> after its root signature was set.</summary>
-	private void BindModelWaterRoot(ShippedModelWaterVariant variant, ShippedModelWaterMesh water, uint first, GpuDescriptorHandle gpu, uint increment, int frame, int pixelFirst, ulong matrices, ulong constants, ulong context)
+	private void BindModelWaterRoot(ShippedModelVariant1800 variant, ShippedModelMesh1800 water, uint first, GpuDescriptorHandle gpu, uint increment, int frame, int pixelFirst, ulong matrices, ulong constants, ulong context)
 	{
 		for (int p = 0; p < variant.Technique.Parameters.Count; p++)
 		{
 			FxoRootParameter parameter = variant.Technique.Parameters[p];
 			switch (ModelWaterKind(parameter))
 			{
-				case ModelWaterTableKind.Global:
+				case ShippedModelTableKind.Global:
 					_commandList.SetGraphicsRootDescriptorTable((uint)p, Offset(gpu, increment, frame * ShippedGlobalSlots));
 					continue;
-				case ModelWaterTableKind.Pixel:
+				case ShippedModelTableKind.Pixel:
 					_commandList.SetGraphicsRootDescriptorTable((uint)p, Offset(gpu, increment, pixelFirst));
 					continue;
-				case ModelWaterTableKind.Material:
+				case ShippedModelTableKind.Material:
 					_commandList.SetGraphicsRootDescriptorTable((uint)p, Offset(gpu, increment, water.MaterialTables[p]));
 					continue;
 			}

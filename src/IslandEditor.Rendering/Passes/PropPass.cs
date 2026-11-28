@@ -16,6 +16,16 @@ internal sealed class PropPass : IDisposable
 	public ID3D12PipelineState? PipelineTwoSided { get; set; }
 
 	/// <summary>
+	/// <c>WATER_CUTOUT_ENABLED</c> material state (<c>model_footer.fxh:473-482</c>): the same draw as
+	/// <see cref="Pipeline"/>, plus a stencil write of <c>WATER_CUTOUT_STENCIL_REF</c> (Always/Replace,
+	/// fail/zfail Keep). The ocean's NotEqual test then skips those pixels.
+	/// </summary>
+	public ID3D12PipelineState? PipelineWaterCutout { get; set; }
+
+	/// <inheritdoc cref="PipelineWaterCutout"/>
+	public ID3D12PipelineState? PipelineWaterCutoutTwoSided { get; set; }
+
+	/// <summary>
 	/// The Decal effect's state (<c>prop_decal.fx:317-334</c>): pre-multiplied blend, depth read only, and
 	/// the water-stencil test (<c>EQUAL</c>, ref/mask <c>WATER_STENCIL_REF</c> = 4, all operations
 	/// <c>KEEP</c>). Only the pixels the water passes marked with that bit are drawn.
@@ -87,6 +97,8 @@ internal sealed class PropPass : IDisposable
 	{
 		Pipeline?.Dispose();
 		PipelineTwoSided?.Dispose();
+		PipelineWaterCutout?.Dispose();
+		PipelineWaterCutoutTwoSided?.Dispose();
 		PipelineDecal?.Dispose();
 		PipelineTerrainDecal?.Dispose();
 		RootSignature?.Dispose();
@@ -94,6 +106,8 @@ internal sealed class PropPass : IDisposable
 		ShadowConstants?.Dispose();
 		Pipeline = null;
 		PipelineTwoSided = null;
+		PipelineWaterCutout = null;
+		PipelineWaterCutoutTwoSided = null;
 		PipelineDecal = null;
 		PipelineTerrainDecal = null;
 		RootSignature = null;

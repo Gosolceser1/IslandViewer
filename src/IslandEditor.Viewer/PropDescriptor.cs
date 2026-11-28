@@ -437,6 +437,13 @@ public sealed record PropMaterial(
 	/// </summary>
 	public bool MetallicEnabled { get; init; }
 
+	/// <summary>
+	/// <c>WATER_CUTOUT_ENABLED</c> (<c>model_materials.fxh:208-216</c>): the mesh must not be covered by
+	/// ocean water. The model pre-pass writes <c>WATER_CUTOUT_STENCIL_REF</c> (bit 1 on Anno 1800,
+	/// <c>model_footer.fxh:473-482</c>); the ocean's <c>NOT_EQUAL</c> test then skips those pixels.
+	/// </summary>
+	public bool WaterCutout { get; init; }
+
 	/// <summary><c>cShadowAlphaRef</c>, the Plant shadow cutout (<c>prop_plant.fx:134-141,860-866</c>); null when absent.</summary>
 	public float? ShadowAlphaRef { get; init; }
 

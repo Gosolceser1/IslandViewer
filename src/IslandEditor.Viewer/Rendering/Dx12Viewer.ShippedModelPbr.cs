@@ -33,16 +33,16 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource? _modelPbrInstances;
 	private readonly List<ID3D12Resource> _modelPbrTextures = [];
 	private readonly Dictionary<string, ID3D12Resource?> _modelPbrTextureByPath = new(StringComparer.OrdinalIgnoreCase);
-	private readonly Dictionary<string, ShippedModelWaterVariant> _modelPbrVariants = new(StringComparer.OrdinalIgnoreCase);
-	private readonly Dictionary<ModelWaterDraw, List<(Matrix4x4 World, IslandPropInstance Instance)>> _modelPbrBatches = [];
+	private readonly Dictionary<string, ShippedModelVariant1800> _modelPbrVariants = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<ShippedModelDraw, List<(Matrix4x4 World, IslandPropInstance Instance)>> _modelPbrBatches = [];
 	private readonly HashSet<string> _modelPbrUnbound = new(StringComparer.Ordinal);
-	private readonly List<ShippedModelWaterVariant> _modelPbrPixelOrder = [];
+	private readonly List<ShippedModelVariant1800> _modelPbrPixelOrder = [];
 	private int _modelPbrCapacity;
 	private int _modelPbrPixelBase;
 	private int _modelPbrPixelSlots;
 	private bool _modelPbrGlobalsWritten;
 	private double _modelPbrLogTime = -10;
-	private readonly Dictionary<ShippedModelWaterVariant, ShippedModelWaterVariant> _modelPbrPrePasses = [];
+	private readonly Dictionary<ShippedModelVariant1800, ShippedModelVariant1800> _modelPbrPrePasses = [];
 	private readonly Dictionary<PropGpuMesh, int> _modelPbrBones = [];
 	private int _modelPbrMatrixCapacity;
 
@@ -113,7 +113,7 @@ public sealed partial class Dx12Viewer
 		FxoFamily family = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), ShippedTerrainDefines.IndexPath(hash2), globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		Console.WriteLine($"shipped  model_pbr: {family.Variants} local define set(s) for this device, vocabulary {string.Join(' ', family.Vocabulary.Order(StringComparer.Ordinal))}");
 
-		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelWaterVariant Variant)> drawn = [];
+		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelVariant1800 Variant)> drawn = [];
 		Dictionary<string, int> refused = new(StringComparer.Ordinal);
 		string? firstRefused = null;
 		foreach ((PropModel model, PropGpuMesh mesh) in parts)
@@ -128,7 +128,7 @@ public sealed partial class Dx12Viewer
 			{
 				// The material's own switches, NUM_BONES_PER_VERTEX and the engine's per-object set (0x141cb02a0, the rule the
 				// model_water path documents) - the selector is the model family's, not water-specific.
-				HashSet<string> locals = ModelWaterLocals(family, fields);
+				HashSet<string> locals = ShippedModelLocals(family, fields);
 				string? path = family.Find(locals);
 				if (path == null)
 				{
@@ -138,7 +138,7 @@ public sealed partial class Dx12Viewer
 				{
 					try
 					{
-						ShippedModelWaterVariant? variant = ModelPbrVariant(source, path, format);
+						ShippedModelVariant1800? variant = ModelPbrVariant(source, path, format);
 						if (variant == null)
 						{
 							reason = $"the compiled pass declares no {ModelPbrStateBlock} state block";
@@ -176,30 +176,30 @@ public sealed partial class Dx12Viewer
 		}
 
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-		_modelPbrPixelSlots = drawn.Max(item => ModelWaterTableSlots(item.Variant, ModelWaterTableKind.Pixel));
+		_modelPbrPixelSlots = drawn.Max(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Pixel));
 		_modelPbrPixelOrder.Clear();
 		_modelPbrPixelOrder.AddRange(_modelPbrVariants.Values);
 		_modelPbrPixelBase = ShippedGlobalSlots * FrameCount;
 		int materialBase = _modelPbrPixelBase + (_modelPbrPixelSlots * FrameCount * _modelPbrPixelOrder.Count);
-		int materialSlots = drawn.Sum(item => ModelWaterTableSlots(item.Variant, ModelWaterTableKind.Material));
+		int materialSlots = drawn.Sum(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Material));
 		_modelPbrHeap = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, materialBase + materialSlots), DescriptorHeapFlags.ShaderVisible, 0));
 		CpuDescriptorHandle start = _modelPbrHeap.GetCPUDescriptorHandleForHeapStart();
-		_modelPbrMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ModelWaterBlockBytes));
-		Span<byte> materialData = _modelPbrMaterials.Map<byte>(0, drawn.Count * 2 * ModelWaterBlockBytes);
+		_modelPbrMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ShippedModelBlockBytes));
+		Span<byte> materialData = _modelPbrMaterials.Map<byte>(0, drawn.Count * 2 * ShippedModelBlockBytes);
 		materialData.Clear();
 		int cursor = materialBase;
 		HashSet<string> unwritten = new(StringComparer.Ordinal);
 		for (int m = 0; m < drawn.Count; m++)
 		{
-			(PropModel model, PropGpuMesh mesh, ShippedModelWaterVariant variant) = drawn[m];
+			(PropModel model, PropGpuMesh mesh, ShippedModelVariant1800 variant) = drawn[m];
 			IReadOnlyDictionary<string, string> fields = model.ModelPbrMaterial!.ModelWaterFields!;
-			ulong blockAddress = _modelPbrMaterials.GPUVirtualAddress + (ulong)(m * 2 * ModelWaterBlockBytes);
+			ulong blockAddress = _modelPbrMaterials.GPUVirtualAddress + (ulong)(m * 2 * ShippedModelBlockBytes);
 			int nextBlock = 0;
 			Dictionary<int, int> tables = [];
 			for (int p = 0; p < variant.Technique.Parameters.Count; p++)
 			{
 				FxoRootParameter parameter = variant.Technique.Parameters[p];
-				if (ModelWaterKind(parameter) != ModelWaterTableKind.Material)
+				if (ModelWaterKind(parameter) != ShippedModelTableKind.Material)
 				{
 					continue;
 				}
@@ -215,8 +215,8 @@ public sealed partial class Dx12Viewer
 						{
 							if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 							{
-								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ModelWaterBlockBytes, ModelWaterBlockBytes), layout, fields, unwritten);
-								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ModelWaterBlockBytes), ModelWaterBlockBytes), handle);
+								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten);
+								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ShippedModelBlockBytes), ShippedModelBlockBytes), handle);
 								nextBlock++;
 							}
 							else
@@ -225,7 +225,7 @@ public sealed partial class Dx12Viewer
 								{
 									ReportModelPbrUnbound(name, "the material table names a constant block the viewer does not write");
 								}
-								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress, ModelWaterBlockBytes), handle);
+								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress, ShippedModelBlockBytes), handle);
 							}
 							continue;
 						}
@@ -254,7 +254,7 @@ public sealed partial class Dx12Viewer
 					buffers[level] = _staticUploads.Create(raw);
 				}
 			}
-			mesh.ModelPbr = new ShippedModelWaterMesh { Variant = variant, MaterialTables = tables, VertexBuffers = buffers, Stride = (uint)model.Mesh.RawStride };
+			mesh.ModelPbr = new ShippedModelMesh1800 { Variant = variant, MaterialTables = tables, VertexBuffers = buffers, Stride = (uint)model.Mesh.RawStride };
 			_modelPbrBones[mesh] = BoneMatrixCount(model);
 		}
 		_modelPbrMaterials.Unmap(0, null);
@@ -266,7 +266,7 @@ public sealed partial class Dx12Viewer
 		HashSet<int> pbrModels = [.. _propMeshByModel.Where(pair => pair.Value.ModelPbr != null).Select(pair => pair.Key)];
 		_modelPbrCapacity = Math.Max(1, props.Instances.Count(instance => pbrModels.Contains(instance.FileIndex)));
 		_modelPbrMatrixCapacity = Math.Max(1, props.Instances.Where(instance => pbrModels.Contains(instance.FileIndex)).Sum(instance => _modelPbrBones[_propMeshByModel[instance.FileIndex]]));
-		_modelPbrInstances = CreateUploadBuffer((ulong)(((_modelPbrMatrixCapacity * ModelWaterMatrixBytes) + (_modelPbrCapacity * ModelWaterInstanceBytes)) * FrameCount));
+		_modelPbrInstances = CreateUploadBuffer((ulong)(((_modelPbrMatrixCapacity * ShippedModelMatrixBytes) + (_modelPbrCapacity * ShippedModelInstanceBytes)) * FrameCount));
 		int skinnedParts = _modelPbrBones.Count(pair => pair.Value > 1);
 		if (skinnedParts > 0)
 		{
@@ -281,10 +281,10 @@ public sealed partial class Dx12Viewer
 		Log.Omission("RO-MODEL-PBR", "modelpbr.instance", "model_pbr: cModelInstanceDataBuffer is packed as the model_water path packs it (colour ARGB4444, packed object Y + EffectsEnabled + NoTerrainAdapt, no sequence time); the engine's CModelConfig::m_ModelConstant producer is not traced");
 	}
 
-	private ShippedModelWaterVariant? ModelPbrVariant(ArchiveGameDataSource source, string path, string vertexFormat)
+	private ShippedModelVariant1800? ModelPbrVariant(ArchiveGameDataSource source, string path, string vertexFormat)
 	{
 		string key = path + "|" + vertexFormat;
-		if (_modelPbrVariants.TryGetValue(key, out ShippedModelWaterVariant? existing))
+		if (_modelPbrVariants.TryGetValue(key, out ShippedModelVariant1800? existing))
 		{
 			return existing;
 		}
@@ -331,7 +331,7 @@ public sealed partial class Dx12Viewer
 				}
 			}
 		}
-		ShippedModelWaterVariant variant = new() { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
+		ShippedModelVariant1800 variant = new() { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
 		_modelPbrVariants[key] = variant;
 		// sbModel is ZFunc EQUAL with no depth write (the colour pass behind a depth pre-pass), so the model's own depth comes from
 		// technique ModelNormalsDepth (model_footer.fxh:502-513, state block sbModelNormalsDepth). Its normals output has no
@@ -348,6 +348,7 @@ public sealed partial class Dx12Viewer
 			FxoPass prePass = preTechnique.Passes[0];
 			ID3D12RootSignature preRoot = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, preTechnique));
 			GraphicsPipelineStateDescription preDescription = ShippedPipelines.Pipeline(document, effect, prePass, 0, preRoot, ShippedPipelines.InputLayout(vertexFormat), [Format.R16G16B16A16_Float], FrameDepthFormat, _msaaSamples);
+			ShippedPipelines.PipelineState preState = ShippedPipelines.ApplyStates(document.RenderStates[prePass.StateBlocks[0]]);
 			BlendDescription blend = preDescription.BlendState;
 			blend.RenderTarget[0].RenderTargetWriteMask = ColorWriteEnable.None;
 			preDescription.BlendState = blend;
@@ -366,7 +367,7 @@ public sealed partial class Dx12Viewer
 					}
 				}
 			}
-			_modelPbrPrePasses[variant] = new ShippedModelWaterVariant { Path = path, Root = preRoot, Pipeline = _device.CreateGraphicsPipelineState(preDescription), Technique = preTechnique, Names = preNames, Buffers = buffers, StencilRef = 0 };
+			_modelPbrPrePasses[variant] = new ShippedModelVariant1800 { Path = path, Root = preRoot, Pipeline = _device.CreateGraphicsPipelineState(preDescription), Technique = preTechnique, Names = preNames, Buffers = buffers, StencilRef = preState.StencilRef ?? 0 };
 			if (_modelPbrPrePasses.Count == 1)
 			{
 				Console.WriteLine($"shipped  model_pbr: depth pre-pass ModelNormalsDepth ({prePass.StateBlocks[0]}: depth {preDescription.DepthStencilState.DepthFunc}/{preDescription.DepthStencilState.DepthWriteMask}, colour masked) then ModelDefault {pass.StateBlocks[slot]}");
@@ -417,13 +418,13 @@ public sealed partial class Dx12Viewer
 		GpuDescriptorHandle gpu = _modelPbrHeap.GetGPUDescriptorHandleForHeapStart();
 		int frame = _frameIndex;
 
-		int matrixRegion = _modelPbrMatrixCapacity * ModelWaterMatrixBytes, instanceRegion = _modelPbrCapacity * ModelWaterInstanceBytes;
+		int matrixRegion = _modelPbrMatrixCapacity * ShippedModelMatrixBytes, instanceRegion = _modelPbrCapacity * ShippedModelInstanceBytes;
 		uint matrixCursor = 0;
 		int frameBytes = matrixRegion + instanceRegion;
 		Span<byte> data = _modelPbrInstances.Map<byte>(0, frameBytes * FrameCount).Slice(frame * frameBytes, frameBytes);
-		List<(ModelWaterDraw Key, uint First, uint Count)> draws = [];
+		List<(ShippedModelDraw Key, uint First, uint Count)> draws = [];
 		uint index = 0;
-		foreach ((ModelWaterDraw key, List<(Matrix4x4 World, IslandPropInstance Instance)> list) in _modelPbrBatches)
+		foreach ((ShippedModelDraw key, List<(Matrix4x4 World, IslandPropInstance Instance)> list) in _modelPbrBatches)
 		{
 			uint first = index;
 			foreach ((Matrix4x4 w, IslandPropInstance instance) in list)
@@ -436,12 +437,12 @@ public sealed partial class Dx12Viewer
 				// float4x3 in column-major storage (constants_model.fxh:66-67); one copy per bone in the rest pose.
 				for (int bone = 0; bone < bones; bone++)
 				{
-					Span<float> matrix = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(data.Slice((int)(matrixCursor + bone) * ModelWaterMatrixBytes, ModelWaterMatrixBytes));
+					Span<float> matrix = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(data.Slice((int)(matrixCursor + bone) * ShippedModelMatrixBytes, ShippedModelMatrixBytes));
 					matrix[0] = w.M11; matrix[1] = w.M21; matrix[2] = w.M31; matrix[3] = w.M41;
 					matrix[4] = w.M12; matrix[5] = w.M22; matrix[6] = w.M32; matrix[7] = w.M42;
 					matrix[8] = w.M13; matrix[9] = w.M23; matrix[10] = w.M33; matrix[11] = w.M43;
 				}
-				Span<uint> constant = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(data.Slice(matrixRegion + ((int)index * ModelWaterInstanceBytes), ModelWaterInstanceBytes));
+				Span<uint> constant = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(data.Slice(matrixRegion + ((int)index * ShippedModelInstanceBytes), ShippedModelInstanceBytes));
 				uint Nibble(float value) => (uint)Math.Clamp((int)MathF.Round(value * 15f), 0, 15);
 				// model_base.fxh:98-111 GetObjectColor: a(15..12) r(11..8) g(7..4) b(3..0).
 				constant[0] = (Nibble(instance.Color.W) << 12) | (Nibble(instance.Color.X) << 8) | (Nibble(instance.Color.Y) << 4) | Nibble(instance.Color.Z);
@@ -470,12 +471,12 @@ public sealed partial class Dx12Viewer
 		ulong matrices = _modelPbrInstances.GPUVirtualAddress + (ulong)(frame * frameBytes);
 		ulong constants = matrices + (ulong)matrixRegion;
 		ulong context = _shippedFrameConstants!.GPUVirtualAddress + (ulong)((frame * _shippedFrameBytes) + 2816);
-		Dictionary<ShippedModelWaterVariant, int> pixelTables = [];
-		foreach (ShippedModelWaterVariant variant in draws.Select(draw => draw.Key.Mesh.ModelPbr!.Variant).Distinct())
+		Dictionary<ShippedModelVariant1800, int> pixelTables = [];
+		foreach (ShippedModelVariant1800 variant in draws.Select(draw => draw.Key.Mesh.ModelPbr!.Variant).Distinct())
 		{
 			int tableFirst = _modelPbrPixelBase + (((_modelPbrPixelOrder.IndexOf(variant) * FrameCount) + frame) * _modelPbrPixelSlots);
 			pixelTables[variant] = tableFirst;
-			foreach (FxoRootParameter parameter in variant.Technique.Parameters.Where(parameter => ModelWaterKind(parameter) == ModelWaterTableKind.Pixel))
+			foreach (FxoRootParameter parameter in variant.Technique.Parameters.Where(parameter => ModelWaterKind(parameter) == ShippedModelTableKind.Pixel))
 			{
 				int slot = tableFirst;
 				foreach (FxoDescriptorRange range in parameter.Ranges)
@@ -487,17 +488,17 @@ public sealed partial class Dx12Viewer
 				}
 			}
 		}
-		ShippedModelWaterVariant? bound = null;
+		ShippedModelVariant1800? bound = null;
 		int parts = 0;
 		// Phase 0: ModelNormalsDepth writes the depth; phase 1: ModelDefault sbModel (ZFunc EQUAL) shades it.
 		for (int phase = 0; phase < 2; phase++)
-		foreach ((ModelWaterDraw key, uint first, uint count) in draws)
+		foreach ((ShippedModelDraw key, uint first, uint count) in draws)
 		{
-			ShippedModelWaterMesh pbr = key.Mesh.ModelPbr!;
-			ShippedModelWaterVariant variant = pbr.Variant;
+			ShippedModelMesh1800 pbr = key.Mesh.ModelPbr!;
+			ShippedModelVariant1800 variant = pbr.Variant;
 			if (phase == 0)
 			{
-				if (!_modelPbrPrePasses.TryGetValue(variant, out ShippedModelWaterVariant? pre))
+				if (!_modelPbrPrePasses.TryGetValue(variant, out ShippedModelVariant1800? pre))
 				{
 					continue;
 				}

@@ -305,6 +305,7 @@ public sealed partial class Dx12Viewer
 				// Plant and the other families use the authored .prp cAlphaRef.
 				AlphaRef = string.Equals(model.Type, "SimplePBR", StringComparison.Ordinal) ? 0.3f : model.Material.AlphaRef,
 				DoubleSided = model.Material.DoubleSided,
+				WaterCutout = model.Material.WaterCutout,
 				LocalCenter = (model.Mesh.BoundsMin + model.Mesh.BoundsMax) * 0.5f,
 				LocalRadius = Vector3.Distance(model.Mesh.BoundsMin, model.Mesh.BoundsMax) * 0.5f,
 				// A ShaderID 6 MODEL (model_decal.fx) draws in the decal pass: blended, no depth write (PropModel.ModelDecal).
@@ -868,11 +869,19 @@ public sealed partial class Dx12Viewer
 			ID3D12PipelineState pipeline = decalPass
 				// sbModelDecals (model_decal.fx:76-80) has no water stencil test, like the .cfg terrain decal state.
 				? (mesh.TerrainDecal || mesh.ModelDecal ? _props.PipelineTerrainDecal! : _props.PipelineDecal!)
-				: mesh.DoubleSided ? _props.PipelineTwoSided : _props.Pipeline;
+				: mesh.WaterCutout
+					? (mesh.DoubleSided ? _props.PipelineWaterCutoutTwoSided! : _props.PipelineWaterCutout!)
+					: mesh.DoubleSided ? _props.PipelineTwoSided : _props.Pipeline;
 			if (!ReferenceEquals(pipeline, currentPipeline))
 			{
 				_commandList.SetPipelineState(pipeline);
 				currentPipeline = pipeline;
+				// The PSO carries the stencil enable/mask/ops; the reference is per draw (model_footer.fxh:479,
+				// water_ocean.fx:1239). Only the water-cutout PSOs have stencil enabled.
+				if (mesh.WaterCutout)
+				{
+					_commandList.OMSetStencilRef((uint)(_water?.Stencil ?? WaterStencil.Anno1800).OceanCutoutRef);
+				}
 			}
 
 			WriteInstanceConstants(constants, world, mesh, instance, position.Y);

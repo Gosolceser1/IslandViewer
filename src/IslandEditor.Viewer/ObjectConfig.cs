@@ -202,7 +202,7 @@ public sealed class ObjectConfig
 		"cModelNormalTex", "cClothNormalTex", "cModelMetallicTex",
 		"cDiffuseColor.r", "cDiffuseColor.g", "cDiffuseColor.b",
 		"NORMAL_ENABLED", "METALLIC_TEX_ENABLED", "cAlphaRef",
-		"CUT_OUT_WATER", "CUT_OUT_TERRAIN", "ALPHA_BLEND_ENABLED",
+		"CUT_OUT_WATER", "CUT_OUT_TERRAIN", "ALPHA_BLEND_ENABLED", "WATER_CUTOUT_ENABLED",
 		"cGlossinessFactor", "cOpacity", "GLOW_ENABLED",
 		"cEmissiveColor.r", "cEmissiveColor.g", "cEmissiveColor.b",
 		// The model-water material group (Anno 117's waterfall meshes: Common [ModelWater] with
@@ -938,6 +938,7 @@ public sealed class ObjectConfig
 			(material.Text("ALPHA_BLEND_ENABLED") ?? "0") == "1",
 			material.Text("Name") ?? "")
 		{
+			WaterCutout = (material.Text("WATER_CUTOUT_ENABLED") ?? "0") == "1",
 			GlossinessFactor = Float(material, "cGlossinessFactor"),
 			Opacity = Float(material, "cOpacity"),
 			GlowEnabled = material.Text("GLOW_ENABLED") is { } glow ? glow == "1" : null,
@@ -1163,6 +1164,15 @@ public sealed record ObjectMaterial(
 
 	/// <summary><c>&lt;CUT_OUT_WATER&gt;1</c> (<c>model_cutout.fx:21-27</c>): the volume marks WATER_CUTOUT_STENCIL_REF, which the ocean tests.</summary>
 	public bool CutOutWater { get; init; }
+
+	/// <summary>
+	/// <c>&lt;WATER_CUTOUT_ENABLED&gt;1</c> (<c>model_materials.fxh:208-216</c>, "This mesh can't be
+	/// covered by ocean water"): a material-level water cut-out, distinct from the <c>CUT_OUT_*</c>
+	/// geometry volume. The engine's <c>model_footer.fxh:473-482</c> gives the model pre-pass a stencil
+	/// write of <c>WATER_CUTOUT_STENCIL_REF</c> (1800 bit 1), which the ocean's <c>NOT_EQUAL</c> test
+	/// reads (<c>water_ocean.fx:1228-1239</c>).
+	/// </summary>
+	public bool WaterCutout { get; init; }
 
 	/// <summary>Every scalar field of a cutout material by shipped name; null when the material is not a cutout.</summary>
 	public IReadOnlyDictionary<string, string>? CutoutFields { get; init; }

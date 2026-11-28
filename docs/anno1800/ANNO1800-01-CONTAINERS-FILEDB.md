@@ -554,8 +554,9 @@ field list). In the dialect-A walk of `file.db` path-segment names are value chu
 
 (walked with `next = 8 + size + pad8(size)`; it reproduces the `data/addon01/config/game/asset/audio_texts/...` tree.)
 
-**OPEN:** the per-field decoder that writes the seven qwords of the 0x38-byte entry from a `FileTree` per-file chunk
-was not isolated (§O). Measured content (CONFIRMED data, `GameFileDatabase`, `RdaConsole gameindex`): 442,067 live
+**Feature status (2026-11-28):** the 0x38-byte entry format and the index (live/tombstone/resident counts,
+archive list, MD5) are **HAVE** from the shipped data and the viewer's `GameFileDatabase`; the engine's
+per-field decoder function is **not isolated**, but that is a code-path gap, not a format gap. Measured content (CONFIRMED data, `GameFileDatabase`, `RdaConsole gameindex`): 442,067 live
 records, 442,067 distinct paths, **0 duplicates**, 606,849 tombstones (`deleted`), 5,278 memory-resident records in
 4 embedded resident buffers, 38 archives, sorted by path, MD5 `4e72cc883480ea26b719089537dd6981`,
 `LastArchiveFile` = `maindata/ru_ru0.rda`. The 442,067 records (archive file entries) and the footer's 6,650,774

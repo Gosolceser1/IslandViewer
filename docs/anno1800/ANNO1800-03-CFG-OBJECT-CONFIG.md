@@ -438,6 +438,19 @@ The remaining four shipped tags have no reader in this path:
   with `Width/Height/NoFog/DoubleSided`) therefore serialize **dead fields** for this build, or a reader
   keyed by an id table that was not found. No viewer action: the fields are not a rendering input.
 
+#### 4.4c `DAYNIGHT_TRANSFORM` reader (CONFIRMED fields, 2026-11-28)
+
+`FUN_14f91acf0` reads the block:
+- `+0x18` `Conditions` (int, `FUN_1400903e0`);
+- `+0x20` `FadeTime` (float);
+- `+0x24` `ApplyRandomOffset` (bool);
+- `+0x25` `TimeSlice` (`FUN_141c24310`, a child/time-slice value).
+
+The block is a **time-window switch with a fade and an optional per-object random offset** (4,796 shipped
+occurrences). The runtime application — when it flips the material/visibility and how it compares
+`cTimeOfDay`/`cDayNight` — is still **not decoded**; the viewer has no animation-sequence pass, so these
+blocks stay reported as `no animation sequence pass`.
+
 ### 4.5 "Is everything inside a `.cfg` read?"
 
 No — the split is §4.1–§4.4. The viewer reader reads the geometry node (`MODEL`/`PROP`/`FILE`), the transform

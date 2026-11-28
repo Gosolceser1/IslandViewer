@@ -454,6 +454,15 @@ occurrences). The runtime application — when it flips the material/visibility 
 `cTimeOfDay`/`cDayNight` — is still **not decoded**; the viewer has no animation-sequence pass, so these
 blocks stay reported as `no animation sequence pass`.
 
+**Runtime object (2026-11-28).** Class vtable `0x1451eed70`: serializer thunk `0x141c9c7c0` at slot 13 =
+`FUN_14f91acf0`; object size `0x70`, deleting destructor `0x141cff7d0`. Property getter
+`FUN_141c9c850` returns `TimeSlice` (id `0x131`, `+0x25`), `FadeTime` (`0x132`, `+0x20`) and
+`ApplyRandomOffset` (`0x133`, `+0x24`). The **apply is NOT FOUND**: the vtable's methods were decompiled
+(slots 1/4/6/8/15/19), the type-check scan `CMP reg,0x14` in EAX/ECX/EDX/EBX/ESI/EDI/EBP over
+`0x141c0000..0x141f0000` is **0 hits**, no ICF copy exists, and `FUN_141c9dab0` special-cases type `0xb`
+for another transform. The time compare/fade/material flip and its consumer remain **OPEN**; the viewer's
+"no animation sequence pass" stays honest.
+
 #### 4.4d `PortraitType` reader — `Mirrored` is a portrait flag (CONFIRMED, 2026-11-28)
 
 `FUN_142124680` reads the `PortraitType` block:

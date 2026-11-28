@@ -571,6 +571,15 @@ id → `DXGI_FORMAT` dword table `0x1451f5920`: `[1]=0x37(55), [2]=0x2d(45), [3]
   `D32_FLOAT_S8X24_UINT`. For: `RT_SKY_CUBEMAP` sets `+0x38 = 0x1b` (`renderer.c:446210`, `uStack_d0 = 0x1b`) and that
   cube is `R16G16B16A16_FLOAT` (water doc). Against: leaves `+0x34` unexplained.
 
+**Scan 2026-11-28 (still NOT RESOLVED).** The ordinary texture creation path uses a *different* descriptor:
+`0x141d67d10` (`CTexture12::CreateResource`) reads the format id at `desc+0x14` and indexes the
+EFormat→DXGI table `0x1451f5920` (`auStackX_18[0] = (&UNK_1451f5920)[*(int*)(desc+0x14)]`), and
+`0x141db9cf0` copies `desc+0xc..+0x2c` into the texture object. The `RT_SHADOW_DEPTH` descriptor written by
+`141ea05d0` uses `+0x34/+0x38/+0x3c/+0x40`, so it is **not** a `CTextureDesc`; the conversion/normalisation
+between the two descriptors is not found. Reading A (`+0x34` = format) and Reading B (`+0x38` = format,
+fallback to device depth) therefore both remain possible; the viewer keeps `D32_FLOAT` and prints the
+render omission.
+
 The conversion is an indirect virtual on a derived device class (`141ea06a1: CALL R9`; base vtable slot 3 is the
 pure-call thunk `0x1451ec688[3] = FUN_1443d7da0`). Also from RD3D: `shadowMapDepth` is the `RTT_SHADOW` predefined
 target (index 4, name table `0x1451e4d58`); its `DefineRenderPassIO` `a5 = 4` for passes 5/6/7 and `0x15` for pass 4

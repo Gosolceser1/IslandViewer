@@ -273,7 +273,7 @@ an index; `BuildFromGameIndex` checks `LastArchiveFile`); `RdaFileSystem.TryFind
 `checksum.db Verified`; reads `3rd_party_jailer.xml` (archive 0, 92,807, 2,724), `data/config/game/camera.xml`
 (archive 25, 529,166,871, 6,563), `3rd_party_01.cfg` (resident 0, 5,801), `3rd_party_01.ifo` (resident 2,
 1,405); `ResourceProbe` 3/3 models resolved. Command:
-`tools\RdaConsole\bin\x64\Debug\net10.0\RdaConsole.exe gameindex "<game folder>" [path...]`.
+`tools\projects\RdaConsole\bin\x64\Debug\net10.0\RdaConsole.exe gameindex "<game folder>" [path...]`.
 
 ### 1.5 `.text1`, `.data` = exception directory, `.rdata` globals (from the trie-insert hunt)
 
@@ -1052,7 +1052,7 @@ config in engine order, island data from `gamedata.data`/`rd3d.data`/`.tmc`/`.ct
 `RenderProvenance`; else `NOT FOUND` + `RenderOmission`. Target pipeline `GameBootSequence` (engine.ini →
 file.db → checksum.db → assets → properties → templates) → `GameSession` → `GameIsland` → `GameScene` →
 Renderer. Kept readers: `GameFileDatabase`/`GameFileChecksum`, `RdaFileSystem`/`RdaFileSystemReader`,
-`FileDbDocument`. Migration steps 1–5; gate tools `tools\HardcodeAudit`, `tools\PredefinedTrace` →
+`FileDbDocument`. Migration steps 1–5; gate tools `tools\projects\`, `tools\projects\` →
 `audit/HARDCODE-AUDIT.md`, `HARDCODE-AUDIT-TABLES.md`, `PREDEFINED-VALUES.md` (no CI). Carried findings (owned
 elsewhere: water → `water/ANNO1800-WATER.md`, DDS → 05, shaders → 06, sound → 22): water blocks = `WaterInfos`
 64×64 over 128×128 (2 WU; vanish with `ISLANDEDITOR_WATER_FFT=0`; viewed at distance 137.2, fov 0.873);

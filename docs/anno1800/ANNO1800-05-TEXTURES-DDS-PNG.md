@@ -66,8 +66,8 @@ them by subject. Old merged § and source § → new §:
 Game `C:\Program Files (x86)\Steam\steamapps\common\Anno 1800`; index `file.db` v3, 442,067 live files, 38 archives, md5
 `4e72cc883480ea26b719089537dd6981`. `.dds`: **160,374** files, **39,222,297,477 bytes** (36.53 GiB). Measured twice:
 `DdsReader` (`src\IslandEditor.Dds`, reads the first 160 bytes of every `.dds` through `GameFileDatabase` +
-`RdaFileSystem.ReadPrefix`, nothing extracted or cached; 2026-11-07) and `tools/DdsChainAudit` (full chain validation,
-2026-11-10). The 2026-11-07 `DdsAudit` run (`tools\DdsAudit.exe "<game>"`) is the same population with fourCC read as text.
+`RdaFileSystem.ReadPrefix`, nothing extracted or cached; 2026-11-07) and `tools/projects/DdsChainAudit` (full chain validation,
+2026-11-10). The 2026-11-07 `DdsAudit` run (`tools\projects\DdsAudit.exe "<game>"`) is the same population with fourCC read as text.
 
 ### 1.1 What the reader reads, and how a format is named
 
@@ -215,7 +215,7 @@ mip` (3, 132,480 B), `uncompressed 32 bpp +mips` (3, 24,114,900 B), into the new
 
 ### 1.4 texconv as the oracle (one file per format)
 
-Each format's smallest file extracted (`tools\RdaConsole\bin\x64\Debug\net10.0\RdaConsole.exe read <gameFolder> <path>
+Each format's smallest file extracted (`tools\projects\RdaConsole\bin\x64\Debug\net10.0\RdaConsole.exe read <gameFolder> <path>
 <outFile>` — `read` because the checked-in build predates `gameindex --out=`; same `RdaFileSystemReader`) and decoded by
 `tools\RDA-Reader-Tools\texconv.exe -nologo -y -ft png --permissive -o <dir> <file>` (DirectXTex). The oracle is
 texconv's `reading <file> (WxH,mips FORMAT DIM)` line. A PNG write failing with `80070032` (R8G8, R16G16) is a WIC
@@ -882,7 +882,7 @@ only block-compression code executed is `terrain_compress.fx` on the GPU; the on
 ## 6. Viewer DDS paths vs the engine (`src/`, 2026-11-08 / 2026-11-10 audit)
 
 Audit scope (2026-11-10): every place the viewer turns a shipped `.dds` into pixels, against the population; no `src/`
-change; tools added `tools/DdsChainAudit`, `tools/DdsDecodeCompare`. Anno 117 not measured. Question: does the reader read
+change; tools added `tools/projects/`, `tools/projects/`. Anno 117 not measured. Question: does the reader read
 all of the file — every format, mip, face, slice — and fail loudly otherwise?
 
 ### 6.1 Which code is the decoder — four parsers
@@ -1056,7 +1056,7 @@ tests `0x200`; all 19 shipped cubes carry `0xFE00`.
 
 1. **BC2/BC3 colour blocks with `c0 <= c1` (latent).** `DdsTexture.FillColours` (`:286-302`) takes the 3-colour +
    transparent-black branch; `DecodeBc2`/`DecodeBc3` (`:100-101`, `:183-200`) reuse it, but BC2/BC3 always use 4
-   colours. `tools/DdsDecodeCompare --synth`, 8×8: `synth BC2 c0>c1/c0<c1, idx2+idx3 diff 32/64 ( 50.0 %) channels >1: 64
+   colours. `tools/projects/DdsDecodeCompare --synth`, 8×8: `synth BC2 c0>c1/c0<c1, idx2+idx3 diff 32/64 ( 50.0 %) channels >1: 64
    max 170`; BC3 same; BC1 `diff 0/64` (its 3-colour mode is correct). Index-3 texels become `(0,0,0)` instead of `(c0 +
    2·c1)/3`. Reach over all 79 BC3/BC2 files (`--bc3audit`, 1,360,128 mip-0 colour blocks): `c0 <= c1` 247,017 (18.16 %),
    of those using index 2/3: 0 → 0 texels affected.
@@ -1100,7 +1100,7 @@ tests `0x200`; all 19 shipped cubes carry `0xFE00`.
 10. One header parser, four copies — `DdsTexture.cs:27-92`, `GpuTextureDecode.cs:98-135`, `RawDds.cs:16-85`,
     `Textures.cs:211-266`/`:391-454`, `SkyCubeDds.cs:34-82`; reuse `src/IslandEditor.Dds/DdsHeader.cs`.
 11. No test covers any DDS decoder — `tests/IslandEditor.Tests` (grep `tests/**/*.cs`: 0 hits for `DdsTexture`,
-    `GpuTextureDecode`, `RawDds`); `tools/DdsDecodeCompare --synth` is 90 % of one.
+    `GpuTextureDecode`, `RawDds`); `tools/projects/DdsDecodeCompare --synth` is 90 % of one.
 
 ## 7. Reproduction
 
@@ -1109,13 +1109,13 @@ dotnet build src\IslandEditor.Dds\IslandEditor.Dds.csproj -c Debug -p:Platform=x
 DdsReader.exe "C:\Program Files (x86)\Steam\steamapps\common\Anno 1800" --out docs\anno1800\readers\DDS-READER.md --oracle <oracle.tsv>
 #   --dump <path> (one header + first 128 bytes), --samples <tsv> (smallest file per format), --depth (3D + arrays)
 
-dotnet build tools/DdsChainAudit -c Release
-tools/DdsChainAudit/bin/Release/net10.0/DdsChainAudit.exe "<game>" %TEMP%\opencode\dds-chain-all.csv
+dotnet build tools/projects/ -c Release
+tools/projects/DdsChainAudit/bin/Release/net10.0/DdsChainAudit.exe "<game>" %TEMP%\opencode\dds-chain-all.csv
 #    -> 160,374 files, 0 unreadable, 0 non-"exact", written <csv>
-dotnet build tools/DdsDecodeCompare -c Release
-tools/DdsDecodeCompare/bin/Release/net10.0-windows/DdsDecodeCompare.exe "<game>" <list.txt> --csv out.csv
-tools/DdsDecodeCompare/.../DdsDecodeCompare.exe "<game>" x --synth | --bc3audit | --bc1ref
-tools/DdsDecodeCompare/.../DdsDecodeCompare.exe "<game>" "<path>" --srgb
+dotnet build tools/projects/ -c Release
+tools/projects/DdsDecodeCompare/bin/Release/net10.0-windows/DdsDecodeCompare.exe "<game>" <list.txt> --csv out.csv
+tools/projects/DdsDecodeCompare/.../DdsDecodeCompare.exe "<game>" x --synth | --bc3audit | --bc1ref
+tools/projects/DdsDecodeCompare/.../DdsDecodeCompare.exe "<game>" "<path>" --srgb
 src/IslandEditor.Viewer/bin/Release/net10.0-windows/IslandViewer.exe --dds "<game>" "<path>"
 #    then: %LOCALAPPDATA%\IslandEditor\log\IslandViewer_LOGFILE_*.log (newest)
 src/IslandEditor.Viewer/bin/Release/net10.0-windows/IslandViewer.exe "<game>" moderate_3rdparty06_01 \

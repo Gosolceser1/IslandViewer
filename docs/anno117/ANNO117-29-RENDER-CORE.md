@@ -13,8 +13,8 @@ Supersedes: -        Superseded by: -
 
 Nothing under `src\` was modified, and no file under `tools\annore\` was edited; the only writes were
 this document and the two tables next to it:
-[audit/pass-registry-117.csv](audit/pass-registry-117.csv) (the 162 registrations) and
-[audit/pass-impl-117.csv](audit/pass-impl-117.csv) (the same rows joined to their thunk,
+[audit/pass-registry-117.csv](../evidence/117/pass-registry-117.csv) (the 162 registrations) and
+[audit/pass-impl-117.csv](../evidence/117/pass-impl-117.csv) (the same rows joined to their thunk,
 implementation target and variant, §1.2c). (The Ghidra install in
 `tools\Ghidra_12.3-DEV_2026-11-24` — then `tools\ghidra_12.2_PUBLIC` — may have written its own
 language cache/lock files, e.g. `x86-64.sla.lock`, as
@@ -227,7 +227,7 @@ Waters` → `MT_INLANDWATER`, `Sky Moon and Stars` → `MT_SKY`, `Clear GUI MRT`
 (two independent methods: the label table read as bytes, and the pass names against the slots).
 
 The full 162-row table (registration address, pass id, MT id + name, logged name, flags) is
-[audit/pass-registry-117.csv](audit/pass-registry-117.csv). Grouped by pass id, in registration
+[audit/pass-registry-117.csv](../evidence/117/pass-registry-117.csv). Grouped by pass id, in registration
 order (the groups are contiguous address ranges in `0x1422a9fe1..0x1422ab7ba`; `/` separates
 registrations, `[…]` is the MT slot):
 
@@ -357,8 +357,8 @@ Both files are published:
 
 | file | what it adds |
 |---|---|
-| [audit/pass-registry-117.csv](audit/pass-registry-117.csv) | the 162 registrations: address, pass id, `MT_` id + name, logged name, flag word |
-| [audit/pass-impl-117.csv](audit/pass-impl-117.csv) | the same rows plus **`thunk`** (4th argument), **`implTarget`** (decoded jump target, 119 rows) and **`variantEdx`** |
+| [audit/pass-registry-117.csv](../evidence/117/pass-registry-117.csv) | the 162 registrations: address, pass id, `MT_` id + name, logged name, flag word |
+| [audit/pass-impl-117.csv](../evidence/117/pass-impl-117.csv) | the same rows plus **`thunk`** (4th argument), **`implTarget`** (decoded jump target, 119 rows) and **`variantEdx`** |
 
 Examples from the join: `Hierarchical Z Generation` → `0x142650890`, `Prepare Tiled Deferred Shading`
 → `0x14264b790`, `Deferred Shading` → `0x14264bcd0`, `Terrain Shadow` → `0x1423ef9b0` (inside the
@@ -1381,7 +1381,7 @@ inventing a rule.
    (`src/IslandEditor.Viewer/Passes/`: `PropPass.cs`, `ShadowPass.cs`, `SkyPass.cs`, `WaterPass.cs`,
    `ReflectionPass.cs`, `PostChain.cs`, …) with no path flag.
 2. **Reproduce the `MT_` enum before anything else.** §1.2. The 49 names are known
-   (`0x1455cf9b0`), the 162 bindings are in [audit/pass-registry-117.csv](audit/pass-registry-117.csv).
+   (`0x1455cf9b0`), the 162 bindings are in [audit/pass-registry-117.csv](../evidence/117/pass-registry-117.csv).
    Without the enum, draw order, culling groups and markers cannot match; the viewer's per-feature
    `Pass` classes do not encode it.
 3. **Dispatch through a pass-id byte list, not a hand-ordered `List<RenderPass>`.** §1.3:

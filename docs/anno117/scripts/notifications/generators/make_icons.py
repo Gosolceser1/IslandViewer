@@ -1,7 +1,7 @@
 import os, subprocess, glob
 from PIL import Image
 
-RD = r"C:\Users\vadim\Desktop\IslandEditor-Old\tools\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe"
+RD = r"C:\Users\vadim\Desktop\IslandEditor-Old\tools\projects\\bin\x64\Release\net10.0\RdaConsole.exe"
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Anno 117 - Pax Romana"
 TEX = r"C:\Users\vadim\Downloads\ModTool_5.55\ModTool\bin\texconv.exe"
 WORK = r"C:\Users\vadim\AppData\Local\Temp\opencode\icons"

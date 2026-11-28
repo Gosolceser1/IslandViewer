@@ -82,7 +82,7 @@ RdaConsole extract "<game>" "data/shaders/include" <out>
 containing `.fx` / `.fxh` (global `find "*.fx"` / `"*.fxh"` — every hit is under those two prefixes), so
 every "the shader does not read key X" claim below is exhaustive over the shipped shader source. The
 compiled side confirms render states and define sets:
-`tools\ShaderAudit "<game>" --dump "data/shaders/cache/<hash>.fxo" <dir>` → `effect.txt`
+`tools\projects\ShaderAudit "<game>" --dump "data/shaders/cache/<hash>.fxo" <dir>` → `effect.txt`
 (`GlobalDefines`/`LocalDefines`/`Techniques`) + `fxc` `.asm`. Do **not** extract `data/shaders/cache` (9 GB of `.fxo`).
 
 ### 2.2 Placed props — the `PropGrid` of every island (CONFIRMED, data counts)
@@ -404,7 +404,7 @@ used at `prop_terrain.fx:296-331`).
 
 No shipped `.fx`/`.fxh` source contains this branch: `model_common.fxh:618` sets `Metallic = 0`. The
 compiled variant `cache/1322b0ad…_0c20b164…_018b50ca2b739bc4a48267fe41bb70f6.fxo` (defines
-`METALLIC_TEX_ENABLED DIFFUSE_ENABLED NORMAL_ENABLED GLOW_ENABLED`, `tools\ShaderAudit --file … --dump`,
+`METALLIC_TEX_ENABLED DIFFUSE_ENABLED NORMAL_ENABLED GLOW_ENABLED`, `tools\projects\ShaderAudit --file … --dump`,
 `03_psProp.asm`) has it:
 
 | line | instruction | meaning |
@@ -999,20 +999,20 @@ with `GLOW_ENABLED 1` and `cAlphaRef 0.5`, e.g. `packages\moderate_3rdparty06_01
 ```powershell
 $game = "C:\Program Files (x86)\Steam\steamapps\common\Anno 1800"
 $out  = "$env:TEMP\opencode\propre-src"
-.\tools\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe extract $game "data/shaders/fx"      $out
-.\tools\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe extract $game "data/shaders/include" $out
+.\tools\projects\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe extract $game "data/shaders/fx"      $out
+.\tools\projects\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe extract $game "data/shaders/include" $out
 $env:ANNO_LOCK_WAIT = "180"
 .\tools\annore\ghidra.ps1 --project ghproj_renderers ptrstr 1451fd340 9   # effect paths
 .\tools\annore\ghidra.ps1 --project ghproj_renderers ptrstr 1451f17f0 9   # type names
 Select-String -Path "$env:TEMP\opencode\annore\corpus\renderer.c" -Pattern "prop_simple_pbr__1451fd340"   # corpus line 503941
-.\tools\ShaderAudit\bin\Debug\net10.0\ShaderAudit.exe $game --dump "data/shaders/cache/<hash>.fxo" "$env:TEMP\propeffect"
+.\tools\projects\ShaderAudit\bin\Debug\net10.0\ShaderAudit.exe $game --dump "data/shaders/cache/<hash>.fxo" "$env:TEMP\propeffect"
 # delivery numbers (§14.0)
 IslandViewer $game moderate_3rdparty06_01 --size 64x64 --screenshot frame.png
 %LOCALAPPDATA%\IslandEditor\log\runs\<session>\events.jsonl   # 'props', 'placement', 'shipped', 'texture' lines
 $prp = "$env:TEMP\opencode\prp-population\all"        # 3,405 flat .prp, from file.db
 $ps  = "$env:TEMP\opencode\propsets.txt"              # RdaConsole read … /prop_sets/prop_sets.xml
 $amb = "$env:TEMP\opencode\windprobe"                 # 116 ambient documents
-tools\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe list $game fused --all
+tools\projects\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe list $game fused --all
 ```
 
 `.rdm` descriptor walk (§4.2, ~20 lines of Python): `u32(0x10)` → root, `u32(root+4)` → meta, `u32(meta+4)` →

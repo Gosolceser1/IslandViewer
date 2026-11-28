@@ -39,12 +39,12 @@ Scratch scripts (all read-only, none imported by the product): `rda_dir.py`, `hi
 Reproduce the headline numbers:
 
 ```powershell
-$rda = "tools\RdaConsole\bin\Release\net10.0\RdaConsole.exe"
+$rda = "tools\projects\RdaConsole\bin\Release\net10.0\RdaConsole.exe"
 $g   = "C:\Program Files (x86)\Steam\steamapps\common\Anno 117 - Pax Romana"
 & $rda info $g shaders.rda
 python -I %TEMP%\opencode\anno117\shaders\rda_dir.py "$g\maindata\shaders.rda" dirs.tsv
 python -I %TEMP%\opencode\anno117\shaders\full_scan.py "$g\maindata\shaders.rda" dirs.tsv full.json
-$sa  = "tools\ShaderAudit\bin\Release\net10.0\ShaderAudit.exe"
+$sa  = "tools\projects\ShaderAudit\bin\Release\net10.0\ShaderAudit.exe"
 & $sa --file <one extracted .fxo> --dump dump1      # 117 effect read by the 1800 FileDB reader
 ```
 

@@ -852,7 +852,7 @@ python %TEMP%\opencode\fft_ab.py          # per-band max/mean difference
 
 # the spectrum arithmetic and the perlin texture statistics
 python %TEMP%\opencode\fft_scale.py
-tools\RdaConsole\bin\Debug\net10.0\RdaConsole.exe read $g "data/graphics/effects/noise/perlin_noise.dds" $env:TEMP\perlin_noise.dds
+tools\projects\R\\bin\Debug\net10.0\RdaConsole.exe read $g "data/graphics/effects/noise/perlin_noise.dds" $env:TEMP\perlin_noise.dds
 python %TEMP%\opencode\perlin_stat.py
 ```
 
@@ -9680,7 +9680,7 @@ decompile files. Corpus files: `corpus\named.c`, `corpus\renderer.c`. EI claimed
 `SequenceCore --find <game> "shaders/fx/water"` (6 files) and `--extract` per file; `--find` is `Program.cs:354-368`,
 `--extract` is `Program.cs:333-353`. `water_ocean.fx` = 57,960 B and **1,401 lines**, `functions_water.fxh`
 16,693 B, `constants_water.fxh` 2,775 B; `RdaConsole.exe extract` returns the same bytes
-(`tools\RdaConsole\README.md`); extracted files go to `%TEMP%`, never the repo
+(`tools\projects\R\\README.md`); extracted files go to `%TEMP%`, never the repo
 (`docs\anno1800\reference\testings\README.md`). EW also confirmed the `cSkyRenderTarget` note in
 `docs\anno1800\process\SEQUENCE-FIRST.md` with the producer address. EFormat id table source:
 `docs\anno1800\reference\testings\RD3D-TARGETS.md:158-185`; engine pass-IO names come from `DefineAllRenderPassIO`.

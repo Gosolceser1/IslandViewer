@@ -19,7 +19,7 @@ Paths used during the work:
 ```
 game        C:\Program Files (x86)\Steam\steamapps\common\Anno 117 - Pax Romana
 source xml  ...\AnnoAssets Update 3.0 ...\Anno117\source_xml_anno117   (assets/templates/properties/texts)
-RdaConsole  tools\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe
+RdaConsole  tools\projects\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe
 texconv/xmltest  ...\ModTool_5.55\ModTool\bin\
 ```
 

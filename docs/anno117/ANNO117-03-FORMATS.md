@@ -9,7 +9,7 @@ carries it, what the first bytes are, and what class of content it is. Nothing h
 nothing is changed; the reader still refuses 117.
 
 Install: `C:\Program Files (x86)\Steam\steamapps\common\Anno 117 - Pax Romana`, measured 2026-11-07.
-Companion machine-readable file: [`formats-117.csv`](formats-117.csv) (one row per extension).
+Companion machine-readable file: [`formats-117.csv`](data/formats-117.csv) (one row per extension).
 
 Deep dives that belong to other documents are marked and only counted here: `.fxo`/`.fx`/`.fxh`
 → [06-SHADERS.md](ANNO117-06-SHADERS.md); `.a7m` `.a7minfo` `.a7me` `.a7t` `.a7te` `.a7tinfo` `.ctt` `.tmc`

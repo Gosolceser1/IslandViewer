@@ -21,7 +21,7 @@ not all-zero — see §6).
 | pass | tool | scope |
 |---|---|---|
 | block/entry walk | `%TEMP%\opencode\anno117\container\rda_probe.py` (raw `rb` reads, `struct`) | **42/42 archives**, 24,023 descriptors, 489,576 entries |
-| member extraction | `tools\RdaConsole\bin\Release\net10.0\RdaConsole.exe read` (the shipped reader, unmodified) | **247 members**, up to 6 per archive, all 42 archives |
+| member extraction | `tools\projects\RdaConsole\bin\Release\net10.0\RdaConsole.exe read` (the shipped reader, unmodified) | **247 members**, up to 6 per archive, all 42 archives |
 | merged-view check | `merged.py` (same walk + the merge rule of `RdaFileSystem.Merge`) | 42/42, 452,124 distinct paths |
 | reader cross-check | `RdaConsole info` (`RdaArchive.Files`) vs the walk | 42/42 archives, counts and byte sums |
 | index cross-check | values already published in `FORMAT-SURVEY.md` §3 (`file_h.db` walk) | used only for comparison, not re-derived |
@@ -439,7 +439,7 @@ verbatim.
 Command per member (the tool is unmodified):
 
 ```
-tools\RdaConsole\bin\Release\net10.0\RdaConsole.exe read "<game>" "<virtual path>" <tmp file>
+tools\projects\RdaConsole\bin\Release\net10.0\RdaConsole.exe read "<game>" "<virtual path>" <tmp file>
 ```
 
 Comparison: extracted length against `+536`, and the extracted bytes against the **raw archive bytes
@@ -763,7 +763,7 @@ python -I rda_probe.py
 python -I merged.py
 python -I member_verify.py
 python -I per_archive_budget.py
-tools\RdaConsole\bin\Release\net10.0\RdaConsole.exe info "<game>"
+tools\projects\RdaConsole\bin\Release\net10.0\RdaConsole.exe info "<game>"
 ```
 
 ### 12.1 Independent cross-check with the shipped reader

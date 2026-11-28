@@ -8,7 +8,7 @@ Question: **for every island in both games, which of its own game's rules would 
 other game?** This is a static rule matrix over the shipped documents. Nothing is converted, nothing
 is rendered, and no engine is run.
 
-Companion data: **[port-rules.csv](port-rules.csv)** — 7,582 rows = 446 islands × 17 rules, no
+Companion data: **[port-rules.csv](data/port-rules.csv)** — 7,582 rows = 446 islands × 17 rules, no
 sample. Columns `island,game,region,size,rule,value,expressible_in_other,note`.
 
 Read-only. Nothing under either install was written. Scratch scripts and every intermediate table
@@ -398,4 +398,4 @@ Scratch, `%TEMP%\opencode\anno117\portrules\`:
 | `trace.py`, `info_tree.py`, `info_probe.py`, `l0.py`, `budget.py`, `check_rules.py` | the byte-level probes quoted in §2.2 and the consistency checks of §2.3 |
 
 Deliverables: **[18-PORT-RULES.md](ANNO117-18-PORT-RULES.md)** (this file) and
-**[port-rules.csv](port-rules.csv)** (7,582 rows).
+**[port-rules.csv](data/port-rules.csv)** (7,582 rows).

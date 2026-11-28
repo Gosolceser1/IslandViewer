@@ -7,7 +7,7 @@ Supersedes: -        Superseded by: -
 Answer to: **field by field, what differs between an Anno 117 island document and an Anno 1800 one,
 and what would a converter have to synthesize, drop or transform in each direction?**
 
-Companion: **[port-schema.csv](port-schema.csv)** — 407 rows, one per `(document, element, parent)`,
+Companion: **[port-schema.csv](data/port-schema.csv)** — 407 rows, one per `(document, element, parent)`,
 with the measured occurrence counts on each side, the verdict and the conversion note.
 
 Read-only. Nothing under either install was written. Scratch tooling and every intermediate dump live in

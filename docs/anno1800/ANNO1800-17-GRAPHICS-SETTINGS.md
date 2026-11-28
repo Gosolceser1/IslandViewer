@@ -2176,7 +2176,7 @@ python tools\annore\re\exe_bytes.py $exe 0x140a70370 --disasm 70       # Quality
 python tools\annore\re\exe_bytes.py $exe 0x140a70580 --disasm 260      # 13 tier keys + clamp
 python tools\annore\re\exe_bytes.py $exe 0x141c72190 --disasm 220      # enginesettings XML reader
 python tools\annore\re\exe_bytes.py "<exe>" <rip target> --ascii
-tools\RdaConsole\bin\Release\net10.0\RdaConsole.exe extract "<game>" \
+tools\projects\RdaConsole\bin\Release\net10.0\RdaConsole.exe extract "<game>" \
     "data/config/engine/enginesettings/default.xml" <dir>
 ```
 

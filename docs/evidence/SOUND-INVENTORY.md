@@ -305,7 +305,7 @@ Field-level unknowns (bytes shown in the sections above):
 ## 6. Reproduce
 
 ```
-dotnet build tools\SoundAudit\SoundAudit.csproj -c Debug -p:Platform=x64 -p:BaseOutputPath=<temp>\ --nologo -v:q
+dotnet build tools\projects\SoundAudit\SoundAudit.csproj -c Debug -p:Platform=x64 -p:BaseOutputPath=<temp>\ --nologo -v:q
 SoundAudit.exe "<game folder>" --out docs\anno1800\readers\SOUND-INVENTORY.md
 ```
 

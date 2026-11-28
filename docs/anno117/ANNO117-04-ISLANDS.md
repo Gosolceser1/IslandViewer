@@ -12,7 +12,7 @@ the file and the field or offset it came from; anything inferred is marked `INFE
 claims state the scan. Scratch scripts and extractions live in
 `%TEMP%\opencode\anno117\islands\` (listed in §8).
 
-The companion file **[islands-117.csv](islands-117.csv)** is the complete enumeration: one row per
+The companion file **[islands-117.csv](data/islands-117.csv)** is the complete enumeration: one row per
 shipped record of the family, 872 rows, no sample.
 
 | column | meaning |

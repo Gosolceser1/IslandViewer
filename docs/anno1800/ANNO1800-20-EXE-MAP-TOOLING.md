@@ -1578,8 +1578,8 @@ Projects: `src\IslandEditor.Core\` (GameInstall, GameProfiles, GamePathTable, mo
 `gamedata.data`/`rd3d.data`, the rd3d header (`FileDbSchema`), island names, bundle/page set, the 10-step verification.
 Tests `dotnet test tests\IslandEditor.Tests -c Release` (xUnit, no install needed). Gates: `--island-audit $game
 island-audit-all.csv`, per-island `--dump-props`, `--screenshot <png> --size 64x64`; results
-`docs\anno1800\audit\ALL-ISLAND-TESTS.md`. Tools: `tools\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe info "<game>"`,
-`dotnet tools\DdsAudit\bin\Debug\net10.0\DdsAudit.dll "<game>" --out report.md`, `tools\FileDbDiff\filedb_layout_probe.py`
+`docs\anno1800\audit\ALL-ISLAND-TESTS.md`. Tools: `tools\projects\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe info "<game>"`,
+`dotnet tools\projects\DdsAudit\bin\Debug\net10.0\DdsAudit.dll "<game>" --out report.md`, `tools\FileDbDiff\filedb_layout_probe.py`
 / `filedb_path_lookup.py`, `format_audit.py --out docs\anno1800\readers\FORMAT-INVENTORY.md`,
 `tools\RDA-Reader-Tools\texconv.exe`, `tools\annore\ghidra.ps1 info`.
 

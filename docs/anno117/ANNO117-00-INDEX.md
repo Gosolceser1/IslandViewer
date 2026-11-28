@@ -58,4 +58,5 @@ Nothing here is planned and nothing is changed: this is a read-only reference.
 | 44 | [Evidence images](ANNO117-44-NOTIFICATION-EVIDENCE.md) | current |
 | 45 | [Scripts used for the notification / icon work](ANNO117-45-NOTIFICATION-SCRIPTS.md) | current |
 
-Data exports (`*.csv`, `*.tsv`) and decompiled dumps (`decompiled/*.c`) sit beside the
+Data exports live in `data/`, decompiled dumps in `decompiled/`, probes in `scripts/`. The captures
+these documents analyse are dated evidence in `docs/evidence/117/`.

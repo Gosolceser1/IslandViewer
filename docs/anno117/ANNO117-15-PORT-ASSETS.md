@@ -16,7 +16,7 @@ game* — and takes as given what [04-ISLANDS.md](ANNO117-04-ISLANDS.md) (the is
 [13-PROP-DESCRIPTOR.md](ANNO117-13-PROP-DESCRIPTOR.md) (the descriptor schemas) already establish. It does
 not re-derive them; where it uses one of their numbers it says so.
 
-Companion file: **[port-assets.csv](port-assets.csv)** — 9,666 rows, one per resolved reference of
+Companion file: **[port-assets.csv](data/port-assets.csv)** — 9,666 rows, one per resolved reference of
 the 29 sampled islands (4,313 rows 117→1800, 5,353 rows 1800→117), columns
 `direction,island,reference,class,source_present,target_present,mapping,note`.
 

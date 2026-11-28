@@ -22,8 +22,8 @@ Companion data files:
 
 | file | rows | content |
 |---|---:|---|
-| [exe-classes.csv](exe-classes.csv) | 3,435 | every `namespace::Class::Method`-shaped string: `scope,offset,count` |
-| [exe-paths.csv](exe-paths.csv) | 433 | every string containing `data/`, `shared/` or `filebrowsercache/`: `path,offset,encoding` |
+| [exe-classes.csv](data/exe-classes.csv) | 3,435 | every `namespace::Class::Method`-shaped string: `scope,offset,count` |
+| [exe-paths.csv](data/exe-paths.csv) | 433 | every string containing `data/`, `shared/` or `filebrowsercache/`: `path,offset,encoding` |
 
 ---
 

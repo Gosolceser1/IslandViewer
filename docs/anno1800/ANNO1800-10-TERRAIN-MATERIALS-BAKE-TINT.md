@@ -1295,7 +1295,7 @@ OPEN: which tint texture retail binds (`cTrnTintPageParams.w`, `01_psTerrain.asm
 same either way, only the source file differs; values of `cTintUVScale` / `cTrnTintPageParams` (no string names; whole-corpus grep empty; the
 `cbTerrainNode` fill of §5.5 gives the tint-page fields from `chunk+0x8c/+0x90/+0x88`); why half scale. Reproduce: `RdaConsole.exe read $game $fxo
 "$env:TEMP\tint.fxo"`, `ShaderAudit.exe --file … --dump …`, `Select-String … -Pattern "t11|t1\.xyzw|0.701000"` (`reference/testings/RD3D-TEXTURES.md`,
-`tools\RdaConsole\README.md`, `tools/SHADER-DECODE.md`).
+`tools\projects\RdaConsole\README.md`, `tools/SHADER-DECODE.md`).
 
 ---
 

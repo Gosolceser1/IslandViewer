@@ -121,7 +121,7 @@ def build_indexes(docs: dict) -> dict[str, str]:
         d = docs[p]
         title = re.sub(r"^Anno 117 — ", "", d["title"] or p).replace("|", "\\|")
         L.append(f"| {number_of(p):02d} | [{title}]({rel}) | {d['status_norm'] or '-'} |")
-    L += ["", "Data exports (`*.csv`, `*.tsv`) and decompiled dumps (`decompiled/*.c`) sit beside the", ""]
+    L += ["", "Data exports live in `data/`, decompiled dumps in `decompiled/`, probes in `scripts/`. The captures", "these documents analyse are dated evidence in `docs/evidence/117/`.", ""]
     out[p117] = "\n".join(L)
 
     # ---------- evidence ----------

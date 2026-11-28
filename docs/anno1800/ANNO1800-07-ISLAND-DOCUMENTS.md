@@ -943,7 +943,7 @@ Ranked unused (impact × population) — all engine read sites **NOT FOUND** unl
 ## 9. Bundle partial-read audit (2026-11-10) and reader reach (2026-11-11)
 
 Source: `audit/READER-BUNDLE-2026-11-10.md` (Anno 1800 retail `maindata`, 301 bundles; measuring tool
-`tools/BundleCensus/` — `Program.cs`, `BezierDetail.cs`, `Rd3dCensus.cs`, `MinInfoCensus.cs`, `MemberCensus.cs`, decoding
+`tools/projects/BundleCensus/` — `Program.cs`, `BezierDetail.cs`, `Rd3dCensus.cs`, `MinInfoCensus.cs`, `MemberCensus.cs`, decoding
 with the project's `FileDbDocument` + `FileDbXmlConverter` and reading the reader's view through
 `GameDataTree.StaticPlacements` / `IslandWater` / `IslandCatalog`). Viewer line numbers are as of 2026-11-10; several
 gaps were closed later (§8).

@@ -11,8 +11,8 @@ Supersedes: `anno1800/archive/HARDCODE-SWEEP.md`, `anno1800/archive/testings/VIE
 `anno1800/audit/PROJECT-AUDIT-SEQUENCE.md`, `anno1800/audit/PROJECT-AUDIT-TOOLS.md`, `anno1800/audit/READER-AUDIT.md`,
 `anno1800/audit/VIEWER-VS-PREVIEW-AUDIT.md`
 Primary elsewhere (generated listings, kept as files, summarised in §11, not pasted):
-`anno1800/audit/HARDCODE-AUDIT.md` (1,513 rows, `tools/HardcodeAudit`), `anno1800/audit/HARDCODE-AUDIT-TABLES.md`
-(644 rows, same tool, later run), `anno1800/audit/PREDEFINED-VALUES.md` (520 literals, `tools/PredefinedTrace`).
+`anno1800/audit/HARDCODE-AUDIT.md` (1,513 rows, `tools/projects/HardcodeAudit`), `anno1800/audit/HARDCODE-AUDIT-TABLES.md`
+(644 rows, same tool, later run), `anno1800/audit/PREDEFINED-VALUES.md` (520 literals, `tools/projects/PredefinedTrace`).
 Regenerate them with the tools rather than editing them. Also the stand-in audit data `audit/standin-audit-2026-11-07/sites.tsv`
 and `literals.tsv`, and `audit/OMISSION-BASELINE-2026-11-07.json`.
 Ledger rows: none yet — proposed rows in §Z
@@ -183,12 +183,12 @@ Distilled 2026-11-27 from the source digest (column rules: note above §1).
 |---|---|---|---|
 | Companion document: `docs\anno1800\audit\INVENTED-AUDIT.md` covers `src\IslandEditor.Viewe… |  | open | `src\IslandEditor.Viewer` |
 | **0. Verdict summary** | | | |
-| **`tools\HardcodeAudit` + `tools\PredefinedTrace`** — Both exist and produce `docs/anno1800/audit/HARDCODE-AUDIT.md`, `docs/anno1800/audit/HARDCODE-AUDIT-TABLES.md` and `docs/anno1800/audit/PREDEFINED-VALUES.md`. N… |  | open |  |
+| **`tools\projects\` + `tools\projects\`** — Both exist and produce `docs/anno1800/audit/HARDCODE-AUDIT.md`, `docs/anno1800/audit/HARDCODE-AUDIT-TABLES.md` and `docs/anno1800/audit/PREDEFINED-VALUES.md`. N… |  | open |  |
 | `tools\annore\*` (PyGhidra layer) — Sound method, several absolute user paths, one cache bug that silently defeats `--raw`. |  | open |  |
 | `tools\annore\apply_types.py` — Absolute paths; struct fields cite a "supplied field map", not an address or a file. |  | open |  |
-| `tools\ShaderAudit` — Clean on the parsing side; one hardcoded game path, one silent fallback, swallowed decode failures. |  | open |  |
-| `tools\DdsAudit` — **Two DXGI format labels are wrong — one of them names a format that does not exist.** |  | open |  |
-| `tools\SoundAudit`, `tools\RdaConsole` — Silent `maindata` fallback; hardcoded shipped-path prefixes. |  | open |  |
+| `tools\projects\ShaderAudit` — Clean on the parsing side; one hardcoded game path, one silent fallback, swallowed decode failures. |  | open |  |
+| `tools\projects\DdsAudit` — **Two DXGI format labels are wrong — one of them names a format that does not exist.** |  | open |  |
+| `tools\projects\`, `tools\projects\` — Silent `maindata` fallback; hardcoded shipped-path prefixes. |  | open |  |
 | `tools\FileDbDiff` — Three absolute Steam paths with no env override; a hardcoded archive count. |  | open |  |
 | `docs\anno1800\reference\testings\VisualTest.ps1` — **Repeats a failure AGENTS.md records verbatim: a hand-written PNG decoder.** Its PASS/FAIL gate is three invented thresholds. |  | gone — `VisualTest.ps1` not in the tree (git ls-files, re-grep 2026-11-27; was open) |  |
 | `*.csproj` / build config — No absolute paths in any csproj. No `Directory.Build.props`, no `.editorconfig`, no `global.json`, no CI, no build wrapper. Two csproj files carry a dead condit… |  | open |  |
@@ -201,12 +201,12 @@ Distilled 2026-11-27 from the source digest (column rules: note above §1).
 | `Directory.Build.props` — absent |  | open | `LangVersion`; `Nullable`; `AllowUnsafeBlocks`; `Platforms` |
 | `Directory.Build.targets` — absent |  | open |  |
 | `.editorconfig` — absent |  | open | `Nullable` |
-| `global.json` — absent | tools\DdsAudit\obj\project.assets.json:64 | open | `TargetFramework`; `net10.0`; `11.0.100-rc.3.26522.148` |
+| `global.json` — absent | tools\projects\DdsAudit\obj\project.assets.json:64 | open | `TargetFramework`; `net10.0`; `11.0.100-rc.3.26522.148` |
 | `NuGet.config` — absent |  | open | `%APPDATA%\NuGet\NuGet.Config` |
 | CI — absent | docs\anno1800\process\BUILD.md:20 | open |  |
 | **2.3 Per-project drift** | | | |
 | `src\IslandEditor.Core\IslandEditor.Core.csproj:7` and… |  | open | `src\IslandEditor.Formats\IslandEditor.Formats.csproj:7`; `<Nullable>annotations</Nullable>` |
-| `src\IslandEditor.Core\IslandEditor.Core.csproj:17` — `<ItemGroup>` with no children;… |  | open | `tools\ShaderAudit\ShaderAudit.csproj:12-16`; `tools\SoundAudit\SoundAudit.csproj:12-16` |
+| `src\IslandEditor.Core\IslandEditor.Core.csproj:17` — `<ItemGroup>` with no children;… |  | open | `tools\projects\\ShaderAudit.csproj:12-16`; `tools\projects\\SoundAudit.csproj:12-16` |
 | two `ProjectReference` entries, the first pointing at `..\..\IslandEditor.Formats\…` (a pa… |  | open | `src\`; `..\..\src\IslandEditor.Formats\…`; `Condition="Exists(...)"`; `ItemGroup`; `IslandEditor.Formats`; `DdsAudit.csproj:13`; `RdaConsole.csproj:13-14` |
 | `src\IslandEditor.Viewer\IslandEditor.Viewer.csproj:44` — `<PackageReference Include="StbI… |  | open | 2.30 |
 | **3. `tools\annore\` — the Ghidra/PyGhidra layer** | | | |
@@ -252,21 +252,21 @@ Distilled 2026-11-27 from the source digest (column rules: note above §1).
 | **`tools/annore/live_read.py:42-44, 102`** — the 2 GB scan budget and `DEFAULT_SCAN_BYTES… | tools/annore/live_read.py:42-44 | open |  |
 | **`tools/annore/parse_fileio.py:59-61`** — `convert()` reuses any existing non-empty `.csv… | tools/annore/parse_fileio.py:59-61 | open | `.csv` |
 | without checking it was produced from the same `.etl` (no mtime, no size, no hash). Re-run… | tools/annore/parse_fileio.py:88, tools\annore\parse_fileio.py:216, tools\annore\query_demo.py:14 | fixed | `cols[9]`; `cols[16]`; `cols[-8]`; `cols[-6]`; `cols[-3]`; `tracerpt`; 4096 |
-| **4. `tools\ShaderAudit`** | | | |
-| Good: `Disassembler.cs:6-9` states the policy ("nothing is reimplemented here, because the… | Disassembler.cs:6-9, Disassembler.cs:67-86, EffectFile.cs:18-23, tools\ShaderAudit\Program.cs:31-36 | open | `fxc.exe`; `dxc.exe`; `PATH`; `EffectFile/Shaders/None`; `EffectFile/GlobalDefines` |
-| `DdsAudit\Program.cs:53-57`, `SoundAudit\Program.cs:26-29` and `RdaConsole\Program.cs:72-7… | DdsAudit\Program.cs:53-57, SoundAudit\Program.cs:26-29, RdaConsole\Program.cs:72-76, tools\ShaderAudit\Program.cs:83 | open |  |
-| **`tools\ShaderAudit\Program.cs:94-98`** | tools\ShaderAudit\Program.cs:94-98 | open |  |
+| **4. `tools\projects\ShaderAudit`** | | | |
+| Good: `Disassembler.cs:6-9` states the policy ("nothing is reimplemented here, because the… | Disassembler.cs:6-9, Disassembler.cs:67-86, EffectFile.cs:18-23, tools\projects\ShaderAudit\Program.cs:31-36 | open | `fxc.exe`; `dxc.exe`; `PATH`; `EffectFile/Shaders/None`; `EffectFile/GlobalDefines` |
+| `DdsAudit\Program.cs:53-57`, `SoundAudit\Program.cs:26-29` and `RdaConsole\Program.cs:72-7… | DdsAudit\Program.cs:53-57, SoundAudit\Program.cs:26-29, RdaConsole\Program.cs:72-76, tools\projects\ShaderAudit\Program.cs:83 | open |  |
+| **`tools\projects\ShaderAudit\Program.cs:94-98`** | tools\projects\ShaderAudit\Program.cs:94-98 | open |  |
 | (`:104`). A file that fails for a *decoder* reason and one that fails because it is not an… | DdsAudit\Program.cs:95 | open | `.fxo` |
-| **`tools\ShaderAudit\EffectFile.cs:101-102`** | tools\ShaderAudit\EffectFile.cs:101-102 | open |  |
+| **`tools\projects\ShaderAudit\EffectFile.cs:101-102`** | tools\projects\ShaderAudit\EffectFile.cs:101-102 | open |  |
 | — when `ByteCodeSize` is present it is stored but **never compared** to `bytes.Length`, so… | Program.cs:138 | open | `ByteCode`; `SourceHash`; 0000000000000000 |
-| **5. `tools\DdsAudit`** | | | |
-| **`tools\DdsAudit\Program.cs:143-148`** | tools\DdsAudit\Program.cs:143-148 | open |  |
-| **`tools\DdsAudit\Program.cs:204`** — `DdsHeader(string Format, int Width, int Height, int… | tools\DdsAudit\Program.cs:204 | open |  |
-| **6. `tools\SoundAudit`, `tools\RdaConsole`, `tools\FileDbDiff`** | | | |
-| **`tools\SoundAudit\Program.cs:26-29`** — the same silent `maindata = gameFolder` fallback… | tools\SoundAudit\Program.cs:26-29 | open |  |
-| **`tools\RdaConsole\Program.cs:72-76`** — same silent `maindata` fallback. | tools\RdaConsole\Program.cs:72-76 | open |  |
-| **`tools\RdaConsole\Program.cs:92`** | tools\RdaConsole\Program.cs:92 | open |  |
-| only as an optional salt input to `GameFileChecksum.Verify` and degrades to `null` when ab… | tools\RdaConsole\Program.cs:168 | open | `data<N>` |
+| **5. `tools\projects\DdsAudit`** | | | |
+| **`tools\projects\DdsAudit\Program.cs:143-148`** | tools\projects\DdsAudit\Program.cs:143-148 | open |  |
+| **`tools\projects\DdsAudit\Program.cs:204`** — `DdsHeader(string Format, int Width, int Height, int… | tools\projects\DdsAudit\Program.cs:204 | open |  |
+| **6. `tools\projects\`, `tools\projects\`, `tools\FileDbDiff`** | | | |
+| **`tools\projects\SoundAudit\Program.cs:26-29`** — the same silent `maindata = gameFolder` fallback… | tools\projects\SoundAudit\Program.cs:26-29 | open |  |
+| **`tools\projects\RdaConsole\Program.cs:72-76`** — same silent `maindata` fallback. | tools\projects\RdaConsole\Program.cs:72-76 | open |  |
+| **`tools\projects\RdaConsole\Program.cs:92`** | tools\projects\RdaConsole\Program.cs:92 | open |  |
+| only as an optional salt input to `GameFileChecksum.Verify` and degrades to `null` when ab… | tools\projects\RdaConsole\Program.cs:168 | open | `data<N>` |
 | — **Fix:** one shared helper that tries `ANNO1800_DIR`, then the two standard Steam roots,… | file_db_diff.py:717-728 | open |  |
 | `min(args.data_archives, len(result.archives))`. `result.archives` already knows the real… | tools\FileDbDiff\file_db_diff.py:705 | open | `merged_data`; `:746`; `None`; `data*` |
 | `--subtree` default `"data/config/engine/ambientsettings/local"` — a hardcoded shipped pat… | tools\FileDbDiff\README.md:45-56 | open | `tools\`; 1,048,916; 441,372; 606,849; 70,852 |
@@ -294,8 +294,8 @@ Distilled 2026-11-27 from the source digest (column rules: note above §1).
 | `tools\FileDbDiff\filedb_path_lookup.py:38` — `…\maindata\file.db` | tools\FileDbDiff\filedb_path_lookup.py:38 | open | `--file` |
 | `tools\FileDbDiff\file_db_diff.py:719-720` — two Steam roots | tools\FileDbDiff\file_db_diff.py:719-720 | open | `ANNO1800_DIR` |
 | `docs\anno1800\reference\testings\VisualTest.ps1:12` — `…\Anno 1800` | docs\anno1800\reference\testings\VisualTest.ps1:12 | gone — `VisualTest.ps1` not in the tree (git ls-files, re-grep 2026-11-27; was open) | `-GameFolder` |
-| `tools\ShaderAudit\Program.cs:83` — `data/shaders/cache/` | tools\ShaderAudit\Program.cs:83 | open | `--prefix` |
-| `tools\SoundAudit\Program.cs:135` — `data/sound/` | tools\SoundAudit\Program.cs:135 | open | `--prefix` |
+| `tools\projects\ShaderAudit\Program.cs:83` — `data/shaders/cache/` | tools\projects\ShaderAudit\Program.cs:83 | open | `--prefix` |
+| `tools\projects\SoundAudit\Program.cs:135` — `data/sound/` | tools\projects\SoundAudit\Program.cs:135 | open | `--prefix` |
 | `tools\FileDbDiff\file_db_diff.py:705` — `data/config/engine/ambientsettings/local` | tools\FileDbDiff\file_db_diff.py:705 | open | `--subtree` |
 | `tools\annore\live_read.py:90-91` — `0.25` / `12.0` scan anchors | tools\annore\live_read.py:90-91 | open | `:216` |
 | `tools\FileDbDiff\file_db_diff.py:703` — 34 archives | tools\FileDbDiff\file_db_diff.py:703 | open | `result.archives` |
@@ -477,7 +477,7 @@ Distilled 2026-11-27 from the source digest (column rules: note above §1).
 
 Every literal under `src/` still unproven for a game/render value; companion `audit/data-vs-code-viewer.tsv` (100 rows:
 74 `code-shape`, 13 `data`, 7 `engine-constant`, 4 `viewer-rule`, 2 `missing-data`; no `engine-default`). Sample: 445
-files / 517 literals (`tools\PredefinedTrace` rerun); committed `PREDEFINED-VALUES.md` (2026-11-07 12:20) 360 literals /
+files / 517 literals (`tools\projects\PredefinedTrace` rerun); committed `PREDEFINED-VALUES.md` (2026-11-07 12:20) 360 literals /
 3 "unproven"; rerun 517 / 245 cited / 233 shape / 39 unproven / 121 files — 38 of the 39 are shape, one engine constant.
 Categories: `data`, `engine-default`, `engine-constant`, `viewer-rule`, `code-shape`, `missing-data`.
 
@@ -1357,7 +1357,7 @@ Distilled 2026-11-27 from the source digest (column rules: note above §1).
 | **2.3 FileDB accepted versions** | | | |
 | src\IslandEditor.Core\Games\GameProfiles.cs:12 — AcceptedVersions { 1, 2, 3 } — engine cod… | src\IslandEditor.Core\Games\GameProfiles.cs:12 | unknown |  |
 | **2.4 `GameIslandFormats(2, 1)`** | | | |
-| src\IslandEditor.Core\Games\GameProfiles.cs:23 — new GameIslandFormats(2, 1) — 2 is the sh… | src\IslandEditor.Core\Games\GameProfiles.cs:23 | open | UNKNOWN — `moderate_3rdparty06_01.a7m`; `tools\RdaConsole\Program.cs`; `EncodeCtt`; `GameProfiles.DeclareLiterals` |
+| src\IslandEditor.Core\Games\GameProfiles.cs:23 — new GameIslandFormats(2, 1) — 2 is the sh… | src\IslandEditor.Core\Games\GameProfiles.cs:23 | open | UNKNOWN — `moderate_3rdparty06_01.a7m`; `tools\projects\RdaConsole\Program.cs`; `EncodeCtt`; `GameProfiles.DeclareLiterals` |
 | **2.5 The provenance ledger covers the profile** | | | |
 | `RenderProvenance` is the mechanism (`src\IslandEditor.Core\Data\RenderProvenance.cs:35`,… | src\IslandEditor.Core\Data\RenderProvenance.cs:35 | kept | `DeclareGame`; `DeclareProfile`; `DeclareBudget`; `DeclareConstant`; `RenderProvenance.Declare*`; `GameProfiles.DeclareLiterals` |
 | (`GameProfiles.cs:48-91`) declares the rd3d word counts, sea level, `TERRAIN_BAKED_TEX_SIZ… | GameProfiles.cs:48-91 | kept | `TERRAIN_BAKED_TEX_SIZE`; `provenance.md` |
@@ -1584,7 +1584,7 @@ Distilled 2026-11-27 from the source digest (column rules: note above §1).
 | vegetation prop set — `gamedata.data`: `GameSessionManager/SessionSettings/VegetationPropSetName`; `config/engine/prop_sets/prop_sets.xml` | src\IslandEditor.Sequence\SequenceVerification.cs:103-131, src\IslandEditor.Sequence\IslandVegetationPropSet.cs:8-12 | unknown | `src\IslandEditor.Sequence\IslandSceneLoader.cs`; `ReadVegetation` |
 | water infos / flow — `rd3d.data` `WaterInfos` block; `WaterFlow` chunk written next to it | docs\anno1800\engine\ENGINE-SEQUENCE-ISLANDS.md:308-314 | unknown | `src` |
 | DDS formats — every `.dds`: `DDS_HEADER` + optional `DDS_HEADER_DXT10`; DXGI_FORMAT, FourCC, D3DFORMAT number, or channel masks | src\IslandEditor.Dds\DdsHeader.cs:77-181, src\IslandEditor.Dds\DdsFormatTables.cs:11-14 | unknown | `src\IslandEditor.Viewer\Assets\DdsTexture.cs`; `GpuTextureDecode.cs`; `CopyTextureRegion`; `E_INVALIDARG`; `src\IslandEditor.Viewer\Assets\GpuTextureDecode.cs` |
-| compiled shaders (`.fxo`, DXBC/DXIL) — `data/shaders/cache/*.fxo`: FileDB `EffectFile`, `GlobalDefines`/`LocalDefines`, `Shaders/None` (`Name`, `ByteCodeSize`, `SourceHash`, `ByteCode`), techniques, … | tools\ShaderAudit\EffectFile.cs:49-53, tools\ShaderAudit\Disassembler.cs:17-25, AUDIT-SHADERS.md:393-395, AUDIT-SHADERS.md:424-426 | unknown | `fxc`; `dxc`; `tools\ShaderAudit`; `src` |
+| compiled shaders (`.fxo`, DXBC/DXIL) — `data/shaders/cache/*.fxo`: FileDB `EffectFile`, `GlobalDefines`/`LocalDefines`, `Shaders/None` (`Name`, `ByteCodeSize`, `SourceHash`, `ByteCode`), techniques, … | tools\projects\ShaderAudit\EffectFile.cs:49-53, tools\projects\ShaderAudit\Disassembler.cs:17-25, AUDIT-SHADERS.md:393-395, AUDIT-SHADERS.md:424-426 | unknown | `fxc`; `dxc`; `tools\projects\ShaderAudit`; `src` |
 | streaming / residency — page index entries, `PageResidency`, `IslandPageStreamer`; editor budget 8 MiB | src\IslandEditor.Sequence\PageResidency.cs:11-90, src\IslandEditor.Sequence\IslandPageStreamer.cs:11-53, src\IslandEditor.Sequence\StreamingSequence.cs:128-198 | fixed |  |
 | page LOD sets (flags) — `Terrain/AllNormalMapLevels/Levels/None/Flags`; `Terrain/TintMapLevels/Levels/None/Flags`; `Terrain/Levels/None/HasMeshArray/bits` grouped by `NodesPerMeshClust… | src\IslandEditor.Sequence\IslandPageSet.cs:10-37 | unknown | `NodesPerMeshCluster`; `src\IslandEditor.Sequence\IslandSceneLoader.cs`; `FlagPages`; `MeshPages` |
 | session template (`.a7t`) — `*.a7t` bundle, `gamedata.data` member | src\IslandEditor.Sequence\SessionAudit.cs:40, src\IslandEditor.Sequence\NameCatalog.cs:98 | unknown | `.a7tinfo`; `SessionAudit` |
@@ -1625,9 +1625,9 @@ Distilled 2026-11-27 from the source digest (column rules: note above §1).
 
 | file | tool | run | counts |
 |---|---|---|---|
-| `audit/HARDCODE-AUDIT.md` | `tools/HardcodeAudit` | 2026-11-06 | P0 36 / P1 520 / P2 836 / P3 121 = 1,513 |
-| `audit/HARDCODE-AUDIT-TABLES.md` | `tools/HardcodeAudit` | 2026-11-07 | P0 33 / P1 183 / P2 360 / P3 68 = 644 |
-| `audit/PREDEFINED-VALUES.md` | `tools/PredefinedTrace` | 2026-11-08 regen | 520 literals, 248 cited, 245 shape, 27 UNPROVEN, 123 files |
+| `audit/HARDCODE-AUDIT.md` | `tools/projects/HardcodeAudit` | 2026-11-06 | P0 36 / P1 520 / P2 836 / P3 121 = 1,513 |
+| `audit/HARDCODE-AUDIT-TABLES.md` | `tools/projects/HardcodeAudit` | 2026-11-07 | P0 33 / P1 183 / P2 360 / P3 68 = 644 |
+| `audit/PREDEFINED-VALUES.md` | `tools/projects/PredefinedTrace` | 2026-11-08 regen | 520 literals, 248 cited, 245 shape, 27 UNPROVEN, 123 files |
 
 Severity: P0 unverified fallback on the data path; P1 unverified elsewhere; P2 verified constant that can still clamp
 or substitute; P3 no substitution risk. Kinds: coalesce fallback, ternary default, clamp bound, zero guard, switch
@@ -1670,7 +1670,7 @@ table cell unescaped; carried here verbatim (sources: `HARDCODE-SEQUENCE.md`, `P
 - `c(?:model\|prop)(?:diff\|normal\|metallic)tex` — texture-slot name regex (§8.5)
 - `graphics|config|shaders|sessions` — archive prefix alternation (§9.2)
 - `<bundle>\|gamedata.data`, `<bundle>\|rd3d.data`, `…a7m|member`, `…moderate_3rdparty06_01.a7m|rd3d.data` — bundle member paths (§6)
-- `fx/terrain_baking.fx:298`, `annore\moderate_01.xml:2`, `tools\FileDbDiff\file_db_diff.py:717-728`, `tools\ShaderAudit\EffectFile.cs:18-23` — cites (§5, §2)
+- `fx/terrain_baking.fx:298`, `annore\moderate_01.xml:2`, `tools\FileDbDiff\file_db_diff.py:717-728`, `tools\projects\ShaderAudit\EffectFile.cs:18-23` — cites (§5, §2)
 
 ## Z. Proposed ledger rows
 

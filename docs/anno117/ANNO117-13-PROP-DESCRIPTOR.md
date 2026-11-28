@@ -19,7 +19,7 @@ with the file and the element or offset it came from; anything inferred is marke
 Absence claims state the scan. Scratch scripts and extractions live in
 `%TEMP%\opencode\anno117\props\` (§13).
 
-Companion data: **[prop-descriptor-elements.csv](prop-descriptor-elements.csv)** — every element
+Companion data: **[prop-descriptor-elements.csv](data/prop-descriptor-elements.csv)** — every element
 path of all four corpora in one table, 1,230 rows, no sample. Column meanings in §6.
 
 ---

@@ -75,7 +75,7 @@ move without editing anything.
 | `src\IslandEditor.Viewer\bin\Release\net10.0\IslandViewer.exe` | `tools\scan-placements.ps1:7` | **wrong TFM** — the project is `net10.0-windows` | n/a (dead) |
 | `src\IslandEditor.Viewer\bin\x64\Debug\net10.0\IslandViewer.exe` | `docs\anno1800\reference\testings\VisualTest.ps1:82` | **wrong path and TFM** | n/a (dead) |
 | `tools\annore\ghidra.ps1` | `tools\re-corpus.ps1:28` | RE wrapper | yes (inside `tools\`) |
-| `tools\RdaConsole\bin\...\RdaConsole.exe` | `src\IslandEditor.Dds\Program.cs:660` (report text); `docs\anno117\scripts\...\bez_census.py:6`, `owner_tags.py:4`, `tan_check.py:4` | extraction CLI | yes (inside `tools\`) |
+| `tools\projects\R\\bin\...\RdaConsole.exe` | `src\IslandEditor.Dds\Program.cs:660` (report text); `docs\anno117\scripts\...\bez_census.py:6`, `owner_tags.py:4`, `tan_check.py:4` | extraction CLI | yes (inside `tools\`) |
 | `tools\RDA-Reader-Tools\texconv.exe` | `src\IslandEditor.Dds\Program.cs:661` (report text) | DDS converter | yes (inside `tools\`) |
 | `tools\annore\serve_inventory.py` | `.claude\launch.json:9` | inventory server (port 8765) | yes (inside `tools\`) |
 | `tools\annore\win_mcp_start.ps1`, `tools\annore\bn_shot.ps1` | `opencode.jsonc:20,29` (comments only) | MCP/screenshot helpers | yes |

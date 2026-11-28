@@ -27,7 +27,7 @@ tooling:
 
 So the six kinds below are all reachable on a 117 install and all six are shipped. No other kind is
 requested: `FileDbIslandCodec` (`FileDbIslandCodec.cs:26-29`) forwards whatever kind its caller names,
-and its only callers construct it with `GameProfiles.Anno1800.FileDb` (`tools/RdaConsole/Program.cs:389`,
+and its only callers construct it with `GameProfiles.Anno1800.FileDb` (`tools/projects/RdaConsole/Program.cs:389`,
 `:456`), so it adds no 117 kind.
 
 Measured before the change (all 145 `.a7m`, `--island-audit`):

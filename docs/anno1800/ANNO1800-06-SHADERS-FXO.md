@@ -183,7 +183,7 @@ cCamPosition (0); cMtxViewProj (336); … }`. 58 distinct entry points in the gh
 - `python tools/fxo/index_fxo.py dir <cache> <out.tsv>` (extracted tree) / `python tools/fxo/index_fxo.py scan
   <maindata> <regex> <out.tsv>` (stream every `.rda`).
 - `SequenceCore --shader-audit <game> <entry...> [--csv <path>]` → define set + RDEF bindings through `DxbcShader`.
-- `tools\ShaderAudit` (`EffectFile.Read` → `FileDbDocument`; `--catalog`, `--dump`, `--file`; §12).
+- `tools\projects\ShaderAudit` (`EffectFile.Read` → `FileDbDocument`; `--catalog`, `--dump`, `--file`; §12).
 
 Ocean pass contract (`psWaterFFT`, `data1.rda`, 38,888 B of bytecode): `cbCamera` 976 B b0, `cbPerFrame` 752 B b1,
 `cbScattering` 112 B b2, `cbShadow` 416 B b3, `cbOceanFFT` 80 B b4, `cbOceanFFTPerCall` 160 B b5, `cbPerContext` 32 B
@@ -1675,7 +1675,7 @@ semantics; `<Hash>` re-derivation.
 ## 10. Terrain effects in the cache — material sampling through `terrain_baking` / `l_terrain`
 
 Source: `reference/testings/AGENT-MATSHADER.md` (2026-11-07). CPU side from Ghidra (`ghproj_terrain`, read-only);
-GPU side from shipped `.fxo` decoded with `tools\ShaderAudit` and disassembled with `fxc` (compiler output). The
+GPU side from shipped `.fxo` decoded with `tools\projects\ShaderAudit` and disassembled with `fxc` (compiler output). The
 subsystem owner is `ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md`; this section keeps the shader/technique facts.
 
 **Result (CONFIRMED):** the opaque terrain does not blend the six packed slots per pixel. A per-material **splat bake**
@@ -2098,7 +2098,7 @@ unrelated (SweetFX Oculus, Ragnarok Online 2 D3D9 `.fxo`); `anno-mods/FileDBRead
 | `Kalmarv/iridia` | DXBC / DXIL / SM2-3 → naga → WGSL | |
 | RenderDoc | capture the game (DX11/DX12): PSO, bindings, shader text | one GPU job at a time (AGENTS.md) |
 
-`tools\ShaderAudit`:
+`tools\projects\ShaderAudit`:
 
 ```powershell
 ShaderAudit "<game folder>" --catalog --out docs\SHADER-CATALOG.md          # every live .fxo (56,832)

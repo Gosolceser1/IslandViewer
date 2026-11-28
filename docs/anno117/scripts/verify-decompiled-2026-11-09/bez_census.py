@@ -3,7 +3,7 @@
 import subprocess, os, re, sys, shutil, collections, json
 import os as _o
 G = _o.environ.get("ANNO_GAME_DIR", r"C:\Program Files (x86)\Steam\steamapps\common\Anno 117 - Pax Romana")
-R = r"C:\Users\vadim\Desktop\IslandEditor-Old\tools\RdaConsole\bin\Release\net10.0\RdaConsole.exe"
+R = r"C:\Users\vadim\Desktop\IslandEditor-Old\tools\projects\RdaConsole\bin\Release\net10.0\RdaConsole.exe"
 TMP = sys.argv[1]; OUT = sys.argv[2]
 lst = subprocess.run([R, "find", G, "*.a7m"], capture_output=True, text=True).stdout.splitlines()
 paths = [l.split("|", 1)[1].strip() for l in lst if "|" in l]

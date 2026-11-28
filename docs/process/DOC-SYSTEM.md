@@ -94,6 +94,9 @@ docs/
   anno117/
     ANNO117-00-INDEX.md
     ANNO117-NN-TOPIC.md
+    data/                     the CSV/TSV exports the documents cite (16 files, 12 MB)
+    decompiled/               the decompiled dumps the documents quote (99 .c)
+    scripts/                  the probes and generators, incl. notifications/ (99 files)
   process/                    how we work: standards, methodology, this document
   tooling/                    per-tool notes (Binja, RenderDoc, scripts)
   evidence/                   IMMUTABLE dated run output: gate reports, captures, baselines

@@ -15,7 +15,7 @@ Read `FORMAT-SURVEY.md` §5 first. **One statement there is wrong and is correct
 `mods/` does *not* consist of dash-prefixed folders — 16 of 143,712 directories are dash-prefixed.
 What is dash-prefixed is the single container folder that holds every user mod.
 
-Companion data file: [`mods-inventory.csv`](mods-inventory.csv) — the census in machine-readable form.
+Companion data file: [`mods-inventory.csv`](data/mods-inventory.csv) — the census in machine-readable form.
 
 ---
 

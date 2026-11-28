@@ -81,7 +81,7 @@ Multi-type files worth knowing: `IslandPages.cs` (9 types), `FxoDocument.cs` (9)
 | Design: prefer polymorphism to `if`/`switch` | per-game branches remain inside `PropScene.Load` (`.cfg` vs `.prp`), and `Program.Main` dispatches every command in one switch | **open** |
 | Design: dependency injection / Law of Demeter | passes own their GPU objects; `Dx12Viewer` partials still reach shared fields (`CreatePipeline`, `RecordFrame`) | **open** |
 | Names: descriptive, no encodings | no Hungarian prefixes found in `src`; names are domain terms (`PropScene`, `TerrainNodeSelection`) | pass at sample level |
-| Names: magic numbers → constants | guarded by `AGENTS.md` and `tools/HardcodeAudit`; not re-audited here | unverified this pass |
+| Names: magic numbers → constants | guarded by `AGENTS.md` and `tools/projects/HardcodeAudit`; not re-audited here | unverified this pass |
 | Functions: small, one thing | 218 ≥ 60 lines; 21 ≥ 200 lines | **open — main debt** |
 | Functions: few arguments | `Options` had **41 positional parameters** (`Options.cs:12` as of `55f6189`), built once; now required init properties with one object initializer | **fixed for `Options`**; other wide signatures remain |
 | Functions: no flag arguments | `RecordFrame(bool screenshot, bool readback)` (`Dx12Viewer.Frame.cs:415`) is a flag pair | **open** |

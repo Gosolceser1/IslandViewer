@@ -55,7 +55,7 @@ internal sealed class ReadOnlySingleElementList<T> : IEnumerable, ICollection, I
 		{
 			if (index != 0)
 			{
-				throw new IndexOutOfRangeException();
+				throw new ArgumentOutOfRangeException(nameof(index));
 			}
 			return _item;
 		}
@@ -77,7 +77,7 @@ internal sealed class ReadOnlySingleElementList<T> : IEnumerable, ICollection, I
 		{
 			if (index != 0)
 			{
-				throw new IndexOutOfRangeException();
+				throw new ArgumentOutOfRangeException(nameof(index));
 			}
 			return _item;
 		}
@@ -93,7 +93,7 @@ internal sealed class ReadOnlySingleElementList<T> : IEnumerable, ICollection, I
 		{
 			if (index != 0)
 			{
-				throw new IndexOutOfRangeException();
+				throw new ArgumentOutOfRangeException(nameof(index));
 			}
 			return _item;
 		}

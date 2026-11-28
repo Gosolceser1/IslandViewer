@@ -245,7 +245,7 @@ public sealed class TerrainMaterialMap
 		int num3 = num2 * BlockWidth + num;
 		if (PackedMaterialIds.Length != 0 && num3 >= PackedMaterialIds.Length)
 		{
-			throw new IndexOutOfRangeException(TextCatalog.F($"Bloc MaterialIDs2 hors limites : {num3}, count {PackedMaterialIds.Length}."));
+			throw new InvalidOperationException(TextCatalog.F($"Bloc MaterialIDs2 hors limites : {num3}, count {PackedMaterialIds.Length}."));
 		}
 		return num3;
 	}
@@ -256,7 +256,7 @@ public sealed class TerrainMaterialMap
 		int num = y * Width + x;
 		if (PackedMaterialAlphas.Length != 0 && num >= PackedMaterialAlphas.Length)
 		{
-			throw new IndexOutOfRangeException(TextCatalog.F($"Texel MaterialAlphas2 hors limites : {num}, count {PackedMaterialAlphas.Length}."));
+			throw new InvalidOperationException(TextCatalog.F($"Texel MaterialAlphas2 hors limites : {num}, count {PackedMaterialAlphas.Length}."));
 		}
 		return num;
 	}

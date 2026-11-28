@@ -41,3 +41,5 @@ generated_code = true
 dotnet_diagnostic.CA2211.severity = warning
 # CancellationToken must be the last parameter of a method.
 dotnet_diagnostic.CA1068.severity = warning
+# Do not raise reserved exception types (IndexOutOfRangeException, Exception, ...).
+dotnet_diagnostic.CA2201.severity = warning

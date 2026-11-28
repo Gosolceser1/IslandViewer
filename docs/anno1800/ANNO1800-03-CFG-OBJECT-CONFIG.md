@@ -381,6 +381,44 @@ Listed as `tag count`; unless a meaning is given, the source row said "shipped k
 | `BILLBOARD` | 25 | billboard pass absent |
 | `PROPCONTAINER` | 37,156 | variation selection not simulated |
 
+#### 4.4a The SEQUENCE `Track` / `TrackElement` reader (CONFIRMED, 2026-11-28)
+
+The chain is three functions:
+
+- `FUN_141cc8330` — SEQUENCE serializer. It reads `SequenceID` `+0x18`, `Looped` `+0x20`, `Speed` `+0x24`,
+  `DisableEffects` `+0x28`, `RestartEffects` `+0x29`, then calls the Track list reader
+  (`0x141cc83c5 CALL 0x141cc8f30`).
+- `FUN_141cc8f30` — Track list. It reads the `<Track>` child name (`0x1451ebca8`) and `<TrackID>`
+  (`0x1451eb7d8`, `0x141cc8f7c`), then calls the element reader
+  (`0x141cc9194` and `0x141cc9306 CALL 0x141cc93d0`).
+- `FUN_141cc93d0` — TrackElement list. It reads the `<TrackElement>` child (`0x1451eb7c8`, `0x141cc9503`)
+  and `<Type>` (`0x145058714`, `0x141cc941e`), then creates the element through the four-class factory
+  `FUN_141e5d2a0(manager, type)` (`0x141cc967c CALL 0x141e5d2a0`) and calls that class's reader.
+
+The factory's four classes, their getters and their field readers (the getter is vtable `+0x8`, the reader
+`+0x18`; the getter bytes are the whole function):
+
+| `<Type>` | class vtable | getter `+0x8` | reader `+0x18` | fields read |
+|---:|---|---|---|---|
+| 0 | `0x1451fa5e8` | `0x140068c00` `XOR EAX,EAX; RET` | `0x141dbb470` | `StartTime` `+0x8`, `EndTime` `+0xc`, `ModelID` `+0x10`, `AnimationID` child `+0x14` |
+| 1 | `0x1451fa620` | `0x1400d0b60` `MOV EAX,1; RET` | `0x141dbb790` | `StartTime` `+0x8`, `EndTime` `+0xc`, `ParticleID` child `+0x10` |
+| 2 | `0x1451fa658` | `0x140401a50` `MOV EAX,2; RET` | `0x141dbb5d0` | `StartTime` `+0x8`, `EndTime` `+0xc`, `Condition` `+0x10` |
+| 3 | `0x1451fa5b0` | `0x140401a60` `MOV EAX,3; RET` | `0x141dbd170` | `StartTime` `+0x8`, `EndTime` `+0xc`, `GUID` `+0x10`, `Looped` `+0x14`, `ModelID` `+0x18`, `SkeletonID` `+0x1c`, `BoneID` child `+0x20` |
+
+Data cross-check, all shipped bytes:
+
+- Type 2: `data/graphics/buildings/production/heavy_colony01_01/heavy_colony01_module_01.cfg`,
+  SEQUENCE 3000, Tracks 2/8/10 — each `Type 2` with `StartTime`/`EndTime` and `Condition 65536` (bit 16).
+- Type 1: `residence_tier01_normal_m_01.cfg` (docs `ANNO1800-07` §9.2) — SEQUENCE 1053, `Type 1`,
+  `ParticleID 0` (`riot_torch.rdp`), 1319–4318 ms.
+- Type 3: the camera sample in `ANNO1800-18` §2.1 — `GUID`/`Looped`/`ModelID`/`SkeletonID`/`BoneID`.
+- Type 0: observed in the same docs as animation (`ModelID`, `AnimationID`); the reader above matches.
+
+Semantics (INFERRED from the field names, the data and the prior audit, not from a runtime consumer): type 2
+is a timed **condition window** that sets the `Condition` bit while active (the derrick's working gate);
+type 1 spawns a **particle** by `ParticleID`; types 0/3 play a **model/skeletal animation**. The consumer
+that applies these to the scene at time `t` is still OPEN; the reader now supplies its input.
+
 ### 4.5 "Is everything inside a `.cfg` read?"
 
 No — the split is §4.1–§4.4. The viewer reader reads the geometry node (`MODEL`/`PROP`/`FILE`), the transform

@@ -26,7 +26,7 @@ Supersedes: -        Superseded by: -
 | `0x141cb6070` | `0x1451ee420` | `0x140401930 MOV EAX,5` | PARTICLE | Name, FileName, TimeScale, WindImpact, ReceiveShadows, SoftParticlesEnabled, EarlyPass, IsEmitterBound, UseDepthBias, UseVeryHighDepthBias, AdaptTerrainHeight, DelayFadeOut, AlwaysVisible, DarkenAtNight, Color (0x141c240f0), Alpha, TextureAtlas |
 | `0x141ca2c40` | `0x1451ee770` | `0x1407d1d60 MOV EAX,8` | LIGHT | Type i, Name, Diffuse.rgba, Range, Falloff, Theta, Phi, CastShadows, Volume, GraphDuration, ColorGraph, LightTexture, ClusteredShading, BaseOffset, TextureVolume, LensFlare, AdaptTerrainHeight |
 | `0x141c949a0` | `0x1451ef548` | `0x1407d2170 MOV EAX,9` | COLLISION | Name, AdaptTerrainHeight, CollisionType, Extents.xyz, Length, Radius |
-| `0x141cc8330` | `0x1451ecae0` | `0x1401e3d60 MOV EAX,0xa` | SEQUENCE | SequenceID i, Looped b, Speed r, DisableEffects b, RestartEffects b |
+| `0x141cc8330` | `0x1451ecae0` | `0x1401e3d60 MOV EAX,0xa` | SEQUENCE | SequenceID i, Looped b, Speed r, DisableEffects b, RestartEffects b; `Track` list via `FUN_141cc8f30` (TrackID + four TrackElement types, `ANNO1800-03` §4.4a) |
 | `0x141cc5e30` | `0x1451ee5d0` | `0x1407d3510 MOV EAX,0xb` | MAIN | RenderPropertyFlags, SimplygonFlags, Center.xyz, Extent.xyz, Radius, Mass, Drag, MeshCenter.xyz, MeshExtent.xyz, MeshRadius (second slot `0x1451ed9a8` returns 0) |
 | `0x141ca8e70` | `0x1451ee568` | `0x140842c20 MOV EAX,0xc` | MATERIAL | Name, ShaderID i, ShaderIndex i, VertexFormat s, NumBonesPerVertex (0x141c24310) |
 | `0x141c9f530` | `0x1451ef298` slot `+0x38` = `0x1451ef2d0` | `0x1407c6580 MOV EAX,0x7; RET` | DECAL | Type (4-name table `0x1451ef270`: Terrain, Vehicle, Projected, Terrain-Baked), Name, Extents.xyz, TexCoords.xyzw, OnStreets, FadeDuration, HasDetails, DetailMeshEmpty, DetailColorKey, DetailColorTolerance, DetailAlphaRef, DetailDensity, DetailScaleRange, DetailTemplateFileName; `Transformer` **not** read (see §3a) |
@@ -63,7 +63,7 @@ nodes.** Tags present in the files that the type's serializer does not read:
 |---|---:|---|
 | PROP, ORIENTATION, ANIMATION, FILE, PROPCONTAINER, PARTICLE, VISIBILITY, COLOR, COLLISION, UNEVENTERRAIN, BONELINK, DAYNIGHT, DAMAGE, DISTANCESCALE, OBJECTLINK | 52,253 … 226 | **0** — the exe field list covers every shipped tag |
 | ANIMATION_TRANSFORM | 1,429 | 0 after adding `0x14f9141c0` (its 11 fields = the 11 shipped tags) |
-| SEQUENCE | 27,767 | `Track` 40,828 (a nested list, reader not traced) |
+| SEQUENCE | 27,767 | `Track` 40,828 — **traced 2026-11-28**: `FUN_141cc8f30` (Track/TrackID) and `FUN_141cc93d0` (TrackElement/Type), four element classes in `FUN_141e5d2a0`; field map in `ANNO1800-03` §4.4a |
 | MAIN | 7,927 | `AdditionalData` 651 |
 | LIGHT | 1,917 | `Width`, `Height`, `NoFog`, `DoubleSided` 133 each (a light subtype, not traced) |
 | MATERIAL | 27,591 | 209 tags: `TerrainAdaption`, `ADJUST_TO_TERRAIN_HEIGHT`, `VERTEX_COLORED_TERRAIN_ADAPTION`, `cDiffuseColor.*`, `*_ENABLED`, `cModel*Tex`, … — the shader parameters/defines; the serializer reads only Name/ShaderID/ShaderIndex/VertexFormat/NumBonesPerVertex, so these go through another path (NOT FOUND) |

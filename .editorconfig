@@ -33,3 +33,9 @@ generated_code = true
 generated_code = true
 [tools/ghidra*/**]
 generated_code = true
+
+# .NET analyzers — the enforced set. A rule is added here only in the commit that makes the tree
+# clean with it; the measured backlog is in docs/journal/2026-11.md (refactor pass, 2026-11-27).
+[*.cs]
+# Mutable, externally visible static fields: use internal state or a property with a private setter.
+dotnet_diagnostic.CA2211.severity = warning

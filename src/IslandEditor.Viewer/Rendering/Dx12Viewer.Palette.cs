@@ -10,7 +10,7 @@ namespace IslandEditor.Viewer;
 public sealed partial class Dx12Viewer
 {
 	/// <summary>Set by <c>--palette &lt;query&gt;</c>: open the palette with this text on the first frame.</summary>
-	public static string? PaletteAtStart;
+	internal static string? PaletteAtStart;
 
 	private bool _paletteOpen;
 	private string _paletteQuery = "";

@@ -27,7 +27,7 @@ public sealed partial class Dx12Viewer
 	public static readonly int[] FpsCapChoices = [0, 30, 60, 120, FpsCapMonitor];
 
 	/// <summary>Set by <c>--fps-cap off|monitor|N</c>; null keeps the default (monitor, viewer rule).</summary>
-	public static int? FpsCapAtStart;
+	internal static int? FpsCapAtStart;
 
 	private int _fpsCap = FpsCapAtStart ?? FpsCapMonitor;
 	private nint _capTimer;

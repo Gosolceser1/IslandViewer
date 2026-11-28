@@ -393,7 +393,7 @@ public sealed record WaterfallScene(
 
 	/// <summary>The placement's <c>Direction</c> as an Euler triple, in radians.</summary>
 	/// <summary>How the last load read each waterfall placement's transform (printed per island).</summary>
-	public static int TransformFromOrientation, TransformFromDirection, TransformFromNeither;
+	internal static int TransformFromOrientation, TransformFromDirection, TransformFromNeither;
 
 	private static bool TryTriple(string text, out Vector3 value)
 	{

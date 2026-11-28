@@ -2,5 +2,9 @@
 	<PropertyGroup>
 		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 		<MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
+		<!-- The analyzer rules that are enforced are listed in .editorconfig, one batch per commit;
+		     a rule is added only when the tree is clean with it enabled. -->
+		<EnableNETAnalyzers>true</EnableNETAnalyzers>
+		<AnalysisLevel>latest</AnalysisLevel>
 	</PropertyGroup>
 </Project>

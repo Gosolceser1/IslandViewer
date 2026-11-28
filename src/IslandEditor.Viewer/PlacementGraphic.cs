@@ -40,8 +40,8 @@ public sealed class PlacementGraphic
 	// chain, so any shipped depth is followed and a real cycle is reported.
 
 	/// <summary>Sibling PROPs that repeat a file already listed by the same config (see Walk).</summary>
-	public static int RepeatedSiblingProps;
-	public static string? RepeatedSiblingExample;
+	internal static int RepeatedSiblingProps;
+	internal static string? RepeatedSiblingExample;
 
 	public required IReadOnlyList<PlacementPart> Parts { get; init; }
 

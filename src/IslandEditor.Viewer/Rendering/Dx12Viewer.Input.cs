@@ -768,10 +768,10 @@ public sealed partial class Dx12Viewer
 	};
 
 	/// <summary>Set by <c>--shortcuts</c>: the overlay is open on the first frame (screenshots).</summary>
-	public static bool ShortcutsAtStart;
+	internal static bool ShortcutsAtStart;
 
 	/// <summary>Set by <c>--overlay-in-screenshot</c>: the 2D overlay is drawn into --screenshot images too.</summary>
-	public static bool OverlayInScreenshot;
+	internal static bool OverlayInScreenshot;
 
 	/// <summary>What the last click selected, for the status bar ("" = nothing).</summary>
 	private string _statusSelection = "";

@@ -14,7 +14,7 @@ public sealed partial class Dx12Viewer
 	private bool _swallowSearchChar;
 
 	/// <summary>Set by <c>--log-panel</c>: the panel is open from the first frame (screenshots of it).</summary>
-	public static bool LogPanelAtStart;
+	internal static bool LogPanelAtStart;
 
 	/// <summary>List rows per page for PgUp/PgDn and the wheel.</summary>
 	private int LogPage() => Math.Max(1, _logFrame?.Capacity ?? 8);

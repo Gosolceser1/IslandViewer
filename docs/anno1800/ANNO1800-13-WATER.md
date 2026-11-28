@@ -473,6 +473,12 @@ vtable `0x145206690` (via thunk `0x141ec1e50` → `0x14f9b9890`); the same vtabl
 dispatch slot** in this vtable. The builder dispatch remains OPEN and is not a water-renderer virtual.
 `RTT_UNDERWATER_BUILDER` is only a name-table entry (never registered). The builder's data source is the
 island height/chunk mask, and the target is `cUnderwaterHeightMap` (bound at `+0x20`).
+
+**Dispatch status (2026-11-28, NOT FOUND — bounded).** The effect is created and stored by `FUN_141ded750`;
+`refs` to the effect path give **1** hit (the load), to `FUN_141ded750` **1** (the `.data2` thunk), and to
+`FUN_141dedaa0` **1** (inside the load). The 950-line setup contains **no** `141cdd*` technique/dispatch call.
+No other consumer of the created effect was traced, so the engine may not generate the map at all; the
+viewer must build it. "Class 9 engine-generated" is therefore **not confirmed**.
 | `cTerrainHeightTex` | `constants.fxh:318` | 2D | **`register(t11)`**, 2 texels/world unit | terrain bake |
 | `cWaterRippleBumpMap` | `constants.fxh:323` | 3D | **`register(t16)`** | global |
 | `cPhysicalWavesMap0/1` | `constants.fxh:292-293` | 2D | `RT_PHYSICAL_WAVES_0/1` | physical-wave compute |
@@ -10942,4 +10948,5 @@ Source: `reference/testings/RD3D-TERRAIN.md` §7. Grid sizes and channel meaning
 | writer of ambient → water manager `+0x13c` block | missing | CT §4b live check | VW |
 | weather ambient selection | missing | WP §1 NOT FOUND | DS |
 | inland water page-list filler | missing | WP §1b.4 | VW |
+
 

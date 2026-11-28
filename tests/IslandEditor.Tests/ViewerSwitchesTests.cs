@@ -1,6 +1,8 @@
 using IslandEditor.Viewer;
 using Xunit;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Tests;
 
 public class ViewerSwitchesTests

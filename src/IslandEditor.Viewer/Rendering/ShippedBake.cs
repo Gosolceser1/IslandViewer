@@ -3,6 +3,8 @@ using IslandEditor.Formats.Archive;
 using IslandEditor.Formats.Effects;
 using IslandEditor.Sequence;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

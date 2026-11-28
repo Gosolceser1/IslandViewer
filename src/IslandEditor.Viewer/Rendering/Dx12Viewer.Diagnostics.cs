@@ -18,6 +18,8 @@ using static Vortice.Direct3D12.D3D12;
 
 using IslandEditor.Core.Logging;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>Debug-device validation drain, GPU timers, exposure readback, tint dump and BakeTest.</summary>

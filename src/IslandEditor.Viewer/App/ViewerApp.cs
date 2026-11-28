@@ -4,6 +4,8 @@ using IslandEditor.Sequence;
 
 using IslandEditor.Core.Logging;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 internal static class ViewerApp

@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>
 /// One render pass, with the engine's own contract: a pass is two callbacks and nothing else.

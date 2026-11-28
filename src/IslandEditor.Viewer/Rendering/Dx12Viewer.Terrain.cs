@@ -18,6 +18,8 @@ using static Vortice.Direct3D12.D3D12;
 
 using IslandEditor.Core.Logging;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>Terrain page normals, node selection, residency streaming, terrain textures and the bake pool.</summary>

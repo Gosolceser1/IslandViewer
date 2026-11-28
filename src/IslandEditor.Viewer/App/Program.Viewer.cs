@@ -10,6 +10,8 @@ using IslandEditor.Viewer.Water;
 
 using IslandEditor.Core.Logging;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 internal static partial class Program

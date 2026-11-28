@@ -1,5 +1,7 @@
 using System.Numerics;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

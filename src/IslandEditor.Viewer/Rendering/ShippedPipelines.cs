@@ -10,6 +10,8 @@ using Vortice.Direct3D12.Debug;
 using Vortice.DXGI;
 using static Vortice.Direct3D12.D3D12;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

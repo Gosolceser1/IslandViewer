@@ -20,6 +20,8 @@ using IslandEditor.Rendering.Passes;
 
 using IslandEditor.Core.Logging;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>Prop scene upload, prop textures, prop constants, prop and failure-marker draws.</summary>

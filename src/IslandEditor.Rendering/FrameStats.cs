@@ -4,14 +4,17 @@ using System.Text;
 
 using IslandEditor.Core.Logging;
 
-namespace IslandEditor.Viewer;
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
+
+namespace IslandEditor.Rendering;
 
 /// <summary>
 /// Per-frame timing for the viewer: the frame rate it actually reaches and where the frame's CPU time
 /// goes, printed once every <see cref="ReportEvery"/> frames and once at exit.
 ///
 /// <para>
-/// Why it exists: <see cref="Dx12Viewer.Fps"/> was only ever painted into the window title, so a
+/// Why it exists: <c>Dx12Viewer.Fps</c> was only ever painted into the window title, so a
 /// headless or batch run produced no frame-rate number at all and "this island is slow" could not be
 /// measured from outside. This class accumulates and prints; nothing here is on a hot path.
 /// </para>

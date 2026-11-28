@@ -6,7 +6,10 @@ using Vortice.Direct3D12;
 
 using IslandEditor.Core.Logging;
 
-namespace IslandEditor.Viewer;
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
+
+namespace IslandEditor.Rendering;
 
 /// <summary>
 /// The timestamp marks of one recorded frame, in the order the GPU executes them.

@@ -18,6 +18,8 @@ using static Vortice.Direct3D12.D3D12;
 
 using IslandEditor.Core.Logging;
 
+using IslandEditor.Rendering;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>Sky, scattering, colour grading, bloom and eye-adaptation resources and passes.</summary>

@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-
 using IslandEditor.Core.Logging;
 
-namespace IslandEditor.Viewer;
+using IslandEditor.Rendering;
+
+namespace IslandEditor.Rendering;
 
 /// <summary>
 /// The viewer's environment switches, read once and named in one place. Each switch selects a diagnostic

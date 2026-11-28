@@ -351,7 +351,7 @@ Constants: `0x14550d868` 1.0 (`141e67997 MOVSS XMM15`), `0x14550d614` and `0x145
 | `+0x104/+0x108/+0x10c` | `cScreenReflectEnabled`/`ResFactor`/`FrameCounter` | 0/1, `[0x1462bc798+0x70]+0xc`, `[0x1462d7748]+0x3e8` | `141e68100`, `141e6810f`, `141e6811b` |
 | `+0x110` | `cWetness` | `saturate([ptr+0xba0]+[weather+0x14])` (`141e68022 ADDSS`, `141e6802c MAXSS`, `141e68038 MINSS`) | `141e68045` |
 | `+0x114` | `cRainDensity` | `saturate([ptr+0xba4]+[weather+0xc])` (`141e68070 ADDPS`, `141e68078`, `141e6808c`) | `141e68091` |
-| `+0x12c`/`+0x13c` | `cGlowBrightness`/`cNightGlowBrightness` | `[RBX+0x150]` (`141e681e7`) / `[RBX+0x154]` (`141e6820c`) | `141e68206`/`141e68212` |
+| `+0x150`/`+0x154` | `cGlowBrightness`/`cNightGlowBrightness` | `[RBX+0x150]` (`141e681e7`) / `[RBX+0x154]` (`141e6820c`) | `141e68206`/`141e68212` |
 | `+0x130/+0x140/+0x150/+0x160` | `cLgtDirection`, `Inv`, `Bound`, `Uncapped` | `[+0xb0]`, `[+0xbc]`, `[+0xc8]`, `[+0xd4]` | `141e68220…141e6829c` |
 | `+0x14c` | `cLgtCamBoundActive` | byte `[0x1462bc798]+0x138` as 0/1 (`141e68250 CMP byte ptr [RBX+0x138],0`) | `141e68262` |
 | `+0x15c` | `cPrefilteredCubeMapLerpFac` | §2.4 | `141e67db3` |
@@ -376,12 +376,16 @@ Constants: `0x14550d868` 1.0 (`141e67997 MOVSS XMM15`), `0x14550d614` and `0x145
 `cDarkeningFactor` is **not** in `cbPerFrame`: `cbPostEffect` (`constants_posteffect.fxh:12`, `:64`), used
 `posteffect_aa_bloom.fx:377`, `:461` (§5).
 
-**Night-glow brightness writer (address CONFIRMED, formula partial, 2026-11-28).** `0x141e79570` writes
-`+0x13C` at its end. It selects the day/night sky cubemap by `cDayNight.y - 0.5` (`param_1+0x2a8` vs
-`+0x2b8`), reads `ushort [cubemap+0xac]` (1 when the cubemap is null), and stores
-`FUN_14499c6a4(FUN_144999210(v) / FUN_144999210(2.0))`. `FUN_144999210` is `ln` (`emu 2.0` → `0.693147`);
-`FUN_14499c6a4` is a rounding/correction helper (`emu 2.0,3.0` → `2.0`). The exact closed form is still
-**not decoded**, but the “glow writer NOT FOUND” line is superseded: the writer is `0x141e79570`.
+**Glow / night-glow producer (CONFIRMED, 2026-11-28).** `0x141e79570` writes three fields:
+- `+0x150 cGlowBrightness = pow([ambient+0xc28], 2.2)`;
+- `+0x154 cNightGlowBrightness = pow([ambient+0xc2c], 2.2)`; the live **2.44006 = 1.5²·²**
+  (`emu 0x1443fe4c0 XMM0=1.5 XMM1=2.2` returns 2.44006; the literal `0x400ccccd` is 2.2);
+- `+0x13C cPrefilteredSpecCubeSizeLog2 = floor(ln(cubemap+0xac) / ln(2))` — the selected day/night sky
+  cubemap by `cDayNight.y - 0.5` (`param_1+0x2a8` vs `+0x2b8`), `FUN_144999210` = `ln` (`emu 2.0` →
+  `0.693147`), `FUN_14499c6a4` = `floor` (`emu 2.3` → `2.0`).
+
+The earlier attribution of `+0x13C` to night glow is **withdrawn**: `+0x13C` is the spec-cube log2 size;
+the night-glow value is `+0x154` (and the doc row above now uses `+0x150/+0x154`).
 
 ### 2.4 Formulas
 

@@ -380,6 +380,18 @@ uncorrelated. Next: resolve vtable `0x145207e18` slot writing `+0x140`. The data
 `0x141d57630` only appends a 16-byte element to `this+0x378/+0x380/+0x388` (one caller `0x141d5de9f` in `0x141d5dcb0`):
 not a light-direction producer.
 
+**Scan run 2026-11-28 (still NOT FOUND).** The singleton is `[0x1462bc798]`, vtable `0x145207e18`. The
+vtable's code slots were decompiled — 0 `0x141e77f40`, 3 `0x141e78050`, 4 `0x141e78c80`,
+5 `0x141e78e70`, 8 `0x141e78ed0`, 12 `0x141e794b0`, 15 `0x141e78ef0`, 17 `0x141e79460`,
+19 `0x141e76e80`, 20 `0x141d8cd10`, 22 `0x141e76f30`, 23 `0x141e77090`, 24 `0x141e77170`,
+27 `0x141e771a0`, 39 `0x141e77840` — and **none stores to `+0x140/+0x144/+0x148/+0x14c`**. The 22 code
+refs to the singleton are reads; `0x141e680dd` loads it into RBX and fills `+0xb0…+0xf4`, not the
+exposure/tone quad. `UpdateFrameConstants 0x141e670d0` writes `[0x1462bc758]+0x138…+0x174` — the terrain
+scene, not `[0x1462bc798]` (the earlier trap). The data source is still the local document's `<Exposure>`,
+`<ToneMappingEnabled>`, `<ToneMappingMaxLinear>`, `<ToneMappingWhite>`; the code path that copies them into
+`[0x1462bc798]+0x140` is **NOT FOUND** after this scan. Next lead: the ambient-document object at `+0xb70`
+(reader `FUN_140090960(param_2,"Exposure",param_1+0xb70)`) and its consumer.
+
 ## 3. Atmosphere / scattering
 
 ### 3.1 No fog model

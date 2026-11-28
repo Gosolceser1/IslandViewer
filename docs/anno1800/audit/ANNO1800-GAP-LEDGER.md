@@ -240,7 +240,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | `cLgtAmbient`/`cLgtDiffuse` | **HAVE** | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§1, live 1.27 %) | VW |
 | sun path + session clock | **HAVE** (day branch), clock producer **MISSING** | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (`0x141c719f0`, `0x141e95bc0`) | VW/DS |
 | `cbPerFrame` fill map | **HAVE** (30 of 91 written by the shipped path) | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§2, delivery #68) | VW |
-| exposure/tone-map producer | **MISSING** | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§2.6) | DS |
+| exposure/tone-map producer | **NOT FOUND** (scan 2026-11-28): all 15 code slots of `0x145207e18` and the 22 singleton refs checked, no store to `+0x140/+0x144/+0x148/+0x14c`; data source is the local document `<Exposure>`/tone fields, copy path unknown | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §2.6 | DS |
 | `cbScattering` four scalars | **HAVE** (binary column) | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (`0x141da2ef0`) | VW |
 | `cbScattering` colour slot assignment | **MISSING** (INFERRED shift) | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§3.5) | DS |
 | post constants (LUT weights, darkening, gamma, blue noise) | **HAVE** | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§4.3) | VW |

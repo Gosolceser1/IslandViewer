@@ -467,7 +467,10 @@ engine binds it, the viewer parses the island grid (`IslandWater.cs` `Flow`) and
 `FUN_141dedaa0` is the builder run (950-line function; its technique/dispatch calls are not isolated yet).
 The setup is reached through a `.data2` callback thunk `0x14f9b9890` → `FUN_141ded750`; `FUN_141dedaa0`'s
 only non-string helpers are `FUN_141e10670` and `FUN_141ebca50` (a UTF-16 path matcher), so it is a
-**string/vector setup**, not the effect dispatch. The dispatch remains OPEN.
+**string/vector setup**, not the effect dispatch. The setup callback is slot 0 of the water-renderer
+vtable `0x145206690` (via thunk `0x141ec1e50` → `0x14f9b9890`); the same vtable's other code slots are 17
+(water-map binder `FUN_141ec58c0`), 5 (debug lines `FUN_141ec1e80`), and stubs at 2/16, so there is **no
+dispatch slot** in this vtable. The builder dispatch remains OPEN and is not a water-renderer virtual.
 `RTT_UNDERWATER_BUILDER` is only a name-table entry (never registered). The builder's data source is the
 island height/chunk mask, and the target is `cUnderwaterHeightMap` (bound at `+0x20`).
 | `cTerrainHeightTex` | `constants.fxh:318` | 2D | **`register(t11)`**, 2 texels/world unit | terrain bake |

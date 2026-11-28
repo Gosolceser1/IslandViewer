@@ -6,10 +6,10 @@
     <Platforms>x64</Platforms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>DdsAudit</AssemblyName>
-    <RootNamespace>DdsAudit</RootNamespace>
+    <AssemblyName>DdsChainAudit</AssemblyName>
+    <RootNamespace>DdsChainAudit</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\IslandEditor.Formats\IslandEditor.Formats.csproj" />
+    <ProjectReference Include="..\..\..\src\IslandEditor.Formats\IslandEditor.Formats.csproj" />
   </ItemGroup>
 </Project>

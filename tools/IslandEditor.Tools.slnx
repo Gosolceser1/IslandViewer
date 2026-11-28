@@ -11,25 +11,25 @@
     <Project Path="annore/shipped/ScriptGrep/ScriptGrep.csproj" />
     <Project Path="annore/shipped/ShaderCacheProbe/ShaderCacheProbe.csproj" />
   </Folder>
-  <Project Path="BundleCensus/BundleCensus.csproj" />
-  <Project Path="DdsAudit/DdsAudit.csproj">
+  <Project Path="projects/BundleCensus/BundleCensus.csproj" />
+  <Project Path="projects/DdsAudit/DdsAudit.csproj">
     <Platform Project="x64" />
   </Project>
-  <Project Path="DdsChainAudit/DdsChainAudit.csproj">
+  <Project Path="projects/DdsChainAudit/DdsChainAudit.csproj">
     <Platform Project="x64" />
   </Project>
-  <Project Path="DdsDecodeCompare/DdsDecodeCompare.csproj">
+  <Project Path="projects/DdsDecodeCompare/DdsDecodeCompare.csproj">
     <Platform Project="x64" />
   </Project>
-  <Project Path="HardcodeAudit/HardcodeAudit.csproj" />
-  <Project Path="PredefinedTrace/PredefinedTrace.csproj" />
-  <Project Path="RdaConsole/RdaConsole.csproj">
+  <Project Path="projects/HardcodeAudit/HardcodeAudit.csproj" />
+  <Project Path="projects/PredefinedTrace/PredefinedTrace.csproj" />
+  <Project Path="projects/RdaConsole/RdaConsole.csproj">
     <Platform Project="x64" />
   </Project>
-  <Project Path="ShaderAudit/ShaderAudit.csproj">
+  <Project Path="projects/ShaderAudit/ShaderAudit.csproj">
     <Platform Project="x64" />
   </Project>
-  <Project Path="SoundAudit/SoundAudit.csproj">
+  <Project Path="projects/SoundAudit/SoundAudit.csproj">
     <Platform Project="x64" />
   </Project>
 </Solution>

@@ -25,14 +25,14 @@ import gameroot
 
 | path | what it does |
 |---|---|
-| `RdaConsole/` | archive console: `gameindex`, `info`, `read`, `inspect`, `survey`, `extract`, `verify` |
+| `projects/RdaConsole/` | archive console: `gameindex`, `info`, `read`, `inspect`, `survey`, `extract`, `verify` |
 | `FileDbDiff/` | FileDB probes: `file_db_diff.py` (index vs RDA diff), `filedb_layout_probe.py`, `filedb_path_lookup.py`, `format_audit.py` |
 | `annore/` | reverse-engineering workbench: `ghidra.ps1` (PyGhidra), `ghidra_session.py`, `ghidra_cli.py`, `ghidra_power.py`, `pe_inspect.py`, `parse_fileio.py`, `apply_types.py`, `live_read.py`, `live_state.py`, `inventory_view.py` |
 | `shaderprep/` | FX9 → DXC preprocessing, include closure, `.fxo` define parser |
 | `docs/` | doc-system tools (`doc_gate.py` census/build, `doc_move.py`, `p1_drop_stubs.py`, `p2_lifecycle.py`) and `SYMBOLS-117-1800.md` |
-| `HardcodeAudit/`, `DdsAudit/`, `ShaderAudit/`, `SoundAudit/`, `PredefinedTrace/` | project audits |
-| `DdsChainAudit/` | every shipped `.dds`: format, kind (2D/cube/array/volume), mips, and whether the declared mip chain equals the stored bytes; writes a CSV of all 160,374 files (`docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md`) |
-| `DdsDecodeCompare/` | the viewer's CPU block decoder vs the D3D12 hardware decode of the same blocks; `--synth` (BC1/2/3 4-colour proof), `--bc3audit`, `--bc1ref`, `--srgb` |
+| `projects/HardcodeAudit/`, `projects/DdsAudit/`, `projects/ShaderAudit/`, `projects/SoundAudit/`, `projects/PredefinedTrace/` | project audits |
+| `projects/DdsChainAudit/` | every shipped `.dds`: format, kind (2D/cube/array/volume), mips, and whether the declared mip chain equals the stored bytes; writes a CSV of all 160,374 files (`docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md`) |
+| `projects/DdsDecodeCompare/` | the viewer's CPU block decoder vs the D3D12 hardware decode of the same blocks; `--synth` (BC1/2/3 4-colour proof), `--bc3audit`, `--bc1ref`, `--srgb` |
 | `RDA-Reader-Tools/` | the shipped third-party RDA reader (do not modify) |
 
 ## Scripts

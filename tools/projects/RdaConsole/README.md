@@ -9,15 +9,15 @@ game ships.
 ## Build
 
 ```powershell
-dotnet build tools\RdaConsole\RdaConsole.csproj -c Release -p:Platform=x64
+dotnet build tools\projects\RdaConsole\RdaConsole.csproj -c Release -p:Platform=x64
 ```
 
-The executable is `tools\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe`.
+The executable is `tools\projects\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe`.
 
 ## Commands
 
 ```powershell
-$rda = "tools\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe"
+$rda = "tools\projects\RdaConsole\bin\x64\Release\net10.0\RdaConsole.exe"
 $game = "C:\Program Files (x86)\Steam\steamapps\common\Anno 1800"
 
 & $rda archives  $game

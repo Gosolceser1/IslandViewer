@@ -702,6 +702,11 @@ prop_plant.fx:202    define cAlignToTerrainNormal  { name = "Align to Terrain No
 (`dyWS = positionWS.y - objectPosY; offsetWS = dyWS * n;`). The viewer applies the skirt adaptation to 233 Terrain
 props and never applies vertex alignment to the 768 files that ask for it.
 
+A raw string scan (2026-11-28) finds **neither** `cAlignToTerrainNormal` nor `cAdaptToTerrainNormal` in the
+executable; both are shader defines/data tags, not name-based material parameters. The engine's material
+flag path maps them to the effect's define list; the viewer should read `cAlignToTerrainNormal` from the
+data and apply it (shader logic `prop_terrain_object.fxh:200-207`).
+
 **5.6.2 `DIFFUSE_ENABLED` is not read on the `.prp` path (22 shipped materials).** `ObjectConfig.cs:330-339` reads it
 (§3.3). `PropDescriptor.ReadMaterial` has **no `DiffuseEnabled` field**; `PlacementGraphic.FromPropMaterial` derives it
 as `DiffuseEnabled: material.DiffusePath != null` (`PlacementGraphic.cs:285`). **22 shipped `.prp` materials set

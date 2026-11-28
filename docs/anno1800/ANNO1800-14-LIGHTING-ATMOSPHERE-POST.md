@@ -1107,7 +1107,9 @@ targets in `FUN_141ec3b70` (callers `0x141ec258e`, `0x141ec5521`): `RT_REFLECTIO
 `+0xf0`; `+0xec` also read at `0x141de222c` (`CreateTerrainQuadNode`), `+0xed` at `0x141c5fa6b`, `0x141d13007`, `0x141d13477`,
 `0x141d82dd2`; passes `Terrain Reflection` (`0x141c39500`), Prop/Model strings `0x1451e3f50`/`0x1451e3f60` (list from
 `0x141c38d0b`); `water_ocean.fx:403-430`, `:338-371`. Live: `+0xec = 1`, `+0xed = 1`, `+0xf0 = 1.0` (full back buffer).
-Owner of the water consumers: `water/ANNO1800-WATER.md`.
+Owner of the water consumers: `water/ANNO1800-WATER.md`. **`RTT_SSR` formats** (archived RTT table §5):
+slice0 EFormat 8 = `R8G8B8A8_UNORM_SRGB` (DXGI 29), slice1 EFormat 6 = `R8G8B8A8_UNORM` (28), slice2 depth
+EFormat 3 = `D32FS8` (20), backbuffer-sized; `RTT_SSR_BLUR` (10) is EFormat 8 = `R8G8B8A8_UNORM_SRGB` (29).
 
 ## 6. Terrain lighting from the binary (`psTerrain` disassembly, 2026-11-06)
 

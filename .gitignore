@@ -40,6 +40,16 @@ tools/*.log
 *.bk2
 *.rda
 *.bndb
+# `*.dds` is meant for shipped DDS textures, but it also matches a *directory* whose name ends
+# in `.dds`: src/IslandEditor.Dds/. That hid the whole DDS inspector project from git (caught by
+# the fresh-clone build on 2026-11-27). Re-include that project explicitly.
+!src/IslandEditor.Dds/
+!src/IslandEditor.Dds/**
+# The negation above also re-includes the project's build output, which the earlier bin/ and obj/
+# rules would otherwise hide. Re-assert them, narrower than the negation.
+src/IslandEditor.Dds/bin/
+src/IslandEditor.Dds/obj/
+src/IslandEditor.Dds/artifacts/
 
 # Local session / agent state
 .opencode/

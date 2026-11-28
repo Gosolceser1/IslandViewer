@@ -1565,7 +1565,9 @@ Tint composition: `UncompressTintColor` (`functions_terrain.fxh:95-126`).
 Projects: `src\IslandEditor.Core\` (GameInstall, GameProfiles, GamePathTable, models, localization),
 `src\IslandEditor.Formats\` (RDA 2.2, FileDB, file.db index, checksum), `src\IslandEditor.Dds\`,
 `src\IslandEditor.Sequence\` (SequenceCore), `src\IslandEditor.Viewer\` (IslandViewer, DX12); `third_party\`
-(AnnoMods.BBDom, Vortice/DXC, SharpGLTF); `tools\` (RdaConsole, DdsAudit, FileDbDiff, RDA-Reader-Tools/texconv, annore).
+(AnnoMods.BBDom, Vortice/DXC, D3D12 Agility SDK — tracked build inputs, see `third_party/README.md`); `tools\`
+(RdaConsole, DdsAudit, FileDbDiff, RDA-Reader-Tools/texconv, annore). One solution builds everything:
+`dotnet build IslandEditor.slnx -c Release` from the repository root.
 `dotnet build src\IslandEditor.Sequence\IslandEditor.Sequence.csproj -c Debug`; `… src\IslandEditor.Viewer\IslandEditor.Viewer.csproj
 -c Debug` (build to a scratch `-o` when another run uses `bin`). The viewer reads only `<game>\maindata`
 (`GameFileDatabase.Open` → `RdaFileSystem` → `ArchiveGameDataSource`; `--package` refused). `$viewer =

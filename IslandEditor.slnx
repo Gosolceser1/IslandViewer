@@ -1,0 +1,46 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IslandEditor.Core/IslandEditor.Core.csproj" />
+    <Project Path="src/IslandEditor.Dds/IslandEditor.Dds.csproj" />
+    <Project Path="src/IslandEditor.Formats/IslandEditor.Formats.csproj" />
+    <Project Path="src/IslandEditor.Sequence/IslandEditor.Sequence.csproj" />
+    <Project Path="src/IslandEditor.Viewer/IslandEditor.Viewer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IslandEditor.Tests/IslandEditor.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/projects/">
+    <Project Path="tools/projects/BundleCensus/BundleCensus.csproj" />
+    <Project Path="tools/projects/DdsAudit/DdsAudit.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tools/projects/DdsChainAudit/DdsChainAudit.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tools/projects/DdsDecodeCompare/DdsDecodeCompare.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tools/projects/HardcodeAudit/HardcodeAudit.csproj" />
+    <Project Path="tools/projects/PredefinedTrace/PredefinedTrace.csproj" />
+    <Project Path="tools/projects/RdaConsole/RdaConsole.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tools/projects/ShaderAudit/ShaderAudit.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tools/projects/SoundAudit/SoundAudit.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tools/annore/shipped/">
+    <Project Path="tools/annore/shipped/CfgShaderId/CfgShaderId.csproj" />
+    <Project Path="tools/annore/shipped/FxoDefs/FxoDefs.csproj" />
+    <Project Path="tools/annore/shipped/FxoDoc/FxoDoc.csproj" />
+    <Project Path="tools/annore/shipped/FxoDump/FxoDump.csproj" />
+    <Project Path="tools/annore/shipped/FxoLocals/FxoLocals.csproj" />
+    <Project Path="tools/annore/shipped/FxoProbe/FxoProbe.csproj" />
+    <Project Path="tools/annore/shipped/PyNameScan/PyNameScan.csproj" />
+    <Project Path="tools/annore/shipped/ScriptGrep/ScriptGrep.csproj" />
+    <Project Path="tools/annore/shipped/ShaderCacheProbe/ShaderCacheProbe.csproj" />
+  </Folder>
+</Solution>

@@ -4,8 +4,9 @@ Every script here resolves the game at run time and works on Anno 1800 **and** A
 format allows it. The selector, the profile table and the per-script status are documented in
 [`docs/tooling/DUAL-GAME-SCRIPTS.md`](../docs/tooling/DUAL-GAME-SCRIPTS.md).
 
-The .NET tool projects build as one solution: `dotnet build tools/IslandEditor.Tools.slnx` (18 projects; the
-`src/` projects they reference build as dependencies). The scripts that a document or a gate names are **stable
+The .NET tool projects build with the rest of the repository from one solution:
+`dotnet build IslandEditor.slnx` at the repository root (24 projects; the `src/` projects the tools
+reference build as dependencies). The scripts that a document or a gate names are **stable
 entry points** and stay where they are; only the unreferenced ones are grouped under `scripts/`.
 
 ## Shared

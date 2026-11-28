@@ -8,9 +8,12 @@ Anno 1800 island/engine workspace: a viewer that reconstructs the game's islands
 | document | purpose |
 |---|---|
 | `AGENTS.md` | binding working rules (game data only, evidence before claims, all-island gates) |
+| `docs/README.md` | the single entry point to the documentation tree — every index is linked from it |
+| `docs/process/ENGINEERING-STANDARDS.md` | binding rules for every change |
 | `docs/process/clean-code.md` | the code-quality rules |
-| `docs/anno1800/engine/INDEX.md` | entry point to the engine knowledge base (70+ documents and their evidence TSVs) |
-| `docs/audit/INDEX.md` | dated gate evidence (reader, placement, size-class renders) |
+| `docs/anno1800/ANNO1800-00-INDEX.md` | Anno 1800 subsystem knowledge (33 documents + evidence TSVs) |
+| `docs/anno117/ANNO117-00-INDEX.md` | Anno 117 read-only reference |
+| `docs/evidence/INDEX.md` | dated, immutable run evidence |
 | `docs/anno1800/readers/` | per-format readers (`.rda`, `.a7minfo`, `.ctt`, `.tmc`, `.dds`, `.fxo`, …) |
 
 ## Layout
@@ -21,21 +24,32 @@ src/IslandEditor.Sequence   island/session loading, settings, CLI (SequenceCore)
 src/IslandEditor.Formats    archives, FileDB, effects, images
 src/IslandEditor.Core       shared types and profiles
 src/IslandEditor.Dds        DDS inspector
+tests/IslandEditor.Tests    xunit suite (644 tests)
+tools/projects              standalone C# tools (RdaConsole, DdsAudit, ShaderAudit, …)
 tools/annore/re             reproducer scripts for the exe knowledge (Python)
 tools/annore/shipped        shipped-data probes (C#)
 tools/annore/ghidra.ps1     the Ghidra wrapper
-docs/anno1800/engine        engine knowledge + evidence TSVs
-docs/process                standards, the RE method, the ownership/lock table, the refactor plan
+third_party                 tracked vendored build inputs (see third_party/README.md)
+docs/anno1800               Anno 1800 subsystem knowledge + evidence TSVs
+docs/anno117                Anno 117 reference
+docs/evidence               dated run reports
+docs/generated              generated listings
+docs/process                standards, the RE method, docs system, ownership table
 docs/tooling                per-tool notes (dual-game scripts, Binary Ninja)
-docs/audit                  dated run reports and gate evidence
 ```
 
 ## Build
 
+One solution covers the viewer, the readers, the tests and every tool (24 projects):
+
 ```
-dotnet build src\IslandEditor.Viewer\IslandEditor.Viewer.csproj -c Release -o %TEMP%\opencode\build-viewer
-dotnet build src\IslandEditor.Sequence\IslandEditor.Sequence.csproj -c Release -o %TEMP%\opencode\build-seq
+dotnet build IslandEditor.slnx -c Release
+dotnet test  IslandEditor.slnx -c Release      # 644 tests
 ```
+
+Warnings are errors (`Directory.Build.props`), so a build that succeeds has no warnings. The
+vendored libraries the projects reference are tracked under `third_party/`, so a clone builds
+without a network fetch.
 
 ## Run
 

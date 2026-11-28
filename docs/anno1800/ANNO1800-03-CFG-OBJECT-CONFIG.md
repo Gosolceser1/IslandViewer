@@ -472,6 +472,17 @@ use it as the bone-mirror lead.
 This is the `DAMAGE_TRANSFORM` serializer (3,045 shipped blocks); the vtable slot is still in `.text1`, so
 the ConfigType index is not resolved, but the field map is instruction-level.
 
+#### 4.4f `DISTANCESCALE_TRANSFORM` reader (CONFIRMED fields, 2026-11-28)
+
+`FUN_14f91dfb0` reads the block:
+- `+0x18` `Conditions`;
+- `+0x20` `ScaleStart`, `+0x24` `ScaleEnd` (floats);
+- `+0x28` `DistanceStart`, `+0x2c` `DistanceEnd` (floats);
+- it precomputes `+0x30 = DistanceStart²` and `+0x34 = DistanceEnd²` (the runtime uses squared distances).
+
+2,400 shipped blocks. The vtable slot is still in `.text1`, so the ConfigType index is unresolved; the
+field map and the squared precompute are instruction-level.
+
 ### 4.5 "Is everything inside a `.cfg` read?"
 
 No — the split is §4.1–§4.4. The viewer reader reads the geometry node (`MODEL`/`PROP`/`FILE`), the transform

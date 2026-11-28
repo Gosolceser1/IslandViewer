@@ -50,9 +50,12 @@ in this pass.
 `StartDamage +0x20` / `EndDamage +0x21` (bool), `StartScale +0x24` / `EndScale +0x28` (float); the vtable
 slot is still in `.text1`, so the ConfigType index is not resolved. Detail in `ANNO1800-03` §4.4e.
 
+**DISTANCESCALE_TRANSFORM fields CONFIRMED (2026-11-28):** `0x14f91dfb0` reads `Conditions +0x18`,
+`ScaleStart +0x20` / `ScaleEnd +0x24`, `DistanceStart +0x28` / `DistanceEnd +0x2c`, and precomputes
+`+0x30 = DistanceStart²`, `+0x34 = DistanceEnd²`; vtable slot still `.text1`. Detail in `ANNO1800-03` §4.4f.
+
 **By field content only (vtable slot is in `.text1`, not resolved here), INFERRED:** `0x14f914ad0` BONELINK
-(Conditions, ModelID, SkeletonID, BoneID); `0x14f91acf0` DAYNIGHT (Conditions, FadeTime, ApplyRandomOffset, TimeSlice); `0x14f91dfb0`
-DISTANCESCALE (Conditions, ScaleStart/End, DistanceStart/End); `0x14f920a60` OBJECTLINK (Conditions, ModelID);
+(Conditions, ModelID, SkeletonID, BoneID); `0x14f91acf0` DAYNIGHT (Conditions, FadeTime, ApplyRandomOffset, TimeSlice); `0x14f920a60` OBJECTLINK (Conditions, ModelID);
 `0x14f9141c0` (Conditions, Rotation.xyz, RotationSpeed, Oscillation, Spring*, Alignment) — ANIMATION_TRANSFORM
 candidate.
 

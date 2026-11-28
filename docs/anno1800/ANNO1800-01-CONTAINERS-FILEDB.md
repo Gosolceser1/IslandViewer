@@ -1057,8 +1057,15 @@ leftovers `andre_wip.xml`, `a_test_01_bjoern.xml`, `a_test_rolf.xml`, `p_test_01
 by 4). Map: buckets `+0x10`, capacity `+0x18`, count `+0x20`; second table `+0x50`/`+0x68`. Key = UTF-8
 (`WideCharToMultiByte(65001)` at `0x5e51272`) of a wide name built by `FUN_14274e1d0` (only caller of wrapper
 `FUN_14421f370`) via `FUN_141177b00` from `obj+0x40` (`FUN_1400883d0`, `FUN_140088a30`, `FUN_140088700`), split on
-`L"/_gamedata/"`; `FUN_14004ecc0` copy, `FUN_14007af20` length, `FUN_14004e610` find/erase. **OPEN, bounded negative:** 0
-hits for 160,374 `.dds` paths × 8 spellings, 37,354 UI paths, 70,972 `_gamedata` paths × 6 spellings and substrings.
+`L"/_gamedata/"`; `FUN_14004ecc0` copy, `FUN_14007af20` length, `FUN_14004e610` find/erase.
+
+**Key composition CONFIRMED (2026-11-28):** `image_id = FNV-1a64(full shipped path, forward slashes,
+extension preserved)`. Hashing **all 442,067** shipped paths (`SequenceCore --find "data/"`) with 10
+spellings (full/relative/no-extension/basename/backslash/lower/upper) matched **422 of the 9,558 IDs**
+exactly — e.g. `data/sessions/islands/pool/colony01/colony01_m_01/_gamedata/.../mapimage.png`,
+`data/ui/credits/logo_bink.png`, `data/ui/runtimepng/static_session_arctic.png`. The remaining 9,136 IDs are
+not in the archive path list (runtime/generated images or other variants). The earlier 0-hit scan was
+`.dds`-only and missed the `.png` session-map/UI images.
 
 ### 8.6 Reader provenance (2026-11-07)
 

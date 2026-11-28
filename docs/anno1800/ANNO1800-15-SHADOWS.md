@@ -580,6 +580,14 @@ between the two descriptors is not found. Reading A (`+0x34` = format) and Readi
 fallback to device depth) therefore both remain possible; the viewer keeps `D32_FLOAT` and prints the
 render omission.
 
+**Call-chain refinement 2026-11-28.** `0x141ea0658 MOV RSI,[0x1462bc750]` is the texture manager;
+`0x141ea0682 CALL [RAX+0xb0]` (`tm->vtable[22]`) returns a texture object; `0x141ea068f MOV RCX,[RAX]`,
+`0x141ea0692 MOV R9,[RCX+0x18]`, then `0x141ea06a1 CALL R9` with `RDX = &desc` (`RBP+7`) and
+`R8 = &out`. The RT descriptor is therefore consumed by the **texture object's vtable slot 3**, not by the
+device. The slot-3 entries of the known texture vtables (`0x1451f2028` → `0x141dba730`, `0x1451f3300` →
+`0x141d5a960`) are refcount/init methods and do not read `+0x34/+0x38/+0x3c`; the render-target texture
+class vtable itself is still not identified. That is the remaining lead for the format.
+
 The conversion is an indirect virtual on a derived device class (`141ea06a1: CALL R9`; base vtable slot 3 is the
 pure-call thunk `0x1451ec688[3] = FUN_1443d7da0`). Also from RD3D: `shadowMapDepth` is the `RTT_SHADOW` predefined
 target (index 4, name table `0x1451e4d58`); its `DefineRenderPassIO` `a5 = 4` for passes 5/6/7 and `0x15` for pass 4

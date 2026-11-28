@@ -248,7 +248,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | MSAA | **MISSING** (sample table NOT FOUND) | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§5.2) | DS |
 | `141ea82a0` 3-partition shadow builder decoded | **PARTIAL** (2026-11-28) — four partition records P0–P3 decoded (eight corners, four `FUN_141ea7570` transforms at `0x141ea854e/876b/8985/8bb0`, side sign from light/camera dot; P3 feeds the §3.4 area ratio); split-distance formula OPEN | `ANNO1800-15-SHADOWS.md` §4.1a, §O 3 | DS |
 | `SplitDistance` writer on the CPU path | **MISSING** | `ANNO1800-15-SHADOWS.md` §Z (§O 2) | DS |
-| `RT_SHADOW_DEPTH` pixel format | **NOT RESOLVED** (scan 2026-11-28) — the RT desc (`+0x34/+0x38/+0x3c/+0x40`) is not a `CTextureDesc` (`0x141d67d10` format at `+0x14`); the conversion is not found, so Reading A (`+0x34` = D24S8) / Reading B (`+0x38` = fallback D32FS8) both remain. Viewer keeps `D32_FLOAT` + omission | `ANNO1800-15-SHADOWS.md` §7.3; `ANNO1800-16-RENDERER-CORE.md` §Z (§7.1, C-10) | DS |
+| `RT_SHADOW_DEPTH` pixel format | **NOT RESOLVED** (scan 2026-11-28) — the RT desc (`+0x34/+0x38/+0x3c/+0x40`) is not a `CTextureDesc` (`0x141d67d10` format at `+0x14`); it is consumed by the **texture object's vtable slot 3** (`141ea068f/0x141ea0692/0x141ea06a1`), not the device, and the render-target texture class vtable is not identified. Reading A (`+0x34` = D24S8) / Reading B (`+0x38` = fallback D32FS8) both remain. Viewer keeps `D32_FLOAT` + omission | `ANNO1800-15-SHADOWS.md` §7.3; `ANNO1800-16-RENDERER-CORE.md` §Z (§7.1, C-10) | DS |
 | light-direction sign | **MISSING** | `ANNO1800-15-SHADOWS.md` §Z (§O 7) | DS |
 
 ## 11. Water

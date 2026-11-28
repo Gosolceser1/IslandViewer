@@ -1,5 +1,7 @@
 using IslandEditor.Viewer;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Tests;
 
 /// <summary>Pure pieces split out of Log: code fallbacks and the report's subsystem grouping.</summary>

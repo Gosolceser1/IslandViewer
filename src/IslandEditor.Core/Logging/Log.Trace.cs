@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>
 /// <c>trace.tsv</c>: one line for every asset operation of the run, in order, with no sampling, cap

@@ -4,6 +4,8 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Vortice.Direct3D12;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

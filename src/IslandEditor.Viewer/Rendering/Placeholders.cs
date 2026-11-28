@@ -3,6 +3,8 @@ using System.Runtime.CompilerServices;
 
 using Vortice.Direct3D12;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

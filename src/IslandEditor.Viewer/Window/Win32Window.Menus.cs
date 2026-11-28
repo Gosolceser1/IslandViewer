@@ -1,3 +1,5 @@
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>Menu bar: command ids, menu construction, check marks and window-level menu commands.</summary>

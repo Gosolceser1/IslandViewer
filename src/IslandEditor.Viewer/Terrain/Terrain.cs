@@ -14,6 +14,8 @@ using IslandEditor.Sequence;
 // Core.Terrain also declares a MeshPage; the terrain chunk-mesh page used here is the Sequence reader.
 using MeshPage = IslandEditor.Sequence.MeshPage;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

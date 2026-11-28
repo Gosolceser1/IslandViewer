@@ -8,6 +8,8 @@ using IslandEditor.Core.Games;
 using IslandEditor.Formats.Archive;
 using IslandEditor.Sequence;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer.Water;
 
 /// <summary>

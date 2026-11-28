@@ -1,6 +1,8 @@
 using IslandEditor.Viewer;
 using Xunit;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Tests;
 
 public class ValidationSeverityTests

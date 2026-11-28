@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>
 /// Engine-format log for a <c>WinExe</c>.

@@ -9,7 +9,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>Stage timing: <see cref="Time"/> and stage records.</summary>
 public static partial class Log

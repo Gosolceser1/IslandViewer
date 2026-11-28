@@ -9,6 +9,8 @@ using IslandEditor.Formats;
 using IslandEditor.Sequence;
 using IslandEditor.Viewer.Passes;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 public sealed partial class PropScene

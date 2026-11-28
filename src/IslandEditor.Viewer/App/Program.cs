@@ -7,6 +7,8 @@ using IslandEditor.Core.Games;
 using IslandEditor.Formats.Archive;
 using IslandEditor.Sequence;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 internal static partial class Program
@@ -171,6 +173,7 @@ internal static partial class Program
 		// the engine log goes to the file and the in-scene panel unless --log-window asks for a console.
 		bool batch = args.Any(a => BatchFlags.Contains(a, StringComparer.OrdinalIgnoreCase));
 		bool consoleWindow = args.Any(a => string.Equals(a, "--log-window", StringComparison.OrdinalIgnoreCase));
+		DebugLog.ConsoleWindowStyler = Win32Window.ApplyDarkTitle;
 		DebugLog.Attach(!batch, consoleWindow);
 		CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 	}

@@ -1,11 +1,16 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>Win32 console window: attach/alloc, CONOUT$ writer, virtual terminal and QuickEdit, placement, colour.</summary>
 public static partial class DebugLog
 {
+	/// <summary>
+	/// Styles the console window once it exists (the viewer sets this to its Win32 dark-title routine).
+	/// Core owns no windowing code, so the hook keeps this assembly free of WPF/Win32 UI helpers.
+	/// </summary>
+	public static Action<nint>? ConsoleWindowStyler { get; set; }
 	[DllImport("kernel32.dll")]
 	private static extern bool AllocConsole();
 
@@ -178,7 +183,7 @@ public static partial class DebugLog
 			if (window != nint.Zero)
 			{
 				ShowWindow(window, 9); // SW_RESTORE
-				Win32Window.ApplyDarkTitle(window);
+				ConsoleWindowStyler?.Invoke(window);
 				int screenWidth = GetSystemMetrics(0);
 				int screenHeight = GetSystemMetrics(1);
 				int width = Math.Min(780, Math.Max(480, screenWidth / 4));

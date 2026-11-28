@@ -1,5 +1,5 @@
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>Pure line classification: level/module names, prefix attribution, kind, noise.</summary>
 public static partial class DebugLog

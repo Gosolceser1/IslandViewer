@@ -9,7 +9,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>Run lifecycle and artefact writers: run.json, per-island reset, outputs and the events.jsonl writer.</summary>
 public static partial class Log

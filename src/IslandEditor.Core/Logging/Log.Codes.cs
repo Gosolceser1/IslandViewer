@@ -9,7 +9,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>Code classification (omission / not-found codes), confidence and evidence recovery, and record keys. Pure.</summary>
 public static partial class Log

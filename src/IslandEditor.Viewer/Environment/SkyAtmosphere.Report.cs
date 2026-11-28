@@ -1,3 +1,5 @@
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>The once-per-run sky/atmosphere log lines.</summary>

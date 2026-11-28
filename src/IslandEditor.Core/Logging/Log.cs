@@ -9,7 +9,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>How sure a record's claim is. <see cref="Unset"/> means "not annotated" and serializes as null.</summary>
 public enum Confidence

@@ -18,6 +18,8 @@ using static Vortice.Direct3D12.D3D12;
 
 using IslandEditor.Rendering.Passes;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>Prop scene upload, prop textures, prop constants, prop and failure-marker draws.</summary>

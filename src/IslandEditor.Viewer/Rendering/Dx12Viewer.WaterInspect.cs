@@ -9,6 +9,8 @@ using IslandEditor.Viewer.Water;
 using Vortice.Direct3D12;
 using static IslandEditor.Viewer.WaterText;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

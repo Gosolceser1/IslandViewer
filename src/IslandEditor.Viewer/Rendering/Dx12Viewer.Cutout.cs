@@ -7,6 +7,8 @@ using IslandEditor.Sequence;
 using Vortice.Direct3D12;
 using Vortice.DXGI;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

@@ -5,6 +5,8 @@ using IslandEditor.Core.Common;
 using IslandEditor.Sequence;
 using IslandEditor.Viewer;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Tests;
 
 /// <summary>
@@ -52,8 +54,8 @@ public class ObjectInfoWindowPreviewTests
 		PropScene scene = Scene();
 		LogEntry[] log =
 		[
-			new(DateTime.Now, 1, IslandEditor.Viewer.LogLevel.Warning, LogKind.Omission, LogModule.Rd3d, "props", "RenderOmission: harbor_15_colony01_norm.psd declared but no switch enables it (data/graphics/buildings/special/harbor_15_colony01/harbor_15_colony01.cfg)"),
-			new(DateTime.Now, 1, IslandEditor.Viewer.LogLevel.Warning, LogKind.Info, LogModule.Rd3d, "props", "unrelated line"),
+			new(DateTime.Now, 1, IslandEditor.Core.Logging.LogLevel.Warning, LogKind.Omission, LogModule.Rd3d, "props", "RenderOmission: harbor_15_colony01_norm.psd declared but no switch enables it (data/graphics/buildings/special/harbor_15_colony01/harbor_15_colony01.cfg)"),
+			new(DateTime.Now, 1, IslandEditor.Core.Logging.LogLevel.Warning, LogKind.Info, LogModule.Rd3d, "props", "unrelated line"),
 		];
 		IReadOnlyList<InfoEntry> entries = ObjectInspector.WithLog(ObjectInspector.DescribeEntries(scene, 0, null, 42.5f), scene, 0, log);
 		const string cfg = """

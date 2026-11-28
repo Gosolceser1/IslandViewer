@@ -1,5 +1,7 @@
 using IslandEditor.Viewer;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Tests;
 
 /// <summary>

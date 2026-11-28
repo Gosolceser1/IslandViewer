@@ -3,6 +3,8 @@ using IslandEditor.Core.Games;
 using IslandEditor.Formats.Effects;
 using IslandEditor.Sequence;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

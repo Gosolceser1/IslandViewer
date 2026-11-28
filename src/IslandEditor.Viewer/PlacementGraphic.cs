@@ -5,6 +5,8 @@ using System.Text.RegularExpressions;
 using IslandEditor.Formats;
 using IslandEditor.Sequence;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

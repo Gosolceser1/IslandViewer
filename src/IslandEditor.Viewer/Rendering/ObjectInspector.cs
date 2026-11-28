@@ -6,6 +6,8 @@ using System.Text;
 using IslandEditor.Core.Common;
 using IslandEditor.Sequence;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

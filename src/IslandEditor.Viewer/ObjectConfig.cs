@@ -3,6 +3,8 @@ using System.Numerics;
 using IslandEditor.Formats;
 using IslandEditor.Sequence;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

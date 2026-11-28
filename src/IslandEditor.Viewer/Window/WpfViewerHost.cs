@@ -5,6 +5,8 @@ using System.Windows.Media;
 using IslandEditor.Core.Games;
 using IslandEditor.Sequence;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

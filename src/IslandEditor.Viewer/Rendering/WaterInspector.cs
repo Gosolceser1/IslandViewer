@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Numerics;
 using IslandEditor.Sequence;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>What kind of water surface or volume a click landed on.</summary>

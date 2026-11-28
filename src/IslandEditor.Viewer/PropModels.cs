@@ -12,6 +12,8 @@ using IslandEditor.Viewer.Passes;
 using IslandEditor.Rendering;
 using IslandEditor.Rendering.Passes;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>
 /// Display severity of one log line. Presentation only: it is derived from <see cref="LogEntry.Kind"/>

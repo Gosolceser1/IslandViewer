@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>Text file sink and crash report.</summary>
 public static partial class DebugLog

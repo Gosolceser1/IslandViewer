@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>What the in-scene log panel shows instead of single lines.</summary>

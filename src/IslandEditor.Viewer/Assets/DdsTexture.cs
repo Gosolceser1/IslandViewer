@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Text;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>A decoded DDS surface, always expanded to 8-bit RGBA.</summary>

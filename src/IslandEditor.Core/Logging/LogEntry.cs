@@ -1,4 +1,4 @@
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>
 /// Severity printed in the 9-character engine level field.

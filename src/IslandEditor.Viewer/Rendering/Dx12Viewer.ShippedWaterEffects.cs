@@ -1,9 +1,11 @@
-﻿using System.Globalization;
+using System.Globalization;
 using IslandEditor.Sequence;
 using IslandEditor.Formats.Effects;
 using IslandEditor.Viewer.Passes;
 using Vortice.Direct3D12;
 using Vortice.DXGI;
+
+using IslandEditor.Core.Logging;
 
 namespace IslandEditor.Viewer;
 

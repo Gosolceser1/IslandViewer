@@ -1,3 +1,5 @@
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>Where the panel sits: floating at the top left, or docked along the left or bottom edge.</summary>

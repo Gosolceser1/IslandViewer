@@ -1,6 +1,8 @@
 using System.Xml.Linq;
 using IslandEditor.Sequence;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

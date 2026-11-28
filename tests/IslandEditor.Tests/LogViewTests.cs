@@ -1,5 +1,7 @@
 using IslandEditor.Viewer;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Tests;
 
 /// <summary>The shared log view model and the in-scene panel's state: pure helpers, no device.</summary>

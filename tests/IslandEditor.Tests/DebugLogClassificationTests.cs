@@ -1,5 +1,7 @@
 using IslandEditor.Viewer;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Tests;
 
 /// <summary>DebugLog line classification: kind from the leading keyword, level from kind, module/source from prefix.</summary>

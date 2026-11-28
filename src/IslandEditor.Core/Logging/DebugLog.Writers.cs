@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Core.Logging;
 
 /// <summary>Console.Out replacements: the noise filter and the tee into the log.</summary>
 public static partial class DebugLog

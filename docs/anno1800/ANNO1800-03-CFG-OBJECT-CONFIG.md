@@ -889,7 +889,10 @@ separately". The `.rdm` vertex colour is the **foliage mask** (`prop_plant.fx:35
 consumed at `:422,578` as `foliageMask`), so the reason is wrong though the conclusion holds. The mask only gates the
 multiply: for a Plant without a vertex-colour mask the instance colour is ignored by the engine too.
 
-**OPEN:** whether the palette feeds the instance colour, and by what rule — §O item 1.
+**Conclusion (2026-11-28).** The palette has **no engine consumer**: `FUN_14008c250(doc,"Colors")` stores it in
+the descriptor and nothing reads it back; the instance colour source is `data3.x` → `UnpackPropColor` →
+albedo (already proven above). `<Colors>` is **authoring data**; the viewer keeps parsing and reporting it but
+must not apply it. This closes §O item 1 as **not a gap**, not as "rule unknown".
 
 ### 5.9 Ranked fix list (2026-11-10; reader-side, no new constant needed)
 
@@ -994,7 +997,7 @@ normal map (e.g. `ice_cracks_04.cfg`) bakes only the normal into the terrain (`d
 after Streets` `0x141c395b0` → `0x141ccde40`. `0x141ccdf00` calls `FUN_141cf1f60(DAT_1462bc6e0, 8, flags, pass)` and,
 when bit 15 of `*(DAT_1462d7748+0x310)` is clear, again with `0x10`. **INFERRED:** those arguments select decal subsets.
 
-### 6.4a Viewer (2026-11-27)
+### 6.4a Viewer (2026-11-27, rule corrected 2026-11-28)
 
 `Type Terrain` DECALs draw with the compiled `decal_pbr` variant chosen by the material's own defines (FxoFamily), technique
 `TerrainDecal`, state block `sbDecal` by name, `cbDecal` and the material blocks/textures by RDEF name, after the terrain and
@@ -1002,6 +1005,23 @@ before the props (`Dx12Viewer.ShippedDecals.cs`). Decal-only configs with a `Typ
 `IslandPlacementAssets` (`PL-DECAL-TERRAIN`); configs whose DECALs are all `Terrain-Baked`/`Vehicle`/`Projected` are
 `PL-DECAL-BAKED`. Census and open decode jobs: `audit/DEEPSEEK-DECODE-JOBS-DECALS-2026-11-27.md` (re-run 2026-11-27 with
 `SequenceCore --decal-census`, same counts as §6.1).
+
+**Corrected 2026-11-28 — two rules, both from shipped data, took the draw from 3/16 to 16/16 on `moderate_c_01`:**
+
+1. The local define set is the material's tags **plus the shipped schema defaults** (`model_materials.fxh:191-197`
+   `PARALLAX_MAPPING_ENABLED` `default = true`, `:245-254` `cUseLocalEnvironmentBox` `default = true`, `:267-273`
+   `GLOW_ENABLED` `default = true`). Without them the derived set was one the game never compiled, which is what
+   `no shipped variant for [...]` reported. The check is the shipped cache: all 39 of the 47 `decal_pbr` local sets that
+   carry `cUseLocalEnvironmentBox` also carry `PARALLAX_MAPPING_ENABLED`, and the `.cfg` never names that pairing
+   (`ANNO1800-06-SHADERS-FXO.md` §3.3 producer 3).
+2. The material `<VertexFormat>` no longer gates the draw. The Terrain DECAL vertex is engine-generated
+   (`FUN_141e6a490`, 14 floats, §6.5) and `DecalVariant` builds the PSO with that same `P3f_N3f_G3f_T2f_T1f_T1f_T1f`
+   layout, so a material that declares the 5-element model format (`P3f_N3f_G3f_T2f_T1f`, 39 of 139 parts at 160×90
+   across 200 island renders) still draws its generated grid; the declared value is reported once and ignored.
+
+Constants follow the same declaration: a material that omits `cParallaxScale` takes the schema's `default = 1.0`
+(`:182-189`), not 0. Still open: the technique choice (`TerrainDecal` vs `TerrainDecalDetailed`/`psDecalParallax` at
+quality ≥ 2, §6.4b) and the `cDecalInstanceData` producer — unchanged by this fix.
 
 ### 6.4b Technique / pass selection (INFERRED, 2026-11-28)
 

@@ -376,6 +376,13 @@ Constants: `0x14550d868` 1.0 (`141e67997 MOVSS XMM15`), `0x14550d614` and `0x145
 `cDarkeningFactor` is **not** in `cbPerFrame`: `cbPostEffect` (`constants_posteffect.fxh:12`, `:64`), used
 `posteffect_aa_bloom.fx:377`, `:461` (§5).
 
+**Night-glow brightness writer (address CONFIRMED, formula partial, 2026-11-28).** `0x141e79570` writes
+`+0x13C` at its end. It selects the day/night sky cubemap by `cDayNight.y - 0.5` (`param_1+0x2a8` vs
+`+0x2b8`), reads `ushort [cubemap+0xac]` (1 when the cubemap is null), and stores
+`FUN_14499c6a4(FUN_144999210(v) / FUN_144999210(2.0))`. `FUN_144999210` is `ln` (`emu 2.0` → `0.693147`);
+`FUN_14499c6a4` is a rounding/correction helper (`emu 2.0,3.0` → `2.0`). The exact closed form is still
+**not decoded**, but the “glow writer NOT FOUND” line is superseded: the writer is `0x141e79570`.
+
 ### 2.4 Formulas
 
 * **`cPrefilteredCubeMapLerpFac`**: `141e67d70 y = cDayNight.y - 0.25`, `141e67d89 y *= 4`, `141e67d81 z = cDayNight.z - 0.5`,

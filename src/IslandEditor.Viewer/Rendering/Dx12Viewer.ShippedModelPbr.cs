@@ -380,27 +380,8 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>A material texture by the engine's <c>.psd</c> -&gt; <c>&lt;stem&gt;_0.dds</c> rule, loaded once.</summary>
-	private ID3D12Resource? ModelPbrTexture(ArchiveGameDataSource source, string declared)
-	{
-		if (_modelPbrTextureByPath.TryGetValue(declared, out ID3D12Resource? cached))
-		{
-			return cached;
-		}
-		ID3D12Resource? texture = null;
-		if (PropScene.ResolveTexture(source, declared) is { } resolved && source.TryFind(resolved, out _))
-		{
-			byte[] bytes = source.Read(resolved);
-			if (RawDds.TryParse(bytes, out RawDds? raw) && raw != null)
-			{
-				using ID3D12DescriptorHeap scratch = _device.CreateDescriptorHeap(new DescriptorHeapDescription(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 1, DescriptorHeapFlags.None));
-				texture = UploadRawDdsTexture(raw, bytes, scratch.GetCPUDescriptorHandleForHeapStart());
-				_modelPbrTextures.Add(texture);
-				Console.WriteLine($"shipped  model_pbr: texture {declared} <- {resolved} {raw.Width}x{raw.Height} {raw.Format}");
-			}
-		}
-		_modelPbrTextureByPath[declared] = texture;
-		return texture;
-	}
+	private ID3D12Resource? ModelPbrTexture(ArchiveGameDataSource source, string declared) =>
+		ShippedTexture(_modelPbrTextureByPath, _modelPbrTextures, "model_pbr", source, declared);
 
 	private void ReportModelPbrUnbound(string name, string reason)
 	{

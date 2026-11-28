@@ -506,9 +506,11 @@ field map and the squared precompute are instruction-level. Its transform type n
 - `+0x18` `Conditions` (int, `FUN_1400903e0`);
 - `+0x20` `ModelID`, `+0x24` `SkeletonID`, `+0x28` `BoneID` (ints, `FUN_1400903e0`).
 
-4,972 shipped blocks. There is **no mirror/reflection field** in the block; the `BONELINK` mirror gap is
-therefore not a config flag — it is in the bone/skeleton data or the quaternion, and stays OPEN. Its
-transform type name index is **13** (§4.4i).
+4,972 shipped blocks. There is **no mirror/reflection field** in the block. The earlier "mirrored biped" is
+the **older inverse-rest reading**, resolved by the `.rdm` pose convention (`RdmPose.cs`): rest =
+`T(-R(q)t)·R(q)`, frame = `T(t)·R(x,y,z,-w)` (engine sampler `0x142399210` negates `w` and nlerps through
+`0x141420b10`), palette = `inverse(rest)·pose`. No separate mirror field/feature. GPU palette wiring is the
+separate skinned-animation row. Its transform type name index is **13** (§4.4i).
 
 **Runtime class dead (2026-11-28).** The serializer is slot 27 of vtable `0x1451efc80` (thunk
 `0x141c909d0`). The vtable and the nearby bases (`0x1451efcd0`, `0x1451efce0`, `0x1451efd00`,

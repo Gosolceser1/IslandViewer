@@ -485,7 +485,7 @@ serializers (`ANNO1800-07` §O1). The vector `+0x30..+0x38` is the **per-manager
 The constructor is `FUN_140360460` (vtable store at `0x1403605ec`): it initializes vectors at `+0x2a8`,
 `+0x320`, `+0x408` and registers managers through `FUN_1401fe170`; it does **not** fill the `+0x30`
 serializer vector. Slot 2 (`+0x10`) `FUN_140709070` forwards to `vtable[0x198]`; slot 13 (`+0x68`)
-`FUN_140709480` forwards to `vtable[0x188]`.
+`FUN_140709480` forwards to `vtable[0x188]`; slot 22 (`+0xb0`) `FUN_140709950` forwards to `vtable[0x190]`.
 
 | slot | address | B | slot | address | B | slot | address | B |
 |---:|---|---:|---:|---|---:|---:|---|---:|

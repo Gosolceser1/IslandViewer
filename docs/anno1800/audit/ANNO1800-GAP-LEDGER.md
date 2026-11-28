@@ -61,7 +61,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | `.cfg` self-closing tags (`<Name/>`) drop FILE/MODEL nodes | **MISSING** (unless fixed after 2026-11-10) | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.4, 2 files / 63 tags) | VW |
 | `.prp` `cAlignToTerrainNormal` vertex alignment | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.1, 768 files) | VW |
 | `.prp` `DIFFUSE_ENABLED` | **MISSING** — generic material parameter path confirmed (`0x141cd5930` name lookup + `FUN_141cd6000` value from `*param_2`); the `.prp` loader must preserve the `<Material>` name/value table, no dedicated struct field | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.5, §5.6.2 | VW |
-| `.prp` `cGlossinessFactor` assignment | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.6.3, 0/225) | VW |
+| `.prp` `cGlossinessFactor` assignment | **MISSING** — generic lookup `FUN_141cd6220` hashes the name (`FUN_141ecca20`) and returns 0 when absent (no default in the lookup); the `0x141cda33d` caller default is OPEN, so the 225 `.prp` materials are "absent", not "zero" | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.6.3 | VW |
 | `PROP_TINT_ENABLED` second tint | **MISSING** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.3, 486 files) | VW |
 | `<Colors>` palette → instance colour rule | **OPEN** | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§O 1) | DS |
 | Decal mesh `0x141e6a490` grid rule | **HAVE** (exe) / viewer use not checked | `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§6.5) | VW |
@@ -135,7 +135,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | 11 | camera near/far and haze factor | **PARTIAL** | `SCATTERING-PRODUCERS.md:98-175` | VW |
 | 15 | water-effects particles (beach surf) | **MISSING** | `ANNO1800-WATER.md:2851-2858` | VW |
 | 18–19 | fog/weather/wetness/cloud shadows; NIGHT_GLOW, DAYNIGHT, island `TimeOfDay` | **MISSING** | `DELIVERY-LIGHTING:99-104`; `ANNO1800-12-PROPS-RENDER.md` §Z (§14.1 M4); `ANNO1800-15-SHADOWS.md` §Z (§9.1, §9.5 cloud shadows) | VW/DS |
-| 22 | water cut-outs (`WATER_CUTOUT_ENABLED`, 5,254 `.cfg`) | **MISSING** | `model_footer.fxh:473-482`; `ANNO1800-03-CFG-OBJECT-CONFIG.md` §Z (§5.3, 5,254 files) | VW |
+| 22 | water cut-outs (`WATER_CUTOUT_ENABLED`, 5,254 `.cfg`) | **DONE (model_pbr path, 2026-11-28)** — compiled pre-pass `StencilRef` read from `sbModelNormalsDepth`; parts with no exact variant use `PropPass.PipelineWaterCutout` (ref 1, Always/Replace, mask 1). model_water/model_glass/decal pending | `model_footer.fxh:473-482`; `ANNO1800-03-CFG-OBJECT-CONFIG.md` §5.3/§Z; `Dx12Viewer.Pipelines.cs` `CreatePropPipelines` | VW |
 | 23 | quality fallback Low instead of engine default High | **PARTIAL** | `ENGINE-SETTINGS-DEFAULTS.md:253-263` | VW |
 
 ## 5. Rendering defects seen in frames

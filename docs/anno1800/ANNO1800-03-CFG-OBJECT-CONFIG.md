@@ -709,6 +709,11 @@ says must not be sampled.
 (`ObjectConfig.cs:353`), but `PropDescriptor.ReadMaterial` (`PropDescriptor.cs:226-256`) never assigns it: 225 `.prp`
 materials carry `<cGlossinessFactor>`, `GlossinessFactor != null` for **0**. (`cGlossiness`, 125 files, is not read.)
 
+Engine side: `cGlossinessFactor` is a **generic material parameter**. `FUN_141cd6220` hashes the name
+(`FUN_141ecca20`) and indexes the material's parameter table; it returns **0 when absent** — there is no
+default inside the lookup. The `0x141cda33d` caller's default path is not decoded. The 225 `.prp`
+materials are therefore **absent**, not "zero"; a viewer must distinguish the two.
+
 **5.6.4 Self-closing tags silently drop every `FILE` and `MODEL` of two shipped configs (63 tags, 2 files).**
 `PropNode.Parse` treats `<Name/>` as an element **named `Name/`** and pushes it (the tag does not start with `/` and the
 next tag is not `</>`, `PropDescriptor.cs:527-546`); the next `</Config>` pops it instead of its own node, so the

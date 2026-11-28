@@ -46,9 +46,12 @@ Getter `0x140068c00 XOR EAX,EAX` (index 0 / base class) sits behind `0x141c99d40
 `0x141cca630` (Conditions only) and the base `0x141c96fc0` slot `0x1451efa70`; their concrete type is NOT FOUND
 in this pass.
 
+**DAMAGE_TRANSFORM fields CONFIRMED (2026-11-28):** `0x14f918080` reads `Conditions +0x18`,
+`StartDamage +0x20` / `EndDamage +0x21` (bool), `StartScale +0x24` / `EndScale +0x28` (float); the vtable
+slot is still in `.text1`, so the ConfigType index is not resolved. Detail in `ANNO1800-03` §4.4e.
+
 **By field content only (vtable slot is in `.text1`, not resolved here), INFERRED:** `0x14f914ad0` BONELINK
-(Conditions, ModelID, SkeletonID, BoneID); `0x14f918080` DAMAGE (Conditions, StartDamage, EndDamage, StartScale,
-EndScale); `0x14f91acf0` DAYNIGHT (Conditions, FadeTime, ApplyRandomOffset, TimeSlice); `0x14f91dfb0`
+(Conditions, ModelID, SkeletonID, BoneID); `0x14f91acf0` DAYNIGHT (Conditions, FadeTime, ApplyRandomOffset, TimeSlice); `0x14f91dfb0`
 DISTANCESCALE (Conditions, ScaleStart/End, DistanceStart/End); `0x14f920a60` OBJECTLINK (Conditions, ModelID);
 `0x14f9141c0` (Conditions, Rotation.xyz, RotationSpeed, Oscillation, Spring*, Alignment) — ANIMATION_TRANSFORM
 candidate.

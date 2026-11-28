@@ -462,6 +462,16 @@ blocks stay reported as `no animation sequence pass`.
 The `Mirrored` string `0x1452bb878` therefore belongs to **portraits**, not to `BONELINK_TRANSFORM`; do not
 use it as the bone-mirror lead.
 
+#### 4.4e `DAMAGE_TRANSFORM` reader (CONFIRMED fields, 2026-11-28)
+
+`FUN_14f918080` reads the block:
+- `+0x18` `Conditions` (int, `FUN_1400903e0`);
+- `+0x20` `StartDamage`, `+0x21` `EndDamage` (`FUN_141c24310`, the bool/child reader);
+- `+0x24` `StartScale`, `+0x28` `EndScale` (floats).
+
+This is the `DAMAGE_TRANSFORM` serializer (3,045 shipped blocks); the vtable slot is still in `.text1`, so
+the ConfigType index is not resolved, but the field map is instruction-level.
+
 ### 4.5 "Is everything inside a `.cfg` read?"
 
 No — the split is §4.1–§4.4. The viewer reader reads the geometry node (`MODEL`/`PROP`/`FILE`), the transform

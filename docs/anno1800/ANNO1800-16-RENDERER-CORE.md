@@ -1566,6 +1566,11 @@ Formats a 1800 forward renderer needs (RF ids §7.4; RF→DXGI §7.5):
 | `RTT_SHADOW` (4) | none (slot unwritten → 0) | **`RF_D32FS8` (3)** | `FUN_141ea05d0`: `0x141ea0604 MOV EAX,[R14+0x1e4]` / `0x141ea060b` (size from the shadow object), `0x141ea060e/0x141ea0615` (`+0x1e8`), `0x141ea0618 MOV [RBP-0x49]…,0x2`, `0x141ea061f …,0x1`, `0x141ea0651 MOV [RBP-0x2d],0x3`. CONFIRMED values, INFERRED field mapping (depth-only per `prop_terrain.fx:774-778`) |
 | `RTT_REFLECTION` (5) | `RF_R16G16B16A16F` (27) → DXGI 10, 3 mips, flags 8 (`uStack_1d0 = 0x1b`); low-quality pair `RF_R8G8B8A8_SRGB` (8) → 29 | `RF_D32FS8` (3) → 20 | `ANNO1800-13` A6.1 (`0x141ec3d33`, events 16102-16656); pair from the archived RTT table |
 | `RTT_OVERDRAW` (7), `RTT_FOAM_PARTICLES` (16), `RTT_UNDERWATER_BUILDER` (25), `RTT_EQUIRECTANGULAR_COLOR` (26), `RTT_GI_SAMPLE` (27) | never registered (`SetupRenderTargetFormats → 0`) | — | |
+| `RTT_DEFAULT_DEPTH_COPY` (8) | none | `RF_D32FS8` (3) → 20 | archived RTT table §5 |
+| `RTT_POST_INTERMEDIATE` (9) | `RF_R8G8B8A8_UNORM` (6) → 28 | none | archived RTT table §5; MSAA kind 6 |
+| `RTT_SSR_BLUR` (10) | `RF_R8G8B8A8_SRGB` (8) → 29 | none | archived RTT table §5 |
+| `RTT_SCATTERING_VOLUMES` (23) | `RF_R16G16B16A16F` (27) → 10 | none | archived RTT table §5; size from the depth source |
+| `RTT_SCATTERING_VOLUMES_DEPTH` (24) | none | `RF_D32FS8` (3) → 20 | archived RTT table §5 |
 
 **1800 is forward-shaded**: no G-buffer; nearest is `RTT_NORMALS` (depth+normal prepass by `TerrainNormalsDepth` /
 `PropNormalsDepth`, consumed by SSAO). `RTT_SHADOW` is a single depth-only target —

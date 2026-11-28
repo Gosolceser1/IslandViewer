@@ -236,6 +236,18 @@ at `141e43b19` and blends regions). Producer of `+0x4cf8…+0x4d10` OPEN.
 (fade span), `+0x164` (sunrise/sunset), `+0x168` (twilight span), `+0x16c` (night threshold), `+0x170`
 (dawn/dusk). The game→render day map in §1.5 is still INFERRED; the field producer is no longer OPEN.
 
+**Day-cycle config struct (CONFIRMED, 2026-11-28).** `FUN_1421a0630` reads the day-cycle document:
+- `+0x10..+0x2f` four 8-byte records (float pairs, names from the table `0x1450f43d0`),
+- `+0x30` `DayCycleDuration` via `FUN_140090ab0` (`0x1421a07a8`),
+- `+0x38..+0x44` four floats from the `0x1452d5d68` block,
+- `+0x48/+0x4c/+0x50/+0x54` four ints,
+- `+0x58..+0x6c` the six game/render times through `FUN_1421a0110` (`0x1421a0110`):
+  `GametimeSunriseStart +0x58`, `GametimeSunriseEnd +0x5c`, `GametimeSunsetStart +0x60`,
+  `GametimeSunsetEnd +0x64`, `RendertimeSunriseStart +0x68`, `RenderertimeSunsetStart +0x6c`.
+The field names are read at `0x1421a0123` (`GametimeSunriseStart`, one site) and `0x1421a07a8`
+(`DayCycleDuration`). The consumer that maps `[game..game]` to `[render..render]` is still not found;
+§1.5's map stays INFERRED.
+
 ### 1.6 Live verification
 
 Live: `cLgtAmbient = (1.802912, 2.152930, 2.724705)`, `cLgtDiffuse = (3.263201, 2.702676, 1.878974)`.

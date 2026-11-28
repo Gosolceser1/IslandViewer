@@ -215,6 +215,27 @@ islands: 187 by `RandomIsland/IslandRegion`, 74 by `.a7tinfo` `MapFilePath` → 
 `141e95c25` is a vtable slot of `.?AVBACQ` (`0x145207438`); it is **not** the clock producer (it calls `0x141c719f0`
 at `141e43b19` and blends regions). Producer of `+0x4cf8…+0x4d10` OPEN.
 
+**Session-clock producer (CONFIRMED, 2026-11-28).** Two setters write the time block:
+- `FUN_141c5e580(session, id, t0, w0, t1, w1)` interpolates the time along the session progress
+  (`session+0x34` between `id+0x40+t0` and `id+0x40+t1`, weights `w0`/`w1`, wrap at 0.5) and calls
+  `FUN_141e4a0e0(session+0x4cf4, t)`; the callers are `0x14099c1f4` (gameplay) and `0x141c47d98`
+  (inside the render-message dispatcher `0x141c46150`).
+- `FUN_141c5e561(session, ?, t)` is the standalone twin: it writes `+0x4cf0 = t` and runs the same
+  field computation (no references — leaf/ICF duplicate).
+
+`FUN_141e4a0e0(timeBlock, t)` computes (`timeBlock` = `session+0x4cf4`):
+| field | formula |
+|---|---|
+| `+0x00` (`+0x4cf4`) | `clamp(t, 0, 1)` |
+| `+0x04` byte (`+0x4cf8`) | `IsDay = 1` iff `amb+0x164 <= t <= 1 - amb+0x164`; `+0x05` (`+0x4cf9`) = night |
+| `+0x08` (`+0x4cfc`) | `clamp((t - amb+0x164) / amb+0x158, 0, 1)` |
+| `+0x0c` (`+0x4d00`) | `t <= amb+0x164 ? clamp(t/amb+0x15c + 0.5, 0.5, 1) : clamp((t - (1-amb+0x164))/amb+0x15c, 0, 0.5)` |
+| `+0x10..+0x1c` (`+0x4d04..+0x4d10`) | `cDayNight`: full day `(1,1,0,0)` when `amb+0x16c <= t <= 1 - amb+0x16c`; night `(0,0,1,?)` when `t <= amb+0x170` or `t >= 1 - amb+0x170`; otherwise the dawn/dusk ramp with spans `amb+0x160`/`amb+0x168` |
+
+`amb = [0x1462bc798]`; the thresholds are `amb+0x158` (day span), `+0x15c` (night span), `+0x160`
+(fade span), `+0x164` (sunrise/sunset), `+0x168` (twilight span), `+0x16c` (night threshold), `+0x170`
+(dawn/dusk). The game→render day map in §1.5 is still INFERRED; the field producer is no longer OPEN.
+
 ### 1.6 Live verification
 
 Live: `cLgtAmbient = (1.802912, 2.152930, 2.724705)`, `cLgtDiffuse = (3.263201, 2.702676, 1.878974)`.

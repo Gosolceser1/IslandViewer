@@ -238,7 +238,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | item | state | evidence | owner |
 |---|---|---|---|
 | `cLgtAmbient`/`cLgtDiffuse` | **HAVE** | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§1, live 1.27 %) | VW |
-| sun path + session clock | **HAVE** (day branch), clock producer **MISSING** | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (`0x141c719f0`, `0x141e95bc0`) | VW/DS |
+| sun path + session clock | **HAVE** (2026-11-28) — clock producer `0x141c5e580` → `0x141e4a0e0` (`+0x4cf4..+0x4d10`, thresholds `[0x1462bc798]+0x158..0x170`), twin `0x141c5e561`; sun path `0x141e95bc0` unchanged. Game→render day map still INFERRED | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §1.5 | DS |
 | `cbPerFrame` fill map | **HAVE** (30 of 91 written by the shipped path) | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (§2, delivery #68) | VW |
 | exposure/tone-map producer | **NOT FOUND** (scan 2026-11-28): all 15 code slots of `0x145207e18` and the 22 singleton refs checked, no store to `+0x140/+0x144/+0x148/+0x14c`; data source is the local document `<Exposure>`/tone fields, copy path unknown | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §2.6 | DS |
 | `cbScattering` four scalars | **HAVE** (binary column) | `ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md` §Z (`0x141da2ef0`) | VW |

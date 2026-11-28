@@ -183,7 +183,7 @@ with no `cModelDiffTex`, 2 with `DIFFUSE_ENABLED` ≠ 1, 167 with `NORMAL_ENABLE
 | `<Transformer>/<ConfigType>ORIENTATION_TRANSFORM` (`Position`, `Rotation` quaternion, `Scale`) | `MODEL` | composed into the instance transform |
 | `<Position.*>`, `<Rotation.x/y/z/w>`, `<Scale.*>` | `PROP` | composed with the placement's own position and yaw |
 
-`cGlossinessFactor` is filled for `.cfg` at `ObjectConfig.cs:353` (the `.prp` path never fills it — §5.6.3).
+`cGlossinessFactor` is filled for `.cfg` at `ObjectConfig.cs:353` and for `.prp` at `PropDescriptor.ReadMaterial` (§5.6.3, fixed 2026-11-28).
 
 ### 3.4 Cutout volumes — the pure-black slabs (CONFIRMED, shipped bytes + viewer DDS reader)
 
@@ -371,7 +371,7 @@ by an id table that was not found; no viewer action.
 | `PARTICLE` | 112,391 | non-drawable placement / particle pass absent |
 | `DECAL` | 95,831 | non-drawable placement |
 | `LIGHT` | 52,418 | non-drawable placement |
-| `CLOTH` | 10,887 | RO-CLOTH |
+| `CLOTH` | 10,887 | serializer **HAVE** (dispatch doc §3, `0x141c931b0`); viewer still RO-CLOTH |
 | `VISIBILITY_TRANSFORM` | 12,927 | no animation sequence pass |
 | `DAYNIGHT_TRANSFORM` | 4,796 | no animation sequence pass |
 | `ANIMATION_TRANSFORM` | 15,719 | no animation sequence pass |
@@ -381,7 +381,7 @@ by an id table that was not found; no viewer action.
 | `OBJECTLINK_TRANSFORM` | 452 | no animation sequence pass |
 | `UNEVENTERRAIN_TRANSFORM` | 834 | no animation sequence pass |
 | `COLLISION` | 1,431 | collision is not drawn |
-| `BILLBOARD` | 25 | billboard pass absent |
+| `BILLBOARD` | 25 | serializer **HAVE** (dispatch doc §3, `0x141c8ea80`); billboard pass absent |
 | `PROPCONTAINER` | 37,156 | variation selection not simulated |
 
 #### 4.4a The SEQUENCE `Track` / `TrackElement` reader (CONFIRMED, 2026-11-28)
@@ -591,7 +591,7 @@ declarations; the real identifiers are `cUseTerrainTinting` — 848 `.prp` eleme
 | `cDiffuseColor.r/.g/.b` | 4,193 / 3,222 | 26,991 / 6,843 | `color cDiffuseColor` in every prop effect |
 | `DOUBLE_SIDED` | 541 / 533 | **0** | EXE literal; `prop_terrain_object.fxh:81` |
 | `cOpacity` | 225 / 225 | 5,381 / 3,126 | EXE literal; `prop_decal.fx:120-130` |
-| `cGlossinessFactor` | 225 / 225 — **read into nothing, §5.6.3** | 6,837 / 3,651 | EXE literal |
+| `cGlossinessFactor` | 225 / 225 — **read, fixed 2026-11-28** | 6,837 / 3,651 | EXE literal |
 | `cShadowAlphaRef` | 494 / 486 | — | `prop_plant.fx:134` |
 | `cUseTerrainTinting` | 848 / 840 | 24,736 / 6,504 | `prop_plant.fx:210` |
 | `USE_TERRAIN_TINT` | 92 / 92 | — | `prop_terrain.fx:67-73` |
@@ -644,17 +644,15 @@ exe binding.
 
 **Applied 2026-11-28:** `WATER_CUTOUT_ENABLED` is now read into
 `ObjectMaterial.WaterCutout` and `PropMaterial.WaterCutout`. A `MODEL` material that draws on the
-`model_pbr` path keeps the compiled variant's `sbModelNormalsDepth` stencil state when that variant
-ships the define (`Dx12Viewer.ShippedModelPbr.cs` reads the pre-pass block's `StencilRef`, not 0); a
-part with no exact shipped variant draws through `Prop.hlsl` with
-`PropPass.PipelineWaterCutout` (`StencilEnable`, `StencilFunc ALWAYS`, `StencilPass REPLACE`,
-fail/zfail KEEP, read/write mask 1, per-draw ref 1; `model_footer.fxh:473-482`), so the ocean's
-`NotEqual` test on `WATER_CUTOUT_STENCIL_REF` skips its pixels. The 1800 fishing-boat cfg
-(`fishing_boat_campaign.cfg`, material `#22102_water`) is the measured case: part 2 has no shipped
-variant for `[DIFFUSE_ENABLED METALLIC_TEX_ENABLED NORMAL_ENABLED WATER_CUTOUT_ENABLED
-cUseLocalEnvironmentBox]`, and now draws with the cut-out stencil PSO instead of falling through
-without it. Other ShaderID families (model_water, model_glass, decal) are not covered by this state
-yet.
+`model_pbr` path selects its **colour** variant without `WATER_CUTOUT_ENABLED` (that tag is a
+pre-pass state define, not a colour-shader define), then the colour PSO carries
+`StencilEnable`/`Always`/`Replace` with `WATER_CUTOUT_STENCIL_REF` (1800 bit 1,
+`model_footer.fxh:473-482`) and the per-draw ref is set before the ocean draw. The 1800 fishing-boat
+cfg (`fishing_boat_campaign.cfg`, material `#22102_water`) is the measured case: part 2 has a
+shipped colour variant (`5b3548…`), now draws with `model_pbr` instead of the Prop.hlsl fallback,
+and writes stencil 1. A part whose colour variant is still missing draws through `Prop.hlsl` with
+`PropPass.PipelineWaterCutout` (the same stencil state). Other ShaderID families (model_water,
+model_glass, decal) are not covered by this state yet.
 
 ### 5.4 Root and material flags the readers ignore (real keys, small frame effect)
 
@@ -707,18 +705,21 @@ executable; both are shader defines/data tags, not name-based material parameter
 flag path maps them to the effect's define list; the viewer should read `cAlignToTerrainNormal` from the
 data and apply it (shader logic `prop_terrain_object.fxh:200-207`).
 
-**5.6.2 `DIFFUSE_ENABLED` is not read on the `.prp` path (22 shipped materials).** `ObjectConfig.cs:330-339` reads it
-(§3.3). `PropDescriptor.ReadMaterial` has **no `DiffuseEnabled` field**; `PlacementGraphic.FromPropMaterial` derives it
-as `DiffuseEnabled: material.DiffusePath != null` (`PlacementGraphic.cs:285`). **22 shipped `.prp` materials set
-`DIFFUSE_ENABLED 0` and still name a `cModelDiffTex` / `cPropDiffuseTex`** (plus 2 that name none), e.g.
+**5.6.2 `DIFFUSE_ENABLED` on the `.prp` path (22 shipped materials) — FIXED 2026-11-28.** `ObjectConfig.cs:330-339` reads it
+(§3.3). `PropDescriptor.ReadMaterial` now assigns `PropMaterial.DiffuseEnabled` from the tag (absent = the effect's
+declared default true), `PlacementGraphic.FromPropMaterial` uses it instead of “a texture path exists”, and
+`PropModels.PrpLoad` binds no diffuse texture and multiplies `cDiffuseColor` by the model shader’s 0.5 constant when it
+is 0. **22 shipped `.prp` materials set `DIFFUSE_ENABLED 0` and still name a `cModelDiffTex` / `cPropDiffuseTex`**
+(plus 2 that name none), e.g.
 `data_dlc03_graphics_props_storage_iron_bar_02.prp`, `data_dlc06_graphics_props_water_canal_canal_fence_01.prp`,
 `data_dlc06_graphics_props_water_canal_irrigation_channel_3way_01.prp` (5 materials) — drawn with a texture the effect
 says must not be sampled.
 
-**5.6.3 `cGlossinessFactor` parsed into a field that is never filled (225 `.prp` materials).**
+**5.6.3 `cGlossinessFactor` on the `.prp` path (225 `.prp` materials) — FIXED 2026-11-28.**
 `PropMaterial.GlossinessFactor` is forwarded (`PlacementGraphic.cs:293`, `PropModels.cs:691`) and filled for `.cfg`
-(`ObjectConfig.cs:353`), but `PropDescriptor.ReadMaterial` (`PropDescriptor.cs:226-256`) never assigns it: 225 `.prp`
-materials carry `<cGlossinessFactor>`, `GlossinessFactor != null` for **0**. (`cGlossiness`, 125 files, is
+(`ObjectConfig.cs:353`); `PropDescriptor.ReadMaterial` now assigns it from the tag, so 225 `.prp` materials that carry
+`<cGlossinessFactor>` keep the authored value while the absent case still returns null and `PropGlossEncoding` applies
+the effect’s declared 1.0. (`cGlossiness`, 125 files, is
 **not a shader parameter**: a raw string scan finds only `cGlossinessFactor` `0x1451ec9b0`, so the 125
 `<cGlossiness>` tags are dead data — not a second parameter the viewer must read.)
 
@@ -1184,8 +1185,8 @@ under `%TEMP%\opencode\fxsrc` and `%TEMP%\opencode\include`.
 |---|---|---|---|
 | `.cfg` self-closing tags (`<Name/>`) drop FILE/MODEL nodes | missing (unless fixed after 2026-11-10) | §5.6.4, 2 files / 63 tags | VW |
 | `.prp` `cAlignToTerrainNormal` vertex alignment | missing | §5.6.1, 768 files | VW |
-| `.prp` `DIFFUSE_ENABLED` | missing | §5.6.2, 22 materials | VW |
-| `.prp` `cGlossinessFactor` assignment | missing | §5.6.3, 0/225 | VW |
+| `.prp` `DIFFUSE_ENABLED` | done 2026-11-28 — `PropMaterial.DiffuseEnabled`, no texture bound and 0.5 constant applied | §5.6.2, 22 materials | VW |
+| `.prp` `cGlossinessFactor` assignment | done 2026-11-28 — authored value assigned; absent stays null → declared 1.0 | §5.6.3, 225 materials | VW |
 | `PROP_TINT_ENABLED` second tint | missing | §5.3, 486 files | VW |
 | `WATER_CUTOUT_ENABLED` material stencil cutout | done 2026-11-28 for the model_pbr path (compiled pre-pass `StencilRef` + Prop.hlsl cut-out PSO); model_water/model_glass/decal pending | §5.3, 5,254 files | VW |
 | `<Colors>` palette → instance colour rule | OPEN | §O 1 | DS |

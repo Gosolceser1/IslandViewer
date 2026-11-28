@@ -375,9 +375,16 @@ resources `PropVisibilityObjectBuffer` (`+0x1b0`), `PropVisibilityQuadVB` (`+0x1
 `PropVisibilityQuadCoordsVB` (`+0x1c0`) and `cPropVisibilityTexR` (`+0x1d0`), then the additional
 `+0x1d8..+0x1f0` descriptors. The dispatch is not in `Create`; these are the resources it binds.
 
+**Resource binding (2026-11-28).** `FUN_141e90610` resolves the visibility set into the manager:
+`cRWPropVisibilityTexR` → `+0x170`, `cRWPropVisibilityTexG` → `+0x178`, `cRWPropVisibilityTexB` →
+`+0x180`, `cRWPropVisibilityTexA` → `+0x188`, `cPropVisibilityObjects` → `+0x200`, `cbPropVisibility` →
+`+0x168`. It sets the enable byte `+0x160 = 1` only when all six resolve (otherwise 0). The same function's
+second branch binds the material/terrain inputs (`cMaterialIDTex` `+0x218`, `cMaterialAlphaTex` `+0x220`,
+`cbPropTerrainConstants` `+0x210`, enable `+0x208`), which is the terrain prop path, not visibility.
+
 Still **OPEN:** the compute dispatch that fills/blurs the texture (`prop_visibility.fx`; the thread-group
-define `PROP_VISIBILITY_THREAD_GROUPS_X = 1` is recorded in §4.3). The creation/clear/view/effect half is
-now instruction-level; the fill/blur half is not.
+define `PROP_VISIBILITY_THREAD_GROUPS_X = 1` is recorded in §4.3). The creation/clear/view/effect/binding
+half is now instruction-level; the fill/blur half is not.
 
 ### 4.4 Density MRT: 128 × 128, two RG targets (CONFIRMED)
 

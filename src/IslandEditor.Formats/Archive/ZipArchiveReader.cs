@@ -25,9 +25,6 @@ public sealed class ZipArchiveReader
 	static ZipArchiveReader()
 	{
 		RenderProvenance.DeclareBudget("import.readBufferBytes", PageReadBufferBytes, "bytes per archive FileStream read buffer", "ZipArchiveReader.ZipArchiveReadSession ctor");
-		RenderProvenance.DeclareBudget("import.pagePollMs", PagePollMilliseconds, "milliseconds between consumer polls of the page queue", "ZipArchiveReader.ProcessEntriesTextPipelined");
-		RenderProvenance.DeclareBudget("import.stallTimeoutMs", PageStallTimeoutMilliseconds, "milliseconds without a page batch before the read pipeline reports a failure", "ZipArchiveReader.ProcessEntriesTextPipelined");
-		RenderProvenance.DeclareBudget("import.drainTimeoutMs", ReaderDrainTimeoutMilliseconds, "milliseconds to wait for reader sessions after the queue closes", "ZipArchiveReader.ProcessEntriesTextPipelined");
 	}
 
 	public sealed class ZipArchiveReadSession : IIslandArchiveSession
@@ -155,9 +152,6 @@ public sealed class ZipArchiveReader
 
 	private sealed record RequestedPath(string Original, string Normalized);
 
-	/// <summary>A batch of inflated entry texts plus the paths that produced them, in the same order.</summary>
-	private sealed record PageTextBatch(string[] Paths, string[] Texts);
-
 	public ZipArchiveReadSession OpenSession(string zipPath)
 	{
 		return new ZipArchiveReadSession(zipPath);
@@ -230,158 +224,6 @@ public sealed class ZipArchiveReader
 		ArgumentNullException.ThrowIfNull(consumeEntry, nameof(consumeEntry));
 		using ZipArchiveReadSession zipArchiveReadSession = OpenSession(zipPath);
 		zipArchiveReadSession.ProcessEntriesBytes(relativePaths, consumeEntry);
-	}
-
-	// Bounded waits of the page-read pipeline. They are safety nets, not tuning: a page is about a
-	// megabyte of XML, so a window this long without a single batch means the pass is wedged.
-	private const int PagePollMilliseconds = 500;
-
-	private const int PageStallTimeoutMilliseconds = 120000;
-
-	private const int ReaderDrainTimeoutMilliseconds = 30000;
-
-	/// <summary>
-	/// Reads the requested text entries with <paramref name="readers"/> independent archive handles and
-	/// hands each batch to <paramref name="consumeBatch"/> as soon as it has been read, inflated and
-	/// UTF-8 decoded. The batches are bounded (<paramref name="readers"/> batches queued at most), so a
-	/// caller that parses on its own thread overlaps inflate and parse without holding the whole island
-	/// in memory.
-	///
-	/// One handle per reader is required, not a detail: a <see cref="ZipArchive"/> shares its
-	/// underlying stream with every entry it opens, so concurrent reads through one session corrupt
-	/// each other. Separate sessions are separate FileStreams over the same file (FileShare.Read).
-	/// A folder-backed island opens folder sessions instead, where each read is an independent
-	/// File.ReadAllText and the parallelism is safe for the same reason.
-	/// </summary>
-	public ArchiveReadStats ProcessEntriesTextPipelined(string archivePath, IEnumerable<string> relativePaths, int batchSize, int readers, Action<IReadOnlyList<string>, IReadOnlyList<string>> consumeBatch, CancellationToken token)
-	{
-		ArgumentNullException.ThrowIfNull(archivePath, nameof(archivePath));
-		ArgumentNullException.ThrowIfNull(relativePaths, nameof(relativePaths));
-		ArgumentNullException.ThrowIfNull(consumeBatch, nameof(consumeBatch));
-		if (batchSize <= 0)
-		{
-			throw new ArgumentOutOfRangeException(nameof(batchSize));
-		}
-		List<RequestedPath> requested = PrepareRequestedPaths(relativePaths);
-		if (requested.Count == 0)
-		{
-			return new ArchiveReadStats(0, 0, 0, 0L, 0L);
-		}
-		string[] paths = requested.Select((RequestedPath path) => path.Original).ToArray();
-		int readerCount = Math.Clamp(readers, 1, paths.Length);
-		long[] readMilliseconds = new long[1];
-		Exception?[] failure = new Exception?[1];
-		int[] runningReaders = new int[1] { readerCount };
-		int delivered = 0;
-		int batches = 0;
-		Stopwatch wall = Stopwatch.StartNew();
-		using BlockingCollection<PageTextBatch> queue = new BlockingCollection<PageTextBatch>(readerCount);
-		Task[] workers = new Task[readerCount];
-		try
-		{
-			for (int i = 0; i < readerCount; i++)
-			{
-				int offset = i;
-				workers[i] = Task.Run(delegate
-				{
-					try
-					{
-						ReadChunk(archivePath, paths, batchSize, readerCount, offset, queue, readMilliseconds, failure);
-					}
-					finally
-					{
-						// The consumer's loop below only ends when the collection says no more items
-						// will arrive. A reader that simply runs out of work must say so, or the
-						// consumer blocks on an empty queue forever: that was the hang that froze
-						// island open after the fast import whenever the page pass succeeded.
-						if (Interlocked.Decrement(ref runningReaders[0]) == 0)
-						{
-							queue.CompleteAdding();
-						}
-					}
-				});
-			}
-			int idleMilliseconds = 0;
-			while (true)
-			{
-				token.ThrowIfCancellationRequested();
-				if (queue.TryTake(out PageTextBatch? batch, PagePollMilliseconds) && batch != null)
-				{
-					idleMilliseconds = 0;
-					// Parsing happens here, on the calling thread, while the readers keep inflating.
-					consumeBatch(batch.Paths, batch.Texts);
-					batches++;
-					delivered += batch.Texts.Length;
-					continue;
-				}
-				if (workers.All((Task worker) => worker.IsCompleted))
-				{
-					// Every reader is done and the queue is drained. Without the completion signal
-					// above this is also the guard that ends the loop instead of waiting forever.
-					break;
-				}
-				idleMilliseconds += PagePollMilliseconds;
-				if (idleMilliseconds >= PageStallTimeoutMilliseconds)
-				{
-					// A page batch is about a megabyte of XML and takes milliseconds: a whole stall
-					// window with readers still alive means the pipeline is wedged. Report it as a
-					// read failure (the caller keeps the coarse map) instead of hanging the open.
-					throw new InvalidOperationException(TextCatalog.F($"Page read pipeline stalled: {delivered} of {paths.Length} page(s) delivered in {batches} batch(es), {runningReaders[0]} of {readerCount} reader(s) still running after {idleMilliseconds} ms without a batch (source '{archivePath}')."));
-				}
-			}
-		}
-		finally
-		{
-			// Unblocks readers that are waiting for queue space when the consumer stops (cancel or a
-			// parse failure), then waits for them so no worker outlives the caller. The wait is
-			// bounded: a reader stuck in the OS can no longer freeze the caller's thread.
-			queue.CompleteAdding();
-			if (!Task.WaitAll(workers, ReaderDrainTimeoutMilliseconds))
-			{
-				DiagnosticsLog.Write(LogCategory.Import, $"page read pipeline: {workers.Count((Task worker) => !worker.IsCompleted)} of {readerCount} reader(s) did not stop within {ReaderDrainTimeoutMilliseconds} ms after the queue closed; abandoning them so the caller can finish (source '{archivePath}')", LogLevel.Warning);
-			}
-		}
-		token.ThrowIfCancellationRequested();
-		if (failure[0] != null)
-		{
-			ExceptionDispatchInfo.Capture(failure[0]).Throw();
-		}
-		return new ArchiveReadStats(delivered, batches, readerCount, Interlocked.Read(ref readMilliseconds[0]), wall.ElapsedMilliseconds);
-	}
-
-	private void ReadChunk(string archivePath, string[] paths, int batchSize, int readerCount, int offset, BlockingCollection<PageTextBatch> queue, long[] readMilliseconds, Exception?[] failure)
-	{
-		try
-		{
-			using IIslandArchiveSession session = OpenAnySession(archivePath);
-			// Interleaved batches: consecutive batches go to different readers so one large page
-			// cannot leave the other readers idle at the end of the list.
-			for (int start = offset * batchSize; start < paths.Length; start += readerCount * batchSize)
-			{
-				int length = Math.Min(batchSize, paths.Length - start);
-				string[] texts = new string[length];
-				Stopwatch read = Stopwatch.StartNew();
-				for (int i = 0; i < length; i++)
-				{
-					texts[i] = session.ReadEntryText(paths[start + i]);
-				}
-				read.Stop();
-				Interlocked.Add(ref readMilliseconds[0], read.ElapsedMilliseconds);
-				string[] batchPaths = new string[length];
-				Array.Copy(paths, start, batchPaths, 0, length);
-				queue.Add(new PageTextBatch(batchPaths, texts));
-			}
-		}
-		catch (InvalidOperationException) when (queue.IsAddingCompleted)
-		{
-			// The queue was closed because the consumer stopped (or another reader failed); nothing
-			// left to deliver. Any other InvalidOperationException is a real failure and is recorded.
-		}
-		catch (Exception ex) when (ex is not OutOfMemoryException)
-		{
-			Interlocked.CompareExchange(ref failure[0], ex, null);
-			queue.CompleteAdding();
-		}
 	}
 
 	private static byte[] ReadEntryBytes(ZipArchiveEntry entry)

@@ -942,6 +942,22 @@ mesh would be twice too large.
 Open in this row: the writer of decal object `+0x70` (height-fade distance); the origin of the ARGB word
 at material parameters `+0x24`; the Type 2/3 geometry beyond the branch above.
 
+### 6.7 Vehicle track and Projected geometry (Vehicle CONFIRMED, Projected OPEN; 2026-11-28)
+
+**Vehicle (`Type 1`, 7 shipped nodes).** `FUN_141c9d0f0` computes the track width
+`2 * nodeScale * Extents.x` (`0x141c9d2b5 MOVSS XMM3,[RDI+0x64]`, `0x141c9d2be MULSS XMM3,[RBX+0xa0]`,
+`0x141c9d2c9 ADDSS XMM3,XMM3`) and calls `FUN_141e6c490(..., width)` at `0x141c9d2cd`. That function
+creates a 0x50-byte track object, stores the width in three floats (`+0x24/+0x28/+0x2c`), and calls
+`FUN_141e6c720`. `FUN_141e6c720` builds a **strip**: a ring buffer of up to 1000 track nodes (trim at
+`1000 < count`), two 0x38-byte vertices per node at the centre ± the node's half-width components
+(`pfVar6[10..12] * 0.5`), with the position's y adapted through `FUN_141dccb50` when the decal has a
+terrain binding (`lVar5+0x18` → `+0x80`). The vertex layout is the same `DecalVertex` as §6.5. The
+vertices are world-space, which is why Types 1/2 use the identity instance matrix in §6.6.
+
+**Projected (`Type 2`, 2 shipped nodes, `birdscat.cfg`).** `FUN_141c9d0f0` creates a direct source struct
+(`0x141c9d2a3` copies `TexCoords` to `+0x64..+0x70`) and `FUN_141cd0a70` uses the identity matrix; the
+mesh/projection producer is still **OPEN**.
+
 ## 8. Reachability from the islands, and the archive override
 
 `--island-refs` (population run, `%TEMP%\opencode\trace\refs-all.csv`), CONFIRMED data counts:
@@ -1037,8 +1053,9 @@ under `%TEMP%\opencode\fxsrc` and `%TEMP%\opencode\include`.
    winding of the 6 indices per cell and the extra 4 per cell; the `OnStreets` → category 1/2 mapping
    (the pass categories and group/technique selection are decoded in §6.4b; which category is `OnStreets=1`
    is OPEN); the writer of decal object `+0x70` (row0.a distance); the origin of the packed ARGB word at
-   material parameters `+0x24` (row0.r/g); how many placed objects draw decals per island; `Projected`/`Vehicle`
-   geometry beyond the branch; DECAL `Transformer` reader (2,154 nodes, not in `FUN_141c9f530`).
+   material parameters `+0x24` (row0.r/g); how many placed objects draw decals per island; `Projected`
+   geometry (the Vehicle strip is decoded in §6.7); DECAL `Transformer` reader (2,154 nodes, not in
+   `FUN_141c9f530`).
 8. **MODEL node count** 20,824 vs 19,603 (§C row 9). Per dispatch doc §3a: a counting-scope difference, not a loss —
    the engine-table loader matched the old reader output on 7,927/7,927 files; which extra nodes the 20,824 count
    includes is not established (OPEN).

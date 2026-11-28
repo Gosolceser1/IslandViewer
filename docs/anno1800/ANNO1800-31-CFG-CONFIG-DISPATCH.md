@@ -88,7 +88,7 @@ nodes.** Tags present in the files that the type's serializer does not read:
 | MATERIAL | 27,591 | 209 tags: `TerrainAdaption`, `ADJUST_TO_TERRAIN_HEIGHT`, `VERTEX_COLORED_TERRAIN_ADAPTION`, `cDiffuseColor.*`, `*_ENABLED`, `cModel*Tex`, … — the shader parameters/defines; the serializer reads only Name/ShaderID/ShaderIndex/VertexFormat/NumBonesPerVertex, so these go through another path (NOT FOUND) |
 | MODEL | 19,603 | **CONFIRMED 2026-11-28** — derived serializer `0x141cb04b0` + base `0x141c99d40`: base reads `Transformer` `+0x18`, `CollisionShapes` `+0x30`, `Materials` `+0x48`, `MaterialLODInfos` `+0x60`; derived reads `Name` `+0x78`, `FileName` `+0x98`, `IgnoreRuinState` `+0x15a`, `Animations` `+0xb8` (`FUN_141c98090`, tag `0x1451ef110`) |
 | DECAL | 3,573 | `Transformer` 2,154 — the serializer reads every other shipped tag (3,573 each; detail fields 3,533). Resolved 2026-11-28: `0x141c9f530`, §2. |
-| CLOTH / BILLBOARD | 1,251 / 5 | serializer NOT FOUND |
+| CLOTH / BILLBOARD | 1,251 / 5 | **CLOTH CONFIRMED 2026-11-28** — serializer `0x141c931b0` (vtable `0x1451efdf0` slot `+0x38`) + base `0x141c99d40`: `Name` `+0x78`, `FileName` `+0x98`, `AdaptTerrainHeight` `+0xb8` b, `UniqueSimulation` `+0xb9` b, `AllowLocalWind` `+0xba` b, `LocalWindDirection` `+0xbc` r, `WindStrength` `+0xc0` r, `Gravity` `+0xc4` r, `LineSize` `+0xc8` r, `CollisionIndex` `+0xd0` (u32 vector); BILLBOARD still NOT FOUND |
 
 ## 4. `.rdm` skeletons and BONELINK (data-side, 2026-11-27)
 

@@ -1135,6 +1135,17 @@ apply step must be a method that reads `[this+0x198] + i*0x58` and writes `[this
 disassembling the *whole* settings vtable (`0x1451f18xx..`) rather than the neighbours checked here,
 or by looking for a caller of `FUN_141c720f0` other than the constructor `0x141c34df2`.
 
+**Continuation 2026-11-28 — still NOT FOUND (bounded scan).** The actual settings vtable is
+`0x1451f1968` (ctor `FUN_141c34cd0` stores it); its methods were decompiled: `FUN_141c35110` is the
+deleting destructor, `FUN_141c35560` is the document loader (calls parser `FUN_141c352e0`), and the
+`FUN_141c356d0`/`FUN_141c36870`/`FUN_141c36c20`/`FUN_141c36c70`/`FUN_141c36e00`/`FUN_141c36eb0`/
+`FUN_141c363d0` group touches none of `+0x90`/`+0x198`. The two other writers are quality appliers, not
+tier copies: `FUN_141c42600` copies the user-quality record and calls `FUN_141c35770`, which writes
+`+0x4c..+0x7c` and flags `+0x1b0`; `FUN_141c35170` reads the settings file and writes `+0x180`/`+0x184..+0x189`.
+`FUN_141c352e0` still writes only the array at `+0x198` (via `FUN_141c72190`, stride `0x58`); no
+`0x58`-byte copy into `+0x90` was found. The `+0x90` writer therefore remains **NOT FOUND**; re-check the
+live offset/semantics next, not another vtable sweep.
+
 `docs/audit/CORRECTIONS-2026-11-13.md` §11 carries the continuation of this scan: the three `.text1`
 co-occurrence candidates (`0x14a21b560`, `0x14b7f3503`, `0x14edd4bc6`) and the live proof that the
 tier is rewritten between construction and load — "the constructor writes `20/60/140/200/400` and
@@ -3129,7 +3140,7 @@ Carried from `audit/ENGINE-PERFORMANCE-2026-11-13.md` header and `audit/ENGINE-P
 | O6 | identity of `*DAT_1462bc698` (vtable `0x1451fc7c8`, 0x200 B) and the consumer of the two float3 `0x141c56340` computes | not traced |
 | O7 | the `tiers[i] → settings+0x90` copy | live values prove it happens (C16); static site NOT FOUND, see §6.4(e) |
 | O8 | 1800 header `+0x34/+0x38` → island `+0xd8/+0xdc` copy | `stores 0x141dd6890` negative (§18.1). Next: `refs 0x141c72510` (the header reader's caller chain) and `stores` on the function holding `0x141dd6f8d` |
-| O9 | the `settings+0x90` base from a call site | decompile the caller `0x141c35416`'s function (`0x141c352e0..0x141c35556`) and read `RCX` |
+| O9 | the `settings+0x90` base from a call site | **NOT FOUND (bounded 2026-11-28)** — settings vtable `0x1451f1968` methods checked; `FUN_141c352e0` writes only `+0x198` array (`FUN_141c72190`, stride 0x58); quality appliers `FUN_141c42600`/`FUN_141c35770` write `+0x4c..+0x7c`/`+0x1b0`; `FUN_141c35170` writes `+0x180/+0x184..+0x189`; no `+0x90` copy. Re-check the live offset/semantics next |
 | O10 | TMMU: what sets texture flag `+0xbc` bit 1 | **CLOSED 2026-11-28** — no writer sets bit 1 anywhere in the image; the only `MOV byte [reg+0xbc],2` hit (`0x140d8ddc3`) is an unrelated gameplay object. Bit 1 stays 0, all textures streamable; the "keep full" exemption is dead. Sort key = texture pointer (`0x141ceeaa0` at `0x141dbab20`); size function `0x141dba420` decoded; downgrade body `0x141ebd840` is the request (§16.2) |
 | O11 | the producer of "Deferred Upgrade Requests" (`+0x36520`), and which system reads the DXGI budget at device `+0x268` | displacement scan: only reset/report sites (§16.1); `0x141d4544b`/`0x141d46598` callee unnamed (§16.4) |
 

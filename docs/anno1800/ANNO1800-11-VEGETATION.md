@@ -398,14 +398,13 @@ replaced it zeroes the 0x8158-byte block at `+0x208` (the material/terrain bindi
 the four-pointer loop). **No dispatch slot is in the manager vtable**; the visibility compute dispatch is
 not a `CPropManager` virtual.
 
-**Fill/blur pass (CONFIRMED 2026-11-28).** `FUN_141e90410` (manager vtable slot 12) calls
-`FUN_141e93e50(manager, renderer)` when `+0x1f8` is set. That function binds the four visibility views
-(`vtable+0x10` per view), selects the effect's **technique 1** (`FUN_141cdd150(effect, 1)` returns the pass
-count), then per pass runs `FUN_141cdd240()` (begin pass), renderer `vtable+0x98(cmd, 6)` and
-`FUN_141cdd310()` (end pass). The `6` is the six-vertex `PropVisibilityQuadVB`: the executed path is a
-**quad draw**, not a compute dispatch. `PROP_VISIBILITY_THREAD_GROUPS_X = 1` belongs to a compute variant
-that this path does not run (INFERRED). The earlier "compute dispatch OPEN" is **withdrawn**; the texture
-is filled/blurred by this draw pass. `FUN_141e90410` is the pass executor, not only a release path.
+**Fill and blur passes (CONFIRMED 2026-11-28).** The **fill** is technique 0 in `FUN_141e939a0`:
+`FUN_141cdd150(effect, 0)` → per pass `FUN_141cdd240()` (begin pass) → renderer `vtable+0xC8`
+(**Dispatch**) → end. `PROP_VISIBILITY_THREAD_GROUPS_X = 1` is the compute shader's one thread group.
+The **blur** is technique 1 in `FUN_141e90410` → `FUN_141e93e50`: `FUN_141cdd150(effect, 1)` → per pass
+`FUN_141cdd240()` / renderer `vtable+0x98(cmd, 6)` / `FUN_141cdd310()` — a six-vertex `PropVisibilityQuadVB`
+draw. The earlier "the executed path is a quad draw, not a compute dispatch" applies to the **blur only**;
+the fill is compute. `FUN_141e90410` is the blur/pass executor, not only a release path.
 
 **Per-frame update (CONFIRMED 2026-11-28).** The preceding stage is `FUN_141e939a0` (manager
 `[0x1462bc738]`): it checks the effect set (`+0x1a8`, `+0x151`) and `cbPropVisibility` (`+0x168`), binds the
@@ -413,6 +412,33 @@ four visibility views (`+0x178`), selects effect **technique 0** (`FUN_141cdd150
 prop culling/object-buffer update (`+0x1b0`, `+0x1a0`) and sets `+0x1f8 = 1` at `0x141e93e20`. Then
 `FUN_141e90410` runs the technique-1 quad fill/blur. So the pass is two techniques: **0 = object/visibility
 update**, **1 = six-vertex quad fill/blur**.
+
+### 4.3b Prop-visibility feature — end-to-end (CONFIRMED 2026-11-28; CPU list builder OPEN)
+
+This is the whole feature, not one function: world-position test → per-pixel command list → 4-channel
+visibility textures → compute fill → blur → consumer shaders → viewer delivery.
+
+| stage | mechanism | evidence |
+|---|---|---|
+| 1. Test flag | per-prop vertex attribute bit `PRPF_NO_VISIBILITY_CHECK` (`0x8`); set → no clip | `functions_prop.fxh:85-89` |
+| 2. CPU command list | 12-byte records `{uint2 Position; uint Action}` in `manager+0x1e0..+0x1e8`; **builder OPEN**; `FUN_141efd6b0` flushes the list at `0x141efd713` (`lVar21/0xc`, max 1000/batch) | `FUN_141efd6b0`, `FUN_141e939a0` |
+| 3. Upload | `cbPropVisibility { uint Height; uint Count }` at `+0x168`; `cPropVisibilityObjects` `+0x1b0` map/copy/unmap; `+0x1a0` = texture height, `+0x1a4` = count | `FUN_141e939a0`: `+0x1a0/+0x1a4`, `FUN_1443d82b0`, `vtable+0xa0/+0xa8` |
+| 4. Compute fill | `csPropVisibilityUpdate`: for each object, flip Y (`height-y-1`), switch `Action` 0–7 = set/clear R/G/B/A; `[numthreads(1,1,1)]` | `prop_visibility.fx:30-54`; `FUN_141e939a0` technique 0, renderer `vtable+0xC8` |
+| 5. Blur | `PropVisibilityBlur`: 9-tap 3×3 weights 0.05/0.11/0.22, samples R/G/B/A, writes RGBA to `RTT_PROP_VISIBILITY_MAP_BLURRED`; quad draw 6 | `prop_visibility.fx:121-158,171-185`; `FUN_141e90410`→`FUN_141e93e50` |
+| 6. Consumers | `SamplePropVisibilityMap` (point clamp R/G/B/A); `TestPropVisibility` clips if **R>0 or A>0** (`positionWS = 0/0`); blurred `.a` damps waves | `functions_prop.fxh:168-208`; `prop_plant.fx:408,430-432`; `water_ocean.fx:107-113` |
+| 7. Viewer | no visibility textures/writer; `Dx12Viewer.Water.cs:418` says no writer (**stale**), water uses neutral 1.0, props not clipped | `WaterPass.cs:419`, `Dx12Viewer.Water.cs:418` |
+
+**Formats.** R/G/B/A are `RWTexture2D<float>` single-channel; their create path is the global texture
+manager (name lookups, not created in `FUN_141e8ee40`) → **R8_UNORM INFERRED**. The blurred target is
+`R8G8B8A8_UNORM` (format word 6 → DXGI 28) from `FUN_141e93760` (CONFIRMED). Size is the terrain
+visibility-map size (`cPropVisibilityTexHeight`, `cTerrainSize`); the exact create width/height come from
+`desc+8/+0xc` at `FUN_141e93760`.
+
+**Open stage.** The only missing link is the **CPU builder of the 12-byte command list** (which prop
+footprint emits which `Position`/`Action`); everything downstream (upload, compute, blur, consumers) is
+confirmed. The list lives in `manager+0x1e0..+0x1e8` and is consumed/flushed by `FUN_141e939a0` from
+`FUN_141efd6b0` at `0x141efd713`. Next: isolate the appender of those 12-byte records (vector push at
+`+0x1e0/+0x1e8`) and map its prop input.
 
 ### 4.4 Density MRT: 128 × 128, two RG targets (CONFIRMED)
 

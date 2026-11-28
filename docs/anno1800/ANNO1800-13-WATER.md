@@ -465,6 +465,9 @@ engine binds it, the viewer parses the island grid (`IslandWater.cs` `Flow`) and
 `UNDERWATER_MIN_HEIGHT` (`0x145200270`), `UNDERWATER_CHUNK_SIZE` (`0x145200288`),
 `NUM_UNDERWATER_NODE_CONSTANTS` (`0x1452002a0`) and `UNDERWATER_MAX_HEIGHT` (`0x145200320`);
 `FUN_141dedaa0` is the builder run (950-line function; its technique/dispatch calls are not isolated yet).
+The setup is reached through a `.data2` callback thunk `0x14f9b9890` → `FUN_141ded750`; `FUN_141dedaa0`'s
+only non-string helpers are `FUN_141e10670` and `FUN_141ebca50` (a UTF-16 path matcher), so it is a
+**string/vector setup**, not the effect dispatch. The dispatch remains OPEN.
 `RTT_UNDERWATER_BUILDER` is only a name-table entry (never registered). The builder's data source is the
 island height/chunk mask, and the target is `cUnderwaterHeightMap` (bound at `+0x20`).
 | `cTerrainHeightTex` | `constants.fxh:318` | 2D | **`register(t11)`**, 2 texels/world unit | terrain bake |

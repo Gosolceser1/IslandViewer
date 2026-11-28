@@ -51,58 +51,6 @@ public sealed partial class Dx12Viewer
 		-0.591559f, -0.397710f, -0.753430f, 0.597710f, 0.151559f, 0.297710f, -0.297710f, -0.297710f,
 	];
 
-	internal sealed class ShippedPlantVariant
-	{
-		public required ID3D12RootSignature Root { get; init; }
-		public required ID3D12PipelineState Opaque { get; init; }
-		public required ID3D12PipelineState Fade { get; init; }
-		public required uint GlobalTable { get; init; }
-		public required uint MaterialTable { get; init; }
-		public required uint PerContext { get; init; }
-		public required uint Instances { get; init; }
-		public required int VertexTable { get; init; }
-		public required IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> Buffers { get; init; }
-
-		/// <summary>Root SRV parameters, e.g. <c>cLightClusterBuffer</c> (constants_light.fxh:45). A root descriptor has no bounds check and must never be left unset.</summary>
-		public required IReadOnlyList<uint> RootSrvs { get; init; }
-
-		/// <summary>
-		/// The colour pass behind the depth pre-pass: the default technique's state slot 0 (<c>sbPlant</c> prop_plant.fx:1027-1035,
-		/// <c>sbGrass</c> prop_terrain_object.fxh:838-846: ZFunc EQUAL, no depth write). Null when the pre-pass is not built.
-		/// </summary>
-		public ID3D12PipelineState? Equal { get; init; }
-
-		/// <summary>The compiled <c>PlantNormalsDepth</c> / <c>GrassNormalsDepth</c> technique of the same .fxo; null when absent.</summary>
-		public ShippedPrePass? PrePass { get; init; }
-
-		/// <summary>Further root CBVs that bind <c>cbProp</c> (prop_simple_pbr's <c>PropDefault</c> declares it for the PS at b1 too).</summary>
-		public IReadOnlyList<uint> InstanceAliases { get; init; } = [];
-
-		/// <summary>Material-table width as the technique declares it (CBVs then SRVs); 0 when the family's writer does not use it.</summary>
-		public int MaterialCbvs { get; init; }
-		public int MaterialSrvs { get; init; }
-
-		/// <summary>Space-2 SRV register to RDEF name.</summary>
-		public IReadOnlyDictionary<int, string> MaterialSrvNames { get; init; } = new Dictionary<int, string>();
-	}
-
-	/// <summary>One compiled depth pre-pass technique: its own root signature, pipeline (its own state block) and root slots.</summary>
-	internal sealed class ShippedPrePass
-	{
-		public required string Technique { get; init; }
-		public required string StateBlock { get; init; }
-		public required ID3D12RootSignature Root { get; init; }
-		public required ID3D12PipelineState Pipeline { get; init; }
-		public required ShippedRootLayout Layout { get; init; }
-	}
-
-	/// <summary>Root parameter indices of a prop technique, read from its FXO root parameters.</summary>
-	internal sealed record ShippedRootLayout(int GlobalTable, int MaterialTable, int PerContext, int Instances, int VertexTable, IReadOnlyList<uint> RootSrvs)
-	{
-		/// <summary>Further root CBVs bound to the same <c>cbProp</c> batch as <see cref="Instances"/>.</summary>
-		public IReadOnlyList<uint> InstanceAliases { get; init; } = [];
-	}
-
 	private static ShippedRootLayout ReadRootLayout(FxoTechnique technique)
 	{
 		// -1 = the technique declares no such root parameter (a pre-pass may lack the per-context CBV or the material table).
@@ -198,18 +146,6 @@ public sealed partial class Dx12Viewer
 		Console.WriteLine($"shipped  {family}: depth pre-pass {prePass.Technique} (state block {prePass.StateBlock}) then colour with {colourBlock} (ZFunc EQUAL, no depth write)");
 		Log.Omission("RO-PROP-FADE", $"shipped.{family}.prepass.normals",
 			$"shipped  {family}: the {prePass.Technique} pre-pass runs with its colour writes masked - its normals output feeds the engine's normals/SSAO consumers, which the viewer does not run, so it is discarded; only its dithered depth is kept (FadeState = data0.w, DitheredClip functions.fxh:630-640)");
-	}
-
-	internal sealed class ShippedPlantMesh
-	{
-		public required ShippedPlantVariant Variant { get; init; }
-		public required int MaterialSlot { get; init; }
-		public required ID3D12Resource?[] VertexBuffers { get; init; }
-		public required uint Stride { get; init; }
-		public required bool IsTree { get; init; }
-
-		/// <summary>The .prp <Colors> palette; empty when the prop carries none.</summary>
-		public IReadOnlyList<Vector3> Palette { get; init; } = [];
 	}
 
 	private readonly record struct ShippedDraw(PropGpuMesh Mesh, int Level, bool Fade);

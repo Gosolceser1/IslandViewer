@@ -446,8 +446,8 @@ The remaining four shipped tags have no reader in this path:
 - `+0x24` `ApplyRandomOffset` (bool);
 - `+0x25` `TimeSlice` (`FUN_141c24310`, the bool/child reader — not a float vector).
 
-Its transform type index is **20** in the `0x145f04800` table (§4.4i); an earlier `4` reading came from
-starting at the `+0x80` sub-table.
+Its table index is **20** in `0x145f04800` (§4.4i) — name order; runtime use is INFERRED. An earlier `4`
+reading came from starting at the `+0x80` sub-table.
 
 The block is a **time-window switch with a fade and an optional per-object random offset** (4,796 shipped
 occurrences). The runtime application — when it flips the material/visibility and how it compares
@@ -527,8 +527,9 @@ The full `char*` table is at **`0x145f04800`**, 23 entries (0..22); `0x145f04880
 | 10 | `DAMAGE_TRANSFORM` | 22 | `WATERWAVE_TRANSFORM` |
 | 11 | `DESTRUCTION_TRANSFORM` | | |
 
-Indices 0–7 are node/content type names; 8–22 are transform type names. The table has no direct code
-reference (the container carries the type index), but it fixes the enum: `DAMAGE_TRANSFORM` 10,
+Indices 0–7 are node/content type names; 8–22 are transform type names. The table has **no direct code
+reference**, so it fixes the **name order** only; whether the runtime container uses these indices is
+**INFERRED** (no consumer traced). Name order: `DAMAGE_TRANSFORM` 10,
 `COLOR_TRANSFORM` 12, `BONELINK_TRANSFORM` 13, `OBJECTLINK_TRANSFORM` 14, `ORIENTATION_TRANSFORM` 15,
 `DISTANCESCALE_TRANSFORM` 18, `DAYNIGHT_TRANSFORM` 20, `WATERWAVE_TRANSFORM` 22.
 

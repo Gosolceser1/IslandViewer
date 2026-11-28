@@ -510,6 +510,13 @@ field map and the squared precompute are instruction-level. Its transform type n
 therefore not a config flag — it is in the bone/skeleton data or the quaternion, and stays OPEN. Its
 transform type name index is **13** (§4.4i).
 
+**Runtime class dead (2026-11-28).** The serializer is slot 27 of vtable `0x1451efc80` (thunk
+`0x141c909d0`). The vtable and the nearby bases (`0x1451efcd0`, `0x1451efce0`, `0x1451efd00`,
+`0x1451efd60`) all have **0 references outside `.pdata`**; no object is instantiated. The 4,972 `.cfg`
+blocks are **data-only**: the `.cfg` `BONELINK_TRANSFORM` never applies at runtime. The `.rdm` BONELINK
+placement (skeleton root skin) is a **separate live feature** (`ANNO1800-04`, `RdmSkeleton.cs`); the mirror
+gap is therefore `.rdm`-only, not a `.cfg` flag.
+
 #### 4.4h `OBJECTLINK_TRANSFORM` reader (CONFIRMED fields, 2026-11-28)
 
 `FUN_14f920a60` reads the block:

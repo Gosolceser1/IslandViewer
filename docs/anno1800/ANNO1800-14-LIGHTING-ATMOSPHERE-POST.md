@@ -450,6 +450,13 @@ scene, not `[0x1462bc798]` (the earlier trap). The data source is still the loca
 `[0x1462bc798]+0x140` is **NOT FOUND** after this scan. Next lead: the ambient-document object at `+0xb70`
 (reader `FUN_140090960(param_2,"Exposure",param_1+0xb70)`) and its consumer.
 
+**Additional store-pattern scan (2026-11-28, still NOT FOUND).** Byte patterns for stores to `+0x140`:
+`F2 0F 11 ?? 40 01 00 00` (MOVSD) **6 hits**, `F3 0F 11 ?? 40 01 00 00` (MOVSS) **22 hits**,
+`89 ?? 40 01 00 00` (MOV) **25+ hits**. The `0x141e6823c` MOVSD hit is inside `0x141e680d0`, which fills
+`[0x1462bc758]` (the terrain/light pack), not a store to `[0x1462bc798]+0x140`; the other hits are
+stack-frame locals (`RBP+0x140`) or unrelated objects. The ambient `<Exposure>` at `+0xb70` remains
+confirmed, but the copy into `[0x1462bc798]+0x140` is still **NOT FOUND**.
+
 ## 3. Atmosphere / scattering
 
 ### 3.1 No fog model

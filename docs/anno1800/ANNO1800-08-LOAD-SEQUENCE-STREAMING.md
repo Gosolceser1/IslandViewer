@@ -479,7 +479,8 @@ Slot 13 (`+0x68`, `0x1450bcfe8`) is `FUN_140709480`: if byte `+0x250` is set, it
 (slot 49, `0x1450bd108` = `FUN_140709f20`) with a stack state. `FUN_140709f20` iterates the **serializer
 list** at `+0x30..+0x38`, calls each serializer's `vtable[0x10]` with the stream, then restores the TLS
 current object and handles `param_3+0x208`. This is the session callback that drives the island document
-serializers (`ANNO1800-07` §O1).
+serializers (`ANNO1800-07` §O1). The vector `+0x30..+0x38` is the **per-manager serializer list**
+(ledger row 78); the entries are not enumerated yet.
 
 | slot | address | B | slot | address | B | slot | address | B |
 |---:|---|---:|---:|---|---:|---:|---|---:|

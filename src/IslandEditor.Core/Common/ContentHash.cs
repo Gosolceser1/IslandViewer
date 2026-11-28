@@ -12,7 +12,7 @@ public static class ContentHash
 
 	public static string OfFiles(IEnumerable<string> paths, CancellationToken cancellation = default(CancellationToken))
 	{
-		ArgumentNullException.ThrowIfNull(paths, "paths");
+		ArgumentNullException.ThrowIfNull(paths, nameof(paths));
 		using IncrementalHash incrementalHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 		byte[] array = new byte[1048576];
 		Span<byte> span = stackalloc byte[8];

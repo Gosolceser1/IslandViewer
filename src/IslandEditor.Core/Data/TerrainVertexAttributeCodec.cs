@@ -19,13 +19,13 @@ public static class TerrainVertexAttributeCodec
 
 	public static TerrainVertexAttributes Decode(MeshVertex vertex)
 	{
-		ArgumentNullException.ThrowIfNull(vertex, "vertex");
+		ArgumentNullException.ThrowIfNull(vertex, nameof(vertex));
 		return Decode(vertex.RawValues);
 	}
 
 	public static void EncodeTexCoord(MeshVertex vertex, float u, float v)
 	{
-		ArgumentNullException.ThrowIfNull(vertex, "vertex");
+		ArgumentNullException.ThrowIfNull(vertex, nameof(vertex));
 		int[] rawValues = vertex.RawValues;
 		EncodeTexCoord(rawValues, u, v);
 		vertex.RawValues = rawValues;
@@ -33,7 +33,7 @@ public static class TerrainVertexAttributeCodec
 
 	public static void EncodeTexCoord(int[] rawValues, float u, float v)
 	{
-		ArgumentNullException.ThrowIfNull(rawValues, "rawValues");
+		ArgumentNullException.ThrowIfNull(rawValues, nameof(rawValues));
 		EnsureLength(rawValues, 8);
 		ushort bits = (ushort)Math.Clamp((int)MathF.Round(Math.Clamp(float.IsFinite(u) ? u : 0f, 0f, 1f) * 65535f), 0, 65535);
 		ushort num = (ushort)Math.Clamp((int)MathF.Round(Math.Clamp(float.IsFinite(v) ? v : 0f, 0f, 1f) * 65535f), 0, 65535);
@@ -44,7 +44,7 @@ public static class TerrainVertexAttributeCodec
 
 	public static TerrainVertexAttributes Decode(IReadOnlyList<int> rawValues)
 	{
-		ArgumentNullException.ThrowIfNull(rawValues, "rawValues");
+		ArgumentNullException.ThrowIfNull(rawValues, nameof(rawValues));
 		int signedTextValue = ReadRaw(rawValues, 3);
 		int num = ReadRaw(rawValues, 4);
 		int num2 = ReadRaw(rawValues, 5);
@@ -68,7 +68,7 @@ public static class TerrainVertexAttributeCodec
 
 	public static void EncodeNormalAndTangentPreserveUv(MeshVertex vertex, Float3 normal, Float3 tangent)
 	{
-		ArgumentNullException.ThrowIfNull(vertex, "vertex");
+		ArgumentNullException.ThrowIfNull(vertex, nameof(vertex));
 		int[] rawValues = vertex.RawValues;
 		EncodeNormalAndTangentPreserveUv(rawValues, normal, tangent);
 		vertex.RawValues = rawValues;
@@ -76,7 +76,7 @@ public static class TerrainVertexAttributeCodec
 
 	public static void EncodeNormalAndTangentPreserveUv(int[] rawValues, Float3 normal, Float3 tangent)
 	{
-		ArgumentNullException.ThrowIfNull(rawValues, "rawValues");
+		ArgumentNullException.ThrowIfNull(rawValues, nameof(rawValues));
 		EnsureLength(rawValues, 8);
 		TerrainVertexAttributes terrainVertexAttributes = Decode(rawValues);
 		Float3 @float = NormalizeOrDefault(normal, new Float3(0f, 1f, 0f));
@@ -103,7 +103,7 @@ public static class TerrainVertexAttributeCodec
 
 	public static void RebuildSurfaceAttributes(MeshVertex vertex, Func<double, double, float> sampleWorldHeight, double sampleStepRawX, double sampleStepRawZ, float rawUnitScale)
 	{
-		ArgumentNullException.ThrowIfNull(vertex, "vertex");
+		ArgumentNullException.ThrowIfNull(vertex, nameof(vertex));
 		int[] rawValues = vertex.RawValues;
 		RebuildSurfaceAttributes(rawValues, sampleWorldHeight, sampleStepRawX, sampleStepRawZ, rawUnitScale);
 		vertex.RawValues = rawValues;
@@ -111,8 +111,8 @@ public static class TerrainVertexAttributeCodec
 
 	public static void RebuildSurfaceAttributes(int[] rawValues, Func<double, double, float> sampleWorldHeight, double sampleStepRawX, double sampleStepRawZ, float rawUnitScale)
 	{
-		ArgumentNullException.ThrowIfNull(rawValues, "rawValues");
-		ArgumentNullException.ThrowIfNull(sampleWorldHeight, "sampleWorldHeight");
+		ArgumentNullException.ThrowIfNull(rawValues, nameof(rawValues));
+		ArgumentNullException.ThrowIfNull(sampleWorldHeight, nameof(sampleWorldHeight));
 		EnsureLength(rawValues, 8);
 		int num = ReadRaw(rawValues, 0);
 		int num2 = ReadRaw(rawValues, 2);
@@ -134,10 +134,10 @@ public static class TerrainVertexAttributeCodec
 	/// </summary>
 	public static Float3 CalculateHeightFieldNormal(double rawX, double rawZ, Func<double, double, float> sampleWorldHeight, double sampleStepRawX, double sampleStepRawZ, float rawUnitScale)
 	{
-		ArgumentNullException.ThrowIfNull(sampleWorldHeight, "sampleWorldHeight");
+		ArgumentNullException.ThrowIfNull(sampleWorldHeight, nameof(sampleWorldHeight));
 		if (!float.IsFinite(rawUnitScale) || rawUnitScale <= 0f)
 		{
-			throw new ArgumentOutOfRangeException("rawUnitScale", TextCatalog.T("The island's Terrain/UnitScale is required; the codec has no typed fallback."));
+			throw new ArgumentOutOfRangeException(nameof(rawUnitScale), TextCatalog.T("The island's Terrain/UnitScale is required; the codec has no typed fallback."));
 		}
 		double num = Math.Max(0.001, Math.Abs(sampleStepRawX));
 		double num2 = Math.Max(0.001, Math.Abs(sampleStepRawZ));
@@ -172,7 +172,7 @@ public static class TerrainVertexAttributeCodec
 	{
 		if (rawValues.Length < minLength)
 		{
-			throw new ArgumentException(TextCatalog.F($"Le tableau de vertex doit contenir au moins {minLength} valeurs."), "rawValues");
+			throw new ArgumentException(TextCatalog.F($"Le tableau de vertex doit contenir au moins {minLength} valeurs."), nameof(rawValues));
 		}
 	}
 

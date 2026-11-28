@@ -14,7 +14,7 @@ public static class TerrainGroundBlend
 
 	public static float TexelCoverage(TerrainMaterialMap map, int materialId, int x, int y)
 	{
-		ArgumentNullException.ThrowIfNull(map, "map");
+		ArgumentNullException.ThrowIfNull(map, nameof(map));
 		if (map.PackedMaterialIds.Length == 0 || map.PackedMaterialAlphas.Length == 0)
 		{
 			return 0f;
@@ -35,7 +35,7 @@ public static class TerrainGroundBlend
 
 	public static void AddTexelAlphas(TerrainMaterialMap map, int x, int y, Span<int> alphaById)
 	{
-		ArgumentNullException.ThrowIfNull(map, "map");
+		ArgumentNullException.ThrowIfNull(map, nameof(map));
 		uint num = map.PackedMaterialIds[map.GetMaterialIdBlockIndex(x, y)];
 		uint num2 = map.PackedMaterialAlphas[map.GetAlphaIndex(x, y)];
 		for (int i = 0; i < 6; i++)
@@ -49,7 +49,7 @@ public static class TerrainGroundBlend
 	{
 		if (weights.Length < splatAlphas.Length)
 		{
-			throw new ArgumentException(null, "weights");
+			throw new ArgumentException(null, nameof(weights));
 		}
 		float num = 1f;
 		for (int num2 = splatAlphas.Length - 1; num2 >= 0; num2--)
@@ -65,7 +65,7 @@ public static class TerrainGroundBlend
 	{
 		if (splatAlphas.Length < weights.Length)
 		{
-			throw new ArgumentException(null, "splatAlphas");
+			throw new ArgumentException(null, nameof(splatAlphas));
 		}
 		float num = 1f;
 		for (int num2 = weights.Length - 1; num2 >= 0; num2--)

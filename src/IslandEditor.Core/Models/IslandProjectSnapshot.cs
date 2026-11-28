@@ -340,7 +340,7 @@ public sealed class IslandProjectSnapshot
 
 	public static IslandProjectSnapshot Capture(IslandProject project)
 	{
-		ArgumentNullException.ThrowIfNull(project, "project");
+		ArgumentNullException.ThrowIfNull(project, nameof(project));
 		Stopwatch stopwatch = Stopwatch.StartNew();
 		Walker walker = new Walker();
 		walker.Visit(project);

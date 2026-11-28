@@ -500,7 +500,7 @@ public static class IslandProjectCopy
 
 	public static Copy<T> CloneWithStatistics<T>(T root) where T : class
 	{
-		ArgumentNullException.ThrowIfNull(root, "root");
+		ArgumentNullException.ThrowIfNull(root, nameof(root));
 		Copier copier = new Copier();
 		T root2 = (T)copier.Copy(root);
 		return new Copy<T>(root2, copier.Bytes, copier.Untracked.OrderBy<string, string>((string name) => name, StringComparer.Ordinal).ToArray());
@@ -508,11 +508,11 @@ public static class IslandProjectCopy
 
 	public static void Assign<T>(T target, T source) where T : class
 	{
-		ArgumentNullException.ThrowIfNull(target, "target");
-		ArgumentNullException.ThrowIfNull(source, "source");
+		ArgumentNullException.ThrowIfNull(target, nameof(target));
+		ArgumentNullException.ThrowIfNull(source, nameof(source));
 		if (target.GetType() != source.GetType())
 		{
-			throw new ArgumentException("The source is not a copy of the target.", "source");
+			throw new ArgumentException("The source is not a copy of the target.", nameof(source));
 		}
 		new Assigner().Assign(source, target);
 	}

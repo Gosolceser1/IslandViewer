@@ -22,7 +22,7 @@ public sealed class FenceWaitMeter
 	{
 		if (interval <= TimeSpan.Zero)
 		{
-			throw new ArgumentOutOfRangeException("interval");
+			throw new ArgumentOutOfRangeException(nameof(interval));
 		}
 		_interval = interval;
 	}

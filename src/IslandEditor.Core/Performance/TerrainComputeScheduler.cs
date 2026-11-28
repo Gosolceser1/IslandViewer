@@ -30,7 +30,7 @@ public static class TerrainComputeScheduler
 
 	public static void For(int fromInclusive, int toExclusive, int threshold, Action<int> body)
 	{
-		ArgumentNullException.ThrowIfNull(body, "body");
+		ArgumentNullException.ThrowIfNull(body, nameof(body));
 		int workItemCount = Math.Max(0, toExclusive - fromInclusive);
 		if (ShouldParallelize(workItemCount, threshold))
 		{

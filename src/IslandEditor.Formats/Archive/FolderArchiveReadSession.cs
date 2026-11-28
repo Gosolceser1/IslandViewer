@@ -24,7 +24,7 @@ public sealed class FolderArchiveReadSession : IIslandArchiveSession
 
 	public FolderArchiveReadSession(string folderPath)
 	{
-		ArgumentNullException.ThrowIfNull(folderPath, "folderPath");
+		ArgumentNullException.ThrowIfNull(folderPath, nameof(folderPath));
 		_root = Path.GetFullPath(folderPath);
 		if (!Directory.Exists(_root))
 		{
@@ -59,7 +59,7 @@ public sealed class FolderArchiveReadSession : IIslandArchiveSession
 
 	public IReadOnlyDictionary<string, byte[]> ReadEntriesBytes(IEnumerable<string> relativePaths)
 	{
-		ArgumentNullException.ThrowIfNull(relativePaths, "relativePaths");
+		ArgumentNullException.ThrowIfNull(relativePaths, nameof(relativePaths));
 		ThrowIfDisposed();
 		List<RequestedPath> list = PrepareRequestedPaths(relativePaths);
 		Dictionary<string, byte[]> dictionary = new Dictionary<string, byte[]>(list.Count, StringComparer.OrdinalIgnoreCase);
@@ -72,11 +72,11 @@ public sealed class FolderArchiveReadSession : IIslandArchiveSession
 
 	public void ProcessEntriesTextBatched(IEnumerable<string> relativePaths, int batchSize, Action<IReadOnlyDictionary<string, string>> consumeBatch)
 	{
-		ArgumentNullException.ThrowIfNull(relativePaths, "relativePaths");
-		ArgumentNullException.ThrowIfNull(consumeBatch, "consumeBatch");
+		ArgumentNullException.ThrowIfNull(relativePaths, nameof(relativePaths));
+		ArgumentNullException.ThrowIfNull(consumeBatch, nameof(consumeBatch));
 		if (batchSize <= 0)
 		{
-			throw new ArgumentOutOfRangeException("batchSize");
+			throw new ArgumentOutOfRangeException(nameof(batchSize));
 		}
 		ThrowIfDisposed();
 		List<RequestedPath> list = PrepareRequestedPaths(relativePaths);
@@ -98,8 +98,8 @@ public sealed class FolderArchiveReadSession : IIslandArchiveSession
 
 	public void ProcessEntriesBytes(IEnumerable<string> relativePaths, Action<string, byte[]> consumeEntry)
 	{
-		ArgumentNullException.ThrowIfNull(relativePaths, "relativePaths");
-		ArgumentNullException.ThrowIfNull(consumeEntry, "consumeEntry");
+		ArgumentNullException.ThrowIfNull(relativePaths, nameof(relativePaths));
+		ArgumentNullException.ThrowIfNull(consumeEntry, nameof(consumeEntry));
 		ThrowIfDisposed();
 		foreach (RequestedPath item in PrepareRequestedPaths(relativePaths))
 		{

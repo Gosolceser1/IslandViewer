@@ -11,7 +11,7 @@ public sealed record EngineGlobals(float? NoRtAmbientFactor, float? MinimumSkyLi
 
 	public static EngineGlobals Parse(string xml)
 	{
-		ArgumentNullException.ThrowIfNull(xml, "xml");
+		ArgumentNullException.ThrowIfNull(xml, nameof(xml));
 		Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 		foreach (Match item in Tag.Matches(xml))
 		{

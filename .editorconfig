@@ -43,3 +43,5 @@ dotnet_diagnostic.CA2211.severity = warning
 dotnet_diagnostic.CA1068.severity = warning
 # Do not raise reserved exception types (IndexOutOfRangeException, Exception, ...).
 dotnet_diagnostic.CA2201.severity = warning
+# Use nameof instead of a string literal that spells a parameter or member name.
+dotnet_diagnostic.CA1507.severity = warning

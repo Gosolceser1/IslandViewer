@@ -85,13 +85,13 @@ public sealed class GameProfile
 	{
 		if ((object)modPackaging != null && paths?.ModdedIslandPoolFolder == null)
 		{
-			throw new ArgumentException("A game with a mod export needs the pool folder exported islands go to.", "paths");
+			throw new ArgumentException("A game with a mod export needs the pool folder exported islands go to.", nameof(paths));
 		}
 		Id = id;
 		DisplayNameSource = displayNameSource;
 		Install = install;
 		FileDb = fileDb;
-		IslandValidation = islandValidation ?? throw new ArgumentNullException("islandValidation");
+		IslandValidation = islandValidation ?? throw new ArgumentNullException(nameof(islandValidation));
 		_archiveSet = archiveSet;
 		_paths = paths;
 		_islandFormats = islandFormats;

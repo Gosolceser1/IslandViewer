@@ -62,11 +62,11 @@ public static class TerrainMaterialPackEncoding
 	{
 		if (normalizedAlphaWeights == null)
 		{
-			throw new ArgumentNullException("normalizedAlphaWeights");
+			throw new ArgumentNullException(nameof(normalizedAlphaWeights));
 		}
 		if (normalizedAlphaWeights.Count < 6)
 		{
-			throw new ArgumentException(TextCatalog.F($"Il faut {6} valeurs alpha normalisées."), "normalizedAlphaWeights");
+			throw new ArgumentException(TextCatalog.F($"Il faut {6} valeurs alpha normalisées."), nameof(normalizedAlphaWeights));
 		}
 		int[] array = new int[6];
 		for (int i = 0; i < 6; i++)
@@ -108,7 +108,7 @@ public static class TerrainMaterialPackEncoding
 	{
 		if (alphaWeights == null)
 		{
-			throw new ArgumentNullException("alphaWeights");
+			throw new ArgumentNullException(nameof(alphaWeights));
 		}
 		int[] array = new int[6];
 		for (int i = 0; i < 6; i++)
@@ -127,7 +127,7 @@ public static class TerrainMaterialPackEncoding
 	{
 		if (alphaWeights == null)
 		{
-			throw new ArgumentNullException("alphaWeights");
+			throw new ArgumentNullException(nameof(alphaWeights));
 		}
 		int[] array = ClampAlphaWeightsPreservingCoverage(alphaWeights);
 		int num = array.Sum();
@@ -160,7 +160,7 @@ public static class TerrainMaterialPackEncoding
 	{
 		if (slot < 0 || slot >= 6)
 		{
-			throw new ArgumentOutOfRangeException("slot");
+			throw new ArgumentOutOfRangeException(nameof(slot));
 		}
 		int[] array = new int[6];
 		array[slot] = ClampSlot(value);
@@ -181,7 +181,7 @@ public static class TerrainMaterialPackEncoding
 	{
 		if (slot < 0 || slot >= 6)
 		{
-			throw new ArgumentOutOfRangeException("slot", TextCatalog.F($"Slot invalide : {slot}. Attendu 0..{5}."));
+			throw new ArgumentOutOfRangeException(nameof(slot), TextCatalog.F($"Slot invalide : {slot}. Attendu 0..{5}."));
 		}
 		return (int)((packed >> slot * 5) & 0x1F);
 	}
@@ -190,7 +190,7 @@ public static class TerrainMaterialPackEncoding
 	{
 		if (slot < 0 || slot >= 6)
 		{
-			throw new ArgumentOutOfRangeException("slot", TextCatalog.F($"Slot invalide : {slot}. Attendu 0..{5}."));
+			throw new ArgumentOutOfRangeException(nameof(slot), TextCatalog.F($"Slot invalide : {slot}. Attendu 0..{5}."));
 		}
 		int num = slot * 5;
 		uint num2 = packed & (uint)(~(31 << num));

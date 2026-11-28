@@ -74,7 +74,7 @@ public sealed class ZipArchiveReader
 
 		public IReadOnlyDictionary<string, byte[]> ReadEntriesBytes(IEnumerable<string> relativePaths)
 		{
-			ArgumentNullException.ThrowIfNull(relativePaths, "relativePaths");
+			ArgumentNullException.ThrowIfNull(relativePaths, nameof(relativePaths));
 			ThrowIfDisposed();
 			List<RequestedPath> list = PrepareRequestedPaths(relativePaths);
 			Dictionary<string, byte[]> dictionary = new Dictionary<string, byte[]>(list.Count, StringComparer.OrdinalIgnoreCase);
@@ -87,11 +87,11 @@ public sealed class ZipArchiveReader
 
 		public void ProcessEntriesTextBatched(IEnumerable<string> relativePaths, int batchSize, Action<IReadOnlyDictionary<string, string>> consumeBatch)
 		{
-			ArgumentNullException.ThrowIfNull(relativePaths, "relativePaths");
-			ArgumentNullException.ThrowIfNull(consumeBatch, "consumeBatch");
+			ArgumentNullException.ThrowIfNull(relativePaths, nameof(relativePaths));
+			ArgumentNullException.ThrowIfNull(consumeBatch, nameof(consumeBatch));
 			if (batchSize <= 0)
 			{
-				throw new ArgumentOutOfRangeException("batchSize");
+				throw new ArgumentOutOfRangeException(nameof(batchSize));
 			}
 			ThrowIfDisposed();
 			List<RequestedPath> list = PrepareRequestedPaths(relativePaths);
@@ -113,8 +113,8 @@ public sealed class ZipArchiveReader
 
 		public void ProcessEntriesBytes(IEnumerable<string> relativePaths, Action<string, byte[]> consumeEntry)
 		{
-			ArgumentNullException.ThrowIfNull(relativePaths, "relativePaths");
-			ArgumentNullException.ThrowIfNull(consumeEntry, "consumeEntry");
+			ArgumentNullException.ThrowIfNull(relativePaths, nameof(relativePaths));
+			ArgumentNullException.ThrowIfNull(consumeEntry, nameof(consumeEntry));
 			ThrowIfDisposed();
 			foreach (RequestedPath item in PrepareRequestedPaths(relativePaths))
 			{
@@ -171,7 +171,7 @@ public sealed class ZipArchiveReader
 	/// <summary>Opens a ZIP archive or a decoded island folder using the matching session.</summary>
 	public IIslandArchiveSession OpenAnySession(string path)
 	{
-		ArgumentNullException.ThrowIfNull(path, "path");
+		ArgumentNullException.ThrowIfNull(path, nameof(path));
 		return Directory.Exists(path) ? new FolderArchiveReadSession(path) : new ZipArchiveReadSession(path);
 	}
 
@@ -195,7 +195,7 @@ public sealed class ZipArchiveReader
 
 	public IReadOnlyDictionary<string, byte[]> ReadEntriesBytes(string zipPath, IEnumerable<string> relativePaths)
 	{
-		ArgumentNullException.ThrowIfNull(relativePaths, "relativePaths");
+		ArgumentNullException.ThrowIfNull(relativePaths, nameof(relativePaths));
 		var list = (from @group in (from path in relativePaths
 				where !string.IsNullOrWhiteSpace(path)
 				select new
@@ -214,11 +214,11 @@ public sealed class ZipArchiveReader
 
 	public void ProcessEntriesTextBatched(string zipPath, IEnumerable<string> relativePaths, int batchSize, Action<IReadOnlyDictionary<string, string>> consumeBatch)
 	{
-		ArgumentNullException.ThrowIfNull(relativePaths, "relativePaths");
-		ArgumentNullException.ThrowIfNull(consumeBatch, "consumeBatch");
+		ArgumentNullException.ThrowIfNull(relativePaths, nameof(relativePaths));
+		ArgumentNullException.ThrowIfNull(consumeBatch, nameof(consumeBatch));
 		if (batchSize <= 0)
 		{
-			throw new ArgumentOutOfRangeException("batchSize");
+			throw new ArgumentOutOfRangeException(nameof(batchSize));
 		}
 		using ZipArchiveReadSession zipArchiveReadSession = OpenSession(zipPath);
 		zipArchiveReadSession.ProcessEntriesTextBatched(relativePaths, batchSize, consumeBatch);
@@ -226,8 +226,8 @@ public sealed class ZipArchiveReader
 
 	public void ProcessEntriesBytes(string zipPath, IEnumerable<string> relativePaths, Action<string, byte[]> consumeEntry)
 	{
-		ArgumentNullException.ThrowIfNull(relativePaths, "relativePaths");
-		ArgumentNullException.ThrowIfNull(consumeEntry, "consumeEntry");
+		ArgumentNullException.ThrowIfNull(relativePaths, nameof(relativePaths));
+		ArgumentNullException.ThrowIfNull(consumeEntry, nameof(consumeEntry));
 		using ZipArchiveReadSession zipArchiveReadSession = OpenSession(zipPath);
 		zipArchiveReadSession.ProcessEntriesBytes(relativePaths, consumeEntry);
 	}
@@ -255,12 +255,12 @@ public sealed class ZipArchiveReader
 	/// </summary>
 	public ArchiveReadStats ProcessEntriesTextPipelined(string archivePath, IEnumerable<string> relativePaths, int batchSize, int readers, Action<IReadOnlyList<string>, IReadOnlyList<string>> consumeBatch, CancellationToken token)
 	{
-		ArgumentNullException.ThrowIfNull(archivePath, "archivePath");
-		ArgumentNullException.ThrowIfNull(relativePaths, "relativePaths");
-		ArgumentNullException.ThrowIfNull(consumeBatch, "consumeBatch");
+		ArgumentNullException.ThrowIfNull(archivePath, nameof(archivePath));
+		ArgumentNullException.ThrowIfNull(relativePaths, nameof(relativePaths));
+		ArgumentNullException.ThrowIfNull(consumeBatch, nameof(consumeBatch));
 		if (batchSize <= 0)
 		{
-			throw new ArgumentOutOfRangeException("batchSize");
+			throw new ArgumentOutOfRangeException(nameof(batchSize));
 		}
 		List<RequestedPath> requested = PrepareRequestedPaths(relativePaths);
 		if (requested.Count == 0)

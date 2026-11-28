@@ -25,7 +25,7 @@ public sealed class GameFeatureNotSupportedException(GameProfile profile, GameFe
 			GameFeature.ModPackaging => TextCatalog.T("exporting as a mod"), 
 			GameFeature.Rd3dBlockMaps => TextCatalog.T("the rd3d's block-compressed maps"), 
 			GameFeature.ObjectShaders => TextCatalog.T("the model shaders"), 
-			_ => throw new ArgumentOutOfRangeException("feature", feature, null), 
+			_ => throw new ArgumentOutOfRangeException(nameof(feature), feature, null), 
 		};
 		if (1 == 0)
 		{

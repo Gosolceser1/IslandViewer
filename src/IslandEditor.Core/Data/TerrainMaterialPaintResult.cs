@@ -68,7 +68,7 @@ public sealed class TerrainMaterialPaintResult
 
 	public void Merge(TerrainMaterialPaintResult other)
 	{
-		ArgumentNullException.ThrowIfNull(other, "other");
+		ArgumentNullException.ThrowIfNull(other, nameof(other));
 		CellsVisited += other.CellsVisited;
 		CellsChanged += other.CellsChanged;
 		BlocksChanged += other.BlocksChanged;

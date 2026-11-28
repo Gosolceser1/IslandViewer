@@ -24,7 +24,7 @@ public sealed class TerrainMaterialEditState
 
 	public void AddGeneratedOperation(TerrainMaterialPaintResult result, string operationLabel)
 	{
-		ArgumentNullException.ThrowIfNull(result, "result");
+		ArgumentNullException.ThrowIfNull(result, nameof(result));
 		if (!result.HasChanges)
 		{
 			return;

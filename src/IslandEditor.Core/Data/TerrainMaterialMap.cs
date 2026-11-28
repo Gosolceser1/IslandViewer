@@ -305,7 +305,7 @@ public sealed class TerrainMaterialMap
 	{
 		if (x < 0 || y < 0 || x >= Width || y >= Height)
 		{
-			throw new ArgumentOutOfRangeException("x", TextCatalog.F($"Coordonnées material map invalides : {x},{y} pour {Width}x{Height}."));
+			throw new ArgumentOutOfRangeException(nameof(x), TextCatalog.F($"Coordonnées material map invalides : {x},{y} pour {Width}x{Height}."));
 		}
 	}
 
@@ -313,7 +313,7 @@ public sealed class TerrainMaterialMap
 	{
 		if (blockX < 0 || blockY < 0 || blockX >= BlockWidth || blockY >= BlockHeight)
 		{
-			throw new ArgumentOutOfRangeException("blockX", TextCatalog.F($"Bloc MaterialIDs2 invalide : {blockX},{blockY} pour {BlockWidth}x{BlockHeight}."));
+			throw new ArgumentOutOfRangeException(nameof(blockX), TextCatalog.F($"Bloc MaterialIDs2 invalide : {blockX},{blockY} pour {BlockWidth}x{BlockHeight}."));
 		}
 	}
 

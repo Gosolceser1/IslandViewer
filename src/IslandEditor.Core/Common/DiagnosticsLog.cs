@@ -432,7 +432,7 @@ public static class DiagnosticsLog
 
 	public static void ReportIssue(DiagnosticIssue issue, bool writeSeverityLog = true)
 	{
-		ArgumentNullException.ThrowIfNull(issue, "issue");
+		ArgumentNullException.ThrowIfNull(issue, nameof(issue));
 		if (!_initialized)
 		{
 			Initialize();

@@ -37,8 +37,8 @@ public abstract class TerrainGroundBlendRules
 
 	public float VisibleWeightsAt(TerrainMaterialMap map, float u, float v, IReadOnlyList<GroundSplatMaterial> drawOrder, Span<float> weights)
 	{
-		ArgumentNullException.ThrowIfNull(map, "map");
-		ArgumentNullException.ThrowIfNull(drawOrder, "drawOrder");
+		ArgumentNullException.ThrowIfNull(map, nameof(map));
+		ArgumentNullException.ThrowIfNull(drawOrder, nameof(drawOrder));
 		Span<float> span = ((drawOrder.Count > 64) ? ((Span<float>)new float[drawOrder.Count]) : stackalloc float[drawOrder.Count]);
 		Span<float> span2 = span;
 		for (int i = 0; i < drawOrder.Count; i++)
@@ -51,7 +51,7 @@ public abstract class TerrainGroundBlendRules
 
 	public virtual float TexelVisibleWeights(TerrainMaterialMap map, int x, int y, IReadOnlyList<GroundSplatMaterial> drawOrder, Span<float> weights)
 	{
-		ArgumentNullException.ThrowIfNull(map, "map");
+		ArgumentNullException.ThrowIfNull(map, nameof(map));
 		Span<int> span = stackalloc int[32];
 		span.Clear();
 		if (map.PackedMaterialIds.Length != 0 && map.PackedMaterialAlphas.Length != 0)
@@ -63,7 +63,7 @@ public abstract class TerrainGroundBlendRules
 
 	public virtual float CellVisibleWeights(ReadOnlySpan<int> alphaById, IReadOnlyList<GroundSplatMaterial> drawOrder, Span<float> weights)
 	{
-		ArgumentNullException.ThrowIfNull(drawOrder, "drawOrder");
+		ArgumentNullException.ThrowIfNull(drawOrder, nameof(drawOrder));
 		Span<float> span = ((drawOrder.Count > 64) ? ((Span<float>)new float[drawOrder.Count]) : stackalloc float[drawOrder.Count]);
 		Span<float> span2 = span;
 		for (int i = 0; i < drawOrder.Count; i++)
@@ -78,7 +78,7 @@ public abstract class TerrainGroundBlendRules
 
 	public int[] AlphasFor(IReadOnlyList<int> blockIds, IReadOnlyList<GroundSplatMaterial> drawOrder, ReadOnlySpan<float> wantedWeights, out float unplacedWeight)
 	{
-		ArgumentNullException.ThrowIfNull(blockIds, "blockIds");
+		ArgumentNullException.ThrowIfNull(blockIds, nameof(blockIds));
 		Span<int> span = stackalloc int[Math.Min(blockIds.Count, 6)];
 		for (int i = 0; i < span.Length; i++)
 		{
@@ -91,7 +91,7 @@ public abstract class TerrainGroundBlendRules
 
 	public void AlphasFor(ReadOnlySpan<int> blockIds, IReadOnlyList<GroundSplatMaterial> drawOrder, ReadOnlySpan<float> wantedWeights, Span<int> alphas, out float unplacedWeight)
 	{
-		ArgumentNullException.ThrowIfNull(drawOrder, "drawOrder");
+		ArgumentNullException.ThrowIfNull(drawOrder, nameof(drawOrder));
 		Span<int> span = ((drawOrder.Count > 64) ? ((Span<int>)new int[drawOrder.Count]) : stackalloc int[drawOrder.Count]);
 		Span<int> span2 = span;
 		SlotsOf(blockIds, drawOrder, span2);
@@ -100,7 +100,7 @@ public abstract class TerrainGroundBlendRules
 
 	public static void SlotsOf(ReadOnlySpan<int> blockIds, IReadOnlyList<GroundSplatMaterial> drawOrder, Span<int> slotOf)
 	{
-		ArgumentNullException.ThrowIfNull(drawOrder, "drawOrder");
+		ArgumentNullException.ThrowIfNull(drawOrder, nameof(drawOrder));
 		for (int i = 0; i < drawOrder.Count; i++)
 		{
 			slotOf[i] = IndexOf(blockIds, drawOrder[i].Id);
@@ -109,10 +109,10 @@ public abstract class TerrainGroundBlendRules
 
 	public void AlphasForSlots(ReadOnlySpan<int> slotOf, IReadOnlyList<GroundSplatMaterial> drawOrder, ReadOnlySpan<float> wantedWeights, Span<int> alphas, out float unplacedWeight)
 	{
-		ArgumentNullException.ThrowIfNull(drawOrder, "drawOrder");
+		ArgumentNullException.ThrowIfNull(drawOrder, nameof(drawOrder));
 		if (wantedWeights.Length != drawOrder.Count)
 		{
-			throw new ArgumentException(null, "wantedWeights");
+			throw new ArgumentException(null, nameof(wantedWeights));
 		}
 		int count = drawOrder.Count;
 		Span<int> span = ((count > 64) ? ((Span<int>)new int[count]) : stackalloc int[count]);

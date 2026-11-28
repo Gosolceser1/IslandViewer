@@ -55,7 +55,7 @@ public sealed class EngineIni
 
 	public static string DefaultPathFor(GameProfile profile)
 	{
-		ArgumentNullException.ThrowIfNull(profile, "profile");
+		ArgumentNullException.ThrowIfNull(profile, nameof(profile));
 		string folder = profile.Install.UserConfigFolder ?? string.Empty;
 		return Path.Combine(
 			Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),

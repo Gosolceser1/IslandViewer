@@ -471,13 +471,7 @@ public sealed partial class Dx12Viewer
 		_commandList.Close();
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		if (_fence.CompletedValue < _fenceValue)
-		{
-			_fence.SetEventOnCompletion(_fenceValue, _fenceEvent);
-			_fenceEvent.WaitOne();
-		}
+		_gpuFence.Wait(_gpuFence.Signal(_queue));
 
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
@@ -562,13 +556,7 @@ public sealed partial class Dx12Viewer
 		_commandList.Close();
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		if (_fence.CompletedValue < _fenceValue)
-		{
-			_fence.SetEventOnCompletion(_fenceValue, _fenceEvent);
-			_fenceEvent.WaitOne();
-		}
+		_gpuFence.Wait(_gpuFence.Signal(_queue));
 
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();
@@ -735,13 +723,7 @@ public sealed partial class Dx12Viewer
 				_commandList.Close();
 				_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
-				_fenceValue++;
-				_queue.Signal(_fence, _fenceValue);
-				if (_fence.CompletedValue < _fenceValue)
-				{
-					_fence.SetEventOnCompletion(_fenceValue, _fenceEvent);
-					_fenceEvent.WaitOne();
-				}
+				_gpuFence.Wait(_gpuFence.Signal(_queue));
 			}
 
 			_eye.CreateViews(_device, _width, _height, _sceneColor!);

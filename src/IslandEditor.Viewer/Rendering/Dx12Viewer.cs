@@ -458,10 +458,8 @@ public sealed partial class Dx12Viewer : IDisposable
 
 	private ID3D12CommandAllocator[] _allocators = [];
 	private ID3D12GraphicsCommandList _commandList = null!;
-	private ID3D12Fence _fence = null!;
-	private AutoResetEvent _fenceEvent = new(false);
+	private GpuFence _gpuFence = null!;
 	private ulong[] _frameFenceValues = new ulong[FrameCount];
-	private ulong _fenceValue;
 	private int _frameIndex;
 
 	/// <summary>
@@ -1215,7 +1213,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		}
 		_commandList = _device.CreateCommandList<ID3D12GraphicsCommandList>(0, CommandListType.Direct, _allocators[0], _terrainPipeline);
 		_commandList.Close();
-		_fence = _device.CreateFence(0, FenceFlags.None);
+		_gpuFence = new GpuFence(_device);
 		BeginLoadBatch(_nonLocalBudgetBytes);
 	}
 
@@ -1410,17 +1408,13 @@ public sealed partial class Dx12Viewer : IDisposable
 
 	private void WaitForGpuIdle()
 	{
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		WaitForFenceValue(_fenceValue);
+		WaitForFenceValue(_gpuFence.Signal(_queue));
 	}
 
 	/// <summary>Waits for the GPU with the shutdown bound, so a lost queue cannot keep the process alive.</summary>
 	private void WaitForGpuIdleForShutdown()
 	{
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		WaitForFenceValueTimed(_fenceValue, ShutdownFenceTimeoutMs);
+		_gpuFence.Wait(_gpuFence.Signal(_queue), ShutdownFenceTimeoutMs);
 	}
 
 	private void CreateGeometry(TerrainMesh terrain)
@@ -1680,13 +1674,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		_commandList.Close();
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		if (_fence.CompletedValue < _fenceValue)
-		{
-			_fence.SetEventOnCompletion(_fenceValue, _fenceEvent);
-			_fenceEvent.WaitOne();
-		}
+		_gpuFence.Wait(_gpuFence.Signal(_queue));
 	}
 
 	public void Dispose()
@@ -1699,7 +1687,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		// be released while the GPU can reference it. The fence and queue are null when Initialize
 		// threw before creating them. A lost device must not stop the releases below or replace the
 		// exception that may be unwinding through this Dispose.
-		if (_queue != null && _fence != null)
+		if (_queue != null && _gpuFence != null)
 		{
 			long idleStarted = Environment.TickCount64;
 			try
@@ -1741,7 +1729,6 @@ public sealed partial class Dx12Viewer : IDisposable
 		DisposeShippedDecals();
 		DisposeCutoutVolumes();
 		DisposeShippedTerrainBake();
-		_fenceEvent.Dispose();
 		_staticUploads?.Dispose();
 		// Only non-empty when Initialize threw mid-step; the GPU never ran those copies.
 		ReleaseTransferBuffers();
@@ -1823,7 +1810,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		_swapChain?.Dispose();
 		_presenter?.Dispose();
 		_gpu.Dispose();
-		_fence?.Dispose();
+		_gpuFence?.Dispose();
 		_queue?.Dispose();
 		_device?.Dispose();
 		_agility?.Dispose();

@@ -1089,24 +1089,14 @@ public sealed partial class Dx12Viewer
 	/// <summary>A bounded wait: throws instead of blocking the process forever.</summary>
 	private void WaitForFenceValueTimed(ulong value, int timeoutMilliseconds)
 	{
-		if (_fence.CompletedValue >= value)
-		{
-			return;
-		}
-		_fence.SetEventOnCompletion(value, _fenceEvent);
-		if (!_fenceEvent.WaitOne(timeoutMilliseconds))
-		{
-			throw new TimeoutException($"the GPU did not reach fence {value} within {timeoutMilliseconds} ms (completed {_fence.CompletedValue}); the device is lost or the queue never signalled");
-		}
+		_gpuFence.Wait(value, timeoutMilliseconds);
 	}
 
 	private void WaitForFenceValue(ulong value) => WaitForFenceValueTimed(value, FenceTimeoutMs);
 
 	private ulong SubmitFrame()
 	{
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		return _fenceValue;
+		return _gpuFence.Signal(_queue);
 	}
 
 	/// <param name="interactive">Record the frame with the live window's rules (per-frame bake limit,

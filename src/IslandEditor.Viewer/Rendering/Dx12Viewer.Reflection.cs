@@ -252,9 +252,7 @@ public sealed partial class Dx12Viewer
 		_commandList.Close();
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		WaitForFenceValue(_fenceValue);
+		WaitForFenceValue(_gpuFence.Signal(_queue));
 		Span<byte> mapped = readback.Map<byte>(0, (int)totalBytes);
 		for (int mip = 0; mip < mips; mip++)
 		{

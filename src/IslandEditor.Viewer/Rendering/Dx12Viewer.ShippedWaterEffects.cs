@@ -378,9 +378,7 @@ public sealed partial class Dx12Viewer
 			_commandList.ResourceBarrierTransition(source, ResourceStates.CopySource, readable);
 			_commandList.Close();
 			_queue.ExecuteCommandLists([_commandList]);
-			_fenceValue++;
-			_queue.Signal(_fence, _fenceValue);
-			WaitForFenceValue(_fenceValue);
+			WaitForFenceValue(_gpuFence.Signal(_queue));
 			uint pitch = footprints[0].Footprint.RowPitch;
 			Span<byte> mapped = readback.Map<byte>(0, (int)totalBytes);
 			maps[map] = new float[_wfxSize * _wfxSize * 4];
@@ -424,9 +422,7 @@ public sealed partial class Dx12Viewer
 		_commandList.ResourceBarrierTransition(source, ResourceStates.CopySource, state);
 		_commandList.Close();
 		_queue.ExecuteCommandLists([_commandList]);
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		WaitForFenceValue(_fenceValue);
+		WaitForFenceValue(_gpuFence.Signal(_queue));
 		pitch = footprints[0].Footprint.RowPitch;
 		byte[] bytes = readback.Map<byte>(0, (int)totalBytes).ToArray();
 		readback.Unmap(0, null);

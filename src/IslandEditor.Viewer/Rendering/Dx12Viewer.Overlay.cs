@@ -99,13 +99,7 @@ public sealed partial class Dx12Viewer
 		_commandList.Close();
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		if (_fence.CompletedValue < _fenceValue)
-		{
-			_fence.SetEventOnCompletion(_fenceValue, _fenceEvent);
-			_fenceEvent.WaitOne();
-		}
+		_gpuFence.Wait(_gpuFence.Signal(_queue));
 		_device.CreateSrvNoted(_textAtlasTexture, null, _textSrvHeap!.GetCPUDescriptorHandleForHeapStart());
 	}
 

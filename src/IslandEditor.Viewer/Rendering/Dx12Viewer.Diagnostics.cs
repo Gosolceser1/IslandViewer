@@ -123,9 +123,7 @@ public sealed partial class Dx12Viewer
 		_commandList.Close();
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		WaitForFenceValue(_fenceValue);
+		WaitForFenceValue(_gpuFence.Signal(_queue));
 
 		Span<byte> mapped = readback.Map<byte>(0, (int)totalBytes);
 		byte[] rgba = new byte[width * height * 4];
@@ -160,9 +158,7 @@ public sealed partial class Dx12Viewer
 			_commandList.Close();
 			_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
-			_fenceValue++;
-			_queue.Signal(_fence, _fenceValue);
-			WaitForFenceValue(_fenceValue);
+			WaitForFenceValue(_gpuFence.Signal(_queue));
 			Span<byte> mapped = _eye.ExposureReadback.Map<byte>(0, sizeof(float));
 			_eye.ExposureValue = System.Buffers.Binary.BinaryPrimitives.ReadSingleLittleEndian(mapped);
 			_eye.ExposureReadback.Unmap(0, null);
@@ -290,9 +286,7 @@ public sealed partial class Dx12Viewer
 		Stopwatch clock = Stopwatch.StartNew();
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		WaitForFenceValue(_fenceValue);
+		WaitForFenceValue(_gpuFence.Signal(_queue));
 		double gpuMs = clock.Elapsed.TotalMilliseconds;
 
 		Span<byte> mapped = readback.Map<byte>(0, (int)total);

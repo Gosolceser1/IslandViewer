@@ -174,7 +174,7 @@ public sealed partial class Dx12Viewer
 		}
 		upload.Unmap(0, null);
 
-		WaitForFenceValue(_fenceValue); // allocator 0 must be idle before SubmitCopy reuses it
+		WaitForFenceValue(_gpuFence.Value); // allocator 0 must be idle before SubmitCopy reuses it
 		ID3D12Resource array = _pageNormalArray;
 		ID3D12Resource indirection = _pageIndirection;
 		SubmitCopy(list =>
@@ -326,7 +326,7 @@ public sealed partial class Dx12Viewer
 	private void UpdateResidency(Vector3 camera)
 	{
 		WriteWaterInfoConstants();
-		_retiredChunks.Collect(_fence.CompletedValue);
+		_retiredChunks.Collect(_gpuFence.CompletedValue);
 		List<TerrainChunk> ordered = _chunks.OrderBy(c => Vector3.DistanceSquared(c.Center, camera)).ToList();
 		HashSet<string> target = new();
 		long bytes = 0;
@@ -466,8 +466,8 @@ public sealed partial class Dx12Viewer
 		{
 			_residencyGeneration++;
 			// With FrameCount 2 the previous frame can still be on the GPU, drawing this chunk.
-			_retiredChunks.Retire(chunk.VertexBuffer, _fenceValue);
-			_retiredChunks.Retire(chunk.IndexBuffer, _fenceValue);
+			_retiredChunks.Retire(chunk.VertexBuffer, _gpuFence.Value);
+			_retiredChunks.Retire(chunk.IndexBuffer, _gpuFence.Value);
 			_residentBytes -= chunk.Bytes;
 			_evictions++;
 		}
@@ -650,13 +650,7 @@ public sealed partial class Dx12Viewer
 		_commandList.Close();
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		if (_fence.CompletedValue < _fenceValue)
-		{
-			_fence.SetEventOnCompletion(_fenceValue, _fenceEvent);
-			_fenceEvent.WaitOne();
-		}
+		_gpuFence.Wait(_gpuFence.Signal(_queue));
 
 		_device.CreateSrvNoted(_tintTexture, null, _srvHeap.GetCPUDescriptorHandleForHeapStart());
 	}
@@ -1259,13 +1253,7 @@ public sealed partial class Dx12Viewer
 		_commandList.Close();
 		_queue.ExecuteCommandLists([_commandList]);
 		DrainValidation();
-		_fenceValue++;
-		_queue.Signal(_fence, _fenceValue);
-		if (_fence.CompletedValue < _fenceValue)
-		{
-			_fence.SetEventOnCompletion(_fenceValue, _fenceEvent);
-			_fenceEvent.WaitOne();
-		}
+		_gpuFence.Wait(_gpuFence.Signal(_queue));
 
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = _srvHeap.GetCPUDescriptorHandleForHeapStart();

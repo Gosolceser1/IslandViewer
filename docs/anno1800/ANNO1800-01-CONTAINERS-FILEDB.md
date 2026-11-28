@@ -469,8 +469,14 @@ engine.ini
 **`checksum.db` layout (CONFIRMED, 2026-11-28).** The shipped `maindata/checksum.db` is **32 ASCII hex
 characters** — an MD5 digest in text, no header and no newline: `5c95022cd1c0dc28055f03187bc14774` on this
 install. It is **not** `MD5(data0.rda)` (`a1f5a8a7a7f294cf47f7c19a2269aab6`), so the verified object is
-`file.db` per the boot chain. Layout closed; which exact bytes of `file.db` are hashed and the validation
-order are still OPEN.
+`file.db` per the boot chain. Layout closed.
+
+**Raw-file hash test (2026-11-28).** `maindata/file.db` is a **loose 589,185,296-byte file**; its raw
+MD5 is `4e72cc883480ea26b719089537dd6981` and its SHA-256 starts `dad32eabc38e66ee…`. Neither equals the
+32-hex checksum `5c95022cd1c0dc28055f03187bc14774`, so `checksum.db` does **not** hash the raw file bytes.
+The boot report labels it `sha256:5c95022c…` and says `(Verified)`, so it is a digest of a
+**normalized/live-index representation** (442,067 live paths) or of another stream, not raw
+`MD5(file.db)`. Which representation and the validation order remain OPEN.
 
 ### 3.2 The document: sections, name tables, footer
 

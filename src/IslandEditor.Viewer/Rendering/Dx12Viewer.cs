@@ -514,16 +514,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	private int _overlayCulledByDistance;
 	private int _overlayCulledByScreenSize;
 
-	private sealed class ResidentChunk
-	{
-		public required ID3D12Resource VertexBuffer { get; init; }
-		public required ID3D12Resource IndexBuffer { get; init; }
-		public required uint VertexCount { get; init; }
-		public required uint IndexCount { get; init; }
-		public required long Bytes { get; init; }
-		public required Vector3 Center { get; init; }
-		public required float Radius { get; init; }
-	}
+
 	/// <summary>Current depth-buffer state, so the water can read it and the frame can clear it again.</summary>
 	private ID3D12Resource _tintTexture = null!;
 	private ID3D12Resource? _tintColorBuffer;
@@ -702,12 +693,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	private bool _panelLogged;
 
 	[StructLayout(LayoutKind.Sequential)]
-	private struct TextVertex
-	{
-		public Vector2 Position;
-		public Vector2 Uv;
-		public Vector3 Color;
-	}
+
 
 	private sealed class PropGpuMesh
 	{

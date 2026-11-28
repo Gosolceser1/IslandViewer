@@ -1,6 +1,9 @@
 using System.Numerics;
 using IslandEditor.Viewer.Passes;
 
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Tests;
 
 /// <summary>The CPU-only pieces split out of <c>SkyPass</c>: sphere mesh, cbSkyFrame packing, DDS header, ambient leaves.</summary>

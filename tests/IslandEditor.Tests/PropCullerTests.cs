@@ -1,6 +1,8 @@
 using System.Numerics;
 using IslandEditor.Viewer.Passes;
 
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Tests;
 
 /// <summary>

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using IslandEditor.Core.Data;
@@ -15,6 +15,9 @@ using Vortice.DXGI;
 using Vortice.Dxc;
 using Vortice.Mathematics;
 using static Vortice.Direct3D12.D3D12;
+
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
 
 namespace IslandEditor.Viewer;
 

@@ -6,7 +6,7 @@ using Vortice.Dxc;
 
 using IslandEditor.Rendering;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>
 /// DXC compile of <c>Shaders/PhysicalAtmosphere.hlsl</c> - the two entry points of Anno 117's

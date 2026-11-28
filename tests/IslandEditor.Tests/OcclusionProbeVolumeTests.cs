@@ -2,6 +2,8 @@ using System.Numerics;
 using IslandEditor.Viewer.Passes;
 using Xunit;
 
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Tests;
 
 public class OcclusionProbeVolumeTests

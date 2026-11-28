@@ -4,6 +4,9 @@ using Vortice.Direct3D12;
 using Vortice.DXGI;
 using Vortice.Mathematics;
 
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Viewer.Passes;
 
 /// <summary>

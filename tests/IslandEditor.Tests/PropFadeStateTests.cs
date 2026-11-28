@@ -1,6 +1,9 @@
 using System.Numerics;
 using IslandEditor.Viewer.Passes;
 
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Tests;
 
 /// <summary>The instance fade state machine of 0x141d82d40.</summary>

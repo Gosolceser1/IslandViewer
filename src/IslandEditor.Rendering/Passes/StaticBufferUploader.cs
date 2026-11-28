@@ -1,6 +1,6 @@
 using Vortice.Direct3D12;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>
 /// Creates GPU-local (DEFAULT heap) vertex and index buffers and fills them on a dedicated COPY

@@ -1,6 +1,6 @@
 using Vortice.Direct3D12;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>The shipped sky cube map file layout: a DXT5 (BC3) DDS cube with six faces, each with its full mip chain.</summary>
 internal static class SkyCubeDds

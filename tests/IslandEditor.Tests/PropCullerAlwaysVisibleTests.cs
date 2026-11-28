@@ -1,6 +1,8 @@
 using System.Numerics;
 using IslandEditor.Viewer.Passes;
 
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Tests;
 
 /// <summary>bAllowCull is the inverse of the .prp's AlwaysVisible in both callers of 0x141e50380.</summary>

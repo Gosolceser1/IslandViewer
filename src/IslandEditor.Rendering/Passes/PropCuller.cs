@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>
 /// The engine's per-instance prop cull after the frustum test: the type- and category-scaled distance cull

@@ -9,6 +9,9 @@ using IslandEditor.Formats;
 using IslandEditor.Sequence;
 using IslandEditor.Viewer.Passes;
 
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

@@ -1,6 +1,6 @@
 using Vortice.Direct3D12;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>
 /// Upload-heap buffer creation shared by the passes. This helper lived beside the water pass; with the

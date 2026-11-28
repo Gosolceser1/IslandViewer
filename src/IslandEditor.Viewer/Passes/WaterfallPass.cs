@@ -9,6 +9,8 @@ using IslandEditor.Viewer.Water;
 
 using IslandEditor.Rendering;
 
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Viewer.Passes;
 
 /// <summary>

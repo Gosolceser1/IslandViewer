@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>Packs matrices into the shadow pass' <c>b0</c> root-constant block.</summary>
 internal static class ShadowConstantWriter

@@ -38,6 +38,10 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\IslandEditor.Core\IslandEditor.Core.csproj" />
+    <ProjectReference Include="..\IslandEditor.Formats\IslandEditor.Formats.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="IslandViewer" />
     <InternalsVisibleTo Include="IslandEditor.Tests" />
   </ItemGroup>

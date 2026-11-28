@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>
 /// The per-instance LOD fade of <c>0x141d82d40</c>: when an instance's level changes it dissolves over a

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>Packs the viewer's <c>cbSkyFrame</c> block (<see cref="SkyShader.Source"/>) in its declaration order.</summary>
 internal static class SkyFrameConstants

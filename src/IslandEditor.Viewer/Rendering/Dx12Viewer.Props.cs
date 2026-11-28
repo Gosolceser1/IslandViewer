@@ -16,6 +16,8 @@ using Vortice.Dxc;
 using Vortice.Mathematics;
 using static Vortice.Direct3D12.D3D12;
 
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>Prop scene upload, prop textures, prop constants, prop and failure-marker draws.</summary>

@@ -8,6 +8,9 @@ using IslandEditor.Viewer.Passes;
 using Vortice.Direct3D12;
 using Vortice.DXGI;
 
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

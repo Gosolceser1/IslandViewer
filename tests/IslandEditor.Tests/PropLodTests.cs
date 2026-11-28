@@ -1,6 +1,9 @@
 using System.Numerics;
 using IslandEditor.Viewer.Passes;
 
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Tests;
 
 /// <summary>Mesh level rules of 0x141e7ec90, 0x141e50380 and the caller at 0x141d82e70.</summary>

@@ -1,4 +1,4 @@
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>
 /// Where a terrain-adapted prop really is for visibility. The vertex shader moves each vertex to

@@ -1,9 +1,12 @@
-﻿using Vortice;
+using Vortice;
 using Vortice.Direct3D;
 using Vortice.Direct3D12;
 using Vortice.DXGI;
 using IslandEditor.Formats.Effects;
 using Vortice.Mathematics;
+
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
 
 namespace IslandEditor.Viewer.Passes;
 

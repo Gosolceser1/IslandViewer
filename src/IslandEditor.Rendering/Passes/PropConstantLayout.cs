@@ -1,4 +1,4 @@
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>
 /// Dword offsets of the prop pass's 56-dword root-constant block (the <c>PropConstants</c> cbuffer at

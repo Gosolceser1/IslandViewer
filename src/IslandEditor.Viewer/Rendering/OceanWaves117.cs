@@ -6,6 +6,8 @@ using Vortice.Dxc;
 
 using IslandEditor.Rendering;
 
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>

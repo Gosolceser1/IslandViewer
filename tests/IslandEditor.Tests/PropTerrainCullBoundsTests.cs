@@ -1,5 +1,8 @@
 using IslandEditor.Viewer.Passes;
 
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Tests;
 
 /// <summary>The visibility sphere of a prop the vertex shader moves onto the terrain.</summary>

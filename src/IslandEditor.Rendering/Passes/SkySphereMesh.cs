@@ -1,4 +1,4 @@
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 
 /// <summary>

@@ -3,7 +3,7 @@ using System.Numerics;
 using IslandEditor.Core.Games;
 using IslandEditor.Formats.FileDb;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>A prop's <c>Prop/ProbeGrid</c> from its <c>.brp</c> (field order <c>0x141efc0e0</c>; <c>Occlusion</c> is the voxel's first float4, <c>0x141f36607</c>).</summary>
 public sealed record ProbeGrid(int Width, int Height, int Depth, Vector3 Origin, float VoxelSize, Vector4[] Occlusion)

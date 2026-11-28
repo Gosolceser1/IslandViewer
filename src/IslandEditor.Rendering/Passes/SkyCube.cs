@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Numerics;
 
-namespace IslandEditor.Viewer;
+namespace IslandEditor.Rendering;
 
 /// <summary>
 /// Averages the ambient document's diffuse sky cubemap, which is the engine's actual source for the

@@ -1,7 +1,7 @@
 using Vortice.Direct3D12;
 using Vortice.DXGI;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>
 /// Uploads a CPU-computed RGBA float LUT as one 2D texture. The row pitch and the total size always

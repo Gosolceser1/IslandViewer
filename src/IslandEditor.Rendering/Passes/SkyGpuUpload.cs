@@ -1,7 +1,7 @@
 using Vortice.Direct3D12;
 using Vortice.DXGI;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>One-shot GPU uploads for the sky pass: upload buffers and block-compressed cube maps.</summary>
 internal static class SkyGpuUpload

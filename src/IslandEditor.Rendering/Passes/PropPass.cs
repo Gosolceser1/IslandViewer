@@ -1,6 +1,6 @@
 using Vortice.Direct3D12;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>
 /// The prop pass's GPU state: root signature, the two pipelines, the shader-visible SRV heap, the

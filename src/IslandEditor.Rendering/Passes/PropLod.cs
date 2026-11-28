@@ -1,4 +1,4 @@
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>
 /// The engine's per-object mesh level: which <c>.rdm</c> belongs to a level (<c>0x141e7ec90</c>), which level a

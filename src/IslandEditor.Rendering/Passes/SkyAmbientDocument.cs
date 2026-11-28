@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace IslandEditor.Viewer.Passes;
+namespace IslandEditor.Rendering.Passes;
 
 /// <summary>Reads the plain leaves the sky needs out of a FileDB text ambient document.</summary>
 internal static class SkyAmbientDocument

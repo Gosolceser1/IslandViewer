@@ -1,6 +1,9 @@
 using IslandEditor.Viewer.Passes;
 using Xunit;
 
+using IslandEditor.Rendering;
+using IslandEditor.Rendering.Passes;
+
 namespace IslandEditor.Tests;
 
 public class PropConstantLayoutTests

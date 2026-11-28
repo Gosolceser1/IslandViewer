@@ -203,6 +203,20 @@ islands: 187 by `RandomIsland/IslandRegion`, 74 by `.a7tinfo` `MapFilePath` → 
 39 unresolved (36 in no session map, 3 maps without `TemplateRegion`); 12 sessions name their map directly
 (`180014` Campaign Prologue, `SessionModerate`, map `141381`). Full region rules: `ANNO1800-07-ISLAND-DOCUMENTS.md`.
 
+**Game→render map `0x14099b9b0` (CONFIRMED, 2026-11-28).** The closed form in the previous paragraph is
+superseded by the function `FUN_14099b9b0(cfg, gameHour)`:
+- the segment boundaries are the four background hours `cfg+0x48` `SunriseBackground`, `+0x4c`
+  `DayBackground`, `+0x50` `SunsetBackground`, `+0x54` `NightBackground`;
+- the render-hour targets come from `cfg+0x58..+0x6c` (`GametimeSunriseStart`, `GametimeSunriseEnd`,
+  `GametimeSunsetStart`, `GametimeSunsetEnd`, `RendertimeSunriseStart`, `RenderertimeSunsetStart`; the
+  string block is `GameDaytimeToRendererDaytimeMapInfo` at `0x1452d5d78`, reader `FUN_1421a0110`);
+- it picks the segment containing `gameHour`, interpolates between the two render-hour values of that
+  segment, clamps to `[0, 23.999]`, and returns `renderHour / 24` — that is the `t` the session clock
+  (`0x141c5e580` → `0x141e4a0e0`) receives.
+The producer `FUN_14099bfe0` posts the render message `0x3a` with the mapped hours and the day-cycle
+config; the consumer case `0x141c47d98` in `0x141c46150` calls `FUN_141c5e580`. The per-segment
+arithmetic is the decompile above; do not substitute the old `6 + (game-6)*9/12` simplification.
+
 **Session clock writer `0x141e95bc0`** (`141e95bd5 rbx = [this+0x4d60]`): `cTimeOfDay` ← `141e95eec` (`[rbx+0x4cf0]`,
 `float(byte [rbx+0x4cf8])`, `[rbx+0x4cfc]`, `[rbx+0x4d00]`); `cDayNight` ← `141e95f2f` (`+0x4d04`, `+0x4d0c`,
 `+0x4d08`, `+0x4d10`); `cSkyCloudDensity` ← `141e95f3c` (`[rbx+0xb98]`). Constants `0x14550dc44` 2π, `0x14550d700`

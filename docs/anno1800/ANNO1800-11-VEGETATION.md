@@ -398,9 +398,14 @@ replaced it zeroes the 0x8158-byte block at `+0x208` (the material/terrain bindi
 the four-pointer loop). **No dispatch slot is in the manager vtable**; the visibility compute dispatch is
 not a `CPropManager` virtual.
 
-Still **OPEN:** the compute dispatch that fills/blurs the texture (`prop_visibility.fx`; the thread-group
-define `PROP_VISIBILITY_THREAD_GROUPS_X = 1` is recorded in §4.3). The creation/clear/view/effect/binding/
-release half is now instruction-level; the fill/blur half is not.
+**Fill/blur pass (CONFIRMED 2026-11-28).** `FUN_141e90410` (manager vtable slot 12) calls
+`FUN_141e93e50(manager, renderer)` when `+0x1f8` is set. That function binds the four visibility views
+(`vtable+0x10` per view), selects the effect's **technique 1** (`FUN_141cdd150(effect, 1)` returns the pass
+count), then per pass runs `FUN_141cdd240()` (begin pass), renderer `vtable+0x98(cmd, 6)` and
+`FUN_141cdd310()` (end pass). The `6` is the six-vertex `PropVisibilityQuadVB`: the executed path is a
+**quad draw**, not a compute dispatch. `PROP_VISIBILITY_THREAD_GROUPS_X = 1` belongs to a compute variant
+that this path does not run (INFERRED). The earlier "compute dispatch OPEN" is **withdrawn**; the texture
+is filled/blurred by this draw pass. `FUN_141e90410` is the pass executor, not only a release path.
 
 ### 4.4 Density MRT: 128 × 128, two RG targets (CONFIRMED)
 

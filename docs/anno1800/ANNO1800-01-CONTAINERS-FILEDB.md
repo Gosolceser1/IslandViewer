@@ -1085,8 +1085,11 @@ extension preserved)`. Hashing **all 442,067** shipped paths (`SequenceCore --fi
 spellings (full/relative/no-extension/basename/backslash/lower/upper) matched **422 of the 9,558 IDs**
 exactly — e.g. `data/sessions/islands/pool/colony01/colony01_m_01/_gamedata/.../mapimage.png`,
 `data/ui/credits/logo_bink.png`, `data/ui/runtimepng/static_session_arctic.png`. The remaining 9,136 IDs are
-not in the archive path list (runtime/generated images or other variants). The earlier 0-hit scan was
-`.dds`-only and missed the `.png` session-map/UI images.
+not in the archive path list (runtime/generated images or other variants). A fresh re-match (2026-11-28)
+reproduces **422 / 9,136**; the unmatched records are **valid metadata** — tag `0x404001`, formats 28
+(8,592) and 88 (544), and **non-zero sizes** (no zero placeholders) — so they are genuine records without a
+file-backed path, not empty slots. The earlier 0-hit scan was `.dds`-only and missed the `.png`
+session-map/UI images.
 
 ### 8.6 Reader provenance (2026-11-07)
 

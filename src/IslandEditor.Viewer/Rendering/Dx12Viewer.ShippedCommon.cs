@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using IslandEditor.Core.Games;
 using IslandEditor.Core.Logging;
 using IslandEditor.Formats.Archive;
@@ -83,5 +84,27 @@ public sealed partial class Dx12Viewer
 			texture.Dispose();
 		}
 		textures.Clear();
+	}
+
+	/// <summary>The instance's world matrix, scale then rotation then translation (the engine's order).</summary>
+	private static Matrix4x4 ShippedInstanceWorld(IslandPropInstance instance) =>
+		Matrix4x4.CreateScale(instance.Scale.X, instance.Scale.Y, instance.Scale.Z)
+		* Matrix4x4.CreateFromQuaternion(instance.Rotation)
+		* Matrix4x4.CreateTranslation(instance.Position.X, instance.Position.Y, instance.Position.Z);
+
+	/// <summary>Appends one instance to the batch of its mesh level; the caller owns the family's mesh check.</summary>
+	private static void QueueShippedModelInstance(
+		Dictionary<ModelWaterDraw, List<(Matrix4x4, IslandPropInstance)>> batches,
+		PropGpuMesh mesh,
+		int level,
+		IslandPropInstance instance)
+	{
+		ModelWaterDraw key = new(mesh, level);
+		if (!batches.TryGetValue(key, out List<(Matrix4x4, IslandPropInstance)>? list))
+		{
+			list = [];
+			batches[key] = list;
+		}
+		list.Add((ShippedInstanceWorld(instance), instance));
 	}
 }

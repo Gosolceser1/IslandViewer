@@ -301,16 +301,7 @@ public sealed partial class Dx12Viewer
 		{
 			return false;
 		}
-		ModelWaterDraw key = new(mesh, level);
-		if (!_modelGlassBatches.TryGetValue(key, out List<(Matrix4x4, IslandPropInstance)>? list))
-		{
-			list = [];
-			_modelGlassBatches[key] = list;
-		}
-		Matrix4x4 world = Matrix4x4.CreateScale(instance.Scale.X, instance.Scale.Y, instance.Scale.Z)
-			* Matrix4x4.CreateFromQuaternion(instance.Rotation)
-			* Matrix4x4.CreateTranslation(instance.Position.X, instance.Position.Y, instance.Position.Z);
-		list.Add((world, instance));
+		QueueShippedModelInstance(_modelGlassBatches, mesh, level, instance);
 		return true;
 	}
 

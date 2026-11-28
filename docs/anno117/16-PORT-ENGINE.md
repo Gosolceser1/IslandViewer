@@ -458,7 +458,7 @@ aborts the whole header read when a *present* value differs:
 
 ([READER-RD3D-HEADER.md](../anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md) §4, lines 276-290.) Both games
 ship `Version = 2` — 117 on **145/145** ([04-ISLANDS.md](04-ISLANDS.md) §3.2) and 1800 on the decoded
-`moderate_l_01` ([RDA-DATA-00-11.md](../anno1800/audit/RDA-DATA-00-11.md) line 660) — so this gate
+`moderate_l_01` ([RDA-DATA-00-11.md](../evidence/RDA-DATA-00-11.md) line 660) — so this gate
 passes for a port in either direction, but it is the one field a port must not touch.
 
 ### 4.3 Everything else is read with a default, and the sizes are *derived*
@@ -514,7 +514,7 @@ still read it, and that was not traced.
 That three-way agreement (`MapSize` = `GridWidth·UnitScale` = `gamedata TerrainManager/WorldSize`) is a
 *property of the shipped data*, proven 35/35 for 117 ([04-ISLANDS.md](04-ISLANDS.md) §6.3) and on
 `moderate_l_01` for 1800
-(384 = 12288·0.03125 = 384, [RDA-DATA-00-11.md](../anno1800/audit/RDA-DATA-00-11.md) lines 660-677) —
+(384 = 12288·0.03125 = 384, [RDA-DATA-00-11.md](../evidence/RDA-DATA-00-11.md) lines 660-677) —
 not a check that was located in the engine. **INFERRED**: the engine tolerates a mismatch that the
 shipped data never exhibits; the reader that *would* notice is the map generator/UI, not
 `SerializeBinary`.
@@ -594,7 +594,7 @@ put in front of the engine.
 ### 5.1 `rd3d.data` — field-by-field
 
 117 measured on 145/145 ([04-ISLANDS.md](04-ISLANDS.md) §3.2); 1800 measured on `moderate_l_01`
-(384 WS, `GridWidth` 12288) ([RDA-DATA-00-11.md](../anno1800/audit/RDA-DATA-00-11.md) lines 660-672).
+(384 WS, `GridWidth` 12288) ([RDA-DATA-00-11.md](../evidence/RDA-DATA-00-11.md) lines 660-672).
 
 | field | 117 | 1800 | consequence for a port |
 |---|---|---|---|
@@ -755,7 +755,7 @@ cross-check. Those are absences in the paths examined, not proofs.
 | `Version != 2` aborts the header | [READER-RD3D-HEADER.md](../anno1800/ANNO1800-07-ISLAND-DOCUMENTS.md) §4 |
 | derived array sizes and level count | READER-RD3D-HEADER §4.1 lines 292-302 |
 | 117: 145/145 field presence, `TintsMap`/`SlushMap`/`TintMap*` absent | [04-ISLANDS.md](04-ISLANDS.md) §3.2 |
-| 1800 `moderate_l_01` header values (768/1536/384²/192²/769²) | [RDA-DATA-00-11.md](../anno1800/audit/RDA-DATA-00-11.md) lines 660-672 |
+| 1800 `moderate_l_01` header values (768/1536/384²/192²/769²) | [RDA-DATA-00-11.md](../evidence/RDA-DATA-00-11.md) lines 660-672 |
 | 117 binary has no lookup for the four tint names | [10-GHIDRA.md](10-GHIDRA.md) §4.2 |
 | `SlushMap` not drawn | [ENGINE-TERRAIN-SURFACE.md](../anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md) §5.4 |
 | 1×1 fallback for `cTerrainTintTex` | [TINT-COMPOSITION.md](../anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md) line 318 |

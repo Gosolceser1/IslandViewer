@@ -389,8 +389,11 @@ def cmd_build(args: argparse.Namespace) -> int:
 def cmd_check(args: argparse.Namespace) -> int:
     state = collect()
     known = set()
+    base_counts = {}
     if args.baseline and os.path.exists(os.path.join(ROOT, args.baseline)):
-        known = set(json.load(open(os.path.join(ROOT, args.baseline), encoding="utf-8"))["keys"])
+        blob = json.load(open(os.path.join(ROOT, args.baseline), encoding="utf-8"))
+        known = set(blob["keys"])
+        base_counts = blob.get("counts") or {}
     current = {key_of(v): v for v in state["violations"]}
     new = {k: v for k, v in current.items() if k not in known}
     fixed = known - set(current)
@@ -400,18 +403,40 @@ def cmd_check(args: argparse.Namespace) -> int:
         f"files={s['files']} live={s['live']} stubs={s['stubs']} orphans={s['orphans']} "
         f"violations={len(current)} new={len(new)} fixed={len(fixed)}"
     )
+    # Counts are the reliable signal across a move phase: moving a file re-keys its violations
+    # (old path disappears, new path appears) without changing how much debt there is. A key is
+    # the right unit for "did code change", a count is the right unit for "did the move break more".
+    grew = {}
     for code, n in s["violations"].items():
-        print(f"  {code:12} {n}")
+        before = base_counts.get(code, 0)
+        if n > before:
+            grew[code] = (before, n)
+    for code, n in s["violations"].items():
+        before = base_counts.get(code, 0)
+        mark = f"  (+{n - before})" if n > before else (f"  ({n - before})" if n < before else "")
+        print(f"  {code:12} {n}{mark}")
     if fixed:
-        print(f"\nFIXED ({len(fixed)}) — remove from the baseline on the next build:")
-        for k in sorted(fixed)[:20]:
+        print(f"\nFIXED keys ({len(fixed)}) — rebuild the baseline to drop them:")
+        for k in sorted(fixed)[:10]:
             print("  - " + k)
+        if len(fixed) > 10:
+            print(f"  ... {len(fixed) - 10} more")
+    if grew:
+        print(f"\nCOUNT GREW for {len(grew)} code(s) — this is the real failure signal:")
+        for code, (before, n) in sorted(grew.items()):
+            print(f"  {code:12} {before} -> {n}")
     if new:
-        print(f"\nNEW VIOLATIONS ({len(new)}) — these fail the gate:")
-        for k, v in sorted(new.items())[:60]:
+        print(f"\nNEW KEYS ({len(new)}) — a re-keyed move shows up here too; compare the counts above:")
+        for k, v in sorted(new.items())[:40]:
             print(f"  {v['code']:12} {v['path']}: {v['detail']}")
+        if len(new) > 40:
+            print(f"  ... {len(new) - 40} more")
+    if grew:
         return 1
-    print("\nPASS — no new violation")
+    if new and not args.allow_rekey:
+        print("\nFAIL — new violation keys (pass --allow-rekey only for a move phase)")
+        return 1
+    print("\nPASS — no code's violation count grew")
     return 0
 
 
@@ -428,8 +453,13 @@ def main() -> int:
     b.add_argument("--out", default="docs/evidence/doc-gate-baseline.json")
     b.set_defaults(func=cmd_build)
 
-    k = sub.add_parser("check", help="fail on violations not in the baseline")
+    k = sub.add_parser("check", help="fail when a violation count grows")
     k.add_argument("--baseline", default="docs/evidence/doc-gate-baseline.json")
+    k.add_argument(
+        "--allow-rekey",
+        action="store_true",
+        help="accept new violation keys while no code's count grew (use during a move phase)",
+    )
     k.set_defaults(func=cmd_check)
 
     args = ap.parse_args()

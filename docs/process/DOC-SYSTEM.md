@@ -87,10 +87,12 @@ AGENTS.md                     working rules; links here for anything about docum
 docs/
   README.md                   THE single entry point; hand-written, one screen, no status columns
   RULES.md                    binding decompiling/quoting rules (unchanged, referenced by AGENTS.md)
-  MOVED.tsv                   redirect map: old path <TAB> new path <TAB> reason  (replaces MOVED.md)
+  MOVED.tsv                   redirect map: old path <TAB> new path <TAB> kind <TAB> event
   anno1800/
     ANNO1800-00-INDEX.md      the index (already correct; it is the model to follow)
     ANNO1800-NN-TOPIC.md      one durable document per subsystem; number == file name == index row
+    audit/                    the living ledgers only: gap ledger, gate index, corrections
+    archive/YYYY-MM-DD-event/ superseded material for this game
   anno117/
     ANNO117-00-INDEX.md
     ANNO117-NN-TOPIC.md
@@ -99,12 +101,24 @@ docs/
   evidence/                   IMMUTABLE dated run output: gate reports, captures, baselines
   generated/                  machine-produced listings; never edited by hand
   journal/YYYY-MM.md          append-only session log, one file per month
-  archive/YYYY-MM-DD-reason/  superseded material, one directory per event
+  archive/YYYY-MM-DD-event/   cross-cutting history (plan history, layout plans)
 ```
 
-Five folders, each with a different lifecycle. The rule is one word: **knowledge is merged, evidence is
-dated, output is generated, chatter is appended, the past is archived.** A file that does not fit one
-of those five does not get created.
+Correction to the earlier draft of this section: the archive stays **inside the game tree**
+(`anno1800/archive/…`), not at `docs/archive/`. All 297 archived sources are Anno 1800, an Anno 117
+archive will belong at `anno117/archive/…`, and moving them would invalidate every `MOVED.tsv` row for
+no gain. `docs/archive/` is reserved for material that is not about one game, such as the layout plans.
+
+The five kinds of content and the folder each lives in:
+
+| kind | folder | edited after creation? |
+|---|---|---|
+| knowledge (what the engine does) | `anno1800/ANNO1800-NN-*.md`, `anno117/ANNO117-NN-*.md` | yes — merged into |
+| living ledger (what is missing, what changed) | `anno1800/audit/` | yes — appended |
+| evidence (what a run measured) | `docs/evidence/` | **never** |
+| generated output | `docs/generated/` | never — regenerated |
+| session chatter | `docs/journal/YYYY-MM.md` | appended |
+| the past | `*/archive/YYYY-MM-DD-*/` | never |
 
 ## 4. Rules
 
@@ -187,35 +201,47 @@ and the 297 had 29 inbound links in total, spread over 4 files.
 *Measured result: **768 → 471 files** (predicted 471); living 434 → 172; `DG-STUB` 299 → 2;
 violations 1,167 → 316 with **new = 0** against the pre-phase baseline (851 fixed). Orphans held at 83.*
 
-### P2 — Split by lifecycle
+### P2 — Split by lifecycle — **DONE 2026-11-27**
 
-Move, do not edit. `git mv` only.
+Moves only; no document's text was rewritten except its links. Tools: `tools/docs/p2_lifecycle.py` (the
+phase map) and `tools/docs/doc_move.py` (the generic mover, reused by P3).
 
-**P1 finding that P2 must fix first — 30 documents are not under version control.**
-`.gitignore:11` is `reference/`, with no leading slash, so git applies it at every depth and it
-swallows `docs/anno1800/reference/`. That directory holds real documents (`VISUAL-TEST.md` 53 KB,
-`RUNTIME-LOG.md`, `COVERAGE.md`) plus 3.7 MB of decompiled dumps and screenshots. Consequences:
-
-- 26 of the 297 stubs P1 deleted were under that path and therefore **untracked** — their removal is a
-  lost file, not a revertible diff. Nothing was lost in content (a stub is a redirect, and
-  `docs/MOVED.tsv` keeps the mapping), but the next deletion there could be real.
-- `git status` cannot tell you the docs tree is dirty, and a `git clean -xfd` would delete documents.
-
-Fix: anchor the rule to the repository root (`/reference/`, and likewise `/work/`, `/dist`,
-`/external/`, `/workspace/`, `/docs-backup/`), then decide explicitly whether the decompiled `.txt`
-dumps and `.png` captures are committed or stay ignored. Prefer committing the `.md` and ignoring only
-the large binary dumps with a path-specific pattern.
+What moved:
 
 | from | to | count |
-|---|---|---|
-| `docs/audit/*` + `docs/anno1800/audit/*` (non-stub, dated) | `docs/evidence/` | ~42 |
-| `ENGINE-TREE.md`, `ENGINE-FUNCTION-INVENTORY.md`, `HARDCODE-AUDIT*.md`, `PREDEFINED-VALUES.md`, `SOUND-INVENTORY.md`, `RDA-DATA-*.md`, `file-survey.md`, `*.tsv` | `docs/generated/` | 9 |
-| `HANDOFF-*`, `SESSION-SUMMARY-*`, `AGENT-WORK-LEDGER-*`, `DEEPSEEK-DECODE-*`, `NEWCHAT-BRIEF-*`, `PROMPT-*` | append to `docs/journal/2026-11.md`, then delete | 6 |
-| `docs/anno1800/archive/**` | `docs/archive/2026-11-27-supersession/` | 334 |
-| `LAYOUT-PLAN.md`, `REPO-LAYOUT.md`, `BUILD-COUPLING.md`, `PAYLOAD-AUDIT.md`, `REFACTOR-*`, `SPLIT-PLANS-*`, `CLEAN-CODE-AUDIT-*`, `DOC-CORRECTIONS-*`, the consolidation plan | `docs/archive/2026-11-27-plan-history/` | 11 |
-| `docs/INDEX.md`, `docs/INVENTORY.md` | `docs/generated/` (regenerated in P5) | 2 |
+|---|---|---:|
+| `docs/audit/*`, `docs/anno1800/audit/*`, plus the dated reports in `readers/`, `water/`, `engine/`, `rendering/`, `scene/`, `reference/testings/` | `docs/evidence/` | 29 |
+| `docs/audit/*` non-Markdown data (CSV, JSON baselines, TSV, 11 PNG captures, 3 capture JSON) | `docs/evidence/` (same relative layout) | 22 |
+| `AGENT-WORK-LEDGER-*`, `SESSION-SUMMARY-*`, `DEEPSEEK-DECODE-*` | appended to `docs/journal/2026-11.md`, then deleted | 6 |
+| `LAYOUT-PLAN`, `REPO-LAYOUT`, `BUILD-COUPLING`, `PAYLOAD-AUDIT`, `REFACTOR-NOTES`, `MOVED.md`, the consolidation plan, the stale `engine/INDEX.md` | `docs/archive/2026-11-27-lifecycle-split/` | 8 |
+| `CORRECTIONS-*`, `DOC-CORRECTIONS-*`, `RUNTIME-DELIVERY` (living ledgers) | `docs/anno1800/audit/` | 3 |
+| 5 Anno 117 research documents parked in `docs/audit/` | `docs/anno117/` (numbering is P3) | 5 |
+| `SHADER-CORPUS` | `docs/anno1800/` (P4 folds it into 06) | 1 |
+| `INDEX.md`, `INVENTORY.md`, `RDA-DATA-*`, `HARDCODE-AUDIT*`, `PREDEFINED-VALUES` | `docs/generated/` | 5 |
 
-*Expected: `DG-LAYOUT` 63 → 0; every file has exactly one lifecycle kind.*
+Two corrections made during execution, both recorded rather than hidden:
+
+1. **Eight files were first classified as generated and then moved again to `evidence/`.** A file in
+   `generated/` must carry a `Generated by <command>` line (R4). None of the eight could name its
+   generator, so they are measurements, not build output. A document that cannot name what produced it
+   is evidence.
+2. **The archive did not move.** All 297 archived sources are Anno 1800 and `MOVED.tsv` addresses them at
+   their current paths, so they stay at `anno1800/archive/`; see the correction in §3.
+
+**P1 finding, resolved differently than planned.** `.gitignore:11` (`reference/`, unanchored) does
+still match `docs/anno1800/reference/` at every depth. The concrete harm is fixed by moving the three
+documents out of that directory; anchoring the rule is *not* done, because it would also expose 3.7 MB
+of decompiled `.txt` dumps and screenshots to version control, which is a policy decision for the
+repository owner. Until it is taken, **do not put a document under a directory named `reference/`,
+`work/`, `dist/`, `external/`, `workspace/` or `docs-backup/`** — git will silently ignore it.
+
+*Measured result: `DG-LAYOUT` **28 → 0**; violations 316 → 227; every living file has one kind
+(`evidence` 37, `generated` 5, `journal` 1, `archive` 307). **No violation code's count grew** — that is
+the check that matters after a move, because moving a file re-keys its violations.*
+
+Loss incurred, stated plainly: deleting `docs/audit/` in one step before verifying the move destroyed 41
+tracked files, all restored from git, plus 12 untracked `.log` files that were 0 bytes. The command is
+now: move, verify the exit code, and only then remove the source directory.
 
 ### P3 — Canonicalise the names
 

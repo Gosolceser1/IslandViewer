@@ -44,7 +44,7 @@ decision in [`anno117/GAPS.md`](anno117/GAPS.md) is taken.
 [REFACTOR-SPLIT.md](process/REFACTOR-SPLIT.md) — ownership agreement between the two refactoring agents, file by file — active
 [REFACTOR-PLAN-2026-11-14.md](process/REFACTOR-PLAN-2026-11-14.md) — the live documentation refactor: steps, status and what is left — current
 [clean-code.md](process/clean-code.md) — clean-code rules for this codebase — current
-[MOVED.md](MOVED.md) — every document move, 2026-11-07 and 2026-11-14 (old path → new path) — current
+[MOVED.md](archive/2026-11-27-lifecycle-split/MOVED.md) — every document move, 2026-11-07 and 2026-11-14 (old path → new path) — current
 [SEQUENCE-FIRST.md](anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md) — decision: game data is read only through the engine's own sequence — current
 [CURSOR-TROUBLESHOOT.md](anno1800/archive/superseded-2026-11-27/archive/CURSOR-TROUBLESHOOT.md) — working method plus current evidence for troubleshooting the editor — snapshot
 
@@ -97,7 +97,7 @@ decision in [`anno117/GAPS.md`](anno117/GAPS.md) is taken.
 [DDS-READER.md](anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md) — every texture the game ships, classified — snapshot
 [FORMAT-INVENTORY.md](anno1800/ANNO1800-01-CONTAINERS-FILEDB.md) — file formats shipped in `maindata` — snapshot
 [READER-INVENTORY.md](anno1800/ANNO1800-01-CONTAINERS-FILEDB.md) — every shipped format and where our reader comes from — snapshot
-[SOUND-INVENTORY.md](anno1800/readers/SOUND-INVENTORY.md) — the sound the game ships — snapshot
+[SOUND-INVENTORY.md](evidence/SOUND-INVENTORY.md) — the sound the game ships — snapshot
 [READER-CBTERRAINNODE.md](anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md) — who fills `cbTerrainNode` (b1, register space 3) — current
 [READER-COMMAND-STREAM.md](anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md) — the per-thread command queue, its class and its drain — current
 [READER-CONTAINER-AND-TINT.md](anno1800/ANNO1800-10-TERRAIN-MATERIALS-BAKE-TINT.md) — RDA `.a7m` container reader and the tint `.dds` page path — current
@@ -177,25 +177,25 @@ decision in [`anno117/GAPS.md`](anno117/GAPS.md) is taken.
 [LIVE-READ-2026-11-06.md](anno1800/ANNO1800-20-EXE-MAP-TOOLING.md) — live read of a running session and `cbPerFrame` — snapshot
 [LIVE-READ-2026-11-07.md](anno1800/ANNO1800-20-EXE-MAP-TOOLING.md) — live read of terrain bake and scene groups — snapshot
 [MODLOADER-SIGNATURES-2026-11-07.md](anno1800/ANNO1800-01-CONTAINERS-FILEDB.md) — cross-check against the mod loader's native file reading — snapshot
-[RDA-DATA-00-11.md](anno1800/audit/RDA-DATA-00-11.md) — audit of `data0.rda` … `data11.rda` — snapshot
-[RDA-DATA-12-22.md](anno1800/audit/RDA-DATA-12-22.md) — inventory and content audit of `data12.rda` … `data22.rda` — snapshot
-[RDA-DATA-23-33.md](anno1800/audit/RDA-DATA-23-33.md) — archive audit of `data23.rda` … `data33.rda` — snapshot
-[SCALE-CROSSREF-2026-11-07.md](anno1800/audit/SCALE-CROSSREF-2026-11-07.md) — prop-instance and game-object scales across every shipped island — snapshot
-[audit/islands/moderate_3rdparty06_01.md](anno1800/audit/islands/moderate_3rdparty06_01.md) — the full generated `--scale-audit` output (301 islands, 2,181,668 prop instances); the curated summary is `anno1800/audit/SCALE-CROSSREF-2026-11-07.md` — snapshot
+[RDA-DATA-00-11.md](evidence/RDA-DATA-00-11.md) — audit of `data0.rda` … `data11.rda` — snapshot
+[RDA-DATA-12-22.md](evidence/RDA-DATA-12-22.md) — inventory and content audit of `data12.rda` … `data22.rda` — snapshot
+[RDA-DATA-23-33.md](evidence/RDA-DATA-23-33.md) — archive audit of `data23.rda` … `data33.rda` — snapshot
+[SCALE-CROSSREF-2026-11-07.md](evidence/SCALE-CROSSREF-2026-11-07.md) — prop-instance and game-object scales across every shipped island — snapshot
+[audit/islands/moderate_3rdparty06_01.md](evidence/moderate_3rdparty06_01.md) — the full generated `--scale-audit` output (301 islands, 2,181,668 prop instances); the curated summary is `anno1800/audit/SCALE-CROSSREF-2026-11-07.md` — snapshot
 [SESSION-MAP-ARCHIVES-2026-11-07.md](anno1800/ANNO1800-01-CONTAINERS-FILEDB.md) — `.a7t`/`.a7te`/`.a7tinfo` and why they are not island gaps — superseded
 [VERIFY-ARCHIVE-SCAN-2026-11-07.md](anno1800/ANNO1800-01-CONTAINERS-FILEDB.md) — second-pass verification of the archive scan and prop work — snapshot
-[file-survey.md](anno1800/audit/file-survey-2026-11-07/file-survey.md) — per-extension survey: files, decode state, first failure — snapshot
-[HARDCODE-AUDIT.md](anno1800/audit/HARDCODE-AUDIT.md) — index/summary of the hardcode audits — superseded
-[HARDCODE-AUDIT-TABLES.md](anno1800/audit/HARDCODE-AUDIT-TABLES.md) — generated hardcode tables over every `*.cs` under `src/` — current
+[file-survey.md](evidence/file-survey.md) — per-extension survey: files, decode state, first failure — snapshot
+[HARDCODE-AUDIT.md](generated/HARDCODE-AUDIT.md) — index/summary of the hardcode audits — superseded
+[HARDCODE-AUDIT-TABLES.md](generated/HARDCODE-AUDIT-TABLES.md) — generated hardcode tables over every `*.cs` under `src/` — current
 [HARDCODE-SWEEP.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — hardcode sweep of the streaming/render-data path — historical
-[PREDEFINED-VALUES.md](anno1800/audit/PREDEFINED-VALUES.md) — predefined values in `src/`, cited versus uncited — current
+[PREDEFINED-VALUES.md](generated/PREDEFINED-VALUES.md) — predefined values in `src/`, cited versus uncited — current
 [INVENTED-AUDIT.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — invented detail in the viewer and the real source that replaces it — snapshot
 [PROJECT-AUDIT-CORE.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — audit of `IslandEditor.Core` and `IslandEditor.Formats` — snapshot
 [PROJECT-AUDIT-SEQUENCE.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — audit of `IslandEditor.Sequence` — snapshot
 [PROJECT-AUDIT-TOOLS.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — audit of `tools/`, `docs/reference/testings/` and the build configuration — snapshot
 [READER-AUDIT.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — the viewer's readers against the decompiled engine, with fixes — snapshot
 [VIEWER-VS-PREVIEW-AUDIT.md](anno1800/ANNO1800-25-VIEWER-LITERALS-AUDIT.md) — island reader audit against the decompiled reference pull — snapshot
-[ISSUES-AND-FIXES.md](anno1800/audit/ISSUES-AND-FIXES.md) — status of the render-path issues after the 4K frame pass — snapshot
+[ISSUES-AND-FIXES.md](evidence/ISSUES-AND-FIXES.md) — status of the render-path issues after the 4K frame pass — snapshot
 
 ## 9. Tools and capture
 

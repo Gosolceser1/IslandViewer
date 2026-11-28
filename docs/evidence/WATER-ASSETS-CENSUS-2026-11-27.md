@@ -3,7 +3,7 @@
 Game: Anno 1800. Date: 2026-11-27. Source of every row: the archive index
 (`%TEMP%\phx\maindata-all.txt`, 442,067 paths), filtered by **whole path tokens**, then split so that
 river-variant *island* assets are not counted as water assets. Full list:
-[WATER-ASSETS-CENSUS-2026-11-27.tsv](data/WATER-ASSETS-CENSUS-2026-11-27.tsv) (1,519 rows).
+[WATER-ASSETS-CENSUS-2026-11-27.tsv](../anno1800/readers/data/WATER-ASSETS-CENSUS-2026-11-27.tsv) (1,519 rows).
 
 ## Method, and the three traps it had to avoid
 

@@ -941,7 +941,7 @@ the water pass (or a per-island override of `underwater.xml`).
 
 Whole-installation census of every water asset (10 effects / 3,264 compiled variants / 1,292 water
 textures / 193 effects / 763 geometry / 21 config, with the river-variant island assets split out):
-[WATER-ASSETS-CENSUS-2026-11-27.md](WATER-ASSETS-CENSUS-2026-11-27.md), full list
+[WATER-ASSETS-CENSUS-2026-11-27.md](../../evidence/WATER-ASSETS-CENSUS-2026-11-27.md), full list
 [data/WATER-ASSETS-CENSUS-2026-11-27.tsv](data/WATER-ASSETS-CENSUS-2026-11-27.tsv).
 
 The headline for the renderer: `water_ocean.fx` has **12 techniques** and the viewer's missing

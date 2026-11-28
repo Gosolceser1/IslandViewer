@@ -357,7 +357,10 @@ Listed as `tag count`; unless a meaning is given, the source row said "shipped k
 7,927 each (one per file): `RenderPropertyFlags`, `Center.x`, `Center.y`, `Center.z`, `Extent.x`, `Extent.y`,
 `Extent.z`, `Radius`, `Mass`, `Drag`, `MeshCenter.x`, `MeshCenter.y`, `MeshCenter.z`, `MeshExtent.x`, `MeshExtent.y`,
 `MeshExtent.z`, `MeshRadius`. Less frequent: `SimplygonFlags` 1,656, `AdditionalData` 651 (the exe MAIN serializer
-`0x141cc5e30` does not read `AdditionalData` — dispatch doc §2a).
+`0x141cc5e30` does not read `AdditionalData` — dispatch doc §2a). `AdditionalData` has **no name-based reader**
+either: the exact string does not occur in the executable (raw scan, 2026-11-28; only the unrelated
+`C_AdditionalDataConsole` contains the substring). It is dead serialized data for this build or a map keyed
+by an id table that was not found; no viewer action.
 
 ### 4.4 Animation, sequence, particle, decal and light content
 

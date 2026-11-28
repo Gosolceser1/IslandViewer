@@ -64,7 +64,7 @@ nodes.** Tags present in the files that the type's serializer does not read:
 | PROP, ORIENTATION, ANIMATION, FILE, PROPCONTAINER, PARTICLE, VISIBILITY, COLOR, COLLISION, UNEVENTERRAIN, BONELINK, DAYNIGHT, DAMAGE, DISTANCESCALE, OBJECTLINK | 52,253 … 226 | **0** — the exe field list covers every shipped tag |
 | ANIMATION_TRANSFORM | 1,429 | 0 after adding `0x14f9141c0` (its 11 fields = the 11 shipped tags) |
 | SEQUENCE | 27,767 | `Track` 40,828 — **traced 2026-11-28**: `FUN_141cc8f30` (Track/TrackID) and `FUN_141cc93d0` (TrackElement/Type), four element classes in `FUN_141e5d2a0`; field map in `ANNO1800-03` §4.4a |
-| MAIN | 7,927 | `AdditionalData` 651 |
+| MAIN | 7,927 | `AdditionalData` 651 — **not read** (2026-11-28): `0x141cc5e30` does not read it and the exact string has no occurrence in the exe (raw scan; only `C_AdditionalDataConsole` contains the substring). Dead serialized data, no viewer action. |
 | LIGHT | 1,917 | `Width`/`Height`/`NoFog`/`DoubleSided` 133 each — **not read** (2026-11-28): the serializer reads through `AdaptTerrainHeight`, the property dispatch stops at id `0xb1`, and `NoFog`/`DoubleSided` have 0 ASCII/UTF-16 occurrences in the exe; dead serialized fields, no viewer action (`ANNO1800-03` §4.4b) |
 | MATERIAL | 27,591 | 209 tags: `TerrainAdaption`, `ADJUST_TO_TERRAIN_HEIGHT`, `VERTEX_COLORED_TERRAIN_ADAPTION`, `cDiffuseColor.*`, `*_ENABLED`, `cModel*Tex`, … — the shader parameters/defines; the serializer reads only Name/ShaderID/ShaderIndex/VertexFormat/NumBonesPerVertex, so these go through another path (NOT FOUND) |
 | MODEL | 19,603 | serializer NOT FOUND: `Name`, `FileName`, `IgnoreRuinState`, `MaterialLODInfos`, `Transformer` |

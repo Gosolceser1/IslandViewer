@@ -127,22 +127,6 @@ public sealed class TintAtlas
 		return result;
 	}
 
-	/// <summary>The shipped level closest to <paramref name="wanted"/>; the finer level wins a tie.</summary>
-	private static int NearestShippedLevel(int[] shipped, int wanted)
-	{
-		int best = shipped[0];
-		foreach (int level in shipped)
-		{
-			int bestDistance = Math.Abs(best - wanted);
-			int distance = Math.Abs(level - wanted);
-			if (distance < bestDistance || (distance == bestDistance && level < best))
-			{
-				best = level;
-			}
-		}
-		return best;
-	}
-
 	public static TintAtlas? Build(GameIsland island, IGameDataSource source, TerrainMesh mesh, int maxTextureEdge)
 	{
 		if (mesh.UsedPages.Count == 0)

@@ -10,9 +10,6 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public static partial class Win32Window
 {
-	[DllImport("user32.dll")]
-	private static extern bool IsWindow(nint hwnd);
-
 	internal const string InspectorTitle = "Object Info";
 
 	/// <summary>Shows the body, creating the window on first use (or after the user closed it).</summary>

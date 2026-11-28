@@ -452,39 +452,4 @@ public sealed partial class Dx12Viewer
 		return true;
 	}
 
-	/// <summary>2×2 box average per level, the same filter the decompiled editor's PSBakeMip uses.</summary>
-	private static byte[][] BuildGlossMipChain(byte[] source, int size, out int[] sizes)
-	{
-		List<byte[]> levels = [source];
-		List<int> levelSizes = [size];
-		int current = size;
-		while (current > 1)
-		{
-			int half = Math.Max(1, current / 2);
-			byte[] next = new byte[half * half];
-			for (int y = 0; y < half; y++)
-			{
-				for (int x = 0; x < half; x++)
-				{
-					int sum = 0;
-					for (int dy = 0; dy < 2; dy++)
-					{
-						int sy = Math.Min(current - 1, y * 2 + dy);
-						for (int dx = 0; dx < 2; dx++)
-						{
-							int sx = Math.Min(current - 1, x * 2 + dx);
-							sum += source[sy * current + sx];
-						}
-					}
-					next[y * half + x] = (byte)((sum + 2) / 4);
-				}
-			}
-			levels.Add(next);
-			levelSizes.Add(half);
-			source = next;
-			current = half;
-		}
-		sizes = [.. levelSizes];
-		return [.. levels];
-	}
 }

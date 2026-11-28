@@ -138,9 +138,6 @@ public sealed partial class Dx12Viewer : IDisposable
 	private delegate void EnableDebugLayerFn(IntPtr self);
 
 	[UnmanagedFunctionPointer(CallingConvention.StdCall)]
-	private delegate void DisableDebugLayerFn(IntPtr self);
-
-	[UnmanagedFunctionPointer(CallingConvention.StdCall)]
 	private delegate void SetGpuValidationFn(IntPtr self, int enable);
 
 	private readonly DeviceContext _deviceContext = new();
@@ -1813,5 +1810,4 @@ public sealed partial class Dx12Viewer : IDisposable
 		FrameStats.Report("exit");
 	}
 }
-
 

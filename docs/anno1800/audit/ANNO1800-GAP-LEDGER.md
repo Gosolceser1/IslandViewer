@@ -196,7 +196,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | packed-vector rule from the prop VS input declaration | **OPEN** | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§4.5) | DS |
 | `.rdm` skin / `W` / `I` / `skeletonIndex` | **MISSING** (skinning); joints read for BONELINK (dispatch §4) | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§4.1, §7.4); `ANNO1800-12-PROPS-RENDER.md` §Z (§14.2 R2, owner DS) | VW |
 | `exportInfo` `.rmp` profile classifier | **MISSING** | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§4.1) | VW |
-| skinned animation (palette `cModelMatrixBuffer`, CPU-evaluated) | **MISSING** in viewer; engine path known | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§7.5–§7.6) | VW |
+| skinned animation (palette `cModelMatrixBuffer`, CPU-evaluated) | **MISSING — clip format decoded 2026-11-28, playback not wired.** `fishing_boat_walk_01.rdm` root `metaAnim` → 1×48-byte record → 15 joint records ×24 B (name + key block) → key block stride 32 B = quaternion (4 f32) + translation (3 f32) + time (1 f32); `skn_mast` keys 0/3.4/6.33/8.93/12 s. The runtime composition/palette path is known (`ANNO1800-04` §7.5–§7.6); the viewer still uploads the rest pose for every bone | `ANNO1800-04-RDM-MESH-SKELETON.md` §7, §Z | VW |
 | cloth CPU simulation | **MISSING** (RO-CLOTH) | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§8) | VW |
 | `LowPolyData` shipped atlas tiles uploaded directly | **MISSING** (`RO-CLUSTER-ATLAS`) | `ANNO1800-04-RDM-MESH-SKELETON.md` §Z (§9.2) | VW |
 | `.brp`/`.bfg` `LowPolyData` distance-cluster pass | **MISSING** | `ANNO1800-22-UNREAD-FORMATS-SOUND.md` §Z (§4.5, §5.4) | VW |
@@ -250,7 +250,7 @@ repository (data side and rendering). Last update: 2026-11-27.
 | `141ea82a0` 3-partition shadow builder decoded | **PARTIAL** (2026-11-28) — four partition records P0–P3 decoded (eight corners, four `FUN_141ea7570` transforms at `0x141ea854e/876b/8985/8bb0`, side sign from light/camera dot; P3 feeds the §3.4 area ratio); split-distance formula OPEN | `ANNO1800-15-SHADOWS.md` §4.1a, §O 3 | DS |
 | `SplitDistance` writer on the CPU path | **HAVE writer** `141ea2570` (§3.6: `+0x4a8 = camera+0x138`, 16/40/96/196 m, stride 0x28); **reader NOT FOUND** — byte scan 2026-11-28 for `MOVSS/MOVAPS [reg+0x4a8]` = 0 hits each; the 3-partition builder does not use the ladder | `ANNO1800-15-SHADOWS.md` §3.6, §4.1a | DS |
 | `RT_SHADOW_DEPTH` pixel format | **NOT RESOLVED** (scan 2026-11-28) — the RT desc (`+0x34/+0x38/+0x3c/+0x40`) is not a `CTextureDesc` (`0x141d67d10` format at `+0x14`); it is consumed by the **texture object's vtable slot 3** (`141ea068f/0x141ea0692/0x141ea06a1`), not the device, and the render-target texture class vtable is not identified. Reading A (`+0x34` = D24S8) / Reading B (`+0x38` = fallback D32FS8) both remain. Viewer keeps `D32_FLOAT` + omission | `ANNO1800-15-SHADOWS.md` §7.3; `ANNO1800-16-RENDERER-CORE.md` §Z (§7.1, C-10) | DS |
-| light-direction sign | **MISSING** | `ANNO1800-15-SHADOWS.md` §Z (§O 7) | DS |
+| light-direction sign | **PARTIAL** (2026-11-28) — no negation in `<LightDirection>`→ambient `+0x6f8`→`+0x6d4` (`0x141c71280 MOVSD`) and ambient `+0x71c`→light `+0x18` (`0x141e43a90`); `+0x6d4→+0x71c` link INFERRED; sign same as XML, `+0xbc` XOR-negated inverse | `ANNO1800-15-SHADOWS.md` §O 7 | DS |
 
 ## 11. Water
 

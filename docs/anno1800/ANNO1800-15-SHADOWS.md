@@ -934,7 +934,10 @@ Carried here only so the source can retire; facts are CONFIRMED (decompile, `ghp
    `CheckFormatSupport`/view creation); `ghidra.ps1 decomp 141d4d2a0`, `141ebe620`, `141d06890`. Bind-flag meaning of
    `+0x3c/+0x40` (`RD3D-RTT-DEFINITIONS.md` §"NOT FOUND").
 7. **Light-direction sign** vs `<LightDirection>`: `target = eye + (light+0x18..+0x20)` proven
-   (`renderer.c:288910-288912`); the store of the XML value into `light+0x18` not traced.
+   (`renderer.c:288910-288912`). 2026-11-28: `<LightDirection>` → ambient `+0x6f8` → `+0x6d4` with **no
+   negation** (`0x141c71280 MOVSD`); the ambient update normalizes `+0x71c` and copies it to light `+0x18`
+   with **no negation** (`0x141e43a90`). The `+0x6d4 → +0x71c` link is INFERRED; the sign is the same as the
+   XML, and `+0xbc` is the XOR-negated inverse.
 8. **Reader of `+0x4a8..+0x544`** (§3.6).
 9. **SDSM lag** (§11), **`ShadowInfo0/1` / `ShadowSDSMTempBuffer` formats**, **per-pass UAV slots** of the 5 dispatches
    (only clears `5, 5, 0x15, 0x14, 0x15` and SRV slots `3, 3, 3, 1, 0` are in code).

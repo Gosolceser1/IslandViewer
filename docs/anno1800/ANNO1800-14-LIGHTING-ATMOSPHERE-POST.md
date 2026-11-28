@@ -1291,7 +1291,7 @@ hygiene. Census scripts (`amb_fields.py`, `amb_stats.py`, `cbperframe_diff.py`) 
 
 | item | tried |
 |---|---|
-| Producer of `0x1462bc798+0x140…+0x14c` (exposure, tone map) and `+0x150/+0x154` doc fields (`doc+0xc28/+0xc2c`) | 22 refs / 16 functions; disp32 scan; next: vtable `0x145207e18` slots |
+| Producer of `0x1462bc798+0x140…+0x14c` (exposure, tone map) and `+0x150/+0x154` doc fields (`doc+0xc28/+0xc2c`) | **resolved 2026-11-28: not active** — 15 vtable slots, 22 refs and MOVSD/MOVSS/MOV store scans find no writer; no consumer/cbuffer copy; the ambient `<Exposure>` `+0xb70` is not propagated (§2.6) |
 | Producer of `state+0x7f0/+0x7fc/+0x804` and the `+0xa0` pairing | 694,102 stores, 419,756,544 bytes, 224 refs (§3.5) |
 | `cbScattering+0x68` | never written; uploaded 0 (`RO-ATMOSPHERE-CB68`) |
 | weather `*(0x1462bc7c8)+0x8/+0xc`; render pair `0x1462d7748+0x304/+0x308` bit 10; `camera+0x140/+0x144` = near/far | not traced / INFERRED |
@@ -1314,7 +1314,7 @@ hygiene. Census scripts (`amb_fields.py`, `amb_stats.py`, `cbperframe_diff.py`) 
 | `cLgtAmbient`/`cLgtDiffuse` | have | §1, live 1.27 % | VW |
 | sun path + session clock | have (day branch), clock producer missing | `0x141c719f0`, `0x141e95bc0` | VW/DS |
 | `cbPerFrame` fill map | have (30 of 91 written by the shipped path) | §2, delivery #68 | VW |
-| exposure/tone-map producer | missing | §2.6 | DS |
+| exposure/tone-map producer | **NOT ACTIVE (dead)** — no writer/consumer; viewer neutral is correct | §2.6 | DS |
 | `cbScattering` four scalars | have (binary column) | `0x141da2ef0` | VW |
 | `cbScattering` colour slot assignment | missing (INFERRED shift) | §3.5 | DS |
 | post constants (LUT weights, darkening, gamma, blue noise) | have | §4.3 | VW |

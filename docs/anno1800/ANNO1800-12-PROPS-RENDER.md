@@ -987,7 +987,7 @@ with `GLOW_ENABLED 1` and `cAlphaRef 0.5`, e.g. `packages\moderate_3rdparty06_01
 | 9 | where `ComputeWind` lives and whether any shipped plant variant calls it (`include/functions.fxh:728-762` vs commented `functions_prop.fxh:221-228`) | OPEN — §C row 3 |
 | 10 | `cNoiseTex2` texture path | UNKNOWN; not a `.prp`/`.cfg` key, not in ambient documents; `constants.fxh:312` names only the slot |
 | 11 | `cWindDirection` for `moderate_3rdparty06_01` | NOT FOUND in `Moderate_01.xml` (full 111-line dump); ships in 7 of 116 documents, all session/FPP |
-| 12 | `cNightGlowBrightness` producer | UNKNOWN; `constants.fxh:129` declares it; no store recovered |
+| 12 | `cNightGlowBrightness` producer | **HAVE** — `0x141e79570`: `+0x150 = pow([ambient+0xc28], 2.2)`, `+0x154 = pow([ambient+0xc2c], 2.2)`; the viewer's missing write is a viewer gap, not an unknown producer |
 | 13 | `.rdm` skin block (`root+0x0C`) layout | UNKNOWN; `RdmMesh.Reporting.cs:80-87` records 1 record × 32 B → 15 × 84 B, no field map |
 | 14 | per-key island reachability beyond the two bushes | not measured; needs the 301-island placement scan joined per key (`READER-PRP §8` item 5) |
 | 15 | LSAO column height `[r15+0x28]` | UNKNOWN; `OcclusionProbeVolume.cs:98`; CoarseHeightMap stand-in printed |

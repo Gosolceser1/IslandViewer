@@ -420,7 +420,7 @@ prop culling/object-buffer update (`+0x1b0`, `+0x1a0`) and sets `+0x1f8 = 1` at 
 `FUN_141e90410` runs the technique-1 quad fill/blur. So the pass is two techniques: **0 = object/visibility
 update**, **1 = six-vertex quad fill/blur**.
 
-### 4.3b Prop-visibility feature — end-to-end (CONFIRMED 2026-11-28; CPU list builder OPEN)
+### 4.3b Prop-visibility feature — end-to-end (CONFIRMED 2026-11-28: **INACTIVE**, dead producer)
 
 This is the whole feature, not one function: world-position test → per-pixel command list → 4-channel
 visibility textures → compute fill → blur → consumer shaders → viewer delivery.

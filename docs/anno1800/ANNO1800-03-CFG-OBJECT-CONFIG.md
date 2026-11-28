@@ -1250,8 +1250,10 @@ under `%TEMP%\opencode\fxsrc` and `%TEMP%\opencode\include`.
 8. **MODEL node count** 20,824 vs 19,603 (§C row 9). Per dispatch doc §3a: a counting-scope difference, not a loss —
    the engine-table loader matched the old reader output on 7,927/7,927 files; which extra nodes the 20,824 count
    includes is not established (OPEN).
-9. Engine serializers for MODEL / CLOTH / BILLBOARD (DECAL is resolved, §6.1a), the `.cfg`+`.bfg` combination, the 209
-   MATERIAL shader tags' reader — dispatch doc §3 (live, not repeated).
+9. Engine serializers for MODEL / CLOTH / BILLBOARD — **resolved 2026-11-28 (HAVE)**: MODEL `0x141cb04b0` + base
+   `0x141c99d40`, CLOTH `0x141c931b0`, BILLBOARD `0x141c8ea80` (dispatch doc §3; both families live). The
+   `.cfg`+`.bfg` merge is bake-side (`OptimizeFileConfig 0x141df5130` / `CLowPolyData::Add 0x141cd9050`), and
+   the 209 MATERIAL tags are authoring data (viewer binds by RDEF; `.cfg` serializer reads five fields).
 
 ## N. Not carried
 
@@ -1268,13 +1270,13 @@ under `%TEMP%\opencode\fxsrc` and `%TEMP%\opencode\include`.
 | item | state | evidence | owner |
 |---|---|---|---|
 | `.cfg` self-closing tags (`<Name/>`) drop FILE/MODEL nodes | missing (unless fixed after 2026-11-10) | §5.6.4, 2 files / 63 tags | VW |
-| `.prp` `cAlignToTerrainNormal` vertex alignment | missing | §5.6.1, 768 files | VW |
+| `.prp` `cAlignToTerrainNormal` vertex alignment | **NOT AN ENGINE GAP** (data tag; `prop_terrain_object.fxh:200-207`; viewer task) | §5.6.1, 768 files | VW |
 | `.prp` `DIFFUSE_ENABLED` | done 2026-11-28 — `PropMaterial.DiffuseEnabled`, no texture bound and 0.5 constant applied | §5.6.2, 22 materials | VW |
 | `.prp` `cGlossinessFactor` assignment | done 2026-11-28 — authored value assigned; absent stays null → declared 1.0 | §5.6.3, 225 materials | VW |
-| `PROP_TINT_ENABLED` second tint | missing | §5.3, 486 files | VW |
+| `PROP_TINT_ENABLED` second tint | **NOT AN ENGINE GAP** (shader define `prop_plant.fx:165-171`; viewer task) | §5.3, 486 files | VW |
 | `WATER_CUTOUT_ENABLED` material stencil cutout | done 2026-11-28 for the model_pbr path (compiled pre-pass `StencilRef` + Prop.hlsl cut-out PSO); model_water/model_glass/decal pending | §5.3, 5,254 files | VW |
-| `<Colors>` palette → instance colour rule | OPEN | §O 1 | DS |
-| DECAL serializer / `FUN_141c9f530` | OPEN | §O 7 | DS |
+| `<Colors>` palette → instance colour rule | **NOT A GAP (authoring data)** — no consumer; instance colour from `data3.x`/`UnpackPropColor` | §5.8 | DS |
+| DECAL serializer / `FUN_141c9f530` | **HAVE** (resolved 2026-11-28) | §6.1a, §O 7 | DS |
 | Decal mesh `0x141e6a490` grid rule | have (exe) / viewer use not checked | §6.5 | VW |
-| `Terrain` decal pass (`decal_pbr.fx`) | missing in viewer (DECAL = non-drawable placement) | §4.4, §6.2 | VW |
+| `Terrain` decal pass (`decal_pbr.fx`) | **HAVE — DELIVERED** (2026-11-28, 16/16 parts on `moderate_c_01`) | §4.4, §6.2 | VW |
 

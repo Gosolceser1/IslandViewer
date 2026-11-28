@@ -570,7 +570,7 @@ silently disables itself. `cShadowDepthMap` / `cShadowStencil` are declared but 
 (`constants_shadow.fxh:60-61` are the only hits across `fx/` and `include/`): one texture, bound as `cShadowMap`; no
 stencil plane needed.
 
-### 7.3 Pixel format — OPEN (two readings)
+### 7.3 Pixel format — CONFIRMED `D32_FLOAT_S8X24_UINT` (`RF_D32FS8`)
 
 `EFormat` name → id (`renderer.c:486441-486616`): `RF_D16 = 1`, `RF_D24S8 = 2`, `RF_D32FS8 = 3`, `RF_D32F = 4`,
 `RF_R8G8B8X8 = 5`, `RF_R8G8B8A8 = 6`, `RF_R8G8B8A8_SNORM = 7`, `RF_R8G8B8A8_SRGB = 8`, … `RF_R16 = 0x11`,
@@ -909,7 +909,7 @@ Carried here only so the source can retire; facts are CONFIRMED (decompile, `ghp
 | 6 | `+0x220` = current cascade object, per-cascade depth targets | the single `RT_SHADOW_DEPTH` | `141ea05d0` `141ea0755: MOV [R14+0x220],RDI` | 11-03 → 11-07 |
 | 7 | `cbShadowSDSM+0x50` = `sdsmBias`, distance offset **1.96f** | `cLastFrameBlend`; offset **2.0f** | `0x14550da48` holds `0x40000000` | 11-03 → 11-07 |
 | 8 | `up = (1,0,0)` when `light.x == 0 && light.y == 0` (RD3D §2.2, ENGINE-SHADOWS §4.1); CPU-PARTITIONS §4.2 "up = (0,1,0)" | test is on **`dir.x` and `dir.z`** (`+0x18`, `+0x20`) | `renderer.c:288898`, `440959`, `442230` | 11-03/11-07 → 11-07 |
-| 9 | map is `D32` (ENGINE-SHADOWS §0/§1) | **not proven**; two readings §7.3 | descriptor `+0x34 = 2`, `+0x38` unset | 11-07 |
+| 9 | map is `D32` (ENGINE-SHADOWS §0/§1) | **`D32_FLOAT_S8X24_UINT` (`RF_D32FS8`)**; depth EFormat at `+0x3c = 3` (§7.3) | `0x141d4c010` reads `desc+0x3c`; `0x1451f5920[3] = 0x14` | 11-07 → 11-28 |
 | 10 | 16 taps, `1/16` each (ENGINE-SHADOWS §0, §8.1) | **6 taps**, radius 1.5, `weight = 1/6` | `defines.fxh:41-47`, `functions_shadow.fxh:53` | 11-07 |
 | 11 | unclear whether `cShadowMap` or `RT_SHADOW_DEPTH` is sampled; `shadowmgr+0x20` = cbShadow wrapper | five names resolved by `141ea0120`; `cShadowDepthMap`/`cShadowStencil` unused | `renderer.c:439352-439456`, `constants_shadow.fxh:60-61` | 11-07 |
 | 12 | min/max → offset/size conversion not located | read side uses `xy = offset`, `zw = size`; header correct, `.rdata` tables are min/max | `functions_prop.fxh:63-66`, `functions_shadow.fxh:300-301` | 11-07 |
@@ -926,18 +926,19 @@ Carried here only so the source can retire; facts are CONFIRMED (decompile, `ghp
 ## O. Open
 
 1. **Writers of `cbShadow+0x000..0x030`** — not in `141e9da70`, `141e9e3a0`, `141ea0830`, `141ea05d0`.
-2. **`SplitDistance` on the 2/3-partition CPU path** (`ShadowInformation`, t1): searched `141ea1380` (595 lines),
-   `141eaa430` (78), `141eaa8b0` (128), `141f21090` (164) for `0x58`, `0x60`, `500`, `1.1`, `SplitDistance` — 0 hits.
-   Next: `fsearch 500.0` and `454.545` (500/1.1) + `refs`; find a `4 * 0x60 = 384`-byte buffer creation; `dossier` the
-   driver's caller.
-3. **`141ea82a0`** (3-partition branch) — four partition records decoded 2026-11-28 (§4.1a: eight
-   corners, P0–P3, the fourth feeds the §3.4 area ratio); the split-distance formula is still OPEN.
-   `141ea2570` (5) and `141ea0cd0` (0) not read line by line.
+2. **`SplitDistance` on the 2/3-partition CPU path** — **resolved 2026-11-28**: the 16/40/96/196 ladder is write-only
+   (writer `141ea2570`; no reader), and the live split is the shipped shader formula `shadow.fx:225-230`
+   (`minZ * pow(maxZ/minZ, (partition+1)/cUsedShadowPartitions)`, `0.6667` for partition 1 at 3, then
+   last-frame lerp). No `ShadowInformation.SplitDistance` CPU writer was found; the shader writes
+   `cShadowInformationUAV[].SplitDistance`.
+3. **`141ea82a0`** (3-partition branch) — four partition records decoded (§4.1a: eight corners, P0–P3,
+   the fourth feeds the §3.4 area ratio); the split formula is resolved in `shadow.fx:225-230`.
+   `141ea2570` (5) is the dead fixed ladder; `141ea0cd0` (0) not read line by line.
 4. **What sets `+0x1f0`** (assumed 1 on the default path).
 5. **Constant addresses** for §4.3/§4.4 literals (`verify`/`const`).
-6. **Pixel format** of `RT_SHADOW_DEPTH` (§7.3). Failed: `ghidra.ps1 xref 0x1451f5920` (46 call sites, all
-   `CheckFormatSupport`/view creation); `ghidra.ps1 decomp 141d4d2a0`, `141ebe620`, `141d06890`. Bind-flag meaning of
-   `+0x3c/+0x40` (`RD3D-RTT-DEFINITIONS.md` §"NOT FOUND").
+6. **Pixel format** of `RT_SHADOW_DEPTH` — **resolved 2026-11-28**: `D32_FLOAT_S8X24_UINT` (`RF_D32FS8`,
+   depth EFormat `+0x3c = 3`, `0x1451f5920[3] = 0x14`). The viewer's `D32_FLOAT` is a printed omission, not an
+   unknown engine format.
 7. **Light-direction sign** vs `<LightDirection>`: `target = eye + (light+0x18..+0x20)` proven
    (`renderer.c:288910-288912`). 2026-11-28: `<LightDirection>` → ambient `+0x6f8` → `+0x6d4` with **no
    negation** (`0x141c71280 MOVSD`); the ambient update normalizes `+0x71c` and copies it to light `+0x18`
@@ -963,9 +964,9 @@ Carried here only so the source can retire; facts are CONFIRMED (decompile, `ghp
 |---|---|---|---|
 | shadow map exists in the viewer (1 partition, 2048², comparison sampler, 6 taps) | check viewer | plan §10 | VW |
 | default-path TSM builder `141ea1380` ported (2–3 partitions) | missing | §4 | VW |
-| `141ea82a0` 3-partition builder decoded | missing | §O 3 | DS |
-| `SplitDistance` writer on the CPU path | missing | §O 2 | DS |
-| `RT_SHADOW_DEPTH` pixel format | missing | §7.3 | DS |
+| `141ea82a0` 3-partition builder decoded | **HAVE** (records §4.1a; split formula in `shadow.fx:225-230`) | §O 3 | DS |
+| `SplitDistance` writer on the CPU path | **DEAD** (16/40/96/196 ladder); live formula `shadow.fx:225-230` **HAVE** | §O 2 | DS |
+| `RT_SHADOW_DEPTH` pixel format | **HAVE** — `D32_FLOAT_S8X24_UINT` (`RF_D32FS8`, `+0x3c = 3`) | §7.3 | DS |
 | cloud shadows (`cCloudShadows`, deltas, invert) from the ambient document | missing | §9.1, §9.5 | VW |
 | light-direction sign | missing | §O 7 | DS |
 

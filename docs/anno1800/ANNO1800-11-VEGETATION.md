@@ -367,9 +367,17 @@ Caller `FUN_141dbe800` (prop render-manager init) calls it at `0x141dbe9fa` afte
 - `FUN_141efa2e0` builds the CPU visibility grid from the texture dimensions (`param_1+8/+0xc`, pixel
   count `width*height`, fill 1) and allocates the 0xb8 grid object.
 
+**Effect load (2026-11-28).** `CPropManager::Create` `0x141e8ee40` at `0x141e8ee97` builds the UTF-16
+path `data\shaders\fx\prop_visibility.fx` (`0x14520b3b0`) and calls
+`FUN_141e9b9b0(0x1462bc728, param_1 + 0x1a8, path, &defines, ...)`; the define list built by
+`FUN_141e08cc0` contains `PROP_VISIBILITY_THREAD_GROUPS_X` (`0x14520b388`). The same function creates the
+resources `PropVisibilityObjectBuffer` (`+0x1b0`), `PropVisibilityQuadVB` (`+0x1b8`),
+`PropVisibilityQuadCoordsVB` (`+0x1c0`) and `cPropVisibilityTexR` (`+0x1d0`), then the additional
+`+0x1d8..+0x1f0` descriptors. The dispatch is not in `Create`; these are the resources it binds.
+
 Still **OPEN:** the compute dispatch that fills/blurs the texture (`prop_visibility.fx`; the thread-group
-define `PROP_VISIBILITY_THREAD_GROUPS_X = 1` is recorded in §4.3). The creation/clear/view half is now
-instruction-level; the fill/blur half is not.
+define `PROP_VISIBILITY_THREAD_GROUPS_X = 1` is recorded in §4.3). The creation/clear/view/effect half is
+now instruction-level; the fill/blur half is not.
 
 ### 4.4 Density MRT: 128 × 128, two RG targets (CONFIRMED)
 

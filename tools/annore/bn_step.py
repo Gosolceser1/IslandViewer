@@ -17,6 +17,19 @@ Call-graph and structure (all take a function start expression unless noted):
     at          which function contains an address (mid-address lookup; the other
                 function ops require an exact function start)
 
+Data, image and function detail:
+
+    mem <addr> [len]     raw bytes as hex + ASCII (bn_memory_read)
+    dataat <addr>        data variable/type/symbols at an address (bn_data_at)
+    datavars <s> <e>     data variables in a range
+    datafrom <addr>      data references from an address
+    symat <addr>         symbols at an address
+    entry                entry points        sections / segments / relocs   image tables
+    imports / exports    query + limit       search <q>                     bn_function_search
+    prototype <func>     function prototype  vars <func>                    local variables
+    cc <func>            calling conventions types / typesearch / typeinfo   type database
+    viewinfo / status    view and analysis   items                          open items
+
 Anything else:
 
     call <tool> ['{"json":"args"}']       raw passthrough to any of the 75 MCP tools
@@ -109,11 +122,30 @@ OPS = {
     "from":       ("bn_function_xrefs_from", "function", True, False),
     "il":         ("bn_function_il", "function", True, False),
     "data":       ("bn_data_xrefs_to", "address", True, False),
+    "dataat":     ("bn_data_at", "address", False, False),
+    "symat":      ("bn_symbol_list_at", "address", False, False),
+    "entry":      ("bn_entry_point_list", None, False, True),
+    "sections":   ("bn_section_list", None, False, True),
+    "segments":   ("bn_segment_list", None, False, True),
+    "relocs":     ("bn_relocation_list", None, False, True),
+    "imports":    ("bn_import_list", "query", False, True),
+    "exports":    ("bn_export_list", "query", False, True),
+    "search":     ("bn_function_search", "query", False, True),
+    "prototype":  ("bn_function_prototype_get", "function", True, False),
+    "vars":       ("bn_variable_list", "function", True, False),
     "symbols":    ("bn_symbol_list", "query", False, True),
     "strings":    ("bn_string_list", "query", False, True),
     "functions":  ("bn_function_list", "query", False, True),
+    "viewinfo":   ("bn_binary_view_info", None, False, False),
+    "status":     ("bn_analysis_status", None, False, False),
+    "items":      ("bn_open_item_list", None, False, True),
+    "datafrom":   ("bn_data_xrefs_from", "address", False, True),
+    "types":      ("bn_type_list", None, False, True),
+    "typesearch": ("bn_type_search", "query", False, True),
+    "typeinfo":   ("bn_type_info", "type", False, False),
+    "cc":         ("bn_calling_convention_list", "function", True, False),
     "triage":     ("bn_binary_view_triage", None, False, False),
-    "views":      ("bn_binary_view_list", None, False, False),
+    "views":      ("bn_binary_view_list", None, False, True),
 }
 
 NO_LIMIT = {"triage", "views", "callers", "callees", "blocks", "complexity", "stack", "from", "data"}
@@ -151,22 +183,57 @@ def main(argv):
         print(mcp.call("bn_binary_view_set_active", {"binaryView": argv[1]}))
         return 0
 
+    def run(tool, args):
+        text = mcp.call(tool, args)
+        stripped = text.strip()
+        if stripped.startswith("{\"errorCode\"") or '\"errorCode\"' in stripped[:200]:
+            print(text, file=sys.stderr)
+            return 3
+        print(text)
+        return 0
+
     if op == "call":
         if len(argv) < 2:
             print("usage: bn_step.py call <tool> ['{json args}']")
             return 1
         args = json.loads(argv[2]) if len(argv) > 2 else {}
-        print(mcp.call(argv[1], args))
+        return run(argv[1], args)
+
+    if op == "mem":
+        if len(argv) < 2:
+            print("usage: bn_step.py mem <address> [length]")
+            return 1
+        length = int(argv[2]) if len(argv) > 2 else 64
+        text = mcp.call("bn_memory_read", {"address": argv[1], "length": length})
+        stripped = text.strip()
+        try:
+            raw = json.loads(stripped[stripped.index("{"):])
+            data = bytes.fromhex(raw["hex"])
+        except (ValueError, KeyError):
+            print(text, file=sys.stderr)
+            return 3
+        base = int(argv[1], 16)
+        for i in range(0, len(data), 16):
+            chunk = data[i:i + 16]
+            hexpart = " ".join("%02x" % c for c in chunk)
+            textpart = "".join(chr(c) if 32 <= c < 127 else "." for c in chunk)
+            print("%012x  %-47s  %s" % (base + i, hexpart, textpart))
         return 0
 
     if op == "at":
-        # Resolve the function that contains an address. bn_function_list is address-sorted and
-        # paged, and the function tools require exact starts, so binary-search the list: this
-        # works for named and unnamed functions alike.
+        # Resolve the function that contains an address. bn_function_list takes address+length and
+        # returns the overlapping function in one call; the binary search is the fallback.
         if len(argv) < 2:
             print("usage: bn_step.py at <address>")
             return 1
         want = int(argv[1], 16)
+
+        text = mcp.call("bn_function_list", {"address": "0x%x" % want, "length": 1, "limit": 3})
+        for line in text.splitlines():
+            if line.startswith("| 0x"):
+                cells = [c.strip() for c in line.strip("|").split("|")]
+                print("%s (%s..%s) %s" % (cells[2], cells[4], cells[5], cells[6]))
+                return 0
 
         first = mcp.call("bn_function_list", {"limit": 1, "offset": 0})
         total = 0
@@ -200,6 +267,36 @@ def main(argv):
         print("no function contains 0x%x (%d functions searched by address)" % (want, total))
         return 1
 
+    if op == "datavars":
+        # data variables in [start, end); both optional (whole view if omitted)
+        if len(argv) < 3:
+            print("usage: bn_step.py datavars <start> <end> [limit]")
+            return 1
+        args = {"start": argv[1], "end": argv[2]}
+        if len(argv) > 3:
+            args["limit"] = int(argv[3])
+        return run("bn_data_variable_list", args)
+
+    if op == "dataat":
+        if len(argv) < 2:
+            print("usage: bn_step.py dataat <address>")
+            return 1
+        text = mcp.call("bn_data_at", {"address": argv[1]})
+        stripped = text.strip()
+        try:
+            raw = json.loads(stripped[stripped.index("{"):])
+        except ValueError:
+            print(text, file=sys.stderr)
+            return 3
+        dv = raw.get("dataVariable") or {}
+        print("datavar %s  type=%s  confidence=%s" % (raw.get("address"), dv.get("definition"), dv.get("typeConfidence")))
+        if dv.get("formatted"):
+            print(dv["formatted"])
+        syms = [s.get("name") for s in raw.get("symbols") or []]
+        if syms:
+            print("symbols: " + ", ".join(syms))
+        return 0
+
     if op not in OPS:
         print(__doc__)
         return 1
@@ -207,21 +304,21 @@ def main(argv):
     tool, key, navigates, takes_limit = OPS[op]
     args = {}
     if key:
-        if len(argv) < 2:
+        if len(argv) > 1:
+            args[key] = argv[1]
+        elif key != "query":
             print(f"usage: bn_step.py {op} <{key}>")
             return 1
-        args[key] = argv[1]
     if takes_limit:
         args["limit"] = int(argv[2]) if len(argv) > 2 else 60
     if op == "il" and len(argv) > 2:
-        args["kind"] = argv[2]
+        args["level"] = argv[2]
 
     if navigates and not no_sync:
         sync_gui(argv[1])
         print(f"--- view: {argv[1]} ---", flush=True)
 
-    print(mcp.call(tool, args))
-    return 0
+    return run(tool, args)
 
 
 if __name__ == "__main__":

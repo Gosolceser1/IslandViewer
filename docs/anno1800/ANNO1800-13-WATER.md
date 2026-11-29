@@ -6652,8 +6652,8 @@ Game frame rate, measured (two Old World captures, same session): `moderate_worm
 
 | item | value | why unresolved |
 |---|---|---|
-| `Moderate_01_warm` | 16 islands, folder `dlc01`; deep `0.086965 0.2464 0.420329`; shallow `0 0.870588 0.917647`; `ViewDepth` 12 | no source names the region |
-| `Colony_02_scenario02` | 5 islands, folder `scenario02`; shallow `0.517647 0.917647 0.807843`; `ViewDepth` 17.1 | scenario variant; region not named |
+| `Moderate_01_warm` | 16 islands, folder `dlc01`; deep `0.086965 0.2464 0.420329`; shallow `0 0.870588 0.917647`; `ViewDepth` 12 | **resolved 2026-11-29:** region **Moderate** (Cape pack `dlc01`, session map `sunken_treasures`; `moderate_c_01` loads this document in a headless run) |
+| `Colony_02_scenario02` | 5 islands, folder `scenario02`; shallow `0.517647 0.917647 0.807843`; `ViewDepth` 17.1 | **resolved 2026-11-29:** region **Africa** (the `dlc10/scenario02` islands; 14 resolve Africa in `--list-islands`) |
 | `Colony_02_new_sb_horizon_bright` | 1 island, folder `dlc06`; deep `0.05098 0.258824 0.27451`; shallow `0.670588 0.972549 0.960784`; `ViewDepth` 22.7 | variant; region not named |
 | wave fields per document | 800/0.25/1.6, 850/0.5/1.4, 380/0.63/0.49, 800-850/0.25-0.5 are per folder | folders mix documents |
 | `cWaterLightDepth` 13.1, 13.7 | measured | which profile each belongs to is given only by column order |

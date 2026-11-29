@@ -21,6 +21,42 @@ product and the repository are **IslandViewer**.
 | `docs/evidence/INDEX.md` | dated, immutable run evidence |
 | `docs/anno1800/readers/` | per-format readers (`.rda`, `.a7minfo`, `.ctt`, `.tmc`, `.dds`, `.fxo`, …) |
 
+## Gallery
+
+Headless captures of IslandViewer's own renderer, reconstructed from the shipped island documents.
+Stills are 1600×900; the orbit is 24 frames of the Cape at 800×450. No game installation data is
+included in this repository.
+
+<table>
+  <tr>
+    <td><img src="docs/media/old-world.jpg" width="420" alt="Old World island"></td>
+    <td><img src="docs/media/cape-trelawney.jpg" width="420" alt="Cape Trelawney island"></td>
+  </tr>
+  <tr>
+    <td><b>Old World</b> — <code>moderate_l_01</code></td>
+    <td><b>Cape Trelawney</b> — <code>moderate_c_01</code></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/arctic.jpg" width="420" alt="Arctic island"></td>
+    <td><img src="docs/media/enbesa.jpg" width="420" alt="Enbesa island"></td>
+  </tr>
+  <tr>
+    <td><b>The Passage / Arctic</b> — <code>colony03_a03_01</code></td>
+    <td><b>Enbesa</b> — <code>colony02_l_05</code></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/media/new-world.jpg" width="420" alt="New World island"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><b>New World</b> — <code>colony01_l_01</code></td>
+  </tr>
+</table>
+
+<img src="docs/media/island-orbit.gif" width="800" alt="Orbit capture of the Cape Trelawney island">
+
+**Orbit capture** — 24 frames around `moderate_c_01`, produced by the viewer's headless
+`ISLAND_ORBIT_CAPTURE` mode.
+
 ## Layout
 
 ```

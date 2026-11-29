@@ -1828,6 +1828,49 @@ with element indices 0/3/8. Ledger **255 → 219**.
 One more **field serializer** (`0x1408b36b0`) with the same `([arg3+0x10]-7)&0xfffffffb` gate as §14.32 — the gate is
 now confirmed as the serializer pattern across seven functions. Ledger **219 → 183**.
 
+### 14.70 Continued — three twelve-row batches, 36 rows (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x140e20000` | one-shot guard (returns 1 once) | structure |
+| `0x142042bd0` | mode check via jump table (≤ 7) | structure |
+| `0x14143dc70` | accumulates a delta when the code changes | structure |
+| `0x141042320` | dispatch modes {0,3,4,7} | structure |
+| `0x140e4cd60` | **decrements by 100 (clamped at 0)** | **confirmed** |
+| `0x1407961b0` | dispatch when the area id is valid (≤ `0xa8`) | structure |
+| `0x14076a5a0` | compares a field with global `0x70` | structure |
+| `0x140456070` | assigns a small string (inline/heap switch) | structure |
+| `0x140069a70` | string length into a pair | structure |
+| `0x140a59b80` | thin forwarder to `sub_140990350` | structure |
+| `0x141a3fec0` | search over 0x28-stride records by key | structure |
+| `0x140456cd0` | thin forwarder to `sub_1403ee740` | structure |
+| `0x140764ec0` | decrements state `0xa` to 0 and notifies | structure |
+| `0x140dc33d0` | gated dispatch on mode `0x10` | structure |
+| `0x141035980` | comparator (two-level key) | structure |
+| `0x14072d390` | counter floor 10 (returns previous) | structure |
+| `0x1418ebce0` | small-vector element (inline ≤ 10) | structure |
+| `0x141d5e960` | latches a flag bit (one-shot) | structure |
+| `0x140dd1fb0` | dispatch modes {0,1,2} | structure |
+| `0x141a54790` | flag OR test | structure |
+| `0x1410dfd10` | reads `[+0xf8]` → `[+0x4a]` | structure |
+| `0x1408feaf0` | appends a qword | structure |
+| `0x14008c3c0` | pops an 8-byte element | structure |
+| `0x1440255b0` | reads the last 0x10-stride element | structure |
+| `0x1410dfd30` | reads `[+0xf8]` → `[+0x4a]` (duplicate body) | structure |
+| `0x1413ae8e0` | assigns a small string at `+0x28` | structure |
+| `0x140cb72e0` | compares a pair of dwords | structure |
+| `0x1411789d0` | 2D bounds check | structure |
+| `0x1410b85b0` | conditional clear of a field | structure |
+| `0x14104d030` | dispatch with global `0xf7c` | structure |
+| `0x140235840` | small-vector element (inline ≤ 10, 0xc stride) | structure |
+| `0x1423cb970` | latches bit 3 of `[+0x80]` | structure |
+| `0x1410a6e90` | dispatch modes {0,1,2} | structure |
+| `0x140dbd9a0` | dispatch modes {0,1,2} (sibling) | structure |
+| `0x141c95070` | checks the `0xe3` tag | structure |
+| `0x140db4da0` | dispatch for modes 0/6 | structure |
+
+Ledger **183 → 148**.
+
 ## Appendix — generator source
 
 ```python

@@ -778,3 +778,39 @@ address	label	confidence	evidence	doc
 0x14197a0a0	table lookup (0x81 entries)	structure	returns data_1450ee5f0[arg1] for 0 <= arg1 < 0x81, else 0xffffffff	ENGINE-FUNCTION-INVENTORY §14.69
 0x140230340	dispatch for modes {0,2,3,6} with flag 1	structure	returns for other modes, else tail-calls sub_1402304a0(arg1, 1)	ENGINE-FUNCTION-INVENTORY §14.69
 0x140230390	dispatch for modes {0,3,4,7} with flag 0	structure	returns for other modes, else tail-calls sub_1402304a0(arg1, 0)	ENGINE-FUNCTION-INVENTORY §14.69
+0x140e20000	one-shot guard (returns 1 once)	structure	returns 1 and sets [+0x10] on the first call, 0 afterwards, with the [+8]/[+0xaa] guards	ENGINE-FUNCTION-INVENTORY §14.70
+0x142042bd0	mode check via jump table (<= 7)	structure	ids above 7 return 0, ids 0..7 dispatch through jump_table_142042bf4 returning 1	ENGINE-FUNCTION-INVENTORY §14.70
+0x14143dc70	accumulates a delta when the code changes	structure	returns 1 when [+0x14] != *arg2; otherwise adds the float [+0x10] into *[+8] and returns 0	ENGINE-FUNCTION-INVENTORY §14.70
+0x141042320	dispatch for modes {0,3,4,7}	structure	returns for other modes, else tail-calls j_sub_14f6f92a0	ENGINE-FUNCTION-INVENTORY §14.70
+0x140e4cd60	decrements by 100 (clamped at 0)	confirmed	subtracts 0x64 from [+0x28], clamping at zero, and returns the previous value	ENGINE-FUNCTION-INVENTORY §14.70
+0x1407961b0	dispatch when the area id is valid (<= 0xa8)	structure	tail-calls sub_140ef3c90 when [+0x38] exists and [+0x4e] <= 0xa8	ENGINE-FUNCTION-INVENTORY §14.70
+0x14076a5a0	compares a field with the global 0x70	structure	sets [+0x4c] = ([+0x48] != the global at 0x70) when [+0x5d] is set	ENGINE-FUNCTION-INVENTORY §14.70
+0x140456070	assigns a small string (inline/heap switch)	structure	copies [arg2[2]] bytes to *(arg1+8)+0x40, dereferencing arg2 when its capacity arg2[3] >= 0x10	ENGINE-FUNCTION-INVENTORY §14.70
+0x140069a70	string length into a pair	structure	stores the pointer and its strlen length into arg1[0]/arg1[1]	ENGINE-FUNCTION-INVENTORY §14.70
+0x140a59b80	thin forwarder to sub_140990350	structure	tail-calls sub_140990350(0, ..., 0)	ENGINE-FUNCTION-INVENTORY §14.70
+0x141a3fec0	search over 0x28-stride records by key	structure	walks [+0x10..+0x18) step 0x28 for *i == arg2	ENGINE-FUNCTION-INVENTORY §14.70
+0x140456cd0	thin forwarder to sub_1403ee740	structure	tail-calls sub_1403ee740(0, 1)	ENGINE-FUNCTION-INVENTORY §14.70
+0x140764ec0	decrements state 0xa to 0 and notifies	structure	when [+0xbc] == 0xa it stores 0 and tail-calls sub_1401ee500 on the global 0x1462c1448	ENGINE-FUNCTION-INVENTORY §14.70
+0x140dc33d0	gated dispatch on mode 0x10	structure	selects sub_140dc65a0 when [[+8]+0x58] != 0x10 or arg2 == 5	ENGINE-FUNCTION-INVENTORY §14.70
+0x141035980	comparator (two-level key)	structure	compares *arg2 with *[+8] and, on equality, *arg3 with the second key at [+0x10]	ENGINE-FUNCTION-INVENTORY §14.70
+0x14072d390	counter floor 10 (returns previous)	structure	stores arg2 at [+0x80] and, when [+0x44] < 0xa, forces it to 0xa and returns the previous value	ENGINE-FUNCTION-INVENTORY §14.70
+0x1418ebce0	small-vector element (inline <= 10)	structure	uses the inline array when the count at [0xa] <= 0xa, else the heap pointer (element at n*8-8)	ENGINE-FUNCTION-INVENTORY §14.70
+0x141d5e960	latches a flag bit (one-shot)	structure	returns 0 when bit 0 of [+0xe9] is set or [+0x40] <= 0, otherwise sets the bit and returns 1	ENGINE-FUNCTION-INVENTORY §14.70
+0x140dd1fb0	dispatch modes {0,1,2}	structure	returns for other modes, else tail-calls sub_140dd1b10(arg1+0x10)	ENGINE-FUNCTION-INVENTORY §14.70
+0x141a54790	flag OR test	structure	returns 1 when [+0x210] or [+0x208] is set, else 0	ENGINE-FUNCTION-INVENTORY §14.70
+0x1410dfd10	reads a 16-bit field of a sub-object	structure	returns [[+0xf8]+0x4a] as an int16, or the pointer when [+0xf8] is absent	ENGINE-FUNCTION-INVENTORY §14.70
+0x1408feaf0	appends a qword	structure	stores *arg2 and advances the cursor by 8 (grow via sub_140090c30)	ENGINE-FUNCTION-INVENTORY §14.70
+0x14008c3c0	pops an 8-byte element	structure	steps the cursor back by 8, copies the element to [+0x20] and returns it	ENGINE-FUNCTION-INVENTORY §14.70
+0x1440255b0	reads the last 0x10-stride element	structure	returns [[+0x28] + n*0x10 - 0x10] when the count at [+0x20] is non-zero	ENGINE-FUNCTION-INVENTORY §14.70
+0x1410dfd30	reads [+0xf8] -> [+0x4a] (duplicate body of 0x1410dfd10)	structure	identical to 0x1410dfd10: returns [[+0xf8]+0x4a] or the pointer	ENGINE-FUNCTION-INVENTORY §14.70
+0x1413ae8e0	assigns a small string at +0x28	structure	copies [arg2[2]] bytes into arg1+0x28 with the inline/heap switch on arg2[3] >= 0x10 (sibling of 0x140456070)	ENGINE-FUNCTION-INVENTORY §14.70
+0x140cb72e0	compares a pair of dwords	structure	returns 1 when [+0x40] and [+0x48] of the sub-object equal arg2[0]/arg2[1]	ENGINE-FUNCTION-INVENTORY §14.70
+0x1411789d0	2D bounds check	structure	returns 1 when 0 <= [+8] < *arg2 and 0 <= [+0xc] < arg2[1]	ENGINE-FUNCTION-INVENTORY §14.70
+0x1410b85b0	conditional clear of a field	structure	clears *[+8] when the flag [+0x3c] & 4 is clear, then returns *[+8]	ENGINE-FUNCTION-INVENTORY §14.70
+0x14104d030	dispatch with global 0xf7c	structure	when [[+8]+0x58] & 1 is set tail-calls sub_140c19600(obj, *0xf7c)	ENGINE-FUNCTION-INVENTORY §14.70
+0x140235840	small-vector element (inline <= 10, 0xc stride)	structure	uses the inline array when the count at [0xf] <= 0xa and returns element (n*3-3)<<2	ENGINE-FUNCTION-INVENTORY §14.70
+0x1423cb970	latches bit 3 of [+0x80]	structure	returns early when bit 3 is set, otherwise sets it and tail-calls sub_14247a770	ENGINE-FUNCTION-INVENTORY §14.70
+0x1410a6e90	dispatch modes {0,1,2}	structure	returns for other modes, else tail-calls sub_1410a7390	ENGINE-FUNCTION-INVENTORY §14.70
+0x140dbd9a0	dispatch modes {0,1,2} (sibling)	structure	returns for other modes, else tail-calls sub_140dbe650(arg1)	ENGINE-FUNCTION-INVENTORY §14.70
+0x141c95070	checks the 0xe3 tag	structure	when [arg2+2] == 0xe3 tail-calls sub_141c9bd80(arg2, arg1+0x18)	ENGINE-FUNCTION-INVENTORY §14.70
+0x140db4da0	dispatch for modes 0/6	structure	when [[+8]+0x58] & 1 is set and arg2 is 0 or 6, tail-calls j_sub_14f61dd40	ENGINE-FUNCTION-INVENTORY §14.70

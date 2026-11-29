@@ -1217,6 +1217,19 @@ Ledger **556 → 553**.
 
 Ledger **553 → 550**.
 
+### 14.40 Round 18 — six singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1402348d0` | compares two circular lists element-wise | structure | lockstep walk of both lists comparing `[node+0x1c]`, 0 on mismatch |
+| `0x140c21ee0` | ordered-map range query by composite 48-bit key | structure | RB-tree descent (`_Isnil +0x19`) over nodes keyed by `(([+0x26]<<16 \| [+0x24]) <<32 \| node[4])` — the **tree counterpart** of the composite-key hashes in §14.35 |
+| `0x1409dc2f0` | binary search over 0x198-stride entries by TLS thread id | structure | reads the TLS id at `0x1574`, bounds it to `0xa8`, then halves `[arg1+8..+0x10]` |
+| `0x1402ef870` | indexed record accessor over 0x38-stride records | structure | magic `0x4924924924924925` divides the span by `0x38`; reads `+0x10`/`+0x28` |
+| `0x1409a11f0` | default override returning 0 | **confirmed** | zero return |
+| `0x1414865d0` | binary search over 0xd8-stride entries | structure | halves `[arg1+0x20..+0x28)` step `0xd8` comparing the entry key with `arg2` |
+
+Ledger **550 → 544**.
+
 ## Appendix — generator source
 
 ```python

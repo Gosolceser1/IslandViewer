@@ -423,3 +423,9 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x1408458e0	default override returning null	confirmedoid** result = nullptr; result = 0; return result;	ENGINE-FUNCTION-INVENTORY §14.39
 0x1407c7850	fills an int array with a value	structurestores *arg2 into arg1[4] through arg1[0x15] (a 0x48-byte range fill)	ENGINE-FUNCTION-INVENTORY §14.39
 0x1408f4110	binary search over 16-byte entries (heap variant)	structureheap-index halving (i*2, i -= 1+i_1) comparing rcx[i*2*4] with arg2 over 16-byte-stride entries	ENGINE-FUNCTION-INVENTORY §14.39
+0x1402348d0	compares two circular lists element-wise	structurewalks both circular lists in lockstep comparing [node+0x1c] and returns 0 on mismatch	ENGINE-FUNCTION-INVENTORY §14.40
+0x140c21ee0	ordered-map range query by composite 48-bit key	structureRB-tree descent (_Isnil +0x19) over nodes keyed by (([+0x26]<<16 | [+0x24]) <<32 | node[4]) - the tree counterpart of the composite-key hashes of §14.35	ENGINE-FUNCTION-INVENTORY §14.40
+0x1409dc2f0	binary search over 0x198-stride entries by TLS thread id	structureeads the TLS id at 0x1574, bounds it to 0xa8, then binary-searches the 0x198-stride array at [arg1+8..+0x10]	ENGINE-FUNCTION-INVENTORY §14.40
+0x1402ef870	indexed record accessor over 0x38-stride records	structuremagic 0x4924924924924925 divides the span by 0x38; indexes arg2*0x38 and reads [+0x10]/[+0x28]	ENGINE-FUNCTION-INVENTORY §14.40
+0x1409a11f0	default override returning 0	confirmedody is a zero return (uint64_t result; result = 0; return result;)	ENGINE-FUNCTION-INVENTORY §14.40
+0x1414865d0	binary search over 0xd8-stride entries	structurehalving search over [arg1+0x20..+0x28) step 0xd8 comparing the entry key with arg2	ENGINE-FUNCTION-INVENTORY §14.40

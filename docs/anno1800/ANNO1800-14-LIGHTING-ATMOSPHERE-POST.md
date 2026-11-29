@@ -387,6 +387,13 @@ Constants: `0x14550d868` 1.0 (`141e67997 MOVSS XMM15`), `0x14550d614` and `0x145
 The earlier attribution of `+0x13C` to night glow is **withdrawn**: `+0x13C` is the spec-cube log2 size;
 the night-glow value is `+0x154` (and the doc row above now uses `+0x150/+0x154`).
 
+**Wind source (CONFIRMED 2026-11-28).** The `[+0x2c,+0x30]`/`[+0x28]` source object is the weather
+singleton `[0x1462bc7c8]`; ctor `FUN_141e73650` initialises direction **`(1,0)`** (`+0x2c = 1.0`,
+`+0x30 = 0`) and strength **0** (`+0x28 = 0`), clock `+0x3c = 0`. When the ambient document has no
+`<WindDirection>`, the engine therefore falls back to **`(1,0)`**, not zero; `<WindStrength>` in the
+ambient is **not** `cWindStrength` (it feeds `cWaveWindSpeed`). The live values come from
+`<WeatherFeature><Wind>` animation, not from the ambient fields.
+
 ### 2.4 Formulas
 
 * **`cPrefilteredCubeMapLerpFac`**: `141e67d70 y = cDayNight.y - 0.25`, `141e67d89 y *= 4`, `141e67d81 z = cDayNight.z - 0.5`,

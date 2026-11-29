@@ -852,19 +852,21 @@ predicates). Ledger 921 → 918.
 | `.pdata` reconciliation | `bn_reconcile_functions.py`, §13 | **279,568 / 279,568 covered, 0 missing** |
 | additions classification | §14, `anno1800-functions-gap*.tsv` | 135,310 additions classified; 4,080 gated; 2,189 no provenance |
 | per-subsystem coverage | §14.4, `anno1800-module-map.tsv` | 862 embedded source paths, 9,168 references, 263 windows |
-| identified functions | `anno1800-functions-identified.tsv` (tracked) | 40 rows, each with label, confidence, evidence, doc |
-| unknown ledger | `anno1800-functions-engine-unknown.tsv` (tracked) | 918 engine candidates |
+| identified functions | `anno1800-functions-identified.tsv` (tracked) | 958 rows, each with label, confidence, evidence, doc |
+| unknown ledger | `anno1800-functions-engine-unknown.tsv` (tracked) | **0 rows** — emptied 2026-11-29 (§14.72) |
 
 **The engine partition closes exactly.** The 1,000 `Components/*` additions are:
 
 ```
 1,000 = 42 opcode-labelled work functions (§14.6/§14.7)
-      + 40 identified rows (§14.8-§14.19, tracked)
-      + 918 in the tracked unknown ledger
+      + 958 identified rows (§14.8-§14.72, tracked)
+      + 0 in the tracked unknown ledger
 ```
 
-The remaining additions are listed the same way: 471 third-party (`ExternalComponents/*`), 2,609 unattributed by
-window, 2,189 rejected for having no static provenance — each in a regenerable artifact named above.
+*Updated 2026-11-29:* the ledger that stood at 918 rows when this goal began is now **empty** — every engine addition is
+either opcode-labelled or individually identified (§14.20–§14.72). The remaining additions are listed the same way: 471
+third-party (`ExternalComponents/*`), 2,609 unattributed by window, 2,189 rejected for having no static provenance —
+each in a regenerable artifact named above.
 
 **What is not claimed.**
 
@@ -1870,6 +1872,68 @@ now confirmed as the serializer pattern across seven functions. Ledger **219 →
 | `0x140db4da0` | dispatch for modes 0/6 | structure |
 
 Ledger **183 → 148**.
+
+### 14.71 The two machine-recognisable families, and the extended template pass (2026-11-29)
+
+With 100 rows left, two families dominated and were labelled by the extended `bn_family_pass.py` (body-derived regex,
+review-before-commit):
+
+**1. Scope-lock guard checks — 29 rows.** Every body has the same shape:
+
+```
+if (arg2 == &data_X && *(arg1 + 8) == arg3) { rax = 1; return &data_Y; }
+rax = 0; return &data_Z;
+```
+
+`data_Y` is normally `data_Z + 1`. These are stored-scope/lock guards keyed on a registry global; each label names the
+global it guards. Addresses:
+`0x14096fca0`, `0x14096fd60`, `0x14096fe20`, `0x14096fef0`, `0x14096ff10`, `0x140970300`, `0x140a86740`,
+`0x140e14a20`, `0x140e14a40`, `0x141652f90`, `0x141652fb0`, `0x141980010`, `0x141980030`, `0x141980050`,
+`0x1419853b0`, `0x1419853d0`, `0x141985390`, `0x1419853f0`, `0x141989060`, `0x14199d0c0`, `0x1419d4b80`,
+`0x1419e6700`, `0x1419e76e0`, `0x141a07fa0`, `0x141a0ad20`, `0x141a10f60`, `0x141a13f80`, `0x141a15060`,
+`0x141b0eb10`.
+
+**2. Thin forwarders — 34 rows.** The whole body is one tail-call; each label names the callee it forwards to.
+Addresses:
+`0x1400cffa0`, `0x1400cffc0`, `0x14010c1a0`, `0x140217a40`, `0x140217a70`, `0x140217b70`, `0x140217bb0`,
+`0x14022f780`, `0x1403e68e0`, `0x1403f7d70`, `0x140456cd0`, `0x14075e350`, `0x1407c7f80`, `0x1409c54b0`,
+`0x1409dd2a0`, `0x140a59b80`, `0x140d3fe20`, `0x140d5a1f0`, `0x140d965b0`, `0x140d99100`, `0x140da5f90`,
+`0x140df5300`, `0x140e655d0`, `0x140f70130`, `0x1410422f0`, `0x1410499c0`, `0x14104a8b0`, `0x14104b570`,
+`0x14105f0b0`, `0x1410a5050`, `0x141e9e8f0`, `0x141f63fd0`, `0x1423c3b90`, `0x1423c3bc0`.
+
+The second template run matched **25 of the 100 remaining rows** (24 forwarders + 1 guard); the rest were read manually.
+
+### 14.72 Final batches — the ledger emptied (2026-11-29)
+
+The last nine manual batches (108 rows) plus a final 15 closed the remainder: mode-dispatch pairs, five more field
+serializers (offsets `+0x10`, `+0x30`, `+0x38`, `+0x40`, `+0x60` — all with the `7`/`0xb` gate), small-vector and SSO
+selectors, one-shot flags/latches, table lookups, comparators, change notifications and forwarders.
+
+Notable single rows:
+
+| function | label | confidence |
+|---|---|---|
+| `0x1400edf80` | **floor(log2) by shift counting** | **confirmed** |
+| `0x1440352a0` | change notification through vtable `+0x60` | structure |
+| `0x140f37e80`, `0x1400872c0` | SSO data pointer selectors (≤ 8 / < 0x10) | structure |
+| `0x14149c1b0`, `0x14149bcd0` | small-vector element access (inline ≤ 10 / ≤ 20) | structure |
+| `0x140f75030` | selects one of two bytes by a flag | structure |
+| `0x141e37550` | sets a byte in a 5-entry array | structure |
+| `0x14109ce80` | int16 table access (5 entries) | structure |
+
+**Correction.** `0x1410dfd10` was written during a batch but is **not** a queue row: its body duplicates the real
+29-byte addition `0x1410dfd30`, and the address does not exist in `anno1800-functions-queue-gated.tsv`. It was removed so
+the partition is exact.
+
+**Final state:** the engine partition closes with **no unlisted rows**:
+
+```
+1,000 = 42 opcode-labelled work functions
+      + 958 identified (271 confirmed, 687 structure)
+      + 0 in the ledger
+```
+
+The tracked ledger `docs/generated/anno1800-functions-engine-unknown.tsv` is **empty** (header only).
 
 ## Appendix — generator source
 

@@ -798,7 +798,6 @@ address	label	confidence	evidence	doc
 0x141d5e960	latches a flag bit (one-shot)	structure	returns 0 when bit 0 of [+0xe9] is set or [+0x40] <= 0, otherwise sets the bit and returns 1	ENGINE-FUNCTION-INVENTORY §14.70
 0x140dd1fb0	dispatch modes {0,1,2}	structure	returns for other modes, else tail-calls sub_140dd1b10(arg1+0x10)	ENGINE-FUNCTION-INVENTORY §14.70
 0x141a54790	flag OR test	structure	returns 1 when [+0x210] or [+0x208] is set, else 0	ENGINE-FUNCTION-INVENTORY §14.70
-0x1410dfd10	reads a 16-bit field of a sub-object	structure	returns [[+0xf8]+0x4a] as an int16, or the pointer when [+0xf8] is absent	ENGINE-FUNCTION-INVENTORY §14.70
 0x1408feaf0	appends a qword	structure	stores *arg2 and advances the cursor by 8 (grow via sub_140090c30)	ENGINE-FUNCTION-INVENTORY §14.70
 0x14008c3c0	pops an 8-byte element	structure	steps the cursor back by 8, copies the element to [+0x20] and returns it	ENGINE-FUNCTION-INVENTORY §14.70
 0x1440255b0	reads the last 0x10-stride element	structure	returns [[+0x28] + n*0x10 - 0x10] when the count at [+0x20] is non-zero	ENGINE-FUNCTION-INVENTORY §14.70
@@ -814,3 +813,151 @@ address	label	confidence	evidence	doc
 0x140dbd9a0	dispatch modes {0,1,2} (sibling)	structure	returns for other modes, else tail-calls sub_140dbe650(arg1)	ENGINE-FUNCTION-INVENTORY §14.70
 0x141c95070	checks the 0xe3 tag	structure	when [arg2+2] == 0xe3 tail-calls sub_141c9bd80(arg2, arg1+0x18)	ENGINE-FUNCTION-INVENTORY §14.70
 0x140db4da0	dispatch for modes 0/6	structure	when [[+8]+0x58] & 1 is set and arg2 is 0 or 6, tail-calls j_sub_14f61dd40	ENGINE-FUNCTION-INVENTORY §14.70
+0x140d55c10	dispatch modes {0,1,2}	structure	returns for other modes, else tail-calls sub_140d56f70(arg1)	ENGINE-FUNCTION-INVENTORY §14.71
+0x1410a4260	dispatch mode 2 with the [+8] & 1 guard	structure	when [[+8]+0x58] & 1 is set and arg2 is 0 or 2, tail-calls sub_1410a4350	ENGINE-FUNCTION-INVENTORY §14.71
+0x14149a430	clears [+0xc8] when both pointers set	structure	when arg1[1] and *arg1 are non-null, clears [+0xc8] of the sub-object	ENGINE-FUNCTION-INVENTORY §14.71
+0x140daee30	dispatch modes {0,2,3}	structure	returns for other modes, else tail-calls sub_140daee60(arg1)	ENGINE-FUNCTION-INVENTORY §14.71
+0x14022f0a0	reads [+8] -> [+0x2c]	structure	returns [[+8]+0x2c] as an int16, or the pointer when [+8] is absent	ENGINE-FUNCTION-INVENTORY §14.71
+0x140dae120	finds the first non-zero int32 slot	structure	scans the int32 slots from arg1+0x14 for the first non-zero	ENGINE-FUNCTION-INVENTORY §14.71
+0x140d5a200	dispatch modes {0,1,2} (sibling)	structure	returns for other modes, else tail-calls sub_140d5a9f0(arg1)	ENGINE-FUNCTION-INVENTORY §14.71
+0x141c95260	sets a shared constant block (data_14550e5f0)	structure	when [[+0x10]+0x20] & 2 is set, copies data_14550e5f0 into [+0x24]	ENGINE-FUNCTION-INVENTORY §14.71
+0x140cf8720	dispatch modes {0,1,3}	structure	returns for other modes, else tail-calls sub_140cff840(arg1)	ENGINE-FUNCTION-INVENTORY §14.71
+0x1403f2850	caches a code change in the global at 0x140	structure	returns 0 when the global at 0x140 already equals arg2, else stores it and tail-calls sub_1403efae0	ENGINE-FUNCTION-INVENTORY §14.71
+0x1400cf270	presence predicate (+0x90 and +0x98)	structure	returns 1 only when both [+0x90] and [+0x98] are non-null	ENGINE-FUNCTION-INVENTORY §14.71
+0x1409c54b0	thin forwarder to sub_1409917f0	structure	tail-calls sub_1409917f0(0)	ENGINE-FUNCTION-INVENTORY §14.71
+0x141ebad00	absence predicate (+0x90 and +0xa0 null)	structure	returns 1 only when both [+0x90] and [+0xa0] are null	ENGINE-FUNCTION-INVENTORY §14.71
+0x140dd9780	dispatch modes {0,3,6}	structure	returns for other modes, else tail-calls sub_140dd9940(arg1, 0)	ENGINE-FUNCTION-INVENTORY §14.71
+0x141f06e50	forwarder with null guard	structure	null-guards arg1 then tail-calls sub_141e92a90(0, arg1, arg2)	ENGINE-FUNCTION-INVENTORY §14.71
+0x141d82b40	counts 8-stride elements at [+0x68]	structure	returns ([+0x30]->[+0x70] - [+0x30]->[+0x68]) >> 3	ENGINE-FUNCTION-INVENTORY §14.71
+0x141c9d4e0	reads a field when state is 1	structure	returns [[+0x10]+0xc0] when [[+0x10]+0x78] == 1	ENGINE-FUNCTION-INVENTORY §14.71
+0x140799440	dispatch when the area id is valid (<= 0xa8)	structure	tail-calls sub_1407995b0 when arg1[7] exists and [+0x38]->[+0x4e] <= 0xa8	ENGINE-FUNCTION-INVENTORY §14.71
+0x140dd97a0	mode guard (0xfffb / 7)	structure	returns 0xfffb unless arg2 passes the 0xfffb mask or is 7, then tail-calls sub_140dd9940(arg1, 1)	ENGINE-FUNCTION-INVENTORY §14.71
+0x14096ff10	scope-lock guard check (data_1462d6e08)	structure	when arg2 == &data_1462d6e08 and [+8] == arg3, returns the lock byte at data_1462d6e01, else data_1462d6e00	ENGINE-FUNCTION-INVENTORY §14.71
+0x140970300	scope-lock guard check (data_1462d6e00)	structure	same guard as 0x14096ff10 keyed on &data_1462d6e00	ENGINE-FUNCTION-INVENTORY §14.71
+0x1419853f0	scope-lock guard check (data_1462d76f8)	structure	same guard keyed on &data_1462d76f8 returning data_1462d7600	ENGINE-FUNCTION-INVENTORY §14.71
+0x1419853d0	scope-lock guard check (data_1462d76f0)	structure	same guard keyed on &data_1462d76f0 returning data_1462d7600	ENGINE-FUNCTION-INVENTORY §14.71
+0x140a86740	scope-lock guard check (data_1462d6ec0)	structure	same guard keyed on &data_1462d6ec0 returning data_1462d6e00	ENGINE-FUNCTION-INVENTORY §14.71
+0x141980050	scope-lock guard check (data_146420288)	structure	returns data_146420201 when arg2 == &data_146420288 and [+8] == arg3, else data_146420200	ENGINE-FUNCTION-INVENTORY §14.71
+0x140e14a20	scope-lock guard check (data_1462d6fa8)	structure	guard keyed on &data_1462d6fa8 returning data_1462d6f00	ENGINE-FUNCTION-INVENTORY §14.71
+0x140e14a40	scope-lock guard check (data_146419df8)	structure	guard keyed on &data_146419df8 returning data_146419d00	ENGINE-FUNCTION-INVENTORY §14.71
+0x140cb6fc0	compare helper with masked fields	structure	returns 1 when arg2 is null, else [+8] != ([+0x20] & [arg2+0x58])	ENGINE-FUNCTION-INVENTORY §14.71
+0x141652f90	scope-lock guard check (data_1462d75b8)	structure	guard keyed on &data_1462d75b8 returning data_1462d7501	ENGINE-FUNCTION-INVENTORY §14.71
+0x141652fb0	scope-lock guard check (data_1462d75b0)	structure	guard keyed on &data_1462d75b0 returning data_1462d7501	ENGINE-FUNCTION-INVENTORY §14.71
+0x141980010	scope-lock guard check (data_146420278)	structure	guard keyed on &data_146420278 returning data_146420201	ENGINE-FUNCTION-INVENTORY §14.71
+0x14096fef0	scope-lock guard check (data_146418750)	structure	guard keyed on &data_146418750 returning data_146418701	ENGINE-FUNCTION-INVENTORY §14.71
+0x14096fe20	scope-lock guard check (data_146418748)	structure	guard keyed on &data_146418748 returning data_146418701	ENGINE-FUNCTION-INVENTORY §14.71
+0x14096fd60	scope-lock guard check (data_146418740)	structure	guard keyed on &data_146418740 returning data_146418701	ENGINE-FUNCTION-INVENTORY §14.71
+0x14096fca0	scope-lock guard check (data_1462d6df8)	structure	guard keyed on &data_1462d6df8 returning data_1462d6d00	ENGINE-FUNCTION-INVENTORY §14.71
+0x141980030	scope-lock guard check (data_146420280)	structure	guard keyed on &data_146420280 returning data_146420201	ENGINE-FUNCTION-INVENTORY §14.71
+0x141989060	scope-lock guard check (data_146420290)	structure	guard keyed on &data_146420290 returning data_146420201	ENGINE-FUNCTION-INVENTORY §14.71
+0x141a10f60	scope-lock guard check (data_1464202a8)	structure	guard keyed on &data_1464202a8 returning data_146420201	ENGINE-FUNCTION-INVENTORY §14.71
+0x1419e76e0	scope-lock guard check (data_1464202a0)	structure	guard keyed on &data_1464202a0 returning data_146420201	ENGINE-FUNCTION-INVENTORY §14.71
+0x1419e6700	scope-lock guard check (data_146420298)	structure	guard keyed on &data_146420298 returning data_146420201	ENGINE-FUNCTION-INVENTORY §14.71
+0x1419d4b80	scope-lock guard check (data_1462d76d0)	structure	guard keyed on &data_1462d76d0 returning data_1462d7600	ENGINE-FUNCTION-INVENTORY §14.71
+0x14199d0c0	scope-lock guard check (data_1462d76d8)	structure	guard keyed on &data_1462d76d8 returning data_1462d7600	ENGINE-FUNCTION-INVENTORY §14.71
+0x141a13f80	scope-lock guard check (data_1464202b0)	structure	guard keyed on &data_1464202b0 returning data_146420201	ENGINE-FUNCTION-INVENTORY §14.71
+0x141a15060	scope-lock guard check (data_1464202b8)	structure	guard keyed on &data_1464202b8 returning data_146420201	ENGINE-FUNCTION-INVENTORY §14.71
+0x141a0ad20	scope-lock guard check (data_1462d76c0)	structure	guard keyed on &data_1462d76c0 returning data_1462d7600	ENGINE-FUNCTION-INVENTORY §14.71
+0x1419853b0	scope-lock guard check (data_1462d76e8)	structure	guard keyed on &data_1462d76e8 returning data_1462d7600	ENGINE-FUNCTION-INVENTORY §14.71
+0x141b0eb10	scope-lock guard check (data_1464202c8)	structure	guard keyed on &data_1464202c8 returning data_146420201	ENGINE-FUNCTION-INVENTORY §14.71
+0x141a07fa0	scope-lock guard check (data_1462d76c8)	structure	guard keyed on &data_1462d76c8 returning data_1462d7600	ENGINE-FUNCTION-INVENTORY §14.71
+0x1400cffa0	thin forwarder to sub_1443e9e68	structure	the whole body is a tail-call to sub_1443e9e68 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x1400cffc0	thin forwarder to sub_1443e9e74	structure	the whole body is a tail-call to sub_1443e9e74 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x14010c1a0	thin forwarder to sub_14010c000	structure	the whole body is a tail-call to sub_14010c000 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x14022f780	thin forwarder to sub_140230000	structure	the whole body is a tail-call to sub_140230000 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x1403f7d70	thin forwarder to sub_140407840	structure	the whole body is a tail-call to sub_140407840 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x14075e350	thin forwarder to sub_14075e4a0	structure	the whole body is a tail-call to sub_14075e4a0 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x1407c7f80	thin forwarder to sub_1407749e0	structure	the whole body is a tail-call to sub_1407749e0 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x1409dd2a0	thin forwarder to sub_1409df400	structure	the whole body is a tail-call to sub_1409df400 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x140d3fe20	thin forwarder to sub_140d3fe50	structure	the whole body is a tail-call to sub_140d3fe50 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x140d5a1f0	thin forwarder to sub_140d5a7d0	structure	the whole body is a tail-call to sub_140d5a7d0 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x140d965b0	thin forwarder to sub_140d96bb0	structure	the whole body is a tail-call to sub_140d96bb0 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x140d99100	thin forwarder to sub_140d99630	structure	the whole body is a tail-call to sub_140d99630 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x140da5f90	thin forwarder to sub_140da72a0	structure	the whole body is a tail-call to sub_140da72a0 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x140df5300	thin forwarder to sub_140df56b0	structure	the whole body is a tail-call to sub_140df56b0 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x140e655d0	thin forwarder to sub_140266780	structure	the whole body is a tail-call to sub_140266780 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x140f70130	thin forwarder to sub_140f708f0	structure	the whole body is a tail-call to sub_140f708f0 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x1410422f0	thin forwarder to sub_1410429b0	structure	the whole body is a tail-call to sub_1410429b0 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x1410499c0	thin forwarder to sub_141049df0	structure	the whole body is a tail-call to sub_141049df0 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x14104a8b0	thin forwarder to sub_14104a8c0	structure	the whole body is a tail-call to sub_14104a8c0 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x14104b570	thin forwarder to sub_14104b840	structure	the whole body is a tail-call to sub_14104b840 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x14105f0b0	thin forwarder to sub_141060760	structure	the whole body is a tail-call to sub_141060760 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x1410a5050	thin forwarder to sub_1410a6b60	structure	the whole body is a tail-call to sub_1410a6b60 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x141985390	scope-lock guard check (data_1462d76e0)	structure	guards arg2 against &data_1462d76e0 and returns &data_1462d7600 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x141e9e8f0	thin forwarder to sub_141eaceb0	structure	the whole body is a tail-call to sub_141eaceb0 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x141f63fd0	thin forwarder to sub_1443f7284	structure	the whole body is a tail-call to sub_1443f7284 (template pass)	ENGINE-FUNCTION-INVENTORY §14.71
+0x140d9af90	mode guard (0xfffd / 5)	structure	returns 0xfffd unless arg2 passes the 0xfffd mask or is 5, then tail-calls sub_140d9afb0(arg1, 0)	ENGINE-FUNCTION-INVENTORY §14.72
+0x141dd4c20	clears a 0x110-byte block when key matches	structure	when arg2 == [+8], tail-calls sub_1443d8b60(arg1+0x10, 0, 0x110)	ENGINE-FUNCTION-INVENTORY §14.72
+0x140e1ffe0	one-shot consume flag	structure	returns 0 when [+8] or [+0x10] is null; otherwise clears [+0x10] and returns 1	ENGINE-FUNCTION-INVENTORY §14.72
+0x14106c200	reads a field under a flag	structure	returns [[+0x18]+0x20] when [[+0x18] exists and [+0x2b] & 1	ENGINE-FUNCTION-INVENTORY §14.72
+0x140de2f50	dispatch when [+8] & 1 and mode 0	structure	tail-calls sub_140de2fe0(arg1, 1) when [[+8]+0x58] & 1 and arg2 is 0	ENGINE-FUNCTION-INVENTORY §14.72
+0x1402a80f0	forwarder through a function pointer	structure	null-guards arg2 and tail-jumps **arg2	ENGINE-FUNCTION-INVENTORY §14.72
+0x1409d9120	field serializer at +0x30 (save/load arms)	structure	same [arg2+0x40] gate as the serializer family, dispatching to sub_140a09ed0 / sub_140a0a320 for arg1+0x30	ENGINE-FUNCTION-INVENTORY §14.72
+0x14109ce80	int16 table access (5 entries)	structure	returns [+0x2c + arg2*2] for arg2 <= 4, else 0xffffffff	ENGINE-FUNCTION-INVENTORY §14.72
+0x141a59c70	field serializer at +0x10 (save/load arms)	structure	same gate, dispatching to sub_141aa4730 / sub_141aa50a0 for arg1+0x10	ENGINE-FUNCTION-INVENTORY §14.72
+0x140a83370	marks a change when the code differs	structure	returns 1 when *arg2 != [+0x10]; otherwise sets *[+8] = 1 and returns 0	ENGINE-FUNCTION-INVENTORY §14.72
+0x140a510c0	assigns a small string at +0x50	structure	copies arg2[1] bytes into arg1+0x50 via sub_140a82a20 (sibling of 0x140456070)	ENGINE-FUNCTION-INVENTORY §14.72
+0x141c73e30	reads a 10-bit field	structure	returns [[+0x78]+0xb8] & 0x3ff	ENGINE-FUNCTION-INVENTORY §14.72
+0x14079d6b0	field serializer at +0x60 (save/load arms)	structure	[arg2+0x40] gate dispatching to sub_1407fbc40 / sub_1407fc5b0 for arg1+0x60	ENGINE-FUNCTION-INVENTORY §14.72
+0x140e3f730	clears a field and notifies	structure	returns when [+0xf8] is null; otherwise clears it and tail-calls sub_140e3fba0	ENGINE-FUNCTION-INVENTORY §14.72
+0x1408b6b40	dispatch only for modes 7/8	structure	returns unless [arg2+0x10] is 7 or 8, then tail-calls sub_1408bf160	ENGINE-FUNCTION-INVENTORY §14.72
+0x1409ce8c0	field serializer at +0x30 (save/load arms)	structure	gate dispatching to sub_140a08d20 / sub_140a09170	ENGINE-FUNCTION-INVENTORY §14.72
+0x140849fe0	field serializer at +0x30 (save/load arms)	structure	gate dispatching to sub_140937e90 / sub_1409382e0	ENGINE-FUNCTION-INVENTORY §14.72
+0x140984440	field serializer at +0x40 (save/load arms)	structure	gate dispatching to sub_1409fe700 / sub_1409ff030	ENGINE-FUNCTION-INVENTORY §14.72
+0x140290410	field serializer at +0x38 (save/load arms)	structure	gate dispatching to sub_1402ce3c0 / sub_1402cebc0	ENGINE-FUNCTION-INVENTORY §14.72
+0x1402a8480	state 7 -> 0 and 1 -> 1	confirmed	returns 0 when [+0x20] == 7 and the comparison result otherwise	ENGINE-FUNCTION-INVENTORY §14.72
+0x1408d3f80	flag set for modes 8/0xf	structure	sets [+0x1f0] = 1 when [arg2+0x10] is 8 or 0xf and returns the mode	ENGINE-FUNCTION-INVENTORY §14.72
+0x140e4e9f0	dispatch modes {0,1}	structure	returns for other modes, else tail-calls sub_140e50d40	ENGINE-FUNCTION-INVENTORY §14.72
+0x1440352a0	change notification via vtable +0x60	structure	returns when [+0x25] already equals arg2; otherwise stores it and jumps through *(arg1)+0x60	ENGINE-FUNCTION-INVENTORY §14.72
+0x140d407c0	dispatch when [+8] & 1 and mode 0	structure	tail-calls sub_140d40930 when [[+8]+0x58] & 1 and arg2 is 0	ENGINE-FUNCTION-INVENTORY §14.72
+0x14149c1b0	last element of a small vector (inline <= 10)	structure	uses the inline array when the count at [0xa] <= 0xa, else the heap pointer, returning element n-1	ENGINE-FUNCTION-INVENTORY §14.72
+0x1410b7880	compares against a field (+0x20)	structure	returns 1 when *arg3 >= [arg2+0x20] and the [+0x19] guard is clear	ENGINE-FUNCTION-INVENTORY §14.72
+0x1423c3940	stores into the global at 0x68	confirmed	stores arg2 at the global 0x68 and returns 0	ENGINE-FUNCTION-INVENTORY §14.72
+0x14149bcd0	element of a small vector (inline <= 20)	structure	uses the inline array when the count at [0x14] <= 0x14, else the heap pointer	ENGINE-FUNCTION-INVENTORY §14.72
+0x140d66c70	dispatch when [+8] & 1	structure	tail-calls sub_140d66a70 when [[+8]+0x58] & 1	ENGINE-FUNCTION-INVENTORY §14.72
+0x140d40840	dispatch when [+8] & 1 and mode 0	structure	tail-calls sub_140d40860 when [[+8]+0x58] & 1 and arg2 is 0	ENGINE-FUNCTION-INVENTORY §14.72
+0x141fc7f70	pushes a node onto the list at [+0x68]	structure	stores the old head into arg2[0], sets the new head and decrements the count at [+0x70]	ENGINE-FUNCTION-INVENTORY §14.72
+0x1408b7660	dispatch when [+0xc0] is set	structure	returns when [+0xc0] is null, else performs the large tail-call	ENGINE-FUNCTION-INVENTORY §14.72
+0x14106dc30	dispatch when [+8] & 1 and mode 0	structure	tail-calls sub_14106dd40 when [[+8]+0x58] & 1 and arg2 is 0	ENGINE-FUNCTION-INVENTORY §14.72
+0x1404567e0	forwarder to sub_140452e60(...,1)	structure	tail-calls sub_140452e60 on [+0x10] with argument 1	ENGINE-FUNCTION-INVENTORY §14.72
+0x1400edf80	integer log2 (count of shifts)	confirmed	counts the right shifts of arg1 until it reaches 1 — floor(log2)	ENGINE-FUNCTION-INVENTORY §14.72
+0x1407c5ee0	forwarder to sub_1407cb7d0(...,1)	structure	tail-calls sub_1407cb7d0 on *arg1 with argument 1	ENGINE-FUNCTION-INVENTORY §14.72
+0x1402a8210	returns [+8] unless state 7 with arg2	structure	returns 0 when arg2 is set and [+0x20] == 7, else the field at [+8]	ENGINE-FUNCTION-INVENTORY §14.72
+0x140e1e660	element of a 0x11-entry pointer table	structure	returns [+8 + arg2*8] when arg2 <= 0x10, else 0	ENGINE-FUNCTION-INVENTORY §14.72
+0x1408a6e60	serializer gate (7/0xb) to sub_1408a6e80	structure	the ([arg3+0x10]-7)&0xfffffffb gate selects sub_1408a6e80	ENGINE-FUNCTION-INVENTORY §14.72
+0x1400f0320	flag guard then indirect jump	structure	returns when [+0x30] & 2, otherwise jumps indirectly through the computed target	ENGINE-FUNCTION-INVENTORY §14.72
+0x140e1ffc0	reads a field of a sub-object	structure	returns [[+8]+0x98] when [+8] exists	ENGINE-FUNCTION-INVENTORY §14.72
+0x1409d0d10	dispatch for modes 3/5	structure	the (x-3)&0xfffffffd gate tail-calls sub_1409d0db0	ENGINE-FUNCTION-INVENTORY §14.72
+0x140de3e20	dispatch modes {4,6}	structure	returns for other modes, else tail-calls sub_140de3fc0(arg1)	ENGINE-FUNCTION-INVENTORY §14.72
+0x141178760	switch between object and offset	structure	tail-calls sub_1411713e0 on [+0x40] when set, else returns [+0x40] + 2	ENGINE-FUNCTION-INVENTORY §14.72
+0x141042300	dispatch modes {3,6}	structure	returns for other modes, else tail-calls sub_1410429b0(arg1)	ENGINE-FUNCTION-INVENTORY §14.72
+0x140db4700	dispatch mode 0	structure	returns unless arg2 is 0, then tail-calls sub_140db47d0(arg1, 1, 1)	ENGINE-FUNCTION-INVENTORY §14.72
+0x14271d7e0	forwarder when arg2	structure	when arg2 is non-zero tail-calls sub_1407230d0(arg1+0xa8)	ENGINE-FUNCTION-INVENTORY §14.72
+0x1423b8800	sets a flag for modes 1/3	structure	the (x-1)&0xfffffffd gate sets [arg2+8] = 1	ENGINE-FUNCTION-INVENTORY §14.72
+0x140c7e380	vtable dispatch (slot +0x28/+0x30 by flag)	structure	jumps through *(arg1)[0x30] or [0x28] depending on arg1[5]	ENGINE-FUNCTION-INVENTORY §14.72
+0x1415412c0	first element dword of a vector	structure	returns [[+0x68]+4] when the vector is non-empty, else 0	ENGINE-FUNCTION-INVENTORY §14.72
+0x140e20150	dispatch modes {0,2}	structure	returns for other modes, else tail-calls sub_140e213c0	ENGINE-FUNCTION-INVENTORY §14.72
+0x140e4cdb0	dispatch modes {0,2} (sibling)	structure	returns for other modes, else tail-calls sub_140e4da90	ENGINE-FUNCTION-INVENTORY §14.72
+0x1402a8230	state 7 special-case	structure	returns 0 when [+0x20] == 7, else the field at [+0xc]	ENGINE-FUNCTION-INVENTORY §14.72
+0x1410e86f0	sets a byte in a 3-entry array	structure	for arg2 <= 2 writes arg3 into [arg1 + arg2 + 0x49]	ENGINE-FUNCTION-INVENTORY §14.72
+0x14105b180	dispatch when [+0x2a]	structure	returns when [+0x2a] is clear, else tail-calls sub_14105b220([+8])	ENGINE-FUNCTION-INVENTORY §14.72
+0x1400872c0	string data pointer (inline/heap switch)	structure	returns the inline buffer at arg1+0x68 when its capacity is < 0x10, else the heap pointer	ENGINE-FUNCTION-INVENTORY §14.72
+0x1407cc670	small-vector data pointer (inline < 8)	structure	returns arg1+8 when the count at [+0x20] < 8, else the heap pointer	ENGINE-FUNCTION-INVENTORY §14.72
+0x141b13940	forwarder when arg2	structure	when arg2 is non-null tail-calls sub_142006190(arg2)	ENGINE-FUNCTION-INVENTORY §14.72
+0x141b13930	forwarder when arg2 (sibling)	structure	when arg2 is non-null tail-calls sub_142006090(arg2)	ENGINE-FUNCTION-INVENTORY §14.72
+0x141b128a0	forwarder when arg2 (sibling)	structure	when arg2 is non-null tail-calls sub_142005890(arg2)	ENGINE-FUNCTION-INVENTORY §14.72
+0x140d33520	forwarder when arg2	structure	when arg2 is non-zero tail-calls sub_1413c5230(*[+0x10])	ENGINE-FUNCTION-INVENTORY §14.72
+0x140f37e80	string pointer (SSO <= 8)	structure	returns arg1 when the capacity at [8] <= 8, else the heap pointer *arg1	ENGINE-FUNCTION-INVENTORY §14.72
+0x140f75030	selects one of two bytes by a flag	structure	returns *arg2 when arg1[1] is clear, else *arg1	ENGINE-FUNCTION-INVENTORY §14.72
+0x1414523d0	forwarder when arg2	structure	when arg2 is non-null tail-calls sub_142008f90(arg2)	ENGINE-FUNCTION-INVENTORY §14.72
+0x141452500	forwarder when arg2 (sibling)	structure	when arg2 is non-null tail-calls sub_142009190(arg2)	ENGINE-FUNCTION-INVENTORY §14.72
+0x141b111c0	forwarder when arg2 (sibling)	structure	when arg2 is non-null tail-calls sub_142004690(arg2)	ENGINE-FUNCTION-INVENTORY §14.72
+0x141c73e10	reads a dword of a sub-object	structure	returns [[+0x50]+4] when [+0x50] exists	ENGINE-FUNCTION-INVENTORY §14.72
+0x140d43dd0	dispatch mode 0	structure	returns unless arg2 is 0, then tail-calls sub_140d44650(arg1) with rdx = 1	ENGINE-FUNCTION-INVENTORY §14.72
+0x140d43e00	dispatch mode 0 (sibling)	structure	returns unless arg2 is 0, then tail-calls sub_140d44650(arg1)	ENGINE-FUNCTION-INVENTORY §14.72
+0x140db9090	flag test (0x20)	structure	calls sub_140dba650 when [+0x28] & 0x20 is clear, else returns 1	ENGINE-FUNCTION-INVENTORY §14.72
+0x140dd8f10	dispatch mode 0	structure	returns unless arg2 is 0, then tail-calls sub_140dd8f70(arg1, 0)	ENGINE-FUNCTION-INVENTORY §14.72
+0x141c73e00	reads the first dword of a sub-object	structure	returns *[[+0x50]] when [+0x50] exists	ENGINE-FUNCTION-INVENTORY §14.72
+0x141e37550	sets a byte in a 5-entry array	structure	for arg2 < 5 writes arg3 into [arg1 + arg2 + 8]	ENGINE-FUNCTION-INVENTORY §14.72
+0x141049a00	clears [+0x21] for mode 4	structure	when arg2 == 4 clears [+0x21]	ENGINE-FUNCTION-INVENTORY §14.72
+0x141e913c0	reads a field of a sub-object (no store)	structure	dereferences [arg2+0x40] when arg2 is non-null (side-effect-free read)	ENGINE-FUNCTION-INVENTORY §14.72

@@ -88,6 +88,20 @@ def templates(body):
     if m:
         return ("guarded vtable forwarder", "structure", "body tail-jumps through a vtable slot")
 
+    # 8. scope-lock guard: arg2 == &data_X ... return &data_Y
+    m = re.search(r"arg2 == &(data_[0-9a-f]+)", body)
+    if m:
+        rets = re.findall(r"return &(?:\*\(?)?" + r"(data_[0-9a-f]+)", body)
+        if rets:
+            return ("scope-lock guard check (%s)" % m.group(1), "structure",
+                    "guards arg2 against &%s and returns &%s" % (m.group(1), rets[0]))
+
+    # 9. thin forwarder: one tail-call statement
+    calls = re.findall(r"return (j?_?sub_[0-9a-f]+)\(", body)
+    if len(calls) == 1 and body.count("return") == 1:
+        return ("thin forwarder to %s" % calls[0], "structure",
+                "the whole body is a tail-call to %s" % calls[0])
+
     return None
 
 

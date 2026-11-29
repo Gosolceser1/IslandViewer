@@ -31,6 +31,13 @@ public class IslandCatalogGroupingTests
 	[InlineData("hub_01", "data/dlc12/scenario04/sessions/islands/pool/hub/hub_01/hub_01.a7minfo", "dlc12/hub")]
 	// The event pack.
 	[InlineData("ggj_l_01", "data/eoy21/sessions/islands/pool/ggj_l_01/ggj_l_01.a7minfo", "eoy21/ggj")]
+	// Campaign records are grouped by their chapter folder: that folder is the story stage the record
+	// was authored for, and the chapter's .a7tinfo is what selects it (campaign stages evidence).
+	[InlineData("campaign_colony01_prologue", "data/sessions/islands/campaign/colony01/prologue/campaign_colony01_prologue/campaign_colony01_prologue.a7minfo", "data/campaign/prologue")]
+	[InlineData("campaign_colony01_prologue_deco", "data/sessions/islands/campaign/colony01/prologue/campaign_colony01_prologue_deco/campaign_colony01_prologue_deco.a7minfo", "data/campaign/prologue")]
+	[InlineData("campaign_moderate_player01_01", "data/sessions/islands/campaign/moderate/chapter01/campaign_moderate_player01_01/campaign_moderate_player01_01.a7minfo", "data/campaign/chapter01")]
+	[InlineData("campaign_colony01_burnt_island_01", "data/sessions/islands/campaign/colony01/chapter03/campaign_colony01_burnt_island_01/campaign_colony01_burnt_island_01.a7minfo", "data/campaign/chapter03")]
+	[InlineData("campaign_moderate_pyrphorians01", "data/sessions/islands/campaign/moderate/chapter04/campaign_moderate_pyrphorians01/campaign_moderate_pyrphorians01.a7minfo", "data/campaign/chapter04")]
 	public void Group_uses_the_pack_and_the_island_prefix(string name, string path, string expected)
 	{
 		Assert.Equal(expected, IslandCatalog.GroupOf(Entry(name, path)));

@@ -365,6 +365,7 @@ public sealed partial class Dx12Viewer
 		{
 			if (_propScene == null || (uint)request.Instance >= (uint)_propScene.Instances.Count)
 			{
+				request.Report?.Invoke("not available");
 				continue;
 			}
 			IslandPropInstance instance = _propScene.Instances[request.Instance];
@@ -378,7 +379,7 @@ public sealed partial class Dx12Viewer
 					Console.WriteLine(_isolatedInstance < 0 ? "isolate  off: every instance draws" : $"isolate  instance {_isolatedInstance}: every other prop instance is skipped (viewer debug view)");
 					break;
 				case ObjectInfoWindow.RequestAction.Extract when request.Path is { Length: > 0 } path:
-					ExtractForInspector(path);
+					request.Report?.Invoke(ExtractForInspector(path));
 					break;
 			}
 			if (request.Action is ObjectInfoWindow.RequestAction.Select or ObjectInfoWindow.RequestAction.Focus)
@@ -415,20 +416,64 @@ public sealed partial class Dx12Viewer
 	/// <summary>Instance the Isolate action keeps (viewer debug view); -1 draws everything.</summary>
 	private int _isolatedInstance = -1;
 
-	/// <summary>Writes one archive file to %TEMP%\IslandEditor\inspect\ and opens its folder (Open in archive).</summary>
-	private void ExtractForInspector(string path)
+	/// <summary>Writes one archive file to %TEMP%\IslandEditor\inspect\ and opens it (Open .cfg); returns the link text.</summary>
+	private string ExtractForInspector(string path)
 	{
 		byte[]? bytes = _textureReader?.Invoke(path);
 		if (bytes == null)
 		{
 			Console.WriteLine($"NOT FOUND extract: {path} is not in the data source");
-			return;
+			return "not in archive";
 		}
-		string target = Path.Combine(Path.GetTempPath(), "IslandEditor", "inspect", path.Replace('\\', '/').TrimStart('/'));
-		Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-		File.WriteAllBytes(target, bytes);
+		string target = InspectorExtractPath(path);
+		try
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+			File.WriteAllBytes(target, bytes);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+		{
+			Console.WriteLine($"NOT FOUND  extract: {path} could not be written to {target} ({exception.Message})");
+			return "extract failed";
+		}
 		Console.WriteLine($"extract  {path} ({bytes.Length:N0} B) -> {target}");
-		System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{target}\"") { UseShellExecute = true });
+		return OpenInspectorFile(target);
+	}
+
+	/// <summary>
+	/// Where <c>Open .cfg</c> writes an archive path: the archive path under the run-independent inspect
+	/// folder, so the file keeps its game name and sits beside the textures the same action extracts.
+	/// </summary>
+	internal static string InspectorExtractPath(string path) =>
+		Path.Combine(Path.GetTempPath(), "IslandEditor", "inspect", path.Replace('\\', '/').TrimStart('/'));
+
+	/// <summary>
+	/// Opens the extracted document with the program the OS associates with it. This is the action the
+	/// link promises; revealing the file in Explorer (<c>/select</c>) only showed where it was written.
+	/// Returns the short outcome the Object Info link shows.
+	/// </summary>
+	private static string OpenInspectorFile(string target)
+	{
+		try
+		{
+			System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true });
+			Console.WriteLine($"open     {target} with the program associated with {Path.GetExtension(target)} files");
+			return "opened";
+		}
+		catch (System.ComponentModel.Win32Exception exception)
+		{
+			Console.WriteLine($"NOT FOUND  open .cfg: no program is associated with {Path.GetExtension(target)} files ({exception.Message}); selecting {target} in Explorer instead");
+			try
+			{
+				System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{target}\"") { UseShellExecute = true });
+				return "selected in Explorer";
+			}
+			catch (System.ComponentModel.Win32Exception fallback)
+			{
+				Console.WriteLine($"NOT FOUND  open .cfg: Explorer could not show {target} ({fallback.Message})");
+				return "could not open";
+			}
+		}
 	}
 
 	private void SelectAt(int x, int y)
@@ -789,7 +834,9 @@ public sealed partial class Dx12Viewer
 	/// <summary>Title bar: island first (what the window is), then preset and the live numbers.</summary>
 	private static string WindowTitle(double fps)
 	{
-		string island = Win32Window.CurrentIsland is { Length: > 0 } name ? name + " — " : "";
+		string island = Win32Window.CurrentIsland is { Length: > 0 } name
+			? name + (Win32Window.CurrentIslandGroup is { Length: > 0 } group ? $" [{group}]" : "") + " — "
+			: "";
 		string preset = GameQualityPreset.Current?.Name is { Length: > 0 } p ? $"{p} — " : "";
 		return $"{island}{preset}{fps:0} fps — {DebugLog.FailureCount} omission(s) — Island Viewer";
 	}
@@ -944,7 +991,9 @@ public sealed partial class Dx12Viewer
 		_camera.Zoom(delta / 120f);
 	}
 
-	[StructLayout(LayoutKind.Sequential)]
+
+
+		[StructLayout(LayoutKind.Sequential)]
 	private struct MSG
 	{
 		public nint hwnd;
@@ -955,8 +1004,7 @@ public sealed partial class Dx12Viewer
 		public int x;
 		public int y;
 	}
-
-	[DllImport("user32.dll")]
+[DllImport("user32.dll")]
 	private static extern bool PeekMessage(out MSG message, nint hwnd, uint filterMin, uint filterMax, uint remove);
 
 	[DllImport("user32.dll")]

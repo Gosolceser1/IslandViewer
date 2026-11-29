@@ -381,7 +381,9 @@ public sealed partial class Dx12Viewer
 			AddText(glyphs, 12f, top + 6f, column, text, color, fit);
 			column += text.Length;
 		}
-		Item(Win32Window.CurrentIsland, bright);
+		Item(Win32Window.CurrentIslandGroup is { Length: > 0 } group
+			? $"{Win32Window.CurrentIsland}  [{group}]"
+			: Win32Window.CurrentIsland, bright);
 		Item(GameQualityPreset.Current?.Name ?? "", grey);
 		Item(_fps > 0 ? $"{_fps:0} fps" : "fps n/a", grey);
 		Item($"cap {FpsCapLabel()}", grey);

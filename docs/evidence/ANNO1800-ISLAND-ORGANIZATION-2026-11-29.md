@@ -26,7 +26,10 @@ The group key is `IslandCatalog.GroupOf`: the shipped data folder (first compone
 |---|---:|---|---|
 | `data/moderate` | 77 | `data/sessions/maps/pool/moderate/...` | Old World |
 | `data/colony01` | 48 | `data/sessions/maps/pool/colony01/...` | New World (base) |
-| `data/campaign` | 9 | `data/sessions/maps/campaign/colony01/...` | campaign |
+| `data/campaign/prologue` | 2 | `.../islands/campaign/colony01/prologue/...` | campaign prologue (+ its `_deco` double) |
+| `data/campaign/chapter01` | 2 | `.../islands/campaign/moderate/chapter01/...` | campaign chapter 1 (player and enemy island) |
+| `data/campaign/chapter03` | 4 | `.../islands/campaign/colony01/chapter03/...` | campaign chapter 3 (La Isla, atoll, prosperity, burnt island) |
+| `data/campaign/chapter04` | 1 | `.../islands/campaign/moderate/chapter04/...` | campaign chapter 4 (Pyrphorian island) |
 | `data/community` | 2 | `data/sessions/islands/pool/moderate/...` | community islands |
 | `dlc01/moderate` | 18 | `data/dlc01/sessions/maps/sunken_treasures/...` | **Cape Trelawney** |
 | `dlc03/colony03` | 33 | `data/dlc03/sessions/maps/colony_03_sp/...` | **The Passage / Arctic** |

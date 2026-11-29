@@ -5,9 +5,13 @@ public static partial class Win32Window
 {
 	private static IReadOnlyList<IslandEditor.Sequence.IslandCatalog.Entry> _islands = Array.Empty<IslandEditor.Sequence.IslandCatalog.Entry>();
 	private static string _currentIsland = "";
+	private static string _currentIslandGroup = "";
 
 	/// <summary>The island this viewer opened (title and status bar).</summary>
 	public static string CurrentIsland => _currentIsland;
+
+	/// <summary>The shipped group of <see cref="CurrentIsland"/> (<c>dlc03/colony03</c>, <c>data/campaign/chapter03</c>), or empty.</summary>
+	public static string CurrentIslandGroup => _currentIslandGroup;
 
 	/// <summary>The shipped island index for File &gt; Open Island; set before the window is created.</summary>
 	public static void SetIslandCatalog(IReadOnlyList<IslandEditor.Sequence.IslandCatalog.Entry> entries, string current)
@@ -15,6 +19,9 @@ public static partial class Win32Window
 		// The _benchmark fixture is not a session island (same rule as --list-islands).
 		_islands = entries.Where(e => !e.InfoPath.Contains("/_benchmark/", StringComparison.OrdinalIgnoreCase)).ToArray();
 		_currentIsland = current;
+		_currentIslandGroup = entries.FirstOrDefault(entry => string.Equals(entry.Name, current, StringComparison.OrdinalIgnoreCase)) is { } chosen
+			? IslandEditor.Sequence.IslandCatalog.GroupOf(chosen)
+			: "";
 	}
 
 	/// <summary>The shipped data folder and session that group an island (the same rule the picker uses).</summary>

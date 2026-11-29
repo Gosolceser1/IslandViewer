@@ -101,3 +101,5 @@ docs/generated/anno1800-functions-gap-bn-suspect.tsv
 docs/generated/anno1800-functions-gap-pdata-only.tsv
 docs/generated/anno1800-functions-gap-windows.tsv
 docs/generated/anno1800-functions-undocumented.tsv
+docs/generated/anno1800-functions-queue-gated.tsv
+docs/generated/anno1800-functions-queue-rejected.tsv

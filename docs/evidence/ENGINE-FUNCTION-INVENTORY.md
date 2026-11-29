@@ -480,6 +480,41 @@ python -I tools\annore\bn_doc_coverage.py      :: docs coverage of the multi-blo
 **Next action.** Gate the 6,269 by callee count / vtable membership, then identify the survivors by subsystem;
 the busiest windows are `0x1403f0000` (116), `0x141c30000` (65), `0x144ac0000` (48), `0x141fe0000` (43).
 
+### 14.1 Round 2 — provenance gate (2026-11-28)
+
+`tools/annore/bn_queue_gate.py` scans the PE image directly (18 sections, image base `0x140000000`) and keeps a
+candidate only when its start is reached by something:
+
+| evidence in the image | count |
+|---|---:|
+| direct `E8 rel32` call targets inside `.text`/`.text1` | 234,344 |
+| aligned qword code pointers in `.xtext`/`.rdata`/`.sdata`/`.data` (vtable slots, function tables) | 100,684 |
+| function exports (data directory 0) | 357 |
+
+Against the 6,269 candidates:
+
+| provenance | count |
+|---|---:|
+| direct call target | 2,797 |
+| data pointer | 1,283 |
+| export | 0 |
+| none — **rejected** | 2,189 |
+| **survivors** | **4,080** |
+
+The 2,189 rejected rows are the "explicitly not analysed" list: no call, no pointer and no export reaches those
+starts (459 of them are BN auto-discovered), so there is no static evidence they are functions. The gate is
+deliberately conservative in the other direction too: it cannot see jump-table case bodies stored as 4-byte RVAs
+or runtime-computed pointers, so a rejected row means **no static provenance found**, not "not a function".
+
+Sample identification of survivors (names pending caller/string context):
+
+| function | window | structure |
+|---|---|---|
+| `0x1441691f0` | `0x144160000` | 3-way command switch on `arg6` (1/2/3), writes status `0xFFFFFF37`/`0xFFFFFF38` to `arg2` and a state byte at `arg5[5]` — a command validator |
+| `0x1403f3f50` | `0x1403f0000` | 17 blocks, one callee `0x1402280f0` |
+
+Artifacts: `docs/generated/anno1800-functions-queue-gated.tsv` (4,080), `-queue-rejected.tsv` (2,189).
+
 ## Appendix — generator source
 
 ```python

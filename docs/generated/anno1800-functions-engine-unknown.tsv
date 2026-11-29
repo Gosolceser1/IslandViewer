@@ -833,11 +833,6 @@ address	name	size	basicBlocks	window	module
 0x141d30bd0	sub_141d30bd0	36	3	0x141d30000	Components/RenderEngine
 0x141d334a0	sub_141d334a0	13	3	0x141d30000	Components/RenderEngine
 0x141d334b0	sub_141d334b0	17	3	0x141d30000	Components/RenderEngine
-0x141d42240	sub_141d42240	23	3	0x141d40000	Components/RenderEngine
-0x141d42260	sub_141d42260	16	2	0x141d40000	Components/RenderEngine
-0x141d465d0	sub_141d465d0	16	3	0x141d40000	Components/RenderEngine
-0x141d4daf0	sub_141d4daf0	80	6	0x141d40000	Components/RenderEngine
-0x141d4e0d0	sub_141d4e0d0	79	7	0x141d40000	Components/RenderEngine
 0x141d5e940	sub_141d5e940	27	2	0x141d50000	Components/RenderEngine
 0x141d5e960	sub_141d5e960	30	4	0x141d50000	Components/RenderEngine
 0x141d63930	sub_141d63930	80	10	0x141d60000	Components/RenderEngine

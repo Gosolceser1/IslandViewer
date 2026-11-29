@@ -49,3 +49,8 @@ address	label	confidence	evidence	doc
 0x141d09c50	pop 16-byte element	structure[arg2+0x40] == 0 -> tail-call sub_140098ec0(arg2); else [arg2+0x78] -= 1, return the old [arg2+0x90], then [arg2+0x90] -= 0x10 when it equalled [arg2+0x88]	ENGINE-FUNCTION-INVENTORY §14.21
 0x141d03bb0	copy int128 elements	structurecopies 16-byte elements from [arg1,arg2) to arg3 and returns the new destination end	ENGINE-FUNCTION-INVENTORY §14.21
 0x141d0b910	getter with fallback	structureeturns [arg1+0x68] when non-zero, else [arg1+0x6c]	ENGINE-FUNCTION-INVENTORY §14.21
+0x141d4daf0	record-list scan for type 0x15	structurewalks entries at [arg1+0x28]; when an entry's first dword == 0x15 it stores [entry+4] at [arg1+0x40]	ENGINE-FUNCTION-INVENTORY §14.22
+0x141d4e0d0	FNV-1a 32-bit string hash + store	confirmed9 = r9 * 0x1000193 ^ byte over the C string at r8 (0x1000193 = FNV-1a 32-bit prime); stores the hash at [arg1+0xe]; tail-calls when arg1[0xb] is set	ENGINE-FUNCTION-INVENTORY §14.22
+0x141d42240	guarded forwarder to sub_141d382d0	structure[arg1+0x9500] non-null -> tail-call sub_141d382d0(ptr, arg2, 1)	ENGINE-FUNCTION-INVENTORY §14.22
+0x141d42260	guarded forwarder to sub_141d38060	structure[arg1+0x9500] non-null -> tail-call sub_141d38060(ptr)	ENGINE-FUNCTION-INVENTORY §14.22
+0x141d465d0	getter [+0x1a8] -> [+0x50]	structureeturns [[arg1+0x1a8]+0x50] when the pointer is non-null, else 0	ENGINE-FUNCTION-INVENTORY §14.22

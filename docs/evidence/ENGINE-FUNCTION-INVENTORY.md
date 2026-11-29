@@ -912,6 +912,18 @@ Ledger 918 → 915 data rows.
 
 Window `0x141d00000` is now read completely (6/6). Ledger 915 → 912.
 
+### 14.22 New goal round 3 — the `0x141d40000` window, all five (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x141d4daf0` | record-list scan for type `0x15` | structure | walks entries at `[arg1+0x28]`; when an entry's first dword is `0x15` it stores `[entry+4]` at `[arg1+0x40]` |
+| `0x141d4e0d0` | FNV-1a 32-bit string hash + store | **confirmed** | `r9 = r9 * 0x1000193 ^ byte` over the C string at `r8`; stores at `[arg1+0xe]`; tail-calls when `arg1[0xb]` is set |
+| `0x141d42240` | guarded forwarder → `sub_141d382d0` | structure | `[arg1+0x9500]` non-null → tail-call `sub_141d382d0(ptr, arg2, 1)` |
+| `0x141d42260` | guarded forwarder → `sub_141d38060` | structure | `[arg1+0x9500]` non-null → tail-call `sub_141d38060(ptr)` |
+| `0x141d465d0` | getter `[+0x1a8] → [+0x50]` | structure | returns `[[arg1+0x1a8]+0x50]` when non-null, else 0 |
+
+Window 5/5; ledger 912 → 907.
+
 ## Appendix — generator source
 
 ```python

@@ -978,6 +978,17 @@ Ledger **853 → 754**. The remaining groups (2–8 members each) are the next c
 
 Each member cites its representative and the hash; ledger **754 → 724**.
 
+### 14.27 Round 5 — the 4-member groups, 16 rows (2026-11-28)
+
+| representative | group | body | label |
+|---|---:|---|---|
+| `0x140e4b4a0` | 4 | `int64_t result; result = 0; return result;` | default override returning zero (declared result) |
+| `0x141106d60` | 4 | iterates `[arg1+8..+0x10)` step `0x50`, compares `*i` with `*arg2` | linear search in a 0x50-stride array |
+| `0x1402203c0` | 4 | chain walk on `[node+0x10]`, returns `node+0x18` | map-chain lookup returning the value slot |
+| `0x14022a5f0` | 4 | chain walk, returns 1/0 | map-chain membership test |
+
+Ledger **724 → 708**.
+
 ## Appendix — generator source
 
 ```python

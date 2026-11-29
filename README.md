@@ -24,7 +24,7 @@ src/IslandEditor.Sequence   island/session loading, settings, CLI (SequenceCore)
 src/IslandEditor.Formats    archives, FileDB, effects, images
 src/IslandEditor.Core       shared types and profiles
 src/IslandEditor.Dds        DDS inspector
-tests/IslandEditor.Tests    xunit suite (644 tests)
+tests/IslandEditor.Tests    xunit suite (712 tests)
 tools/projects              standalone C# tools (RdaConsole, DdsAudit, ShaderAudit, …)
 tools/annore/re             reproducer scripts for the exe knowledge (Python)
 tools/annore/shipped        shipped-data probes (C#)
@@ -44,7 +44,7 @@ One solution covers the viewer, the readers, the tests and every tool (24 projec
 
 ```
 dotnet build IslandEditor.slnx -c Release
-dotnet test  IslandEditor.slnx -c Release      # 644 tests
+dotnet test  IslandEditor.slnx -c Release      # 712 tests
 ```
 
 Warnings are errors (`Directory.Build.props`), so a build that succeeds has no warnings. The

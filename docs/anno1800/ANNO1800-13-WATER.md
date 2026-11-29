@@ -10818,6 +10818,19 @@ The same function decrements the 360 counter `SetDescFFT` arms, so the transitio
 
 **Where the five values come from (round 2, same day).** `manager+0x140` is not a loose field block: the constructor `FUN_141ec2320` (which stores the global at `141ec2423`) builds a descriptor sub-object there (`141ec2399 ADD RCX,0x140` / `141ec23a0 CALL 0x141c6ea30`). That initialiser writes the defaults:
 
+**Class identity (2026-11-29).** The manager is no longer unnamed: `sub_141ec2320` writes the base vtables and then
+`.?AVZJE::\`vftable'` into `[manager+0]` (`141ec232c`/`141ec2336`/`141ec2340` `LEA RAX,[…vftable]` + `MOV [RCX],RAX`),
+with a secondary vtable at `[manager+8]`. Ghidra decompiles the same writes as `*param_1 = &UNK_1452067c8; param_1[1] =
+&UNK_145206710`, i.e. **class `AVZJE` (multiple inheritance)**. The descriptor initialiser call is confirmed at
+`141ec23a0 → 0x141c6ea30` (entry `SUB RSP,0x18`), so the defaults path is fully accounted for; only the ambient → manager
+copy remains open.
+
+Caller census of the shared initialiser `0x141c6ea30` (`ghidra.ps1 callers`, byte scan): four hits, of which **two are
+real** — `141ec23a0` (the manager constructor, `RCX = manager+0x140`) and `14f9070d9` (the `.text1` ambient apply,
+`RCX = ambient+0xb30`). The other two (`141c6fb10`, `141c3e226`) fall on misaligned bytes — linear disassembly at those
+offsets decodes as garbage (`ADC [RAX-0x75],CL`, `POP RSP`) and they are **not** counted as callers. So the initialiser
+has exactly the two descriptor users already known; it does not perform the manager copy either.
+
 | off | value | instruction | off | value | instruction |
 |---:|---|---|---:|---|---|
 | `+0x00` | `0.5` | `141c6ea8c` | `+0x10` | `13` (seed) | `141c6eaa7` |

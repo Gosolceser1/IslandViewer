@@ -1527,6 +1527,31 @@ Ledger **448 → 430**.
 
 Ledger **430 → 412**.
 
+### 14.60 Continued — three more batches, 18 rows (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x14008fd40` | combines two rects (min/max per axis) | structure |
+| `0x140156dc0` | intrusive-list unlink/rewire | structure |
+| `0x14422f410` | circular doubly-linked list insert | structure |
+| `0x140e61190` | pointer-vector search by `[+0xe4]` | structure |
+| `0x1402a8700` | writes TLS slots (`0x1580`/`0x1568`) | structure |
+| `0x140ff1a40` | derives a state code from `[+0x84]` and the vector size | structure |
+| `0x140c73160` | single-dword copy merging five bit fields | structure |
+| `0x1407c6d30` | aligns a value up to 32 (variant) | structure |
+| `0x1407260f0` | list scan for the TLS-state-7 chain | structure |
+| `0x1400925f0` | string tail read with SSO (`0xffffff00` on empty) | structure |
+| `0x140867900` | sets a flag and a timestamp (variant) | structure |
+| `0x140ea00c0` | eligibility predicate over container count and state | structure |
+| `0x140156e20` | intrusive-list link (head variant) | structure |
+| `0x140c5fba0` | search over 0x40-stride records by key | structure |
+| `0x14105d0b0` | container count probe over 0x38-stride records | structure |
+| `0x141ed35c0` | iterates a pointer array at `[+0xa8]` | structure |
+| `0x140e4bcc0` | checks a 0x38-stride record range for non-null `[+0x10]` | structure |
+| `0x1410cae40` | copies 0xc-stride records | structure |
+
+Ledger **412 → 394**.
+
 ## Appendix — generator source
 
 ```python

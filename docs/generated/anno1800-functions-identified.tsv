@@ -549,3 +549,21 @@ address	label	confidence	evidence	doc
 0x1400dd080	writes TLS slots (0x15a8/0x1580/0x1568)	structure	stores [arg1+8] at TLS 0x15a8 and, when valid, [arg1+0x10] at 0x1580 with its [+0x18] at 0x1568	ENGINE-FUNCTION-INVENTORY §14.59
 0x1407248e0	bucketises [+0x88] into 0..5	structure	uses thresholds 0.25f/0.5f/2f/5f to map [arg1+0x88] into bucket codes 0..5	ENGINE-FUNCTION-INVENTORY §14.59
 0x1408fbb50	aligns a value up to 16 (variant)	structure	same round-up to 16 as 0x141438870 with a different caller-side check	ENGINE-FUNCTION-INVENTORY §14.59
+0x14008fd40	combines two rects (min/max per axis)	structure	writes the per-axis min of arg2/arg3 into *arg1 and the max into the upper fields	ENGINE-FUNCTION-INVENTORY §14.60
+0x140156dc0	intrusive-list unlink/rewire	structure	unlinks the node at *arg1, rewires next/prev pointers and moves the node to the head or tail depending on arg2	ENGINE-FUNCTION-INVENTORY §14.60
+0x14422f410	circular doubly-linked list insert	structure	inserts arg4 after arg3, updates the ring pointers and sets data_1464c9480 = 1 (head-insert flag)	ENGINE-FUNCTION-INVENTORY §14.60
+0x140e61190	pointer-vector search by [+0xe4]	structure	walks [+0x28..+0x30) for the element whose [+0xe4] equals arg2	ENGINE-FUNCTION-INVENTORY §14.60
+0x1402a8700	writes TLS slots (0x1580/0x1568)	structure	stores [arg1+8] at TLS 0x1580 with its [+0x18] at 0x1568, clearing both when the value is 1 or absent (sibling of 0x1400dd080)	ENGINE-FUNCTION-INVENTORY §14.60
+0x140ff1a40	derives a state code from [+0x84] and the vector size	structure	returns [+0x84]-3 or -1 depending on the vector count and clamps values above 3 to 1	ENGINE-FUNCTION-INVENTORY §14.60
+0x140c73160	single-dword copy merging five bit fields	structure	copies one dword merging the 0x300/0xc00/0x3000/0xc000/0x30000 bit fields (sibling of the 0x100-element merge copy)	ENGINE-FUNCTION-INVENTORY §14.60
+0x1407c6d30	aligns a value up to 32 (variant)	structure	same (value & 0x1f) round-up as 0x141108870	ENGINE-FUNCTION-INVENTORY §14.60
+0x1407260f0	list scan for the TLS-state-7 chain	structure	walks the circular list at [+0x10], dereferences the nested pointers and checks whether the leaf TLS state is 7	ENGINE-FUNCTION-INVENTORY §14.60
+0x1400925f0	string tail read with SSO (0xffffff00 on empty)	structure	selects heap vs inline by the capacity at [3] >= 8, returns 0xffffff00 when empty, else reads the int16 at (len-1)<<1	ENGINE-FUNCTION-INVENTORY §14.60
+0x140867900	sets a flag and a timestamp (variant)	structure	stores arg2 at [+0x48] and the TLS clock at [+0x40] (sibling of 0x141455dd0)	ENGINE-FUNCTION-INVENTORY §14.60
+0x140ea00c0	eligibility predicate over container count and state	structure	tests [+0x1a0], the count via magic over [+0x160..+0x168], [+0xe0] and the state at [+0x10] in {3,4,7}	ENGINE-FUNCTION-INVENTORY §14.60
+0x140156e20	intrusive-list link (head variant)	structure	links the node at *arg1 into the list head, rewiring next/prev (sibling of 0x140156dc0)	ENGINE-FUNCTION-INVENTORY §14.60
+0x140c5fba0	search over 0x40-stride records by key	structure	linear scan of [+0x278..+0x280) step 0x40 comparing *rax with arg2 and returning [3] of the match	ENGINE-FUNCTION-INVENTORY §14.60
+0x14105d0b0	container count probe over 0x38-stride records	structure	reads the container at [+0x10] and derives its count via magic 0x4924924924924925 (÷0x38)	ENGINE-FUNCTION-INVENTORY §14.60
+0x141ed35c0	iterates a pointer array at [+0xa8]	structure	walks [+0xa8..+0xb0) step 8 over the object at [+8]	ENGINE-FUNCTION-INVENTORY §14.60
+0x140e4bcc0	checks a 0x38-stride record range for non-null [+0x10]	structure	starts at index [+0x70] of the [+0x58..+0x60) range and returns 1 when a record has a non-null [+0x10]	ENGINE-FUNCTION-INVENTORY §14.60
+0x1410cae40	copies 0xc-stride records	structure	copies 0xc-byte records (int16 fields) from [arg1,arg2) to arg3	ENGINE-FUNCTION-INVENTORY §14.60

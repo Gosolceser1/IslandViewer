@@ -53,25 +53,40 @@ repository.
   </tr>
 </table>
 
-### Water and waterfalls
+### Water and waterfalls — every region
+
+Fixed-camera captures, one per region: a 1600×900 still and a short animated GIF. Only the water and
+the waterfall particles move — the camera does not. Waterfalls are the viewer's baked particle streams
+(`waterfall_*.cfg` / `.rdp`), placed by the island's own effect objects.
 
 <table>
+  <tr><th>Region</th><th>Still</th><th>Water animation</th></tr>
   <tr>
-    <td><img src="docs/media/river.jpg" width="420" alt="River and cascades on the river island"></td>
-    <td><img src="docs/media/waterfall.jpg" width="420" alt="Waterfall close-up"></td>
+    <td><b>Old World</b><br><code>moderate_l_14_river_01</code><br>river and cascades</td>
+    <td><img src="docs/media/water-old-world.jpg" width="300" alt="Old World river and cascades"></td>
+    <td><img src="docs/media/water-old-world.gif" width="320" alt="Old World river animation"></td>
   </tr>
   <tr>
-    <td><b>River and cascades</b> — <code>moderate_l_14_river_01</code></td>
-    <td><b>Waterfall close-up</b> — the same river</td>
+    <td><b>Cape Trelawney</b><br><code>moderate_3rdparty06_01</code><br>cliff, sea, balloon and lighthouse</td>
+    <td><img src="docs/media/water-cape-trelawney.jpg" width="300" alt="Cape Trelawney cliff and sea"></td>
+    <td><img src="docs/media/water-cape-trelawney.gif" width="320" alt="Cape Trelawney sea animation"></td>
+  </tr>
+  <tr>
+    <td><b>New World</b><br><code>colony01_c_01</code><br>waterfalls and coast</td>
+    <td><img src="docs/media/water-new-world.jpg" width="300" alt="New World waterfalls and coast"></td>
+    <td><img src="docs/media/water-new-world.gif" width="320" alt="New World waterfall animation"></td>
+  </tr>
+  <tr>
+    <td><b>Enbesa</b><br><code>colony02_l_05</code><br>savanna river and sea</td>
+    <td><img src="docs/media/water-enbesa.jpg" width="300" alt="Enbesa river and sea"></td>
+    <td><img src="docs/media/water-enbesa.gif" width="320" alt="Enbesa river animation"></td>
+  </tr>
+  <tr>
+    <td><b>Arctic</b><br><code>colony03_a03_01</code><br>ice coast and igloo camp</td>
+    <td><img src="docs/media/water-arctic.jpg" width="300" alt="Arctic ice coast"></td>
+    <td><img src="docs/media/water-arctic.gif" width="320" alt="Arctic ice-coast animation"></td>
   </tr>
 </table>
-
-<img src="docs/media/river-water.gif" width="720" alt="Animated river water">
-<img src="docs/media/waterfall.gif" width="720" alt="Animated waterfall">
-
-**Water animation** — fixed-camera frames (`ISLAND_FRAME_SEQUENCE`): only the water and the waterfall
-particles move, the camera does not. The waterfalls are the viewer's baked particle streams
-(`waterfall_*.cfg` / `.rdp`), placed by the island's own effect objects.
 
 ## Layout
 

@@ -966,6 +966,18 @@ statement would not be.
 All 99 members were closed as `confirmed` default overrides; each row cites its representative and the body hash.
 Ledger **853 → 754**. The remaining groups (2–8 members each) are the next candidates.
 
+### 14.26 Round 4 — five more identical-body groups, 30 rows (2026-11-28)
+
+| representative | group | body | label | confidence |
+|---|---:|---|---|---|
+| `0x140851240` | 8 | chain walk comparing `[node+0x10]` with the key, returns `[node+0x18]` | map-chain lookup by key | confirmed |
+| `0x140453b90` | 6 | loads `[arg1+0x10]`, null-guards, jumps through its vtable `+0x18` | guarded forwarder to vtable slot `+0x18` | confirmed |
+| `0x1407941f0` | 6 | same chain walk, different member offsets | map-chain lookup (variant) | confirmed |
+| `0x140367440` | 5 | same chain walk, different member offsets | map-chain lookup (variant) | confirmed |
+| `0x14035c470` | 5 | `return;` | empty default override (void) | confirmed |
+
+Each member cites its representative and the hash; ledger **754 → 724**.
+
 ## Appendix — generator source
 
 ```python

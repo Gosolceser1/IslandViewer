@@ -542,6 +542,41 @@ remainder still needs per-function identification; the busiest string-less windo
 Artifacts: `anno1800-functions-queue-context.tsv` (4,080 rows with their callers), `-queue-strings.tsv` (4,080 rows
 with the strings inside each), `-context-families.tsv` (survivors per caller family).
 
+### 14.4 Round 4 — module attribution from embedded source paths (2026-11-28)
+
+The image embeds **862 `__FILE__` source paths** (`D:\Projects\AnnoEngine\Source\…`, e.g.
+`…\ExternalComponents\Ubiservices\external\…`), referenced by **9,168** RIP-relative loads. Mapping each load to
+its 64 KiB window gives a module map for 263 windows (`tools/annore/bn_module_map.py`); the survivors split by it
+(`tools/annore/bn_queue_modules.py`):
+
+| class | survivors | share |
+|---|---:|---:|
+| engine — `Components/*` | 1,000 | 24.5 % |
+| third-party — `ExternalComponents/*` | 471 | 11.5 % |
+| unattributed — no source path in the window | 2,609 | 63.9 % |
+
+Largest owner modules (survivors, busiest window):
+
+| module | survivors | busiest window |
+|---|---:|---|
+| `Components/GameSession` (+lowercase 23) | 752 | `0x1403f0000` |
+| `ExternalComponents/Ubiservices` (+lowercase 76) | 372 | `0x144ac0000` |
+| `Components/RenderEngine` (+lowercase 15) | 156 | `0x141c60000` |
+| `ExternalComponents/ChromiumEmbedded` | 50 | `0x144bf0000` |
+| `ExternalComponents/Storm` | 49 | `0x144b90000` |
+| `Components/RDSdk` | 34 | `0x140080000` |
+| `Components/GameUI` | 15 | `0x1423c0000` |
+| `Components/RDNet` | 12 | `0x140150000` |
+| `Components/GameClient` / `ToolOneDefinitions` / `LocalFeedback` | 11 / 9 / 9 | `0x1400d0000` / `0x142040000` / `0x144030000` |
+
+This resolves the round-3 string windows: `0x144b?0000` is the **embedded Chromium browser** (game UI), and the
+`0x144a?/0x1447?` band is Ubiservices/Storm — neither is renderer code. `Components/RenderEngine`'s survivors
+cluster at `0x141c60000`, the window that holds the render-message handlers (the `0xA2`/`0x56` posters of
+`docs/anno1800/ANNO1800-13-WATER.md` §E7.8).
+
+Consequence: 1,471 survivors now have a subsystem from data (engine vs third-party); the 2,609 unattributed are
+the remaining identification target. Engine work concentrates in **GameSession** (752) and **RenderEngine** (156).
+
 ## Appendix — generator source
 
 ```python

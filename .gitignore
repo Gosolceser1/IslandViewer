@@ -106,3 +106,6 @@ docs/generated/anno1800-functions-queue-rejected.tsv
 docs/generated/anno1800-functions-queue-context.tsv
 docs/generated/anno1800-functions-queue-context-families.tsv
 docs/generated/anno1800-functions-queue-strings.tsv
+docs/generated/anno1800-module-map.tsv
+docs/generated/anno1800-module-paths.tsv
+docs/generated/anno1800-functions-queue-modules.tsv

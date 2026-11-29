@@ -2740,6 +2740,29 @@ islands whose newest run in the earlier window was a different kind of run (ship
 predates the shipped-terrain and TMMU work; it needs rebuilding from this run. The RAM throttle paused the run 6 times
 (549 s); peak commit 16.8 GB.
 
+### 16.7 Transient upload pages — `CDynamicResourcePool12` (deep scan 2026-11-28)
+
+A performance subsystem the earlier sections did not cover. The allocator is `FUN_141d60500`
+(`CDynamicResourcePool12::Allocate`), with the page builder `FUN_141d60850` and the failure log at
+`0x141d60633` (`rd3d::CDynamicResourcePool12::Allocate`, `GPUInfo`-style log context).
+
+- `param_1` is a `uint*`: `+0x00` page capacity, `+0x04` page start, `+0x08` used cursor,
+  `+0x38` format, `+0x58` page buffer.
+- Allocation:
+  - `size` is aligned with `alignment` to `uVar12`;
+  - the write cursor is `uVar9 = (start + used) % capacity`;
+  - padding to the next aligned offset is `iVar8 = align_up(uVar9) - uVar9`;
+  - if `padding + size` fits before the page end, or after wrap before `start`, `used` is bumped
+    and the page builder returns the descriptor; otherwise it logs and fails, **no growth**.
+- Page descriptor (`FUN_141d60850`, 0x30-byte unit): popped from the free-page vector at `+0x70`,
+  pushed to the used vector `+0x88`; writes `[4] = size`, `[5] = alignment`, `[8] = suballocation
+  offset`, `[10] = page index`, then `FUN_141d61960(pool, page, size)`.
+- Consumers are command-context uploads (`0x141d3b9aa`, `0x141d3c44a`, `0x141d3ceef`,
+  `0x141d3d9de`, `0x141d3df4a`, `0x141d3f61a`, `0x141d5d8fa`, `0x141d5d993`, `0x141d5eff8`).
+- **Viewer status:** no equivalent page pool; the viewer allocates per upload, so it has no
+  wrap/alignment/fail policy to compare. Recorded as `PARTIAL` (allocator HAVE, consumer names not
+  decoded).
+
 ---
 
 ## 17. How the engine prioritises — passes, submission, streaming

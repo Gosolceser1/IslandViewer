@@ -1410,6 +1410,19 @@ rows say "computes FNV-1a 64 hash (purpose not classified)" (47 of those upgrade
 lookup"), and the TLS (40) and indirect-jump (20) groups were never bulk-labelled because a shared generic label would
 be padding, not identification.
 
+### 14.53 Continued after the round cap — six more singles (2026-11-29)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x140f410d0` | binary search over 0x10-stride entries | structure | halves `arg2[0]..arg2[1]` step `0x10` comparing the int32 key with `arg3` |
+| `0x140a84a90` | in-order tree traversal collecting `[node+0x1c]` | structure | walks the MSVC map in order (`_Isnil +0x19`), copying `[node+0x1c]` into the output |
+| `0x1409dfac0` | binary search over 0x10-stride entries by 16-bit key | structure | halves `*arg1`/`arg1[1]` step `0x10` comparing `*arg2` |
+| `0x140f47730` | binary search over 0x10-stride entries (variant) | structure | same search as `0x140f410d0`, different post-match branch |
+| `0x141173fe0` | world → tile conversion bounded by `[+0x38]`/`[+0x3c]` | structure | origin `[+0x10]`/`[+0x14]`, `((x&7)+y)>>3` division, bounds by `[+0x38]` (width) and `[+0x3c]` (height) |
+| `0x141cd3410` | initialises a record with 7× `1.0f` defaults | **confirmed** | memsets `0x14` + `0x20` zero bytes, stores `data_145e64e78` at `+0x14`, memcpys seven `0x3f800000` floats at `+0x24` |
+
+Ledger **478 → 472**.
+
 ## Appendix — generator source
 
 ```python

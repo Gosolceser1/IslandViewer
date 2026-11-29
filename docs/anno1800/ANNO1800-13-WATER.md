@@ -10869,26 +10869,26 @@ shared BN is back on `view_1`; it confirms and extends the above:
 - BN's RTTI names the library: `. ?AVSLL` and `. ?AVSLM` (SLM vtable `0x145109528`), so the sender is an `SLL` state
   handler of the `SLM`-derived state machine.
 
-**Correction (2026-11-29): there is no 0xe0-stride state table.** An earlier reading treated `0x144f32600 + i*0xe0` as
-24 per-state entries, derived from qword pairs at `0x144f32658`/`0x144f32738`. The bytes say otherwise. The region is:
+**Correction (2026-11-29): the record table is 8 records, not 24 state entries.** The qword pair
+`{sub_144769f40, sub_14476a030}` occurs exactly **8 times** in `.xtext` — at `0x144f32658`, `0x144f32738`,
+`0x144f32818`, `0x144f328f8`, `0x144f329d8`, then after a **0x9a0 gap** at `0x144f33378`, `0x144f33458`,
+`0x144f33538` (strides `e0 e0 e0 e0 9a0 e0 e0`). Every occurrence sits at **+0x18 of a 0xe0-byte record**, and every
+record begins with the identical six-qword prologue:
 
 ```
-0x144f32600  "SERVERINFO FOR \0"
-0x144f32610  "SERVERINFOV2 FOR \0"
-0x144f32630  flags (0x00010000 …)
-0x144f32640  26 qwords: 0x144775570 0x1447751c0 0x144775210 0x144769f40 0x14476a030 … 0x144780ee0
-0x144f32710  int 0x304, 0x20000000 …   (array ends here)
+0x144f32640: 0x144775570 0x1447751c0 0x144775210
+0x144f32658: 0x144769f40 0x14476a030 0x144781e10   ; the pair, then a sixth pointer
 ```
 
-The `0xe0` step was an artifact: `0x144f32658`/`0x144f32660` are simply qwords 3 and 4 of that 26-qword list, and
-`0x144f32738` is a duplicate pair inside the next descriptor. The withdrawn claims are: "entry 16 = state `0x23` at
-`0x144f33400`", the per-entry method triplets, and the per-entry data/version words. The methods `0x144784b90`,
-`0x1447843b0`, `0x144784730` were read independently and stand as session-loading helpers.
+A header precedes the first record at `0x144f32600` (`"SERVERINFO FOR "`, `"SERVERINFOV2 FOR "`, flags `0x00010000`).
+**Withdrawn:** "entry 16 = state `0x23` at `0x144f33400`", the 24-entry `index = state - 0x13` mapping, and the
+per-entry method/data/version triplets. The three methods `0x144784b90`/`0x1447843b0`/`0x144784730` were read
+independently and stand as session-loading helpers; the `A2` post stays in `FUN_144778040` case `0x23`.
 
 The descriptor is reached by a getter: `sub_144766490` is `lea rax,[0x144f32630]; ret`, and its only caller
 `sub_14476e200` selects versioned tables — `data_144f34570` when `[version] == 0x10000`, `data_144f34600` when it is
-`0x1ffff` — and iterates entries calling a callback through `sub_14476eae0(arg1, callback())`. So this is a
-versioned "server info" dispatch, not the water state machine.
+`0x1ffff` — and iterates entries calling a callback through `sub_14476eae0(arg1, callback())`. So this region is a
+versioned "server info" record table (8 records, two groups), not the water state machine.
 
 **Class hierarchy closed, factory found (2026-11-29, Binary Ninja `view_1`).** RTTI gives `NJF ← SLM ← SLL`
 (`SLM`-for-`NJF` vtable `0x145109508`, `SLL`-for-`SLM` vtable `0x145109528`). **BN disassembly** of `sub_140bd0da0`

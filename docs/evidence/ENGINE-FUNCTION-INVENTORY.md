@@ -440,6 +440,46 @@ says nothing about whether a body is correct — for that the decompiler is used
 functions (its `size` is the unwind extent). BN supersedes it for *completeness*: nothing in the exception table
 is missing from BN, and the gap files are the work list for engine code that no `.pdata` row describes.
 
+## 14. Review queue and documentation coverage (2026-11-28, round 1)
+
+§13's multi-block additions are the only candidates for undocumented engine logic. Two filters before any of them
+may be called an engine function:
+
+| filter | count |
+|---|---:|
+| multi-block additions | 6,417 |
+| start inside an earlier extent (BN over-detection) | 90 (4.5 % of bytes) |
+| name address ≠ extent start (funclet symbol) | 401 |
+| disjoint review queue | 6,329 |
+| disjoint with > 3 basic blocks | 3,877 |
+| **already cited somewhere in `docs/` (any address inside the body)** | **148 (2.3 %)** |
+| never cited | 6,269 |
+
+"Cited" is tested generously — any executable address inside the body appearing in any `.md` under `docs/`
+(counts only prose; the address TSVs are excluded, they list every address and make the test vacuous).
+
+**The 6,269 are not yet "engine functions".** Sampling shows BN over-detection inside the queue:
+`0x140fabdce` (5,408 B, 3 blocks) decompiles to register-garbage (`*(arg4 - 0x17cfdbac)`), `0x14031fcb0`
+(373 blocks) reports **zero** callees, and 3,431 of the 6,417 carry BN's `autoDiscovered` flag. A plausibility
+gate (at least one callee or vtable membership, sane extent, no overlap) has to run before identification;
+until then they are *unidentified candidates*, listed by address in
+`docs/generated/anno1800-functions-undocumented.tsv`.
+
+Artifacts (regenerated, not tracked):
+
+| file | rows | content |
+|---|---:|---|
+| `docs/generated/anno1800-functions-gap-windows.tsv` | 988 | disjoint queue per 64 KiB window |
+| `docs/generated/anno1800-functions-undocumented.tsv` | 6,269 | multi-block additions with no cited address, by window |
+
+```bat
+python -I tools\annore\bn_gap_report.py        :: overlap quality + windows
+python -I tools\annore\bn_doc_coverage.py      :: docs coverage of the multi-block additions
+```
+
+**Next action.** Gate the 6,269 by callee count / vtable membership, then identify the survivors by subsystem;
+the busiest windows are `0x1403f0000` (116), `0x141c30000` (65), `0x144ac0000` (48), `0x141fe0000` (43).
+
 ## Appendix — generator source
 
 ```python

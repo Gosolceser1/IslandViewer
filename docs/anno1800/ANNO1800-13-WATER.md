@@ -10854,6 +10854,17 @@ interfaces (opcodes `0x22` and `0xA2`/`0xA1`), `+0x60` the flag byte, `+0x0` a v
 (`ANNO1800-08` §4.1/§5). Naming that object is the remaining step; the sender, its state, and its registration are now
 all located.
 
+**Binary Ninja confirmation (2026-11-29, view_1 `Anno1800.exe.bndb`, 349,785 functions).** With the 117 agent gone the
+shared BN is back on `view_1`; it confirms and extends the above:
+
+- `sub_14476a580` is the **state driver**: it sets `[obj+0x5c] = 0` (state reset), stores `[obj+0xe] = arg2`, and then
+  reads the same nested interface — `rcx = *(obj+8); if (*(*(rcx+0xc0)+0x60) & 8) …`.
+- Its two callers are `sub_144769f40` (`0x144769f40`) and `sub_14476a030` (`0x14476a030`). Both are referenced from a
+  **static table** at `0x144f32658` / `0x144f32660`, entries at a **0xe0 stride** (`0x144f32658`, `0x144f32738`,
+  `0x144f32818`, …) — i.e. per-state method pairs (enter/update) of the state machine.
+- BN's RTTI names the library: `. ?AVSLL` and `. ?AVSLM` (SLM vtable `0x145109528`), so the sender is an `SLL` state
+  handler of the `SLM`-derived state machine.
+
 **Why the first scan could not see it.** Every check below looks for a `CMessageQueue::begin` site (`[vtbl+0x30]`,
 `EDX = opcode`). This sender uses a **different interface slot** — `[[obj+8]+0xc0][+0x20](obj, opcode)` — so a begin-only
 scan is blind to it by construction. The negatives below stand for that method, not for the message:

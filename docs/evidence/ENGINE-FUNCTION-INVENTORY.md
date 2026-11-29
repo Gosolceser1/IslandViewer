@@ -1339,6 +1339,20 @@ which is a shape found in grid/page coordinate code rather than gameplay. Ledger
 The `0xdbba0` = **900000 ms = 15 minutes** window in `0x1410d6e60` is a concrete time budget; like the `0x3e8`/`0x2bc`
 constants before it, it is recorded as a proven constant with an unproven owner. Ledger **502 → 496**.
 
+### 14.49 Round 27 — six more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x140d6a530` | sums an int32 array (SIMD) | structure | `count = (arg2-arg1+3)>>2`; ≥ 8 elements accumulate with `_mm_add_epi32`, scalar tail |
+| `0x1410ef7b0` | binary search over 0x20-stride entries (sibling) | structure | halves `[+0x78..+0x80)` step `0x20` comparing with `arg2` |
+| `0x141a57230` | per-type sub-object accessor | structure | switch on `arg2` (0,1,2,…) returning `[obj+0xb8]+0x10`, `[obj+0xb0]+0x10`, …, 0 when absent |
+| `0x1407a5730` | **2D bit-grid test** | structure | bounds `arg2` against `[r9+8]` (width) and `arg2>>32` against `[r9+0xc]` (height); word = `[*(r9+0x18) + ((row * [r9+0x10]) + (arg2>>5)) << 2]`, `TEST_BITD` on `arg2 & 0x1f` |
+| `0x140d88b90` | compare-swap ordering of three pairs | structure | orders `arg1`/`arg2`/`arg3` by their second qword |
+| `0x1413b6230` | applies masked flag bits from a source record | structure | `[+0xa] ^= ((*arg2*2) ^ [+0xa]) & 2`, `[+0xc] ^= ((arg2[2]) ^ [+0xc]) & 0x3f`, then copies `+8/+0x10/+0x18` |
+
+The 2D bit grid is the most concrete shape of the batch: a width/height pair with 32-bit words indexed row-major, which
+matches the shape of a terrain/visibility mask rather than a gameplay structure. Ledger **496 → 490**.
+
 ## Appendix — generator source
 
 ```python

@@ -1477,6 +1477,31 @@ both its read and write paths recorded. Ledger **460 → 454**.
 The f16 conversion is a genuine utility confirmed by its exponent constants — the kind of row that would otherwise be
 guessed wrong. Ledger **454 → 448**.
 
+### 14.58 Continued — three batches, 18 rows (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x14021c710` | two-level ordered-map lower-bound (keys at `+0x1c`) | structure |
+| `0x14097e740` | rect min/max expansion (2D bounds) | structure |
+| `0x1420481e0` | command dispatch 0..2 with vector payload | structure |
+| `0x140d9f810` | computes a scaled factor per 0x90-stride record (`1.0f - +0xe8`) | structure |
+| `0x14143dcc0` | binary search over 0x208-stride entries by char key | structure |
+| `0x14008fc10` | RB-tree minimum (leftmost node) | structure |
+| `0x141495910` | checks six spans are empty (`+0x1b8..+0x238`) | structure |
+| `0x1400692f0` | high-water mark tracker (char variant) | structure |
+| `0x140e6e930` | binary search over 0x48-stride entries by 16-bit key | structure |
+| `0x140297760` | bit-grid test on world coords `>> 3` | structure |
+| `0x1410b32c0` | binary search over 0x28-stride entries by 16-bit key | structure |
+| `0x140e609e0` | pairwise array element check by `[+0xe4]` | structure |
+| `0x1400dbac0` | **std::string comparison (SSO-aware)** — capacity `+0x18 >= 8` selects heap vs inline | structure |
+| `0x14073de00` | binary search over 0x18-stride entries | structure |
+| `0x1400c57a0` | x87 control word selection by magnitude (`0x96`/`0x196`/`0x1d6`) | structure |
+| `0x141108870` | aligns a value up to 32 (`value & 0x1f`) | structure |
+| `0x140e5a6f0` | id / composite-key equality check | structure |
+| `0x141046dd0` | remaining time to deadline (0 when expired) | structure |
+
+Ledger **448 → 430**.
+
 ## Appendix — generator source
 
 ```python

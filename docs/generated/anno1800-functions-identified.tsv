@@ -513,3 +513,21 @@ address	label	confidence	evidence	doc
 0x1400861d0	int16 array comparison (memcmp-like)	structure	compares (arg4-arg3)>>1 and (arg2-arg1)>>1 elements and returns the length difference when one is a prefix	ENGINE-FUNCTION-INVENTORY §14.57
 0x140c28eb0	moves 0xc-stride records (backward copy)	structure	copies 0xc-byte records backward (memmove for an overlapping range)	ENGINE-FUNCTION-INVENTORY §14.57
 0x140068890	tracks a high-water mark over a region	structure	compares the pointer at *[arg1+0x38] with its end and raises [arg1+0x68] when the observed value is larger	ENGINE-FUNCTION-INVENTORY §14.57
+0x14021c710	two-level ordered-map lower-bound (keys at +0x1c)	structure	descends the map at [+0x48] by comparing [node+0x1c] with arg2, then the map at [+0x38] the same way	ENGINE-FUNCTION-INVENTORY §14.58
+0x14097e740	rect min/max expansion (2D bounds)	structure	compares *arg1/arg1[1] (min) and arg1[3]/arg1[4] (max) against arg2 and widens the rect	ENGINE-FUNCTION-INVENTORY §14.58
+0x1420481e0	command dispatch 0..2 with vector payload	structure	switches on [arg2+0x50] (0/1/2) and tail-calls sub_142048260 / sub_142048500 with the [arg2+0x38] pair	ENGINE-FUNCTION-INVENTORY §14.58
+0x140d9f810	computes a scaled factor per 0x90-stride record	structure	iterates [+0x60..+0x68) step 0x90 computing (1.0f - [obj+0xe8]) * [obj+0x30] * [i+0x28] into [i+0x5c]	ENGINE-FUNCTION-INVENTORY §14.58
+0x14143dcc0	binary search over 0x208-stride entries by char key	structure	magic 0xfc0fc0fc0fc0fc1 derives the count (sibling of 0x14142f460)	ENGINE-FUNCTION-INVENTORY §14.58
+0x14008fc10	RB-tree minimum (leftmost node)	structure	follows left children while the _Isnil byte at +0x19 is clear and stores the leftmost node	ENGINE-FUNCTION-INVENTORY §14.58
+0x141495910	checks six spans are empty (+0x1b8..+0x238)	structure	tests begin==end for the span pairs at +0x1b8/+0x1c0, +0x1e8/+0x1f0, +0x218/+0x220 and +0x230/+0x238	ENGINE-FUNCTION-INVENTORY §14.58
+0x1400692f0	tracks a high-water mark (char variant)	structure	same high-water mark check as 0x140068890 over a char* region, raising [arg1+0x68]	ENGINE-FUNCTION-INVENTORY §14.58
+0x140e6e930	binary search over 0x48-stride entries by 16-bit key	structure	magic 0xe38e38e38e38e39 derives the count and the search indexes i*9 (0x48-byte) records	ENGINE-FUNCTION-INVENTORY §14.58
+0x140297760	bit-grid test on world coords >> 3	structure	shifts both coordinates by 3, bounds them by [+8]/[+0xc] and TEST_BITD on the grid word	ENGINE-FUNCTION-INVENTORY §14.58
+0x1410b32c0	binary search over 0x28-stride entries by 16-bit key	structure	magic 0x6666666666666667 derives the count; indexes i*5 (0x28-byte) records	ENGINE-FUNCTION-INVENTORY §14.58
+0x140e609e0	pairwise array element check by [+0xe4]	structure	bounds arg2 against two pointer arrays, compares [ptr+0xe4] of each side and tail-calls on mismatch	ENGINE-FUNCTION-INVENTORY §14.58
+0x1400dbac0	std::string comparison (SSO-aware)	structure	checks the capacity at [+0x18] >= 8 to select heap vs inline storage, compares lengths at [+0x10] then the characters - the MSVC std::string layout	ENGINE-FUNCTION-INVENTORY §14.58
+0x14073de00	binary search over 0x18-stride entries	structure	magic 0x2aaaaaaaaaaaaaab derives the count; indexes i*3 (0x18-byte) records comparing *arg2	ENGINE-FUNCTION-INVENTORY §14.58
+0x1400c57a0	x87 control word selection by magnitude	structure	stores 0x96, 0x196 or 0x1d6 into [arg1+0xe] (the x87 control word) depending on the value range	ENGINE-FUNCTION-INVENTORY §14.58
+0x141108870	aligns a value up to 32	structure	adds (value & 0x1f) to each coordinate - a round-up to a 32-unit alignment	ENGINE-FUNCTION-INVENTORY §14.58
+0x140e5a6f0	id/composite-key equality check	structure	compares the 64-bit id against the composite key and then [arg2+0x39] against *result	ENGINE-FUNCTION-INVENTORY §14.58
+0x141046dd0	remaining time to deadline (0 when expired)	structure	returns [arg1+0x48] minus the TLS clock, or 0 when non-positive	ENGINE-FUNCTION-INVENTORY §14.58

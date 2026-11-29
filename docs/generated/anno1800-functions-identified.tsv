@@ -54,3 +54,57 @@ address	label	confidence	evidence	doc
 0x141d42240	guarded forwarder to sub_141d382d0	structure[arg1+0x9500] non-null -> tail-call sub_141d382d0(ptr, arg2, 1)	ENGINE-FUNCTION-INVENTORY §14.22
 0x141d42260	guarded forwarder to sub_141d38060	structure[arg1+0x9500] non-null -> tail-call sub_141d38060(ptr)	ENGINE-FUNCTION-INVENTORY §14.22
 0x141d465d0	getter [+0x1a8] -> [+0x50]	structureeturns [[arg1+0x1a8]+0x50] when the pointer is non-null, else 0	ENGINE-FUNCTION-INVENTORY §14.22
+0x1403f3f50	intrusive-list lookup by 16-bit id	structurewalks the [+8] chain and the circular list at rcx_4 comparing [entry+0x12] (16-bit) with arg2; returns the matching entry or the sentinel head	ENGINE-FUNCTION-INVENTORY §14.23
+0x1403f2c50	empty default override (returns 0)	confirmedBinary Ninja decompile is eturn 0; - a no-op virtual default	ENGINE-FUNCTION-INVENTORY §14.23
+0x1403f4c00	empty default override (void)	confirmedBinary Ninja decompile is an empty body (oid f(int64, char) { return; })	ENGINE-FUNCTION-INVENTORY §14.23
+0x1400e9b40	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1400e9b80	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1400eaac0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x140231ae0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x140231b00	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x140231ff0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x140232170	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x140232830	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x14035add0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x14035e6f0	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f2540	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f2600	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f2cb0	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f2dd0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f2f60	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f2fd0	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f3040	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f4ae0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f4d50	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f4db0	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f4e90	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f4f70	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f4fd0	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1403f6820	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x140750860	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x140761b40	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1407c7f40	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1407c82b0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1407c8400	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1407c85d0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1407c8660	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1407c86f0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1407c8d60	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1407c9380	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x140845330	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1408fbfb0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1408fdbc0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1408fddd0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1408fde60	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1409b2d70	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1409dae90	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1409db0a0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1409db490	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1409db520	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1409db600	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1409dbc00	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1409dbdc0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1409dbe50	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x1409dc530	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x140f58aa0	empty default override (returns 0)	confirmed	Binary Ninja decompile body is the return-0 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
+0x141b06f70	default override (returns 1)	confirmed	Binary Ninja decompile body is the return-1 stub (1 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24

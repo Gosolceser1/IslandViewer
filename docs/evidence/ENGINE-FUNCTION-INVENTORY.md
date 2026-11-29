@@ -924,6 +924,32 @@ Window `0x141d00000` is now read completely (6/6). Ledger 915 → 912.
 
 Window 5/5; ledger 912 → 907.
 
+### 14.23 Resumed goal — start of the `0x1403f0000` cluster (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1403f3f50` | intrusive-list lookup by 16-bit id | structure | walks the `[+8]` chain and the circular list in `rcx_4`, comparing `[entry+0x12]` (16-bit) with `arg2`; returns the entry or the sentinel head |
+| `0x1403f2c50` | empty default override (returns 0) | **confirmed** | the Binary Ninja decompile is `return 0;` |
+| `0x1403f4c00` | empty default override (void) | **confirmed** | the decompile is an empty body (`void f(int64, char) { return; }`) |
+
+### 14.24 Bulk body classification — 51 stubs closed at once (2026-11-28)
+
+`tools/annore/bn_bulk_decompile.py` decompiles every ledger row through the MCP and classifies the body:
+`empty` / `return-0` / `return-1` / `return-arg` / `body`, recording class, statement count and a first-statement
+snippet in `docs/generated/anno1800-functions-bodies.tsv` (resumable). Measured throughput: 10 rows in 0.5 s, so the
+whole ledger is one pass.
+
+| class | rows |
+|---|---:|
+| body | 853 |
+| empty | 33 |
+| return-0 | 17 |
+| return-1 | 1 |
+
+The 51 trivial rows were closed immediately as **confirmed default overrides** — the evidence is the decompiled body
+itself, and no purpose is invented for them. Ledger **904 → 853**. The 853 rows with bodies carry a snippet for
+triage; that is the reading queue for the next rounds.
+
 ## Appendix — generator source
 
 ```python

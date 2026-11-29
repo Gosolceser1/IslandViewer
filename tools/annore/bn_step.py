@@ -36,7 +36,8 @@ Anything else:
     active <binaryView>                   select the active view (persists in the GUI server)
     views                                 list open views and items
 
-`--no-sync` skips the GUI half (no keystrokes); use it from automation. Search ops and
+`--no-sync` skips the GUI half (no keystrokes); use it from automation. `--all` follows the documented
+pagination (`nextOffset` while `truncated`) and prints every page. Search ops and
 `triage`/`views`/`active`/`call` never touch the GUI, because their argument is not an address.
 
 Why this exists: the user watches the Binary Ninja window while the agent reads the same address
@@ -51,6 +52,7 @@ The tool inventory is `docs/anno1800/tools/BINJA-MCP-TOOLS.md`, generated from t
 """
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -162,8 +164,9 @@ def sync_gui(address):
 
 
 def main(argv):
-    argv = [a for a in argv if a != "--no-sync"]
-    no_sync = len(argv) != len(sys.argv) - 1
+    all_pages = "--all" in argv
+    argv = [a for a in argv if a not in ("--no-sync", "--all")]
+    no_sync = "--no-sync" in sys.argv
     if not argv:
         print(__doc__)
         return 1
@@ -190,6 +193,20 @@ def main(argv):
             print(text, file=sys.stderr)
             return 3
         print(text)
+        if all_pages:
+            # follow the documented pagination: nextOffset while truncated is true
+            for _ in range(200):
+                nxt = re.search(r"nextOffset:\s*(\d+)", text)
+                trunc = re.search(r"truncated:\s*(true|false)", text)
+                if not nxt or not trunc or trunc.group(1) != "true":
+                    break
+                args = dict(args)
+                args["offset"] = int(nxt.group(1))
+                text = mcp.call(tool, args)
+                if '"errorCode"' in text[:200]:
+                    print(text, file=sys.stderr)
+                    return 3
+                print(text)
         return 0
 
     if op == "call":
@@ -228,7 +245,7 @@ def main(argv):
             return 1
         want = int(argv[1], 16)
 
-        text = mcp.call("bn_function_list", {"address": "0x%x" % want, "length": 1, "limit": 3})
+        text = mcp.call("bn_function_list", {"start": "0x%x" % want, "length": 1, "limit": 3})
         for line in text.splitlines():
             if line.startswith("| 0x"):
                 cells = [c.strip() for c in line.strip("|").split("|")]

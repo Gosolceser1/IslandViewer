@@ -1,3 +1,4 @@
+using IslandEditor.Rendering;
 using IslandEditor.Core.Logging;
 
 namespace IslandEditor.Viewer;
@@ -57,7 +58,19 @@ internal static class WaterQuality
 	};
 
 	/// <summary>The tier the process is running with, or null when <c>engine.ini</c> carries no preset.</summary>
-	public static int? Tier => GameQualityPreset.Current?.Water;
+	public static int? Tier => ViewerSwitches.WaterTier ?? GameQualityPreset.Current?.Water;
+
+	/// <summary>
+	/// <c>settings+0xfc</c> from the Water row: the applier <c>0x14f8dc270</c> writes 32, 64 or 128
+	/// cells per side for tiers 0/1/2. With no preset the captured tier-2 value 128 is kept.
+	/// </summary>
+	public static int GridCells(int? tier) => tier switch
+	{
+		0 => 32,
+		1 => 64,
+		2 => 128,
+		_ => 128,
+	};
 }
 
 /// <summary>
@@ -186,3 +199,4 @@ internal static class AntiAliasing
 			: -1;
 	}
 }
+

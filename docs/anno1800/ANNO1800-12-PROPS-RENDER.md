@@ -824,7 +824,7 @@ does not restore sway until the viewer writes the weather-driven constants (or t
 | rank | fix | closes | population | effort |
 |---:|---|---|---|---|
 | 1 | **DONE 2026-11-28** — bind `cPropTintTex` at the fourth material SRV (`ShippedPlants.cs:324`, `:333-361`); missing `_0.dds` prints `RO-PROP-TINT-UNBOUND` + intensity 0 | M5 | 36 `.prp`; 302 instances here | fixed; also removes a debug-layer null-descriptor sample |
-| 2 | stop `RdmMesh.Attributes.cs:62-65` overwriting `Uv`; keep `Uv0`/`Uv1` | R3 | 157 meshes | S |
+| 2 | `RdmMesh.Attributes.cs` keeps the first `T` as UV0 and the second as `Uv1`/`HasUv1` (2026-11-29); a shader still has to sample UV1 | R3 | 157 meshes | S |
 | 3 | `cGlossinessFactor` in `ReadMaterial` | M8 | 82 files | S |
 | 4 | `DIFFUSE_ENABLED` + ×0.5 | M7 | 24 materials / 17 files | S |
 | 5 | parallax + self-shadow (port `functions_parallax.fxh:14-45`) | M1, M2, T2 | 5,037 / 5,173 / 4,011 / 5,106 `.cfg` | L (free 4 dwords: `ShadowBlock` to a CBV range, or drop unused `post.w`) |
@@ -1035,7 +1035,7 @@ descriptor is `u32 semantic, u32 storage, u32 interpretation, u32 componentCount
 | `Prop/Type` → effect table (`0x1451fd340` / `0x1451f17f0`) | have | §3 | DS |
 | Plant / SimplePBR / Terrain pixel formulas | have (source) | §6–§8 | VW |
 | `cPropTintTex` bound (M5) | **HAVE** (2026-11-28) — fourth material SRV, `RO-PROP-TINT-UNBOUND` + intensity 0 for missing files | §14.1 | VW |
-| second UV kept (R3) | **PARTIAL** (2026-11-29) — UV0 is no longer overwritten by the second `T` (`RdmMesh.Attributes.cs:63-70`); UV1 is not stored, so the 157 meshes that sample UV1 still use UV0 | §14.2 | VW |
+| second UV kept (R3) | **PARTIAL** (2026-11-29) — UV0 is preserved (first `T`), and the second `T` is stored as `RdmVertex.Uv1`/`HasUv1`; no shader samples UV1 yet, so the 157 meshes that need UV1 still use UV0 | §14.2 | VW |
 | `.rdm` `meta` records 1…N (R4) | **HAVE** (2026-11-29) — `RdmMesh.cs:208-251` loops every record, merges same-format records (rebased indices/materials/bounds), reports and skips cross-format records | §14.2 | DS/VW |
 | skin `W`/`I` decode (R2) | missing | §14.2 | DS |
 | parallax / self-shadow / `cHeightMap` (M1, M2) | missing | §14.1 | VW |

@@ -88,9 +88,13 @@ public static partial class GameProfiles
 			"",
 			"graphics/engine/sky",
 			"graphics/library/ambient/color_grading",
-			// §6.5: the names survive, the folders and extensions changed; the two small-wave /
-			// underwater textures are NOT FOUND in 117 and stay unset (null) rather than reusing
-			// 1800's paths.
+			// §6.5: the names survive, the folders and extensions changed. The profile stores the path the
+			// 117 archive actually ships, not an engine name resolved by 1800's `<stem>_0.dds` rule:
+			// EngineTextureName records that rule as Anno 1800 only (Anno117.exe holds no `_%u.dds` format
+			// string). Every path below is a record in the 117 index, and the engine names it too:
+			// foam01.psd / noise_tex_3_16.png / noise01.png / noise_3d.dds / perlin_noise_and_gradients.dds /
+			// rainsplash2_bump.dds / waves_small_y.dds at UTF-16 strings 0x14559cfe0, 0x145597ca0,
+			// 0x145595de0, 0x14559d05c (Anno117.exe, .udata; measured 2026-11-29, docs/anno117/ANNO117-11-PATHS.md).
 			new GameEngineTextureSet(
 				"data/base/graphics/engine/water/foam01_0.dds",
 				"data/base/graphics/engine/noise/noise_tex_3_16_0.dds",
@@ -98,6 +102,11 @@ public static partial class GameProfiles
 				"data/base/graphics/engine/noise/noise_3d.dds")
 			{
 				WaveSmallY = "data/base/graphics/engine/water/waves_small_y.dds",
+				PerlinNoise = "data/base/graphics/engine/noise/perlin_noise_and_gradients.dds",
+				RippleBump = "data/base/graphics/engine/environment/rainsplash2_bump.dds",
+				// `waves_small_xz` and the underwater height map are NOT FOUND in 117: the exe names no
+				// `waves_small_xz.dds` at all (one `waves_small_y.dds` string, 0x145597ca0) and 0 records
+				// match `underwater_heightmap` in the 117 index. They stay unset rather than reusing 1800.
 			},
 			null,
 			"config/engine/posteffects/default.pfx",

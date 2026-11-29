@@ -117,11 +117,11 @@ namespace IslandEditor.Viewer.Water;
 /// </summary>
 internal sealed class OceanPatchMesh : IDisposable
 {
-	/// <summary>129 vertices per side: the shared grid (<c>docs/anno1800/water/ANNO1800-WATER.md (old OCEAN)</c> §0.0 #16, §5.5.2).</summary>
-	public const int GridVertices = 129;
+	/// <summary>The engine's default Water tier-2 row: 128 cells per side (<c>settings+0xfc</c>).</summary>
+	public const int DefaultGridCells = 128;
 
-	/// <summary>128 cells per side (<see cref="GridVertices"/> - 1).</summary>
-	public const int GridCells = GridVertices - 1;
+	/// <summary>The default grid's 129 vertices per side.</summary>
+	public const int DefaultGridVertices = DefaultGridCells + 1;
 
 	/// <summary><c>POSITION</c> R32G32B32_Float, 12 bytes - the layout <c>WaterVS</c> already consumes.</summary>
 	public const int VertexStride = 12;
@@ -159,18 +159,12 @@ internal sealed class OceanPatchMesh : IDisposable
 	/// <summary>Every edge is a level boundary (the default "edge-dropped" set).</summary>
 	public const int EdgeAll = EdgeWest | EdgeEast | EdgeSouth | EdgeNorth;
 
-	private const uint VertexCount = GridVertices * GridVertices;
-
-	/// <summary>Full grid as a triangle list: 128x128 cells, 2 triangles each (the stitch path's size).</summary>
-	private const int FullIndexCount = GridCells * GridCells * 6;
-
-	/// <summary>
-	/// Full grid as the engine's serpentine strip: <c>2n^2 + 2n</c> indices (33,024 at n = 128 against the
-	/// list's 98,304), transcribed from <c>FUN_141ec6cb0</c> and validated against the captured
-	/// <c>indexCount 8320</c> at <c>settings+0xfc = 64</c>
-	/// (docs/anno1800/readers/ENGINE-READERS-CATALOG.md §43.2).
-	/// </summary>
-	private const int StripIndexCount = 2 * GridCells * (GridCells + 1);
+	private readonly int _cells;
+	private readonly int _gridVertices;
+	private readonly int _vertexCount;
+	private readonly int _fullIndexCount;
+	private readonly int _stripIndexCount;
+	private readonly float _cellEpsilon;
 
 	private readonly ID3D12Device _device;
 	private readonly ID3D12Resource _vertices;
@@ -220,8 +214,11 @@ internal sealed class OceanPatchMesh : IDisposable
 	/// <summary>The shared 129x129 vertex buffer (positions in patch-local metres, <c>y = 0</c>).</summary>
 	public ID3D12Resource VertexBuffer => _vertices;
 
-	/// <summary>16,641 (<see cref="GridVertices"/> squared).</summary>
-	public static int Vertices => (int)VertexCount;
+	/// <summary>The shared grid's vertex count (<c>(cells + 1)²</c>).</summary>
+	public int Vertices => _vertexCount;
+
+	/// <summary>The engine's <c>settings+0xfc</c> for this session: 32, 64 or 128 cells per side.</summary>
+	public int Cells => _cells;
 
 	/// <summary>
 	/// This frame's patches, in draw order. Valid until the next <see cref="Update"/> call; the list is
@@ -238,18 +235,28 @@ internal sealed class OceanPatchMesh : IDisposable
 	/// <summary>Leaves <see cref="Cull"/> removed this frame.</summary>
 	public int Culled { get; private set; }
 
-	public OceanPatchMesh(ID3D12Device device)
+	public OceanPatchMesh(ID3D12Device device, int gridCells = DefaultGridCells)
 	{
-		_device = device;
-		// The grid at the 64 m base: x, z in [-32, +32], cell 0.5 m. INFERRED centre origin (header).
-		Vector3[] vertices = new Vector3[(int)VertexCount];
-		float half = BasePatchSize * 0.5f;
-		float step = BasePatchSize / GridCells;
-		for (int j = 0; j < GridVertices; j++)
+		if (gridCells is not (32 or 64 or 128))
 		{
-			for (int i = 0; i < GridVertices; i++)
+			throw new ArgumentOutOfRangeException(nameof(gridCells), gridCells, "the engine's Water row writes 32, 64 or 128 cells per side (settings+0xfc)");
+		}
+		_device = device;
+		_cells = gridCells;
+		_gridVertices = gridCells + 1;
+		_vertexCount = _gridVertices * _gridVertices;
+		_fullIndexCount = _cells * _cells * 6;
+		_stripIndexCount = 2 * _cells * (_cells + 1);
+		_cellEpsilon = FinestPatchSize / _cells / 2f;
+		// The grid at the 64 m base: x, z in [-32, +32], cell 0.5 m at tier 2. INFERRED centre origin (header).
+		Vector3[] vertices = new Vector3[_vertexCount];
+		float half = BasePatchSize * 0.5f;
+		float step = BasePatchSize / _cells;
+		for (int j = 0; j < _gridVertices; j++)
+		{
+			for (int i = 0; i < _gridVertices; i++)
 			{
-				vertices[j * GridVertices + i] = new Vector3(-half + i * step, 0f, -half + j * step);
+				vertices[j * _gridVertices + i] = new Vector3(-half + i * step, 0f, -half + j * step);
 			}
 		}
 		_vertices = GpuUpload.CreateBuffer(device, (ulong)vertices.Length * VertexStride);
@@ -308,7 +315,7 @@ internal sealed class OceanPatchMesh : IDisposable
 		if (!_reported && _visible.Count > 0)
 		{
 			_reported = true;
-			Log.Info("water.mesh.patches", $"water    ocean patch mesh: {Describe()}, shared {GridVertices}x{GridVertices} grid, {RingRatio:0}x ring rule, stripe {StripIndexCount} indices (FUN_141ec6cb0: 2n^2+2n, drawn as a triangle strip) / 2:1-stitched list {FullIndexCount} / edge-dropped {IndexSet(EdgeAll).Count} (docs/anno1800/readers/ENGINE-READERS-CATALOG.md 43.1-43.2); the captured 8190/8320 is n = 64 (settings+0xfc = 64, Water tier 1), so this 129x129 grid is tier 2");
+			Log.Info("water.mesh.patches", $"water    ocean patch mesh: {Describe()}, shared {_gridVertices}x{_gridVertices} grid, {RingRatio:0}x ring rule, stripe {_stripIndexCount} indices (FUN_141ec6cb0: 2n^2+2n, drawn as a triangle strip) / 2:1-stitched list {_fullIndexCount} / edge-dropped {IndexSet(EdgeAll).Count} (docs/anno1800/readers/ENGINE-READERS-CATALOG.md 43.1-43.2); the captured 8190/8320 is n = 64 (settings+0xfc = 64, Water tier 1), so this 129x129 grid is tier 2");
 		}
 	}
 
@@ -331,7 +338,7 @@ internal sealed class OceanPatchMesh : IDisposable
 		}
 		ID3D12Resource vertexBuffer = shippedVertices ? _shippedVertices : _vertices;
 		uint stride = shippedVertices ? ShippedVertexStride : VertexStride;
-		commandList.IASetVertexBuffers(0, new VertexBufferView(vertexBuffer.GPUVirtualAddress, VertexCount * stride, stride));
+		commandList.IASetVertexBuffers(0, new VertexBufferView(vertexBuffer.GPUVirtualAddress, (uint)(_vertexCount * stride), stride));
 		commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		int boundMask = -1;
 		uint boundCount = 0;
@@ -362,9 +369,9 @@ internal sealed class OceanPatchMesh : IDisposable
 
 	/// <summary>
 	/// The index buffer for one edge mask, built on first use. Mask 0 is the engine's serpentine strip
-	/// over the full grid (<see cref="StripIndexCount"/> = 33,024 indices at n = 128, drawn as a triangle
+	/// over the full grid (<see cref="_stripIndexCount"/> = 33,024 indices at n = 128, drawn as a triangle
 	/// strip); <see cref="EdgeAll"/> is the 2:1 stitch on all four edges as a triangle list
-	/// (<see cref="FullIndexCount"/>-sized). Every patch of the same mask shares one buffer.
+	/// (<see cref="_fullIndexCount"/>-sized). Every patch of the same mask shares one buffer.
 	/// </summary>
 	public (ID3D12Resource Buffer, int Count) IndexBuffer(int dropMask)
 	{
@@ -447,9 +454,9 @@ internal sealed class OceanPatchMesh : IDisposable
 		{
 			OceanPatch patch = _leaves[k];
 			int c0x = CellX(patch.MinX);
-			int c1x = CellX(patch.MaxX - CellEpsilon);
+			int c1x = CellX(patch.MaxX - _cellEpsilon);
 			int c0z = CellZ(patch.MinZ);
-			int c1z = CellZ(patch.MaxZ - CellEpsilon);
+			int c1z = CellZ(patch.MaxZ - _cellEpsilon);
 			for (int cz = c0z; cz <= c1z; cz++)
 			{
 				int row = (cz - _coverMinCellZ) * _coverSide;
@@ -498,12 +505,6 @@ internal sealed class OceanPatchMesh : IDisposable
 		}
 	}
 
-	/// <summary>
-	/// Half a cell of the finest patch (8 m / 128 / 2 = 0.03 m): keeps a max-edge probe inside its own
-	/// patch and lands an outside-edge probe in the neighbour's first cell.
-	/// </summary>
-	private const float CellEpsilon = FinestPatchSize / GridCells / 2f;
-
 	private static int CellX(float worldX) => (int)MathF.Floor(worldX / FinestPatchSize);
 
 	private static int CellZ(float worldZ) => (int)MathF.Floor(worldZ / FinestPatchSize);
@@ -521,19 +522,19 @@ internal sealed class OceanPatchMesh : IDisposable
 		switch (side)
 		{
 			case EdgeWest:
-				probeX[0] = probeX[1] = probeX[2] = patch.MinX - CellEpsilon;
+				probeX[0] = probeX[1] = probeX[2] = patch.MinX - _cellEpsilon;
 				probeZ[0] = patch.MinZ + q; probeZ[1] = cz; probeZ[2] = patch.MaxZ - q;
 				break;
 			case EdgeEast:
-				probeX[0] = probeX[1] = probeX[2] = patch.MaxX + CellEpsilon;
+				probeX[0] = probeX[1] = probeX[2] = patch.MaxX + _cellEpsilon;
 				probeZ[0] = patch.MinZ + q; probeZ[1] = cz; probeZ[2] = patch.MaxZ - q;
 				break;
 			case EdgeSouth:
-				probeZ[0] = probeZ[1] = probeZ[2] = patch.MinZ - CellEpsilon;
+				probeZ[0] = probeZ[1] = probeZ[2] = patch.MinZ - _cellEpsilon;
 				probeX[0] = patch.MinX + q; probeX[1] = cx; probeX[2] = patch.MaxX - q;
 				break;
 			default:
-				probeZ[0] = probeZ[1] = probeZ[2] = patch.MaxZ + CellEpsilon;
+				probeZ[0] = probeZ[1] = probeZ[2] = patch.MaxZ + _cellEpsilon;
 				probeX[0] = patch.MinX + q; probeX[1] = cx; probeX[2] = patch.MaxX - q;
 				break;
 		}
@@ -602,7 +603,7 @@ internal sealed class OceanPatchMesh : IDisposable
 	/// pair to turn the row; the strip is drawn with <c>PrimitiveTopology.TriangleStrip</c>, which is the
 	/// topology the shipped technique 0 declares. <c>2n^2 + 2n</c> indices for a full patch.
 	/// </summary>
-	private static uint[] BuildStrip(int colStart, int rowStart, int colEnd, int rowEnd)
+	private uint[] BuildStrip(int colStart, int rowStart, int colEnd, int rowEnd)
 	{
 		int cols = colEnd - colStart;
 		int rows = rowEnd - rowStart;
@@ -644,18 +645,18 @@ internal sealed class OceanPatchMesh : IDisposable
 	/// T-junction on either side of the join. The horizontal bands own the four corner cells, so no cell
 	/// is emitted twice.
 	/// </summary>
-	private static uint[] BuildIndices(int mask)
+	private uint[] BuildIndices(int mask)
 	{
-		List<uint> indices = new(FullIndexCount);
+		List<uint> indices = new(_fullIndexCount);
 		if (mask == 0)
 		{
-			return BuildStrip(0, 0, GridCells, GridCells);
+			return BuildStrip(0, 0, _cells, _cells);
 		}
 
 		// Interior: cells 1..126 on both axes, at full density.
-		for (int j = 1; j < GridCells - 1; j++)
+		for (int j = 1; j < _cells - 1; j++)
 		{
-			for (int i = 1; i < GridCells - 1; i++)
+			for (int i = 1; i < _cells - 1; i++)
 			{
 				AddQuad(indices, i, j, i + 1, j + 1);
 			}
@@ -663,59 +664,59 @@ internal sealed class OceanPatchMesh : IDisposable
 		// South / north rows (j = 0 / 127), stitching along x; these own the corner cells.
 		if ((mask & EdgeSouth) != 0)
 		{
-			for (int i = 0; i < GridCells; i += 2)
+			for (int i = 0; i < _cells; i += 2)
 			{
 				AddStitch(indices, Vertex(i, 0), Vertex(i + 2, 0), Vertex(i + 1, 1), Vertex(i, 1), Vertex(i + 2, 1));
 			}
 		}
 		else
 		{
-			for (int i = 0; i < GridCells; i++)
+			for (int i = 0; i < _cells; i++)
 			{
 				AddQuad(indices, i, 0, i + 1, 1);
 			}
 		}
 		if ((mask & EdgeNorth) != 0)
 		{
-			for (int i = 0; i < GridCells; i += 2)
+			for (int i = 0; i < _cells; i += 2)
 			{
-				AddStitch(indices, Vertex(i, GridCells), Vertex(i + 2, GridCells), Vertex(i + 1, GridCells - 1), Vertex(i, GridCells - 1), Vertex(i + 2, GridCells - 1));
+				AddStitch(indices, Vertex(i, _cells), Vertex(i + 2, _cells), Vertex(i + 1, _cells - 1), Vertex(i, _cells - 1), Vertex(i + 2, _cells - 1));
 			}
 		}
 		else
 		{
-			for (int i = 0; i < GridCells; i++)
+			for (int i = 0; i < _cells; i++)
 			{
-				AddQuad(indices, i, GridCells - 1, i + 1, GridCells);
+				AddQuad(indices, i, _cells - 1, i + 1, _cells);
 			}
 		}
 		// West / east columns (i = 0 / 127), stitching along z, excluding the corner cells the rows own.
 		if ((mask & EdgeWest) != 0)
 		{
-			for (int j = 1; j < GridCells - 1; j += 2)
+			for (int j = 1; j < _cells - 1; j += 2)
 			{
 				AddStitch(indices, Vertex(0, j), Vertex(0, j + 2), Vertex(1, j + 1), Vertex(1, j), Vertex(1, j + 2));
 			}
 		}
 		else
 		{
-			for (int j = 1; j < GridCells - 1; j++)
+			for (int j = 1; j < _cells - 1; j++)
 			{
 				AddQuad(indices, 0, j, 1, j + 1);
 			}
 		}
 		if ((mask & EdgeEast) != 0)
 		{
-			for (int j = 1; j < GridCells - 1; j += 2)
+			for (int j = 1; j < _cells - 1; j += 2)
 			{
-				AddStitch(indices, Vertex(GridCells, j), Vertex(GridCells, j + 2), Vertex(GridCells - 1, j + 1), Vertex(GridCells - 1, j), Vertex(GridCells - 1, j + 2));
+				AddStitch(indices, Vertex(_cells, j), Vertex(_cells, j + 2), Vertex(_cells - 1, j + 1), Vertex(_cells - 1, j), Vertex(_cells - 1, j + 2));
 			}
 		}
 		else
 		{
-			for (int j = 1; j < GridCells - 1; j++)
+			for (int j = 1; j < _cells - 1; j++)
 			{
-				AddQuad(indices, GridCells - 1, j, GridCells, j + 1);
+				AddQuad(indices, _cells - 1, j, _cells, j + 1);
 			}
 		}
 		return indices.ToArray();
@@ -742,7 +743,7 @@ internal sealed class OceanPatchMesh : IDisposable
 	}
 
 	/// <summary>Two triangles over the cell block (i0,j0)-(i1,j1), consistent winding (culling is off).</summary>
-	private static void AddQuad(List<uint> indices, int i0, int j0, int i1, int j1)
+	private void AddQuad(List<uint> indices, int i0, int j0, int i1, int j1)
 	{
 		uint a = Vertex(i0, j0);
 		uint b = Vertex(i1, j0);
@@ -756,7 +757,7 @@ internal sealed class OceanPatchMesh : IDisposable
 		indices.Add(d);
 	}
 
-	private static uint Vertex(int i, int j) => (uint)(j * GridVertices + i);
+	private uint Vertex(int i, int j) => (uint)(j * _gridVertices + i);
 
 	private IndexRange IndexSet(int dropMask)
 	{
@@ -851,4 +852,7 @@ internal readonly record struct OceanPatch(float CentreX, float CentreZ, float S
 	/// </summary>
 	public Vector2 LocalEye(Vector3 eye) => new((eye.X - CentreX) / Scale, (eye.Z - CentreZ) / Scale);
 }
+
+
+
 

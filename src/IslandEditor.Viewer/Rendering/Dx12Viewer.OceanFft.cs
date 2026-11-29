@@ -295,8 +295,11 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private void UploadPerlin(Func<string, byte[]?>? textureReader)
 	{
-		// Engine-named: the water texture loader opens perlin_noise.dds at 0x141ec36ff (EngineWaterTextures).
-		byte[]? bytes = EngineWaterTextures.Read(textureReader, EngineWaterTextures.PerlinNoise, out string path);
+		// Engine-named: Anno 1800's water texture loader opens perlin_noise.dds at 0x141ec36ff
+		// (EngineWaterTextures). Anno 117 names data/base/graphics/engine/noise/perlin_noise_and_gradients.dds
+		// (UTF-16 0x145595de0); its profile row is read directly, and the archive file is the legacy
+		// A16B16G16R16F code 113 this loader accepts (64x64, 7 mips).
+		byte[]? bytes = EngineWaterTextures.ReadForGame(textureReader, EngineWaterTextures.PerlinNoise, _engineTextures.PerlinNoise, out string path);
 		if (bytes == null || !RawDds.TryParse(bytes, out RawDds? raw) || raw == null
 			|| raw.Format != Format.R16G16B16A16_Float || raw.Depth != 1 || raw.Levels < 1)
 		{

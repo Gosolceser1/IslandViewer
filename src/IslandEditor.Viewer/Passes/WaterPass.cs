@@ -370,7 +370,9 @@ internal sealed class WaterPass : IDisposable
 		// The patch cascade is the surface. Its geometry file is Water/OceanPatchMesh.cs; this pass owns
 		// the per-patch constant (b2) and the frustum cull, and nothing else about the ocean changes:
 		// the FFT maps, the wave amplitudes, the colours and cUVBase = 0 are the frame's.
-		_patches = new OceanPatchMesh(_device);
+		int waterCells = WaterQuality.GridCells(WaterQuality.Tier);
+		_patches = new OceanPatchMesh(_device, waterCells);
+		Log.Info("water.quality", $"water    grid: {waterCells} cells per side (settings+0xfc, applier 0x14f8dc270) for Water tier {WaterQuality.Tier?.ToString() ?? "not selected (the captured tier-2 128)"}; shared {waterCells + 1}x{waterCells + 1} vertex grid");
 		_patches.Cull = CullPatch;
 		_writePatch = (list, patch) => WritePatchMatrix(list, patch.LocalToWorld);
 		if (QuadArm)
@@ -909,7 +911,7 @@ internal sealed class WaterPass : IDisposable
 			return;
 		}
 		_patchSignature = signature;
-		_patchLine = $"water    ocean surface: {_patches.Describe()}, coverage = the camera far plane ({_farPlane:0.#} m: the footprint rule the single quad used, so the sea is still unbounded), {_patches.Culled} culled by the frustum, {_patches.DryCulled} culled dry, {_patches.LeafCount} leaf/leaves in the tree; eye-distance rule subdivide while eye closer than {OceanPatchMesh.RingRatio:0}x P (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16) over the shared {OceanPatchMesh.GridVertices}x{OceanPatchMesh.GridVertices} vertex grid, P in 8/16/32/64/128 m, cUVBase = 0 for every patch (world-anchored uvCoords, water.perlin.base)";
+		_patchLine = $"water    ocean surface: {_patches.Describe()}, coverage = the camera far plane ({_farPlane:0.#} m: the footprint rule the single quad used, so the sea is still unbounded), {_patches.Culled} culled by the frustum, {_patches.DryCulled} culled dry, {_patches.LeafCount} leaf/leaves in the tree; eye-distance rule subdivide while eye closer than {OceanPatchMesh.RingRatio:0}x P (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16) over the shared {_patches.Cells + 1}x{_patches.Cells + 1} vertex grid, P in 8/16/32/64/128 m, cUVBase = 0 for every patch (world-anchored uvCoords, water.perlin.base)";
 		Log.Info("water.patches", _patchLine);
 	}
 
@@ -1582,4 +1584,5 @@ internal sealed class WaterPass : IDisposable
 		_waveY?.Dispose();
 	}
 }
+
 

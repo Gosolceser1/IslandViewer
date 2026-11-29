@@ -184,15 +184,31 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private void UploadWaves(Func<string, byte[]?>? textureReader)
 	{
-		// Engine-named paths (EngineWaterTextures: UTF-16 strings loaded at 0x141d16933 / 0x141d169a0).
-		string pathXZ = EngineWaterTextures.WaveSmallXZ.Path;
-		string pathY = EngineWaterTextures.WaveSmallY.Path;
+		// The session's own engine names (EngineWaterTextures keeps 1800's; the profile row is the game's):
+		// Anno 117 names only waves_small_y.dds, so its XZ row is null and the pair cannot run. The 117
+		// engine's own ocean samples cPhysicalWavesMap from water_physical_waves.fx, which this pass does
+		// not replace; the pair below is the 1800 expression's input, so a missing half stays flat and
+		// printed rather than being fed a placeholder the 117 shader never had.
+		string? pathXZ = _engineTextures.WaveSmallXZ;
+		string? pathY = _engineTextures.WaveSmallY;
+		if (pathXZ == null || pathY == null)
+		{
+			Log.NotFound("NF-WATER-WAVES", "water.waves",
+				pathXZ == null
+					? $"this game's engine names no waves_small_xz texture (Anno 117 ships only waves_small_y.dds, UTF-16 0x145597ca0), so cSmallWaveDisplacementMapXZ is a 1x1x1 volume and the 1800 expression's small-wave pair is off"
+					: $"this game's engine names no waves_small_y texture, so cSmallWaveDisplacementMapY is a 1x1x1 volume and the sea is flat");
+			_waveVolumeXZ?.Dispose();
+			_waveVolumeY?.Dispose();
+			_waveVolumeXZ = null;
+			_waveVolumeY = null;
+			return;
+		}
 		ID3D12Resource? xz = UploadWaveVolume(textureReader, pathXZ, out int width);
 		ID3D12Resource? y = UploadWaveVolume(textureReader, pathY, out _);
 		if (xz == null || y == null)
 		{
 			Log.Omission("RO-WATER", "water.waves",
-				"waves_small_xz.dds / waves_small_y.dds did not resolve, so cSmallWaveDisplacementMapXZ/_Y are 1x1x1 volumes and the sea has no wave displacement or wave normal (water_ocean.fx:870-877)");
+				$"{pathXZ} / {pathY} did not resolve, so cSmallWaveDisplacementMapXZ/_Y are 1x1x1 volumes and the sea has no wave displacement or wave normal (water_ocean.fx:870-877)");
 			xz?.Dispose();
 			y?.Dispose();
 			return;
@@ -278,6 +294,11 @@ public sealed partial class Dx12Viewer
 	{
 		// Foam: the engine opens foam01.psd (0x141ec35b9) for cWaterFoamMap; it resolves to the shipped
 		// foam01_0.dds by the engine's name rule (water_ocean.fx:596-660), BC3 with 5 mips.
+		// Anno 117 ships its own cWaterFoamMap input too (engine/water/foam01_0.dds, 2048^2 BC7, 12 mips,
+		// UTF-16 0x14559cfe0), but its ocean shader samples it with the 117 UV convention: binding it to
+		// the 1800 expression tiled its atlas across the sea (measured 2026-11-29, 960x540 frame). The
+		// 117 foam belongs to the 117 ocean pass, not to this one, so this path keeps the 1800 name and
+		// the 117 input stays unbound until that pass exists (docs/anno117/ANNO117-11-PATHS.md).
 		ID3D12Resource? foam = null;
 		byte[]? foamBytes = EngineWaterTextures.Read(textureReader, EngineWaterTextures.Foam, out string foamPath);
 		if (foamBytes != null && RawDds.TryParse(foamBytes, out RawDds? foamDds) && foamDds != null && foamDds.Format is Format.BC3_UNorm or Format.BC7_UNorm && foamDds.Depth == 1)
@@ -294,15 +315,9 @@ public sealed partial class Dx12Viewer
 		// Noise: data/graphics/effects/noise/noise_3d.dds, the 64^3 R8 volume the foam bubbles and the
 		// normal turbulence read (:272, :650). Level 0 only (the shader samples LOD 0).
 		ID3D12Resource? noise = null;
-		// The Anno 1800 engine opens noise_3d.dds at 0x141e66807 (EngineWaterTextures.Noise3D). A game whose
-		// engine names it elsewhere states it in its profile: Anno 117 opens data/base/graphics/engine/noise/
-		// noise_3d.dds (UTF-16 0x145595e30, loaded at 0x142562793 in Anno117.exe).
-		byte[]? noiseBytes = EngineWaterTextures.Read(textureReader, EngineWaterTextures.Noise3D, out string noisePath);
-		if (noiseBytes == null && !string.Equals(_engineTextures.Noise3D, EngineWaterTextures.Noise3D.Path, StringComparison.OrdinalIgnoreCase))
-		{
-			noiseBytes = textureReader?.Invoke(_engineTextures.Noise3D);
-			noisePath = _engineTextures.Noise3D;
-		}
+		// Anno 1800 opens noise_3d.dds at 0x141e66807 (EngineWaterTextures.Noise3D). Anno 117 names
+		// data/base/graphics/engine/noise/noise_3d.dds (UTF-16 0x145595e30), which its profile carries.
+		byte[]? noiseBytes = EngineWaterTextures.ReadForGame(textureReader, EngineWaterTextures.Noise3D, _engineTextures.Noise3D, out string noisePath);
 		if (noiseBytes != null && RawDds.TryParse(noiseBytes, out RawDds? noiseDds) && noiseDds != null && noiseDds.Format == Format.R8_UNorm && noiseDds.Depth > 1)
 		{
 			noise = UploadWaveVolume(noiseBytes[noiseDds.Offsets[0]..], noiseDds.Format, noiseDds.Width, noiseDds.Height, noiseDds.Depth);
@@ -314,12 +329,12 @@ public sealed partial class Dx12Viewer
 			noise = PlaceholderVolume("cNoiseTex3D", "noise_3d.dds did not resolve", [0], Format.R8_UNorm, 1, 1, 1);
 		}
 
-		// Rain ripple bump: the engine opens data/graphics/effects/environment/rainsplash2_bump.dds
-		// (EngineWaterTextures.RippleBump, 0x141ec377a) for cWaterRippleBumpMap. It ships as a
-		// 256x256x16 DXT5 volume; ApplyRainRipples samples it only when cRainDensity > 0, but the
-		// binding is part of the ocean's global table whether it is read this frame or not.
+		// Rain ripple bump: Anno 1800 opens data/graphics/effects/environment/rainsplash2_bump.dds
+		// (EngineWaterTextures.RippleBump, 0x141ec377a) for cWaterRippleBumpMap; Anno 117 names
+		// data/base/graphics/engine/environment/rainsplash2_bump.dds (UTF-16 0x14559d05c), shipped as a
+		// 256x256x16 BC3 volume. The profile row is read directly for 117.
 		ID3D12Resource? ripple = null;
-		byte[]? rippleBytes = EngineWaterTextures.Read(textureReader, EngineWaterTextures.RippleBump, out string ripplePath);
+		byte[]? rippleBytes = EngineWaterTextures.ReadForGame(textureReader, EngineWaterTextures.RippleBump, _engineTextures.RippleBump, out string ripplePath);
 		if (rippleBytes != null && RawDds.TryParse(rippleBytes, out RawDds? rippleDds) && rippleDds != null
 			&& rippleDds.Format == Format.BC3_UNorm && rippleDds.Depth > 1)
 		{
@@ -393,12 +408,13 @@ public sealed partial class Dx12Viewer
 			WriteSurfNeutrals();
 			return;
 		}
-		// cNoiseTex2: data/graphics/effects/noise/noise01_0.dds, the same texture the capture's 2D
-		// Texture 983 is byte-for-byte (AUDIT-PHYSICAL-WAVES).
-		// The engine opens noise01.png at 0x141e6679a; it resolves to noise01_0.dds by the engine's name rule.
+		// cNoiseTex2: data/graphics/effects/noise/noise01_0.dds in Anno 1800 (the same texture the
+		// capture's 2D Texture 983 is byte-for-byte, AUDIT-PHYSICAL-WAVES); Anno 117's engine names
+		// data/base/graphics/engine/noise/noise01.png, which the 117 archive ships as
+		// engine/noise/noise01_0.dds - the profile's own row, read directly (no 1800 name rule).
 		ID3D12Resource noise;
 		Format noiseFormat = Format.R8G8B8A8_UNorm;
-		byte[]? bytes = EngineWaterTextures.Read(textureReader, EngineWaterTextures.Noise01, out string noisePath);
+		byte[]? bytes = EngineWaterTextures.ReadForGame(textureReader, EngineWaterTextures.Noise01, _engineTextures.Noise2, out string noisePath);
 		RawDds? raw = null;
 		if (bytes != null)
 		{

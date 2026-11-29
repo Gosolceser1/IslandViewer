@@ -26,11 +26,16 @@ public sealed partial class RdmMesh
 			Vector3 position = default;
 			Vector3 normal = Vector3.UnitY;
 			Vector2 uv = default;
+			Vector2 uv1 = default;
+			bool uv0Read = false;
+			bool hasUv1 = false;
 			Vector3 tangent = default;
 			Vector3 bitangent = default;
 			Vector4 color0 = default;
+			Vector4 color1 = default;
 			bool hasColor0 = false;
-			bool uv0Read = false;
+			bool hasColor1 = false;
+			byte packedFlags = 0;
 			int offset = 0;
 			foreach (Descriptor descriptor in descriptors)
 			{
@@ -48,25 +53,33 @@ public sealed partial class RdmMesh
 						position = ReadVector3(data, at, descriptor.Storage);
 						break;
 					case SemanticNormal:
-						normal = ReadNormal(data, at, descriptor.Storage, out bool degenerate);
+						normal = ReadNormal(data, at, descriptor.Storage, out bool degenerate, out byte normalFlags);
+						packedFlags |= normalFlags;
 						if (degenerate)
 						{
 							degenerateNormals++;
 						}
 						break;
 					case SemanticTangent:
-						tangent = ReadPackedVector(data, at, descriptor.Storage);
+						tangent = ReadPackedVector(data, at, descriptor.Storage, out byte tangentFlags);
+						packedFlags |= tangentFlags;
 						break;
 					case SemanticBitangent:
-						bitangent = ReadPackedVector(data, at, descriptor.Storage);
+						bitangent = ReadPackedVector(data, at, descriptor.Storage, out byte bitangentFlags);
+						packedFlags |= bitangentFlags;
 						break;
 					case SemanticUv when !uv0Read:
 						// Only the FIRST T is UV0. 157 shipped .rdm carry two T descriptors, and assigning
 						// both made the second overwrite UV0, so those meshes were textured with UV1
-						// (docs/anno1800/ANNO1800-12-PROPS-RENDER.md §2). The second set is not consumed yet.
+						// (docs/anno1800/ANNO1800-12-PROPS-RENDER.md §2). The second set is now kept as
+						// Uv1/HasUv1 (F8) but no shader consumes it yet.
 						uv = ReadVector2(data, at, descriptor.Storage);
 						uv0Read = true;
 						hasUv = true;
+						break;
+					case SemanticUv:
+						uv1 = ReadVector2(data, at, descriptor.Storage);
+						hasUv1 = true;
 						break;
 					case SemanticColor when !hasColor0:
 						// Only the first C is COLOR(0). u32 storage holds four unorm bytes (the same
@@ -82,9 +95,25 @@ public sealed partial class RdmMesh
 							hasColor0 = true;
 						}
 						break;
+					case SemanticColor:
+						// F2: a second C follows the same packing; keep it rather than dropping it.
+						if (descriptor.Storage == StorageF32)
+						{
+							color1 = new Vector4(F32(data, at), descriptor.Count > 1 ? F32(data, at + 4) : 0f, descriptor.Count > 2 ? F32(data, at + 8) : 0f, descriptor.Count > 3 ? F32(data, at + 12) : 0f);
+						}
+						else if (descriptor.Storage == StorageU32)
+						{
+							color1 = UnpackUnorm4(data, at);
+						}
+						else
+						{
+							break;
+						}
+						hasColor1 = true;
+						break;
 				}
 			}
-			vertices[i] = new RdmVertex(position, normal, uv, tangent, bitangent, color0, hasColor0);
+			vertices[i] = new RdmVertex(position, normal, uv, tangent, bitangent, color0, hasColor0, uv1, hasUv1, packedFlags, color1, hasColor1);
 		}
 		if (degenerateNormals > 0)
 		{
@@ -154,7 +183,15 @@ public sealed partial class RdmMesh
 	/// </summary>
 	internal static Vector3 ReadNormal(byte[] data, int at, uint storage, out bool degenerate)
 	{
+		return ReadNormal(data, at, storage, out degenerate, out _);
+	}
+
+	/// <inheritdoc cref="ReadNormal(byte[], int, uint, out bool)"/>
+	/// <param name="flags">The packed word's 4th byte, preserved raw; its meaning is UNKNOWN (F4).</param>
+	internal static Vector3 ReadNormal(byte[] data, int at, uint storage, out bool degenerate, out byte flags)
+	{
 		degenerate = false;
+		flags = 0;
 		if (storage == StorageF32)
 		{
 			return new Vector3(F32(data, at), F32(data, at + 4), F32(data, at + 8));
@@ -170,6 +207,7 @@ public sealed partial class RdmMesh
 		float x = UnpackSigned(data[at]);
 		float y = UnpackSigned(data[at + 1]);
 		float z = UnpackSigned(data[at + 2]);
+		flags = data[at + 3];
 		Vector3 normal = new(x, y, z);
 		if (normal.LengthSquared() > 1e-6f)
 		{
@@ -189,10 +227,18 @@ public sealed partial class RdmMesh
 	/// </summary>
 	internal static Vector3 ReadPackedVector(byte[] data, int at, uint storage)
 	{
+		return ReadPackedVector(data, at, storage, out _);
+	}
+
+	/// <inheritdoc cref="ReadPackedVector(byte[], int, uint)"/>
+	internal static Vector3 ReadPackedVector(byte[] data, int at, uint storage, out byte flags)
+	{
+		flags = 0;
 		if (storage == StorageF32)
 		{
 			return new Vector3(F32(data, at), F32(data, at + 4), F32(data, at + 8));
 		}
+		flags = data[at + 3];
 		return new Vector3(
 			UnpackSigned(data[at]),
 			UnpackSigned(data[at + 1]),

@@ -35,6 +35,33 @@ index records. Nothing here is inferred from 1800.
 | `EngineTextures.noise 3/16` | `data/graphics/effects/noise/noise_tex_3_16.png` | **`data/base/graphics/engine/noise/noise_tex_3_16_0.dds`** | |
 | `EngineTextures.noise01` | `data/graphics/effects/noise/noise01.png` | **`data/base/graphics/engine/noise/noise01_0.dds`** | |
 | `EngineTextures.noise 3d` | `data/graphics/effects/noise/noise_3d.dds` | **`data/base/graphics/engine/noise/noise_3d.dds`** | |
+| `EngineTextures.perlin noise` (`cPerlinNoiseTex`) | `data/graphics/effects/noise/perlin_noise.dds` | **`data/base/graphics/engine/noise/perlin_noise_and_gradients.dds`** | 64x64, 7 mips, D3DFMT 113 (`A16B16G16R16F`), 43,816 B |
+| `EngineTextures.water ripple bump` (`cWaterRippleBumpMap`) | `data/graphics/effects/environment/rainsplash2_bump.dds` | **`data/base/graphics/engine/environment/rainsplash2_bump.dds`** | 256x256x16 `DXT5` (BC3) volume, 1,048,704 B |
+| `EngineTextures.small wave Y` (`cSmallWaveDisplacementMapY`) | `data/graphics/effects/water/waves_small_y.dds` | **`data/base/graphics/engine/water/waves_small_y.dds`** | 512x512x48 `BC6H_SF16`, 1 level, 12,583,060 B |
+| `EngineTextures.small wave XZ` (`cSmallWaveDisplacementMapXZ`) | `data/graphics/effects/water/waves_small_xz.dds` | **NOT FOUND** | the 117 exe holds one `waves_small_y.dds` string and no `waves_small_xz` string; the index has no such record |
+
+### The `_0.dds` name rule is 1800-only, and these rows are resolved paths
+
+`EngineTextureName` (`src/IslandEditor.Core/Games/EngineTextureName.cs`) records that the
+`<stem>_0.dds` fallback comes from `FUN_141ec11f0` and the `"%ls_%u.dds"` string `0x14520d238` in
+**Anno1800.exe**; Anno117.exe holds no `_%u.dds` format string (its one `.dds` format is
+`"%ls%d/%ls.dds"`), so the rule is not established for 117 and must not be applied there. The 117
+profile therefore stores the **archive path that ships**, not the engine name, and the viewer reads it
+directly (`EngineWaterTextures.ReadForGame`). The engine names the same files: each row above is a
+UTF-16 string in `Anno117.exe`'s `.udata` at the VA in the evidence column below.
+
+| engine texture | UTF-16 string VA in Anno117.exe | measured |
+|---|---|---|
+| `data/base/graphics/engine/noise/perlin_noise_and_gradients.dds` | `0x145595de0` | 2026-11-29 |
+| `data/base/graphics/engine/water/waves_small_y.dds` | `0x145597ca0` | 2026-11-29 |
+| `data/base/graphics/engine/water/foam01.psd` | `0x14559cfe0` | 2026-11-29 |
+| `data/base/graphics/engine/environment/rainsplash2_bump.dds` | `0x14559d05c` | 2026-11-29 |
+| `data/base/graphics/engine/noise/noise_3d.dds` | `0x145595e30` | recorded in `Dx12Viewer.Water.cs` |
+
+The strings were scanned as UTF-16LE over the whole 396,163,064 B executable and mapped from file
+offset to VA with the PE section table (`.rdata`/`.udata`); the matched names are the only occurrences
+of each term (`waves_small`: 1 hit; `perlin_noise`: 1; `rainsplash2`: 1; `foam01`: 1).
+
 | `ModdedIslandPoolFolder` | `sessions/islands/pool/modded` | **null** — no 117 mod packaging is established | — |
 | `PostEffectsFile` | `config/engine/posteffects/post/default.pfx` | **`config/engine/posteffects/default.pfx`** | `data/base/config/engine/posteffects/default.pfx` |
 

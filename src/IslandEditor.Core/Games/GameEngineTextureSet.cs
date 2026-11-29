@@ -15,6 +15,24 @@ public sealed record GameEngineTextureSet(string WaterFoam, string Noise, string
 
 	public string? WaveSmallY { get; init; }
 
+	/// <summary>
+	/// <c>cPerlinNoiseTex</c> (water_ocean.fx:139-143, :260-268). Anno 1800 names
+	/// <c>data/graphics/effects/noise/perlin_noise.dds</c>; Anno 117 names
+	/// <c>data/base/graphics/engine/noise/perlin_noise_and_gradients.dds</c> (UTF-16 string
+	/// <c>0x145595de0</c> in Anno117.exe, 64x64 R16G16B16A16_FLOAT with 7 mips in the 117 archive).
+	/// Null keeps the 1800 engine path.
+	/// </summary>
+	public string? PerlinNoise { get; init; }
+
+	/// <summary>
+	/// <c>cWaterRippleBumpMap</c> (functions_water.fxh:250-275). Anno 1800 names
+	/// <c>data/graphics/effects/environment/rainsplash2_bump.dds</c>; Anno 117 names
+	/// <c>data/base/graphics/engine/environment/rainsplash2_bump.dds</c> (UTF-16 string
+	/// <c>0x14559d05c</c> in Anno117.exe; a 256x256x16 BC3 volume in the 117 archive).
+	/// Null keeps the 1800 engine path.
+	/// </summary>
+	public string? RippleBump { get; init; }
+
 	// The shader half of the old comment was right and is kept: water_ocean.fx:117-125 samples this
 	// file's R (underwater height) and B (blurred island border mask) channels.
 	//

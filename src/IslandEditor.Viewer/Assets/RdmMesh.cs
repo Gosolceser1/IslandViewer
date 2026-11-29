@@ -148,7 +148,7 @@ public sealed partial class RdmMesh
 	/// <c>tree_moderate_var05_02_lod0.rdm</c>). Both are zero when the format does not carry them.
 	/// </para>
 	/// </summary>
-	public readonly record struct RdmVertex(Vector3 Position, Vector3 Normal, Vector2 Uv, Vector3 Tangent, Vector3 Bitangent, Vector4 Color0 = default, bool HasColor0 = false);
+	public readonly record struct RdmVertex(Vector3 Position, Vector3 Normal, Vector2 Uv, Vector3 Tangent, Vector3 Bitangent, Vector4 Color0 = default, bool HasColor0 = false, Vector2 Uv1 = default, bool HasUv1 = false, byte PackedFlags = 0, Vector4 Color1 = default, bool HasColor1 = false);
 
 	public static RdmMesh? Read(byte[] data, string path, out string error)
 	{

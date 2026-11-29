@@ -55,6 +55,24 @@ internal static class EngineWaterTextures
 	public static byte[]? Read(Func<string, byte[]?>? reader, Entry entry, out string resolved) =>
 		IslandEditor.Core.Games.EngineTextureName.Read(reader, entry.Path, out resolved);
 
+	/// <summary>
+	/// The bytes for one engine water texture in this session. When the game's profile names a file
+	/// other than the 1800 one (every 117 path in <see cref="IslandEditor.Core.Games.GameProfiles.Anno117"/>),
+	/// that archive path is read directly: the profile stores the path the game ships, and the
+	/// <c>&lt;stem&gt;_0.dds</c> rule <see cref="Read"/> applies is established for Anno 1800 only
+	/// (<see cref="IslandEditor.Core.Games.EngineTextureName"/>). For 1800, whose profile rows are the
+	/// engine names themselves, the engine's own name rule still resolves them.
+	/// </summary>
+	public static byte[]? ReadForGame(Func<string, byte[]?>? reader, Entry entry, string? profilePath, out string resolved)
+	{
+		resolved = profilePath is { Length: > 0 } ? profilePath : entry.Path;
+		if (profilePath is { Length: > 0 } && !string.Equals(profilePath, entry.Path, System.StringComparison.OrdinalIgnoreCase))
+		{
+			return reader?.Invoke(profilePath);
+		}
+		return Read(reader, entry, out resolved);
+	}
+
 	/// <summary>One omission per engine water texture no viewer pass binds, with where the engine loads it.</summary>
 	public static void ReportUnbound(Func<string, byte[]?>? reader)
 	{

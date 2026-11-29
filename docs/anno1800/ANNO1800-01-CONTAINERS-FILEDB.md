@@ -1176,6 +1176,17 @@ gameplay managers. Population: **93/93 templates carry `TerrainManager/HeightMap
 captured `cWaterInfoCoord` 1/2048; scale and GPU consumer: `water/ANNO1800-WATER.md` §S. Entry point
 `rdgs::CSessionLoaderJob::LoadTemplate` `0x14072f8c0`.
 
+**Consumer — CONFIRMED 2026-11-29.** `LoadTemplate` reaches `sub_14116df00` (call site `0x14116e700`) and
+`sub_14116ed10` (`0x14116f49e`). They allocate `2·Width·Height` bytes and fill it through `sub_14118c410`,
+which resolves `"HeightMap"` (`0x1450763f8`) and copies `count·2` bytes (`sub_140098810` for the streamed
+case, `sub_14009c2d0` for the resident one). For procedural sessions the array is then permuted (mode 1:
+Fisher–Yates with stride `width`) or mirrored (mode 2). Finally the values are scattered into the session
+terrain's 16×16 pages: page index `((y>>4)·pagesX + (x>>4)) << 4` plus `[grid+0x10]`
+(`0x14116eb14 shl rax,0x4` / `0x14116eb18 add rax,[rdx+0x10]`), node array at `page+8`
+(`0x14116eb1c lea r13,[rax+0x8]`), node index `(y&15)·16 + (x&15)` (`0x14116ebe4 shl r15d,0x4`), written as a
+`u16` (`0x14116ebfd mov word [rcx+rdx*2],ax`). So the `.a7t` blob is the session terrain's initial per-node
+height array — the same array the terrain builder later consumes.
+
 ---
 
 ## 8. Families, census, audits
@@ -1222,6 +1233,11 @@ folder contains an unread family; every archive except `data0.rda` (5,384 files)
   and length. **Compression/format tests (2026-11-28):** zlib, raw deflate, LZMA, bzip2, and raw LZ4 were tried at
   offsets 0–19; **none decoded**. The header is `0x18d` (397) + `0x0000` + `0x732f`; the payload is high-entropy
   with a zero tail. It is **not** an unread standard compression and has no traced reader; **NOT FOUND**.
+  **2026-11-29 widening of the negative:** it is the only `.sp` in the install; the other files under
+  `data/config/game/` are camera XMLs, `meta_background_camera.a6cam` and an all-comment `shortcuts.txt`
+  (nothing references the number); the body `[12:]` also fails the RDA XOR keystream (0.51 printable) and
+  every single-byte XOR (best 0.84 at key `0x60` is a distribution artefact, `'A'→'!'`); the header words are
+  not `crc32`, `adler32` or `fnv1a32` of the body.
 - Identified: `.rdp` 307 (54.7 MB, `<FrameCount>141</>` `<FrameTime>33.333332</>` …; 304 under
   `graphics/effects/particles/`, 3 `factory_11/excavator_*`; NOT RENDER, no particle pass); `.a6cam` 1 (6,764 B,
   `meta_background_camera.a6cam`, `02 00 01 80 0A "Sequence 2"`); `.g` 1 (1,994 B, `grammar TCD;`, `tcd.g`); `.bin` 17
@@ -1291,8 +1307,9 @@ by 4). Map: buckets `+0x10`, capacity `+0x18`, count `+0x20`; second table `+0x5
 `FUN_14421f370`) via `FUN_141177b00` from `obj+0x40` (`FUN_1400883d0`, `FUN_140088a30`, `FUN_140088700`), split on
 `L"/_gamedata/"`; `FUN_14004ecc0` copy, `FUN_14007af20` length, `FUN_14004e610` find/erase.
 
-**Key composition CONFIRMED (2026-11-28):** `image_id = FNV-1a64(full shipped path, forward slashes,
-extension preserved)`. Hashing **all 442,067** shipped paths (`SequenceCore --find "data/"`) with 10
+**Key composition CONFIRMED (2026-11-28; re-verified 2026-11-29 on two known paths):**
+`image_id = FNV-1a64(full shipped path, forward slashes, extension preserved)` — `data/ui/credits/logo_bink.png`
+→ `dc6fe969679e8201`, `data/ui/runtimepng/static_session_arctic.png` → `91a2870e74ec078e`. Hashing **all 442,067** shipped paths (`SequenceCore --find "data/"`) with 10
 spellings (full/relative/no-extension/basename/backslash/lower/upper) matched **422 of the 9,558 IDs**
 exactly — e.g. `data/sessions/islands/pool/colony01/colony01_m_01/_gamedata/.../mapimage.png`,
 `data/ui/credits/logo_bink.png`, `data/ui/runtimepng/static_session_arctic.png`. The remaining 9,136 IDs are
@@ -1301,6 +1318,12 @@ reproduces **422 / 9,136**; the unmatched records are **valid metadata** — tag
 (8,592) and 88 (544), and **non-zero sizes** (no zero placeholders) — so they are genuine records without a
 file-backed path, not empty slots. The earlier 0-hit scan was `.dds`-only and missed the `.png`
 session-map/UI images.
+
+**`+0x08` stays UNKNOWN (2026-11-29).** The word behaves like a width in its high half for most records
+(`size = (f8>>16)·h·4` fits 7,708/9,558; `·2` fits 8,365) but 1,193–1,850 records fit neither, and the low
+half is not a height (594 distinct values). The consumer route is closed: `GetInfo 0x141fcdc60` has exactly
+one caller, `sub_14421f370`, which is a debug stub (`breakpoint()`). Numbers in
+`docs/evidence/ANNO1800-IMAGEINFOS-2026-11-29.md`.
 
 **Payload semantics (2026-11-28).** The record's `+0x18/+0x1C` size is exactly `w*h*4` for format 28
 (RGBA8) and `w*h*3` for format 88 on every matched and unmatched record (one 2.0-ratio anomaly). There are
@@ -1707,10 +1730,10 @@ FileDB   0x1400982f0 ctor  0x14009c4b0 ReadFromFile(+MD5)  0x140099120 footer  0
 | `file.db` index + override (newest copy) | have | §4 `--latest-audit` stale 0 | DS |
 | FileDB dialect A + B readers | have (BBDom + catalogue decoder) | §5, catalogue §9 | DS |
 | `file.db` entry per-field decoder in the exe | missing (OPEN) | §O | DS |
-| `checksum.db` layout | missing | §O | DS |
-| imageinfos.dat key names | missing | §8.5 | DS |
-| `2052503.sp` | NOT FOUND (unknown) | §8.2 | DS |
-| `.a7t` session HeightMap consumer | missing | §7.3, water §S | VW |
+| `checksum.db` layout | have | §3.1 (double MD5 + salt); re-verified 2026-11-29 | DS |
+| imageinfos `+0x08` word | **UNKNOWN** (key names are done) | §8.5; fits 7,708/9,558 at 4 B/px, 8,365 at 2 B/px; `GetInfo` caller is a debug stub | DS |
+| `2052503.sp` | NOT FOUND — measured: 1 file, `u32 397` + 8 B + 397 B body; every standard codec and XOR path fails (2026-11-29) | §8.2 | DS |
+| `.a7t` session HeightMap consumer | **have** (consumer found) | §7.3 consumer paragraph; `sub_14116df00`/`sub_14116ed10` → terrain pages | VW |
 | per-extension loader for `.dds`/`.rdp`/`.ifo` | missing | §9.3 | DS |
 
 ### N.1 Remaining gate tokens, grouped by source (noise / kept in the linked file)

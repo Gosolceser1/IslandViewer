@@ -988,7 +988,9 @@ draws 331 patches with 0 D3D12 validation errors (`--debug-device`), and the A/B
 **301/301 exit 0, 0 failed, DX12 true, 0 D3D12 errors**, every log naming the shipped surface and the
 sky cube (one E_OUTOFMEMORY at three concurrent viewers was retried alone and passed; re-run after the
 one-Map upload as **301/301**, same report shape). Tests 720/720, then **722/722** after the upload
-change.
+change, then **734/734** after the Water-row grid. The Water row is applied from the preset:
+`ISLAND_WATER_TIER=2/1/0` renders a 129×129 / 65×65 / 33×33 shared grid, 331 patches, 0 D3D12 errors
+(A10.8).
 The no-river island `moderate_dst_01` now creates `cSkyRenderTarget` and draws 326 patches with 0
 D3D12 validation errors; before the sky-cube follow-up it bound a null view. `cWaterRippleBumpMap` is
 the shipped 256×256×16 BC3 volume (rain only). The per-call blocks are written with **one Map per
@@ -1096,9 +1098,34 @@ Re-confirmed after the river fix (A18.6): near quad-vs-patch **404,394 px (43.88
 
 - Wave normal is a per-pixel gradient of `cSmallWaveGradientMap`/`cLargeWaveGradientMap`, not geometric (as shipped); under MSAA and at joins the shading normal is smoother (or sharper) than the triangle.
 - `cPropBlurredVisibilityTex` is **inactive** (dead producer, `ANNO1800-11` §4.3a); `cUnderwaterHeightMap` builder effect **HAVE**, viewer build **OPEN**.
-- Dry-patch cull and the no-cull seam technique not reproduced (`water.patch.drycull`, `water.patch.seams`); cascade extent still the camera far plane (`water.patch.extent`).
+- Dry-patch cull and the no-cull seam technique are drawn (`Water/WaterDryCells.cs`; shipped `WaterFFT_TriList`), but the **edge index packing** is still the viewer's binary 2:1 stitch, not the engine's per-side table (A10.8). Cascade extent still the camera far plane (`water.patch.extent`).
 - The 8 m .. 128 m ladder resolves the FFT field to ~6 cm at the eye and ~1 m at 128 m; detail shorter than vertex spacing only in shading.
 - Omission baseline (`docs/audit/OMISSION-BASELINE-*.json`) needs a rebuild on the next accepted all-island run: one code removed, two added.
+
+#### A10.8 The engine's index-set builder (`FUN_141ec29b0` -> `FUN_141ec6cb0` + `FUN_141ec6530`)
+
+Resolved from the decompilation on 2026-11-29 (the functions the Binary Ninja screenshots show):
+
+| function | what it does |
+|---|---|
+| `FUN_141ec6cb0` | writes one **serpentine triangle strip** over a rectangle `{x0,y0,x1,y1}` in the shared `(settings+0xfc+1)`-wide vertex grid; alternates row direction and returns the index count. The full-grid count is `2n²+2n` (8,320 at n=64, 33,024 at n=128), matching the captured 8,320/8,190. |
+| `FUN_141ec6530` | writes the **four edge triangle lists** for that rectangle. Each side has its own subdivision count `param_2..5` = **0, n/2 or n/4**; a side with 0 is skipped (the strip covers it), n/2 is the 2:1 stitch, n/4 is a **4:1** stitch. This is not the viewer's single `AddStitch` fan. |
+| `FUN_141ec29b0` | builds the whole **index-set table** once at n = `settings+0xfc` (32/64/128 for Water tiers 0/1/2): for every LOD level and every 3^4 = 81 per-side combination it stores 6 ints — strip vertex start, strip index count−2, strip index offset, list vertex start, list triangle count, list index offset. The draw then issues one strip (`TriStrip`, cull) or one seam list (`TriList`, no cull) per patch. |
+
+The viewer's `OceanPatchMesh.BuildIndices` caches **16 binary drop masks** and closes a dropped side with
+one 2:1 fan. That is geometrically equivalent to the engine for a 2:1 neighbour and is what the
+population gate exercises. It does not implement the engine's n/4 (4:1) side, so a patch whose
+neighbour is four LODs coarser would not share the engine's edge. The engine's table also gives the
+exact 288/570 seam-list counts; the viewer's combined edge list has its own count. This is the last
+**geometry** difference; it does not affect the shader, the bindings or the 301/301 gate.
+
+The Water tier itself is `settings+0xfc` = 32/64/128 cells per side (tier 0/1/2, applier
+`0x14f8dc270`); the capture's 8,192/8,320 came from n=64 (tier 1), which is why the raw counts differ.
+The viewer now applies the engine's **Water row**: `WaterQuality.Tier` is the preset's `Water` option
+(`engine.ini` `RenderEngine.<preset>.Water`, read by `GameQualityPreset.From`), `WaterQuality.GridCells`
+maps it to 32/64/128, and `WaterPass.Load` constructs `OceanPatchMesh` with that value (the
+`ISLAND_WATER_TIER=0|1|2` diagnostic forces a row). The default/no-preset path keeps the captured
+tier-2 128; the mesh's shared grid is `(cells+1)²` at every tier.
 
 ---
 

@@ -85,6 +85,7 @@ internal static class ViewerSwitches
 	private static readonly string[] TextSwitches =
 	[
 		"ISLAND_WATER_SURF_DUMP",
+		"ISLAND_WATER_TIER",
 		"ISLAND_WATER_REFLECTION_DUMP",
 		"ISLAND_ORBIT_CAPTURE",
 		"ISLAND_BAKE_TEST",
@@ -183,6 +184,9 @@ internal static class ViewerSwitches
 
 	/// <summary>Default on: draw the shipped <c>WaterFFT_TriStrip</c>/<c>WaterFFT_TriList</c> passes instead of the <c>Water.hlsl</c> port. Set 0 for the A/B arm.</summary>
 	public static bool ShippedOceanSurface => !string.Equals(Text("ISLAND_SHIPPED_OCEAN_SURFACE"), "0", StringComparison.Ordinal);
+
+	/// <summary>Diagnostic <c>ISLAND_WATER_TIER=0|1|2</c>: forces the engine's Water row (32/64/128 cells) instead of the preset.</summary>
+	public static int? WaterTier => Text("ISLAND_WATER_TIER") is { Length: 1 } text && text[0] is >= '0' and <= '2' ? text[0] - '0' : null;
 
 	public static bool WaterNoDisplacement => One("ISLAND_WATER_NO_DISPLACEMENT");
 
@@ -391,3 +395,4 @@ internal static class ViewerSwitches
 		}
 	}
 }
+

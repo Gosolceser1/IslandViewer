@@ -22,10 +22,23 @@ internal static class PropConstantLayout
 	public const int TextureFlags = 49;       // toneMap.y: EncodeTextureFlags
 	public const int TerrainRepetition = 50;  // toneMap.z: cTerrainTexRepetition (0 = ENABLE_TERRAIN_MATERIAL off)
 	public const int TerrainFlags = 51;       // toneMap.w: bit0 tint, bit1 grit, bit2 adapt-to-terrain-normal
-	public const int AdaptTerrainHeight = 52; // post.x: 1 when AdaptTerrainHeight and the height map is bound
+	public const int AdaptTerrainHeight = 52; // post.x: the terrain-adapt mode (see TerrainAdapt*), 0 = none
 	public const int InstanceY = 53;          // post.y: the instance's world y
 	public const int EmissiveX = 54;          // post.z
 	public const int EmissiveY = 55;          // post.w
+
+	/// <summary>No terrain adaptation: the vertex keeps its world Y.</summary>
+	public const float TerrainAdaptNone = 0f;
+
+	/// <summary><c>ADJUST_TO_TERRAIN_HEIGHT</c>: <c>y += h - objectY</c> (functions_terrain.fxh:295-303).</summary>
+	public const float TerrainAdaptRelative = 1f;
+
+	/// <summary>
+	/// <c>ABSOLUTE_TERRAIN_ADAPTION</c>: <c>y = h + 0.01</c> (model_base.fxh:487-488). The value is the
+	/// mode word Prop.hlsl and the shadow shader branch on; 2 and 3 are already the decal align modes and
+	/// 4 the decal-grid mode, so the absolute arm is the next free value.
+	/// </summary>
+	public const float TerrainAdaptAbsolute = 5f;
 
 	/// <summary>
 	/// toneMap.y bit mask, read by <c>PropPS</c>: bit0 diffuse bound, bit1 metallic bound, bit2

@@ -19,6 +19,8 @@ internal static class ShadowShader
 			row_major float4x4 world;               // dwords 16..31
 			float alphaRef;                         // dword 32
 			// prop_simple_pbr.fx:278-289. positionYOS (data3.y) has no recovered producer, so it stays 0.
+			// adaptTerrainHeight is the mode: 1 relative (functions_terrain.fxh:295-303), 5 absolute
+			// (model_base.fxh:487-488, y = h + 0.01).
 			float adaptTerrainHeight;
 			float objectY;
 			float heightRecX;
@@ -75,15 +77,16 @@ internal static class ShadowShader
 		{
 			PropShadowOutput output;
 			float4 worldPosition = mul(float4(input.position, 1.0f), world);
-			// prop_simple_pbr.fx:285-289, AdaptPropToTerrainHeight (prop_simple_pbr.fx:118-124)
-			// which is AdjustToTerrainHeight (functions_terrain.fxh:295-303).
+			// prop_simple_pbr.fx:285-289, AdaptPropToTerrainHeight (prop_simple_pbr.fx:118-124).
+			// Mode 1 is AdjustToTerrainHeight (functions_terrain.fxh:295-303); mode 5 is
+			// ABSOLUTE_TERRAIN_ADAPTION, y = h + 0.01 (model_base.fxh:487-488).
 			if (adaptTerrainHeight > 0.5f)
 			{
 				float3 adjusted = worldPosition.xyz;
 				adjusted.y += positionYOS;
 				float2 texCoord = (adjusted.xz + 0.25f) * float2(heightRecX, heightRecZ);
 				float h = terrainHeightTex.SampleLevel(heightSampler, texCoord, 0.0f);
-				worldPosition.y = adjusted.y + (h - objectY);
+				worldPosition.y = adaptTerrainHeight > 4.5f ? h + 0.01f : adjusted.y + (h - objectY);
 			}
 			output.position = mul(worldPosition, lightViewProjection);
 			output.uv = input.uv;

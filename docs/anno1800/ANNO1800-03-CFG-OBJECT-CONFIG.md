@@ -307,6 +307,18 @@ Listed as `tag count`; unless a meaning is given, the source row said "shipped k
 - **Terrain adaption:** `TerrainAdaption` 27,046 (mode), `ADJUST_TO_TERRAIN_HEIGHT` 26,921 (vertex Y follows terrain),
   `VERTEX_COLORED_TERRAIN_ADAPTION` 25,762 (uses vertex colour), `ABSOLUTE_TERRAIN_ADAPTION` 24,833 (absolute, not
   relative), `cAdjustToTerrainHeight` 574, `cUseTerrainTinting` 24,736 (terrain tint multiplies), `cUseTerrainGrit` 700.
+  **Implemented 2026-11-29:** the three flags are read (`ObjectConfig.ModelMaterial.TerrainAdaption`).
+  `ADJUST_TO_TERRAIN_HEIGHT` is a material **constant**, not a compile define
+  (`model_materials.fxh:221`, `model_common.fxh:148`); it gates the whole block, and the two variants are
+  compile defines inside it: `ABSOLUTE_TERRAIN_ADAPTION` replaces the relative arm with
+  `y = SampleTerrainHeightMap(xz) + 0.01` (`model_base.fxh:487-488`) and
+  `VERTEX_COLORED_TERRAIN_ADAPTION` lerps the result by `1 - Color.r`
+  (`model_base.fxh:493-498`). The variant also derives `VERTEX_COLOR_ENABLED` from the latter
+  (`model_materials.fxh:415-418`), so the shipped model shader reproduces the combined arm exactly.
+  The viewer clears the instance `NoTerrainAdapt` bit for every arm; its own Prop.hlsl evaluates the
+  relative (mode 1) and absolute (mode 5) arms, and a vertex-coloured part that falls back from the
+  shipped pass is reported because Prop.hlsl's vertex layout has no model vertex colour. Evidence:
+  `docs/evidence/ANNO1800-TERRAIN-ADAPTION-2026-11-29.md`.
 - **Environment / reflection:** `cUseLocalEnvironmentBox` 24,494 (object's local reflection box),
   `cEnvironmentBoundingBox.x` / `cEnvironmentBoundingBox.y` / `cEnvironmentBoundingBox.z` / `cEnvironmentBoundingBox.w`
   24,494 each, `cDynamicEnvironment` 1,313, `EXCLUDE_FROM_SSR_ENABLED` 1,313, `cBaseReflectivity` 212,

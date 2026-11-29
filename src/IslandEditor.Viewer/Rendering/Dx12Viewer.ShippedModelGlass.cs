@@ -76,11 +76,15 @@ public sealed partial class Dx12Viewer
 			{
 				// The material's own switches, NUM_BONES_PER_VERTEX and the engine's per-object set (0x141cb02a0, the rule the
 				// model_water path documents) - the selector is the model family's, not water-specific.
-				HashSet<string> locals = ShippedModelLocals(family, fields);
+				HashSet<string> locals = ShippedModelLocals(source, "data/shaders/fx/model_glass.fx", family, fields);
 				string? path = family.Find(locals);
 				if (path == null)
 				{
 					reason = $"no shipped variant for [{string.Join(' ', locals.Order(StringComparer.Ordinal))}]";
+				}
+				else if (TerrainAdaptionDeficit(family, model.TerrainAdaption) is { } deficit)
+				{
+					reason = "the compiled model_glass family carries no {deficit} variant, so the material's terrain adaption cannot run; the part stays on Prop.hlsl";
 				}
 				else
 				{
@@ -163,7 +167,7 @@ public sealed partial class Dx12Viewer
 						{
 							if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 							{
-								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten);
+								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten, MaterialSchemaFor(source, "data/shaders/fx/model_glass.fx"));
 								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ShippedModelBlockBytes), ShippedModelBlockBytes), handle);
 								nextBlock++;
 							}
@@ -207,7 +211,7 @@ public sealed partial class Dx12Viewer
 		_modelGlassMaterials.Unmap(0, null);
 		foreach (string name in unwritten)
 		{
-			Log.NotFound("NF-MODEL-GLASS", "modelglass.constant:" + name, $"model_glass: material constant {name} is declared by the compiled variant but at least one ShaderID 2 material of this scene does not carry the field; it stays 0 there (the .fx annotation default is the editor's, not applied)", "Warning");
+			Log.NotFound("NF-MODEL-GLASS", "modelglass.constant:" + name, $"model_glass: material constant {name} is declared by the compiled variant but at least one ShaderID 2 material of this scene does not carry the field; neither that material nor the compiled variant's RDEF default table carries a value, so it stays 0", "Warning");
 		}
 
 		HashSet<int> glassModels = [.. _propMeshByModel.Where(pair => pair.Value.ModelGlass != null).Select(pair => pair.Key)];

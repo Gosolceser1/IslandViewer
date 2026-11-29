@@ -224,6 +224,11 @@ public sealed class ObjectConfig
 		"cUseLocalEnvironmentBox",
 		"cEnvironmentBoundingBox.x", "cEnvironmentBoundingBox.y", "cEnvironmentBoundingBox.z", "cEnvironmentBoundingBox.w",
 		"ADJUST_TO_TERRAIN_HEIGHT", "ABSOLUTE_TERRAIN_ADAPTION", "VERTEX_COLORED_TERRAIN_ADAPTION",
+		// The 14 writer section markers documented in ANNO1800-03 §5.5: a single element whose value is
+		// its own name (e.g. <Glow>Glow</Glow>), not a material key. They carry no value to apply, and
+		// reporting them as "unread elements" buried the real gaps.
+		"Common", "Glow", "WindRipples", "Wind", "TerrainIntegration", "Environment", "ShinySpots",
+		"TerrainAdaption", "BackFace", "Transparency", "TiledTint", "TerrainMaterial", "ShadowNoise", "Arctic",
 	};
 
 	/// <summary>
@@ -600,6 +605,7 @@ public sealed class ObjectConfig
 			ContainerFrame placed = LinkFrame(node.Source, models).Compose(position, rotation, scale);
 			models.Add(new ObjectModel(file.Replace('\\', '/').Trim(), materials, placed.Position, placed.Rotation, placed.Scale, invisibleAtStart)
 			{
+				Animations = ReadAnimations(node.Source),
 				Gate = JoinGate(placed.Gate, GateOf(node.Source, models)),
 				IsCloth = string.Equals(type, "CLOTH", StringComparison.Ordinal),
 			});
@@ -689,6 +695,15 @@ public sealed class ObjectConfig
 	/// </summary>
 	private static void Census(EngineConfig.EngineConfigNode node, string documentPath)
 	{
+		// A ShaderID 2/7/8 material's scalar leaves are all stored by ReadMaterial in
+		// ObjectMaterial.ModelWaterFields and consumed by name (RDEF) in the model_glass/model_water/
+		// model_pbr writers. The schema leaves them Unread because it has no per-shader field table;
+		// reporting them as "no viewer consumer" was false (76 RO-CFG-ELEMENT lines on the prologue).
+		if (string.Equals(node.Type?.Name, "MATERIAL", StringComparison.Ordinal)
+			&& node.Get<int>("ShaderID") is ModelGlassShaderId or ModelWaterShaderId or ModelPbrShaderId)
+		{
+			return;
+		}
 		// Only tags the type's engine serializer does not read (EngineConfigNode.Unread) and no viewer consumer reads
 		// (ConsumedNames: the material/decal/model keys read from the element text) are reported, per ConfigType.
 		foreach (EngineConfig.EngineUnread unread in node.Unread)
@@ -791,6 +806,34 @@ public sealed class ObjectConfig
 	/// omission — it is the reason the union does not match the shipped numbers.
 	/// </para>
 	/// </summary>
+	/// <summary>
+	/// Every <c>&lt;Config&gt;&lt;ConfigType&gt;ANIMATION</c> child of a MODEL's <c>&lt;Animations&gt;</c>
+	/// list, in document order (serializer <c>0x141c8ba80</c>: <c>FileName</c>, <c>LoopCount</c>,
+	/// <c>Scale</c>). A field the document omits stays null so the caller reports it instead of assuming
+	/// the reference tool's default.
+	/// </summary>
+	private static List<ObjectAnimation> ReadAnimations(PropNode model)
+	{
+		List<ObjectAnimation> animations = [];
+		if (model.Child("Animations") is not { } list)
+		{
+			return animations;
+		}
+		foreach (PropNode child in list.Children)
+		{
+			if (!string.Equals(child.Text("ConfigType"), "ANIMATION", StringComparison.Ordinal)
+				|| child.Text("FileName") is not { Length: > 0 } file)
+			{
+				continue;
+			}
+			int? loops = int.TryParse(child.Text("LoopCount"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedLoops)
+				? parsedLoops
+				: null;
+			animations.Add(new ObjectAnimation(file.Replace('\\', '/').Trim(), loops, Float(child, "Scale")));
+		}
+		return animations;
+	}
+
 	private static (Vector3 Position, Quaternion Rotation, Vector3 Scale) ReadOrientation(PropNode model)
 	{
 		// The orientation lives inside <Transformer><Config>, and that Config node is the one whose
@@ -1021,7 +1064,21 @@ public sealed record ObjectModel(
 
 	/// <summary>A CLOTH entry: drawn like a MODEL, but not counted by an OBJECTLINK_TRANSFORM's ModelID.</summary>
 	public bool IsCloth { get; init; }
+
+	/// <summary>
+	/// The <c>&lt;Animations&gt;</c> children of this MODEL, in document order: the clips the engine may
+	/// play on it (serializer <c>0x141c8ba80</c>: <c>FileName</c>, <c>LoopCount</c>, <c>Scale</c>).
+	/// Read since 2026-11-28; which clip runs is gameplay state (the SEQUENCE track system), so a placed
+	/// object carries the list and not the choice.
+	/// </summary>
+	public IReadOnlyList<ObjectAnimation> Animations { get; init; } = [];
 }
+
+/// <summary>
+/// One <c>ANIMATION</c> entry of a MODEL: the clip file and its authored loop/scale. A field the document
+/// does not carry stays null instead of being given the reference tool's default.
+/// </summary>
+public sealed record ObjectAnimation(string FileName, int? LoopCount, float? Scale);
 
 /// <summary>
 /// One <c>DECAL</c> node of <c>&lt;Type&gt;Terrain</c>. <paramref name="ExtentX"/> and <paramref name="ExtentZ"/>
@@ -1110,6 +1167,34 @@ public sealed record ObjectFile(string FileName, Vector3 Position, Quaternion Ro
 /// hardcoded <c>#define ALPHA_REF 0.3</c> (<c>model_materials.fxh:39</c>). The value is kept so the
 /// caller can report the materials whose authored threshold it is not honouring.
 /// </param>
+/// <summary>
+/// The terrain-adaptation arm a <c>MATERIAL</c> asks for. The shipped model vertex shader runs the
+/// adaptation block only when the material's <c>ADJUST_TO_TERRAIN_HEIGHT</c> constant is set
+/// (<c>model_materials.fxh:221</c>, <c>model_common.fxh:148</c>), then chooses the arm inside it:
+/// <c>ABSOLUTE_TERRAIN_ADAPTION</c> is a compile define that replaces the world Y with the sampled
+/// height + 0.01 (<c>model_base.fxh:487-488</c>), otherwise <c>AdjustToTerrainHeight</c> adds
+/// <c>h - objectY</c> (<c>functions_terrain.fxh:295-303</c>).
+/// <c>VERTEX_COLORED_TERRAIN_ADAPTION</c> then lerps the adapted Y by <c>1 - Color.r</c> when the
+/// variant also defines <c>VERTEX_COLOR_ENABLED</c> (<c>model_base.fxh:493-498</c>).
+/// </summary>
+public enum ObjectTerrainAdaption
+{
+	/// <summary>The vertex keeps its world Y (no adaptation block, or <c>ADJUST_TO_TERRAIN_HEIGHT</c> absent).</summary>
+	None,
+
+	/// <summary><c>ADJUST_TO_TERRAIN_HEIGHT</c> only: <c>y += h - objectY</c>.</summary>
+	Relative,
+
+	/// <summary><c>ABSOLUTE_TERRAIN_ADAPTION</c>: <c>y = h + 0.01</c>.</summary>
+	Absolute,
+
+	/// <summary><c>VERTEX_COLORED_TERRAIN_ADAPTION</c> only: relative, then lerped by <c>1 - Color.r</c>.</summary>
+	VertexColored,
+
+	/// <summary>Both flags: absolute, then the vertex-colour lerp.</summary>
+	AbsoluteVertexColored,
+}
+
 public sealed record ObjectMaterial(
 	string? DiffusePath,
 	string NormalPath,
@@ -1146,6 +1231,19 @@ public sealed record ObjectMaterial(
 
 	/// <summary><c>VERTEX_COLORED_TERRAIN_ADAPTION</c>: the adapted y is lerped by 1 − vertex color.r (model_base.fxh).</summary>
 	public bool VertexColoredTerrainAdaption { get; init; }
+
+	/// <summary>
+	/// The arm the shipped vertex shader would take for this material. <c>ADJUST_TO_TERRAIN_HEIGHT</c> is
+	/// the runtime gate of the whole adaptation block (<c>model_materials.fxh:221</c> as a material
+	/// constant, <c>model_common.fxh:148</c>), so the two variant tags alone adapt nothing; within the
+	/// block <c>ABSOLUTE_TERRAIN_ADAPTION</c> replaces the relative arm and
+	/// <c>VERTEX_COLORED_TERRAIN_ADAPTION</c> lerps its result.
+	/// </summary>
+	public ObjectTerrainAdaption TerrainAdaption =>
+		!AdjustToTerrainHeight ? ObjectTerrainAdaption.None
+		: AbsoluteTerrainAdaption
+			? VertexColoredTerrainAdaption ? ObjectTerrainAdaption.AbsoluteVertexColored : ObjectTerrainAdaption.Absolute
+			: VertexColoredTerrainAdaption ? ObjectTerrainAdaption.VertexColored : ObjectTerrainAdaption.Relative;
 
 	/// <summary>The <c>Common [ModelWater]</c> parameters, or null when the material is not model water.</summary>
 	public ModelWaterMaterial? ModelWater { get; init; }

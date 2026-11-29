@@ -383,6 +383,13 @@ public sealed partial class Dx12Viewer
 				{
 					heightGpu.Ptr += (ulong)(increment * (uint)_props.HeightDescriptor);
 				}
+				if (mesh.VertexColouredAdapt && _terrainAdaptShadowReported.Add(mesh))
+				{
+					// The shadow pass' prop layout has no model vertex colour, so the vertex-coloured lerp
+					// cannot run there; the caster takes the same arm without the lerp and says so.
+					Log.Omission("RO-TERRAIN-ADAPT-VARIANT", "placement.terrain-adapt.shadow",
+						$"shadow terrain adaption: {System.IO.Path.GetFileName(_propScene!.Models[instance.FileIndex].DeclaredPath)} requests VERTEX_COLORED_TERRAIN_ADAPTION; the shadow vertex layout has no model vertex colour, so the caster takes the {(mesh.ShadowTerrainAdaptMode == PropConstantLayout.TerrainAdaptAbsolute ? "absolute" : "relative")} arm without the 1 - Color.r lerp");
+				}
 				_shadowPass.DrawProps(
 					_commandList,
 					mesh.VertexBuffer.GPUVirtualAddress,
@@ -394,7 +401,11 @@ public sealed partial class Dx12Viewer
 					_props.SrvHeap,
 					diffuse,
 					heightGpu,
-					instance.AdaptTerrainHeight && _propHeightBound,
+					_propHeightBound
+						? mesh.FromPropDocument
+							? (instance.AdaptTerrainHeight ? PropConstantLayout.TerrainAdaptRelative : PropConstantLayout.TerrainAdaptNone)
+							: mesh.ShadowTerrainAdaptMode
+						: PropConstantLayout.TerrainAdaptNone,
 					instance.Position.Y,
 					_heightRecX,
 					_heightRecZ);

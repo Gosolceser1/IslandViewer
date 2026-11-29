@@ -44,6 +44,7 @@ public sealed partial class Dx12Viewer
 	private double _modelPbrLogTime = -10;
 	private readonly Dictionary<ShippedModelVariant1800, ShippedModelVariant1800> _modelPbrPrePasses = [];
 	private readonly Dictionary<PropGpuMesh, int> _modelPbrBones = [];
+	private readonly Dictionary<PropGpuMesh, ShippedModelAnimation> _modelPbrAnimation = [];
 	private int _modelPbrMatrixCapacity;
 
 	/// <summary>
@@ -128,17 +129,26 @@ public sealed partial class Dx12Viewer
 			{
 				// The material's own switches, NUM_BONES_PER_VERTEX and the engine's per-object set (0x141cb02a0, the rule the
 				// model_water path documents) - the selector is the model family's, not water-specific.
-				HashSet<string> locals = ShippedModelLocals(family, fields);
+				// WATER_CUTOUT_ENABLED is a pre-pass state define (model_footer.fxh:473-482), not a colour-shader
+				// define: the colour variant must be selected without it, then the colour PSO writes the same
+				// stencil bit. Including it made every water-cutout material miss its colour variant (NF-MODEL-PBR).
+				HashSet<string> locals = ShippedModelLocals(source, "data/shaders/fx/model_pbr.fx", family, fields);
+				bool waterCutout = fields.GetValueOrDefault("WATER_CUTOUT_ENABLED") == "1";
+				locals.Remove("WATER_CUTOUT_ENABLED");
 				string? path = family.Find(locals);
 				if (path == null)
 				{
 					reason = $"no shipped variant for [{string.Join(' ', locals.Order(StringComparer.Ordinal))}]";
 				}
+				else if (TerrainAdaptionDeficit(family, model.TerrainAdaption) is { } deficit)
+				{
+					reason = "the compiled model_pbr family carries no {deficit} variant, so the material's terrain adaption cannot run; the part stays on Prop.hlsl";
+				}
 				else
 				{
 					try
 					{
-						ShippedModelVariant1800? variant = ModelPbrVariant(source, path, format);
+						ShippedModelVariant1800? variant = ModelPbrVariant(source, path, format, waterCutout);
 						if (variant == null)
 						{
 							reason = $"the compiled pass declares no {ModelPbrStateBlock} state block";
@@ -150,7 +160,7 @@ public sealed partial class Dx12Viewer
 						else
 						{
 							drawn.Add((model, mesh, variant));
-							RecordShaderChoice(mesh, new ShaderChoice("model_pbr", "model_pbr.fx", path, variant.Technique.Name, locals.Order(StringComparer.Ordinal).ToList(), null));
+							RecordShaderChoice(mesh, new ShaderChoice("model_pbr", "model_pbr.fx", path, variant.Technique.Name, locals.Order(StringComparer.Ordinal).ToList(), waterCutout ? "water cut-out: the colour pass writes WATER_CUTOUT_STENCIL_REF before the ocean draw" : null));
 						}
 					}
 					catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidDataException or InvalidOperationException or KeyNotFoundException or ArgumentException)
@@ -215,7 +225,7 @@ public sealed partial class Dx12Viewer
 						{
 							if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 							{
-								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten);
+								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten, MaterialSchemaFor(source, "data/shaders/fx/model_pbr.fx"));
 								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ShippedModelBlockBytes), ShippedModelBlockBytes), handle);
 								nextBlock++;
 							}
@@ -256,11 +266,27 @@ public sealed partial class Dx12Viewer
 			}
 			mesh.ModelPbr = new ShippedModelMesh1800 { Variant = variant, MaterialTables = tables, VertexBuffers = buffers, Stride = (uint)model.Mesh.RawStride };
 			_modelPbrBones[mesh] = BoneMatrixCount(model);
+			// A skinned part may carry <Animations> in the config that authored it. The first clip that
+			// passes the bind check is played (ShippedModelAnimation); the rest keep the rest pose and say
+			// why.
+			if (_modelPbrBones[mesh] > 1 && ViewerSwitches.ModelAnim)
+			{
+				string animationReason = "";
+				if (ShippedModelAnimation.Resolve(source, model, out animationReason) is { } animation)
+				{
+					_modelPbrAnimation[mesh] = animation;
+					Console.WriteLine($"shipped  model_pbr: {model.DeclaredPath} plays {animation.ClipPath} ({animation.Skeleton.Joints.Count} joint(s), {animation.Duration:0.###} s, wrapped by the clip's own duration)");
+				}
+				else if (animationReason.Length > 0 && animationReason != "the MODEL carries no <Animations>")
+				{
+					Log.Omission("RO-MODEL-PBR-REST-POSE", "modelpbr.restpose:" + Path.GetFileName(model.DeclaredPath), $"model_pbr: {model.DeclaredPath} stays in its rest pose: {animationReason}");
+				}
+			}
 		}
 		_modelPbrMaterials.Unmap(0, null);
 		foreach (string name in unwritten)
 		{
-			Log.NotFound("NF-MODEL-PBR", "modelpbr.constant:" + name, $"model_pbr: material constant {name} is declared by the compiled variant but at least one ShaderID 8 material of this scene does not carry the field; it stays 0 there (the .fx annotation default is the editor's, not applied)", "Warning");
+			Log.NotFound("NF-MODEL-PBR", "modelpbr.constant:" + name, $"model_pbr: material constant {name} is declared by the compiled variant but at least one ShaderID 8 material of this scene does not carry the field; neither that material nor the compiled variant's RDEF default table carries a value, so it stays 0", "Warning");
 		}
 
 		HashSet<int> pbrModels = [.. _propMeshByModel.Where(pair => pair.Value.ModelPbr != null).Select(pair => pair.Key)];
@@ -271,7 +297,7 @@ public sealed partial class Dx12Viewer
 		if (skinnedParts > 0)
 		{
 			Log.Omission("RO-MODEL-PBR-REST-POSE", "modelpbr.restpose",
-				$"model_pbr: {skinnedParts} skinned ShaderID 8 part(s) draw their own NUM_BONES_PER_VERTEX variant in the rest pose - no animation is decoded, so every bone matrix is the instance's world matrix (the bone matrix is the full model-to-world matrix and GetBoneMatrixIndices adds the vertex's BLENDINDICES*255 to the world-matrix index, model_base.fxh:235-259,311-392); {_modelPbrMatrixCapacity} matrices for {_modelPbrCapacity} instance(s)");
+				$"model_pbr: {skinnedParts} skinned ShaderID 8 part(s) draw their own NUM_BONES_PER_VERTEX variant; {_modelPbrAnimation.Count} of them play a shipped clip and {skinnedParts - _modelPbrAnimation.Count} stay in the rest pose (reason per part above; the pairing must reproduce the bind at the clip's first frame within 2 degrees, the check ANNO1800-04 §7.4b records); {_modelPbrMatrixCapacity} matrices for {_modelPbrCapacity} instance(s)");
 		}
 		EnsureShippedFrameResources(drawn[0].Variant.Buffers);
 
@@ -281,9 +307,9 @@ public sealed partial class Dx12Viewer
 		Log.Omission("RO-MODEL-PBR", "modelpbr.instance", "model_pbr: cModelInstanceDataBuffer is packed as the model_water path packs it (colour ARGB4444, packed object Y + EffectsEnabled + NoTerrainAdapt, no sequence time); the engine's CModelConfig::m_ModelConstant producer is not traced");
 	}
 
-	private ShippedModelVariant1800? ModelPbrVariant(ArchiveGameDataSource source, string path, string vertexFormat)
+	private ShippedModelVariant1800? ModelPbrVariant(ArchiveGameDataSource source, string path, string vertexFormat, bool waterCutout = false)
 	{
-		string key = path + "|" + vertexFormat;
+		string key = path + "|" + vertexFormat + (waterCutout ? "|watercutout" : "");
 		if (_modelPbrVariants.TryGetValue(key, out ShippedModelVariant1800? existing))
 		{
 			return existing;
@@ -307,6 +333,27 @@ public sealed partial class Dx12Viewer
 		}
 		ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
 		GraphicsPipelineStateDescription description = ShippedPipelines.Pipeline(document, effect, pass, slot, root, ShippedPipelines.InputLayout(vertexFormat), [Format.R16G16B16A16_Float], FrameDepthFormat, _msaaSamples);
+		if (waterCutout)
+		{
+			// model_footer.fxh:473-482: StencilEnable, fail/zfail KEEP, pass REPLACE, func ALWAYS,
+			// read/write mask WATER_CUTOUT_STENCIL_REF. The engine writes it in sbModelNormalsDepth;
+			// the viewer writes the same bit in the colour pass, which runs before the ocean.
+			uint cutoutRef = (uint)WaterStencil.For(_renderPath.Game).OceanCutoutRef;
+			DepthStencilDescription cutout = description.DepthStencilState;
+			DepthStencilOperationDescription face = new()
+			{
+				StencilFailOp = StencilOperation.Keep,
+				StencilDepthFailOp = StencilOperation.Keep,
+				StencilPassOp = StencilOperation.Replace,
+				StencilFunc = ComparisonFunction.Always,
+			};
+			cutout.StencilEnable = true;
+			cutout.StencilReadMask = (byte)cutoutRef;
+			cutout.StencilWriteMask = (byte)cutoutRef;
+			cutout.FrontFace = face;
+			cutout.BackFace = face;
+			description.DepthStencilState = cutout;
+		}
 		Console.WriteLine($"shipped  model_pbr: {pass.StateBlocks[slot]} -> depth {description.DepthStencilState.DepthEnable}/{description.DepthStencilState.DepthFunc}/{description.DepthStencilState.DepthWriteMask}, cull {description.RasterizerState.CullMode}, blend {description.BlendState.RenderTarget[0].BlendEnable} {description.BlendState.RenderTarget[0].SourceBlend}/{description.BlendState.RenderTarget[0].DestinationBlend}");
 		ID3D12PipelineState pipeline = _device.CreateGraphicsPipelineState(description);
 		ShippedPipelines.PipelineState state = ShippedPipelines.ApplyStates(document.RenderStates[pass.StateBlocks[slot]]);
@@ -331,7 +378,11 @@ public sealed partial class Dx12Viewer
 				}
 			}
 		}
-		ShippedModelVariant1800 variant = new() { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
+		ShippedModelVariant1800 variant = new() { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = waterCutout ? (uint)WaterStencil.For(_renderPath.Game).OceanCutoutRef : state.StencilRef ?? 0 };
+		if (waterCutout)
+		{
+			Console.WriteLine($"shipped  model_pbr: {Path.GetFileName(path)} is a water cut-out variant; the colour PSO writes WATER_CUTOUT_STENCIL_REF {(uint)WaterStencil.For(_renderPath.Game).OceanCutoutRef} before the ocean draw (model_footer.fxh:473-482)");
+		}
 		_modelPbrVariants[key] = variant;
 		// sbModel is ZFunc EQUAL with no depth write (the colour pass behind a depth pre-pass), so the model's own depth comes from
 		// technique ModelNormalsDepth (model_footer.fxh:502-513, state block sbModelNormalsDepth). Its normals output has no
@@ -434,13 +485,19 @@ public sealed partial class Dx12Viewer
 				{
 					break;
 				}
-				// float4x3 in column-major storage (constants_model.fxh:66-67); one copy per bone in the rest pose.
+				// float4x3 in column-major storage (constants_model.fxh:66-67); one copy per bone. A part with
+				// a playable clip writes palette[bone] * world (the model-space skin transform then the
+				// instance), the rest keep the instance's world matrix for every bone.
+				Matrix4x4[]? palettes = _modelPbrAnimation.TryGetValue(key.Mesh, out ShippedModelAnimation? animation)
+					? animation.Palettes((float)SceneSeconds)
+					: null;
 				for (int bone = 0; bone < bones; bone++)
 				{
+					Matrix4x4 m = palettes != null && bone < palettes.Length ? Matrix4x4.Multiply(palettes[bone], w) : w;
 					Span<float> matrix = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(data.Slice((int)(matrixCursor + bone) * ShippedModelMatrixBytes, ShippedModelMatrixBytes));
-					matrix[0] = w.M11; matrix[1] = w.M21; matrix[2] = w.M31; matrix[3] = w.M41;
-					matrix[4] = w.M12; matrix[5] = w.M22; matrix[6] = w.M32; matrix[7] = w.M42;
-					matrix[8] = w.M13; matrix[9] = w.M23; matrix[10] = w.M33; matrix[11] = w.M43;
+					matrix[0] = m.M11; matrix[1] = m.M21; matrix[2] = m.M31; matrix[3] = m.M41;
+					matrix[4] = m.M12; matrix[5] = m.M22; matrix[6] = m.M32; matrix[7] = m.M42;
+					matrix[8] = m.M13; matrix[9] = m.M23; matrix[10] = m.M33; matrix[11] = m.M43;
 				}
 				Span<uint> constant = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(data.Slice(matrixRegion + ((int)index * ShippedModelInstanceBytes), ShippedModelInstanceBytes));
 				uint Nibble(float value) => (uint)Math.Clamp((int)MathF.Round(value * 15f), 0, 15);

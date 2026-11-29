@@ -282,6 +282,8 @@ public sealed partial class ShadowPass : IDisposable
 	/// <param name="alphaRef"><c>cAlphaRef</c>; negative selects the opaque pipeline.</param>
 	/// <param name="diffuseHeap">The shader-visible heap that owns <paramref name="diffuse"/>.</param>
 	/// <param name="diffuse">GPU handle of the instance's diffuse texture.</param>
+	/// <param name="terrainAdaptMode">0 none, <see cref="PropConstantLayout.TerrainAdaptRelative"/> or
+	/// <see cref="PropConstantLayout.TerrainAdaptAbsolute"/>; the shader samples the coarse height map.</param>
 	public void DrawProps(
 		ID3D12GraphicsCommandList list,
 		ulong vertexBufferAddress,
@@ -293,7 +295,7 @@ public sealed partial class ShadowPass : IDisposable
 		ID3D12DescriptorHeap? diffuseHeap = null,
 		GpuDescriptorHandle diffuse = default,
 		GpuDescriptorHandle height = default,
-		bool adaptTerrainHeight = false,
+		float terrainAdaptMode = 0f,
 		float objectY = 0f,
 		float heightRecX = 0f,
 		float heightRecZ = 0f)
@@ -324,7 +326,7 @@ public sealed partial class ShadowPass : IDisposable
 
 		ShadowConstantWriter.WriteMatrix(_constants, 16, world);
 		_constants[32] = cutout ? alphaRef : 0f;
-		_constants[33] = adaptTerrainHeight && height.Ptr != 0 ? 1f : 0f;
+		_constants[33] = height.Ptr != 0 ? terrainAdaptMode : 0f;
 		_constants[34] = objectY;
 		_constants[35] = heightRecX;
 		_constants[36] = heightRecZ;

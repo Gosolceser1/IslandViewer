@@ -253,9 +253,17 @@ PropOutput PropVS(PropInput input)
 	// consumes it (input.foliage >= 0).
 	float3 lightDirOS = normalize(mul(-lightDirection.xyz, transpose(basis)));
 	output.spot = pow(saturate(dot(input.normal, lightDirOS)), 8.0f) * 0.4f;
-	// prop_simple_pbr.fx:145-152. post.x is AdaptTerrainHeight, post.y is propPosition.y,
-	// post.zw is the height-map reciprocal (2 / map size), lightDirection.w is positionY_OS.
-	if (post.x > 3.5f)
+	// prop_simple_pbr.fx:145-152. post.x is the terrain-adapt mode (1 relative, 5 absolute), post.y is
+	// propPosition.y, post.zw is the height-map reciprocal (2 / map size), lightDirection.w is positionY_OS.
+	if (post.x > 4.5f)
+	{
+		// model_base.fxh:487-488, ABSOLUTE_TERRAIN_ADAPTION: y = SampleTerrainHeightMap(xz) + 0.01.
+		// Sampled at the world XZ, exactly as the relative arm samples it (post.x 1).
+		float height = terrainHeightTex.SampleLevel(lutSampler, (output.world.xz + 0.25f) * propFrame.xy, 0.0f);
+		output.world.y = height + 0.01f;
+		output.position = mul(float4(output.world, 1.0f), viewProjection);
+	}
+	else if (post.x > 3.5f)
 	{
 		// decal_pbr.fx:150-184 vsDecal: every vertex on the terrain; the normal is the terrain's, from
 		// three height samples 0.5 apart, and only the tangent frame turns with the instance.

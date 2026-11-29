@@ -46,6 +46,12 @@ public sealed partial class Dx12Viewer
 	/// <summary><c>cGlossinessFactor</c>'s shipped default (data/shaders/include/model_materials.fxh:89-95: min 0, max 2, default 1.0).</summary>
 	private const float ShippedGlossinessFactorDefault = 1f;
 
+	/// <summary>Meshes already reported as drawing through the WATER_CUTOUT_ENABLED stencil PSO.</summary>
+	private readonly HashSet<PropGpuMesh> _waterCutoutReported = new();
+
+	/// <summary>Meshes whose Prop.hlsl fallback choice was already recorded for Object Info.</summary>
+	private readonly HashSet<PropGpuMesh> _propFallbackRecorded = new();
+
 	/// <summary>
 	/// Uploads every drawable prop mesh and its <c>.prp</c> diffuse. One vertex/index buffer per
 	/// unique mesh (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §8): position f32x3, normal f32x3, uv f32x2 = 32 B.
@@ -135,7 +141,7 @@ public sealed partial class Dx12Viewer
 		// there. A null SRV keeps the range valid; the upload overwrites it when the texture resolves.
 		{
 			CpuDescriptorHandle noiseHandle = baseHandle;
-			noiseHandle.Ptr = UIntPtr.Add(noiseHandle.Ptr, (int)(increment * (uint)_props.NoiseDescriptor));
+			noiseHandle = DescriptorTable.At(noiseHandle, increment, (uint)_props.NoiseDescriptor);
 			WriteNullTexture2DSrv(noiseHandle);
 		}
 
@@ -150,7 +156,7 @@ public sealed partial class Dx12Viewer
 			string path = texturePaths[i];
 			int index = i;
 			CpuDescriptorHandle handle = baseHandle;
-			handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)index));
+			DescriptorTable.Advance(ref handle, increment, (uint)index);
 			string error = "";
 			if (textureReader == null || LoadPropTextureBudgeted(path, textureReader, handle, normalMips: false, out error) is not { } diffuse)
 			{
@@ -172,7 +178,7 @@ public sealed partial class Dx12Viewer
 			string path = normalPaths[i];
 			int index = normalBase + i;
 			CpuDescriptorHandle handle = baseHandle;
-			handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)index));
+			DescriptorTable.Advance(ref handle, increment, (uint)index);
 			string error = "";
 			if (textureReader == null || LoadPropTextureBudgeted(path, textureReader, handle, normalMips: true, out error) is not { } normal)
 			{
@@ -192,7 +198,7 @@ public sealed partial class Dx12Viewer
 			string path = metallicPaths[i];
 			int index = metallicBase + i;
 			CpuDescriptorHandle handle = baseHandle;
-			handle.Ptr = UIntPtr.Add(handle.Ptr, (int)(increment * (uint)index));
+			DescriptorTable.Advance(ref handle, increment, (uint)index);
 			if (textureReader == null || LoadPropTextureBudgeted(path, textureReader, handle, normalMips: false, out _) is not { } metallic)
 			{
 				Log.NotFound("NF-PROP-METALLIC", "prop-metallic:" + path, $"prop metallic texture {path}");
@@ -212,7 +218,7 @@ public sealed partial class Dx12Viewer
 		// slot of this heap so one descriptor table can bind it per frame.
 		_props.ShadowDescriptor = shadowDescriptor;
 		CpuDescriptorHandle shadowHandle = baseHandle;
-		shadowHandle.Ptr = UIntPtr.Add(shadowHandle.Ptr, (int)(increment * (uint)shadowDescriptor));
+		DescriptorTable.Advance(ref shadowHandle, increment, (uint)shadowDescriptor);
 		_device.CopyDescriptorsSimple(1, shadowHandle, _shadowPass!.SrvCpuHandle, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		_props.HeightDescriptor = heightDescriptor;
 		BindPropHeightAndCubes(baseHandle, increment, heightDescriptor);
@@ -314,6 +320,22 @@ public sealed partial class Dx12Viewer
 				// Only a .prp Type is a table lookup; a .cfg MODEL part takes the fall-through arm
 				// (renderer.c 270431) and has no name to report.
 				PropTypeName = model.TypeFromPropDocument ? model.Type : null,
+				// The MODEL's own terrain-adapt arm (a .prp prop keeps the instance flag instead). Prop.hlsl
+				// only has the relative and absolute arms; the vertex-coloured lerp runs in the shipped variant.
+				TerrainAdaptMode = model.TerrainAdaption switch
+				{
+					ObjectTerrainAdaption.Relative => PropConstantLayout.TerrainAdaptRelative,
+					ObjectTerrainAdaption.Absolute => PropConstantLayout.TerrainAdaptAbsolute,
+					_ => PropConstantLayout.TerrainAdaptNone,
+				},
+				VertexColouredAdapt = model.VertexColouredTerrainAdaption,
+				ShadowTerrainAdaptMode = model.TerrainAdaption switch
+				{
+					ObjectTerrainAdaption.Absolute or ObjectTerrainAdaption.AbsoluteVertexColored => PropConstantLayout.TerrainAdaptAbsolute,
+					ObjectTerrainAdaption.Relative or ObjectTerrainAdaption.VertexColored => PropConstantLayout.TerrainAdaptRelative,
+					_ => PropConstantLayout.TerrainAdaptNone,
+				},
+				FromPropDocument = model.TypeFromPropDocument,
 				UseTerrainTint = model.UseTerrainTint,
 				TerrainTintIntensity = model.TerrainTintIntensity,
 				TripleIndex = triple,
@@ -547,6 +569,10 @@ public sealed partial class Dx12Viewer
 			// DrawFailureMarkers, which never consults the type or the distance/screen-size cull.
 			PropType = 0,
 			PropTypeName = null,
+			TerrainAdaptMode = PropConstantLayout.TerrainAdaptNone,
+			VertexColouredAdapt = false,
+			ShadowTerrainAdaptMode = PropConstantLayout.TerrainAdaptNone,
+			FromPropDocument = false,
 			WorldExtent = MathF.Max(
 				assets.Mesh.BoundsMax.X - assets.Mesh.BoundsMin.X,
 				MathF.Max(assets.Mesh.BoundsMax.Y - assets.Mesh.BoundsMin.Y, assets.Mesh.BoundsMax.Z - assets.Mesh.BoundsMin.Z)),
@@ -880,7 +906,38 @@ public sealed partial class Dx12Viewer
 				// water_ocean.fx:1239). Only the water-cutout PSOs have stencil enabled.
 				if (mesh.WaterCutout)
 				{
-					_commandList.OMSetStencilRef((uint)(_water?.Stencil ?? WaterStencil.Anno1800).OceanCutoutRef);
+					uint cutoutRef = (uint)(_water?.Stencil ?? WaterStencil.Anno1800).OceanCutoutRef;
+					_commandList.OMSetStencilRef(cutoutRef);
+					if (_waterCutoutReported.Add(mesh))
+					{
+						Console.WriteLine($"prop water cut-out: instance {instanceIndex} {Path.GetFileNameWithoutExtension(_propScene.Models[instance.FileIndex].DeclaredPath)} draws with the WATER_CUTOUT_ENABLED stencil PSO (ref {cutoutRef}); the ocean's NotEqual {cutoutRef} test skips its pixels");
+					}
+				}
+			}
+			// The prop loop is the fallback for a part whose shipped effect/variant was not selected.
+			// A vertex-coloured terrain-adaption part cannot reproduce its lerp here: Prop.hlsl's vertex
+			// layout has no model vertex colour (VERTEX_COLOR_ENABLED is defined by the shipped variant,
+			// model_materials.fxh:415-418), so the part keeps its stored Y and says so.
+			if (!decalPass && mesh.VertexColouredAdapt && instance.AdaptTerrainHeight
+				&& _terrainAdaptFallbackReported.Add(mesh))
+			{
+				Log.Omission("RO-TERRAIN-ADAPT-VARIANT", "placement.terrain-adapt.fallback",
+					$"placement terrain adaption: {Path.GetFileName(_propScene.Models[instance.FileIndex].DeclaredPath)} requests VERTEX_COLORED_TERRAIN_ADAPTION but no shipped model variant was selected, so it draws on Prop.hlsl, whose vertex layout has no model vertex colour; the part keeps its stored Y (the shipped shader's 1 - Color.r lerp is not applied)");
+			}
+			// Record the choice once so Object Info says what actually drew it instead of "pass NOT FOUND".
+			if (!decalPass && _propFallbackRecorded.Add(mesh))
+			{
+				bool hasChoice;
+				lock (_shaderChoices)
+				{
+					hasChoice = _shaderChoices.ContainsKey(mesh);
+				}
+				if (!hasChoice)
+				{
+					RecordShaderChoice(mesh, new ShaderChoice(
+						mesh.WaterCutout ? "props (viewer Prop.hlsl, water cut-out stencil)" : "props (viewer Prop.hlsl)",
+						"Prop.hlsl", null, "PropPS", [],
+						"the shipped effect/variant was not selected; the viewer Prop.hlsl path draws it"));
 				}
 			}
 
@@ -982,6 +1039,9 @@ public sealed partial class Dx12Viewer
 		}
 	}
 
+	private readonly HashSet<PropGpuMesh> _terrainAdaptFallbackReported = [];
+	private readonly HashSet<PropGpuMesh> _terrainAdaptShadowReported = [];
+
 	/// <summary>The per-draw slots of the prop constant block (layout: <see cref="PropConstantLayout"/>).</summary>
 	private void WriteInstanceConstants(float[] constants, Matrix4x4 world, PropGpuMesh mesh, IslandPropInstance instance, float instanceY)
 	{
@@ -998,7 +1058,13 @@ public sealed partial class Dx12Viewer
 		constants[PropConstantLayout.TerrainFlags] = mesh.TerrainFlags; // Terrain-family tint multiply, prop_terrain.fx:564-568
 		constants[PropConstantLayout.TerrainRepetition] = mesh.TerrainRepetition;
 		constants[PropConstantLayout.TerrainSkirtHeight] = mesh.TerrainSkirtHeight;
-		constants[PropConstantLayout.AdaptTerrainHeight] = instance.AdaptTerrainHeight && _propHeightBound ? 1f : 0f;
+		// A .cfg MODEL carries its material's arm (relative, or absolute = height + 0.01, model_base.fxh:487-488);
+		// a .prp prop keeps the instance's own AdaptTerrainHeight flag. Both need the coarse height map bound.
+		constants[PropConstantLayout.AdaptTerrainHeight] = !_propHeightBound
+			? PropConstantLayout.TerrainAdaptNone
+			: mesh.FromPropDocument
+				? (instance.AdaptTerrainHeight ? PropConstantLayout.TerrainAdaptRelative : PropConstantLayout.TerrainAdaptNone)
+				: mesh.TerrainAdaptMode;
 		constants[PropConstantLayout.InstanceY] = instanceY;
 		constants[PropConstantLayout.EmissiveX] = mesh.EmissiveLinear.X;
 		constants[PropConstantLayout.EmissiveY] = mesh.EmissiveLinear.Y;
@@ -1255,7 +1321,7 @@ public sealed partial class Dx12Viewer
 	{
 		EnsurePropHeightTexture();
 		CpuDescriptorHandle height = heapStart;
-		height.Ptr = UIntPtr.Add(height.Ptr, (int)(increment * (uint)slot));
+		DescriptorTable.Advance(ref height, increment, (uint)slot);
 		_device.CreateSrvNoted(_propHeightTexture, null, height);
 		_irradiance0 ??= PlaceholderZeroCube("irradiance-cube-0", "no <DiffuseCubePath0> cube uploaded; ambient term 0", Format.R16G16B16A16_Float, 1);
 		_irradiance1 ??= PlaceholderZeroCube("irradiance-cube-1", "no <DiffuseCubePath1> cube uploaded; ambient term 0", Format.R16G16B16A16_Float, 1);

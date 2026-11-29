@@ -734,6 +734,37 @@ public sealed partial class Dx12Viewer : IDisposable
 		public required Vector3 DiffuseColor { get; init; }
 		public required float AlphaRef { get; init; }
 		public required bool DoubleSided { get; init; }
+
+		/// <summary>
+		/// The terrain-adapt mode the viewer's own vertex paths apply: <see cref="PropConstantLayout.TerrainAdaptNone"/>,
+		/// <see cref="PropConstantLayout.TerrainAdaptRelative"/> or <see cref="PropConstantLayout.TerrainAdaptAbsolute"/>.
+		/// Read from the MODEL's material (<see cref="PropModel.AdjustToTerrainHeight"/> /
+		/// <see cref="PropModel.AbsoluteTerrainAdaption"/>); <c>.prp</c> props keep the instance's own
+		/// <c>AdaptTerrainHeight</c> flag and use <see cref="PropConstantLayout.TerrainAdaptRelative"/>.
+		/// </summary>
+		public float TerrainAdaptMode { get; init; }
+
+		/// <summary>
+		/// The part's material asks for <c>VERTEX_COLORED_TERRAIN_ADAPTION</c>: the shipped model variant
+		/// reproduces it (<c>model_materials.fxh:415-418</c> defines <c>VERTEX_COLOR_ENABLED</c>), while the
+		/// viewer's Prop.hlsl and shadow vertex layout have no model vertex colour, so a fallback draw keeps
+		/// the stored Y and reports it.
+		/// </summary>
+		public bool VertexColouredAdapt { get; init; }
+
+		/// <summary>
+		/// The mode the shadow pass applies to a vertex-coloured part: its own layout has no vertex colour,
+		/// so the shadow takes the arm without the lerp (relative for a vertex-coloured-only material,
+		/// absolute for an absolute + vertex-coloured one). Reported once per mesh as a RenderOmission.
+		/// </summary>
+		public float ShadowTerrainAdaptMode { get; init; }
+
+		/// <summary>
+		/// The part comes from a <c>.prp</c> document (<c>Part.Type</c> non-empty): its terrain adaption is
+		/// the instance flag from the prop grid, not the <c>.cfg</c> MATERIAL tags behind
+		/// <see cref="TerrainAdaptMode"/>.
+		/// </summary>
+		public bool FromPropDocument { get; init; }
 		/// <summary>The MATERIAL's <c>WATER_CUTOUT_ENABLED</c>: the fallback PSO writes the ocean cut-out stencil.</summary>
 		public bool WaterCutout { get; init; }
 		/// <summary>The shipped coarser levels by level (slot 0 is the mesh's own buffers); null with no ladder.</summary>

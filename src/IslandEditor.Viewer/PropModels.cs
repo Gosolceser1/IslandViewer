@@ -91,6 +91,7 @@ public sealed partial class PropScene
 		int meshes = 0;
 		int diffuseResolved = 0;
 		int diffuseMissing = 0;
+		int diffuseDisabled = 0;
 		int propsWithoutMaterial = 0;
 		int materialIndexBound = 0;
 		List<string> materialIndexOutOfRange = new();
@@ -211,6 +212,7 @@ public sealed partial class PropScene
 			materialIndexBound += prpLoad.Counters.MaterialIndexBound;
 			diffuseResolved += prpLoad.Counters.DiffuseResolved;
 			diffuseMissing += prpLoad.Counters.DiffuseMissing;
+			diffuseDisabled += prpLoad.Counters.DiffuseDisabled;
 			terrainMaterialResolved += prpLoad.Counters.TerrainMaterialResolved;
 			terrainPropNormalResolved += prpLoad.Counters.TerrainPropNormalResolved;
 			terrainPropNormalMissing += prpLoad.Counters.TerrainPropNormalMissing;
@@ -268,7 +270,7 @@ public sealed partial class PropScene
 			}
 		}
 		Console.WriteLine($"props    {models.Sum(m => m.Mesh.Vertices.Length):N0} unique vertices / {models.Sum(m => m.Mesh.Indices.Length / 3):N0} triangles; instance-weighted {instanceVertices:N0} vertices / {instanceTriangles:N0} triangles");
-		Console.WriteLine($"props    diffuse {diffuseResolved} resolved, {diffuseMissing} missing (psd -> <stem>_0.dds)");
+		Console.WriteLine($"props    diffuse {diffuseResolved} resolved, {diffuseMissing} missing (psd -> <stem>_0.dds), {diffuseDisabled} DIFFUSE_ENABLED=0 (the model shader's 0.5 constant, texture not sampled)");
 		if (propsWithoutMaterial > 0)
 		{
 			Console.WriteLine($"RenderOmission  props without a material: {propsWithoutMaterial} .prp descriptor(s) declare no <Material>; the neutral white, opaque, single-sided record is bound (there is no shipped material to read)");
@@ -1061,11 +1063,28 @@ public sealed class PropModel
 	public bool GlossFactorDisabled { get; init; }
 
 	/// <summary>
-	/// The MATERIAL sets <c>ADJUST_TO_TERRAIN_HEIGHT</c> (and neither of its two variants): every vertex takes
-	/// <c>y + terrainHeight(xz) − objectY</c> (<c>model_common.fxh:146-155</c>, <c>functions_terrain.fxh:295-305</c>), the rule
-	/// Prop.hlsl's adapt mode 1 already evaluates for <c>.prp</c> instances.
+	/// The terrain arm the MODEL's MATERIAL asks for (<see cref="ObjectMaterial.TerrainAdaption"/>): the shipped
+	/// model vertex shader runs the adaptation block only when the material's <c>ADJUST_TO_TERRAIN_HEIGHT</c>
+	/// constant is set (<c>model_materials.fxh:221</c>, <c>model_common.fxh:148</c>), then picks the arm from
+	/// its compile defines. A part with any arm is uploaded with the instance's <c>NoTerrainAdapt</c> bit clear,
+	/// so the compiled variant performs the rule; the viewer's own Prop.hlsl and shadow shader evaluate
+	/// <see cref="AbsoluteTerrainAdaption"/> directly and can only do the relative/absolute arms.
 	/// </summary>
-	public bool AdjustToTerrainHeight { get; init; }
+	public ObjectTerrainAdaption TerrainAdaption { get; init; }
+
+	/// <summary><see cref="ObjectTerrainAdaption.Relative"/>: <c>y += terrainHeight(xz) − objectY</c> (functions_terrain.fxh:295-305).</summary>
+	public bool AdjustToTerrainHeight => TerrainAdaption == ObjectTerrainAdaption.Relative;
+
+	/// <summary><see cref="ObjectTerrainAdaption.Absolute"/>: <c>y = terrainHeight(xz) + 0.01</c> (model_base.fxh:487-488).</summary>
+	public bool AbsoluteTerrainAdaption => TerrainAdaption == ObjectTerrainAdaption.Absolute;
+
+	/// <summary>
+	/// The MATERIAL asks for <c>VERTEX_COLORED_TERRAIN_ADAPTION</c> (<see cref="ObjectTerrainAdaption.VertexColored"/>
+	/// or <see cref="ObjectTerrainAdaption.AbsoluteVertexColored"/>). The shipped variant defines
+	/// <c>VERTEX_COLOR_ENABLED</c> itself (<c>model_materials.fxh:415-418</c>), so a shipped model pass reproduces
+	/// the lerp; the viewer's Prop.hlsl fallback has no model vertex colour and keeps the stored y, reported.
+	/// </summary>
+	public bool VertexColouredTerrainAdaption => TerrainAdaption is ObjectTerrainAdaption.VertexColored or ObjectTerrainAdaption.AbsoluteVertexColored;
 
 	/// <summary>
 	/// The resolved normal map (<c>_0.dds</c>) for this draw, or null. A <c>.cfg</c> MODEL material

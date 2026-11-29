@@ -67,6 +67,7 @@ internal static class ViewerSwitches
 		new("ISLAND_RIVER_CHORD", false, Kind.Diagnostic, "uses the river chord strip instead of the fan"),
 		new("ISLAND_NO_BAKE", false, Kind.Diagnostic, "skips the terrain bake"),
 		new("ISLAND_TERRAIN_LOD_FLOOR", false, Kind.Diagnostic, "floors the terrain LOD height at 1200 instead of capping it"),
+		new("ISLAND_TERRAIN_ABSADAPT", true, Kind.Feature, "ABSOLUTE_TERRAIN_ADAPTION parts take y = h + 0.01 (off = the pre-fix A/B arm)"),
 		new("ISLAND_DCLUSTER", false, Kind.Feature, "enables the distance-cluster builds"),
 		new("ISLAND_GAME_SHADERS", false, Kind.Feature, "uses the shipped compiled shaders instead of the viewer's HLSL"),
 		new("ISLAND_SHIPPED_INLAND", true, Kind.Feature, "draws inland water through the shipped effect"),
@@ -230,6 +231,9 @@ internal static class ViewerSwitches
 	public static bool NoBake => One("ISLAND_NO_BAKE");
 
 	public static bool TerrainLodFloor => One("ISLAND_TERRAIN_LOD_FLOOR");
+
+	/// <summary><c>ABSOLUTE_TERRAIN_ADAPTION</c> is applied unless <c>ISLAND_TERRAIN_ABSADAPT=0</c> (the A/B arm).</summary>
+	public static bool TerrainAbsoluteAdaption => !string.Equals(Text("ISLAND_TERRAIN_ABSADAPT"), "0", StringComparison.Ordinal);
 
 	public static bool DistanceClusters => One("ISLAND_DCLUSTER");
 

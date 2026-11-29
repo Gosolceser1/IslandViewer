@@ -100,6 +100,9 @@ public sealed partial class PropScene
 		Dictionary<string, (int Count, string Example)> heldByConfig = new(StringComparer.OrdinalIgnoreCase);
 		HashSet<string> boneLinkedShown = new(StringComparer.OrdinalIgnoreCase);
 		int terrainAdaptedInstances = 0;
+		int absoluteAdaptedInstances = 0;
+		int vertexColouredAdaptionInstances = 0;
+		int absoluteWithoutAdjustParts = 0;
 		int invisiblePlacements = 0;
 		int propParts = 0;
 		int propPlacements = 0;
@@ -421,6 +424,28 @@ public sealed partial class PropScene
 						// material), otherwise a derived mesh over the group's index slices. The
 						// vertex buffer is shared; a slice's indices address the same vertices.
 						int materialKey = group.Key;
+						// The terrain arm this MATERIAL asks for. ADJUST_TO_TERRAIN_HEIGHT gates the whole
+						// adaptation block (model_common.fxh:146-156); ABSOLUTE_TERRAIN_ADAPTION replaces the
+						// relative arm inside it (model_base.fxh:487-488). The vertex-coloured arm needs the
+						// model vertex colour in the compiled variant (VERTEX_COLOR_ENABLED, model_base.fxh:493-498),
+						// which this viewer does not select, so such a part stays unadapted and is reported.
+						ObjectTerrainAdaption requestedAdaption =
+							part.DecalGrid == null && part.Type.Length == 0 ? material.TerrainAdaption : ObjectTerrainAdaption.None;
+						if (!ViewerSwitches.TerrainAbsoluteAdaption
+							&& requestedAdaption is ObjectTerrainAdaption.Absolute or ObjectTerrainAdaption.AbsoluteVertexColored)
+						{
+							// ISLAND_TERRAIN_ABSADAPT=0: the pre-absolute A/B arm, not a rendering option.
+							requestedAdaption = ObjectTerrainAdaption.None;
+						}
+						// The requested arm is kept as-is: the shipped model variant carries ABSOLUTE/VERTEX_COLORED
+						// as compile defines and defines VERTEX_COLOR_ENABLED from the latter
+						// (model_materials.fxh:415-418), so the combined arm is reproducible there. Prop.hlsl can
+						// only do Relative and Absolute; a fallback vertex-coloured part is reported when it draws.
+						ObjectTerrainAdaption terrainAdaption = requestedAdaption;
+						if (material.AbsoluteTerrainAdaption && !material.AdjustToTerrainHeight)
+						{
+							absoluteWithoutAdjustParts++;
+						}
 						models.Add(new PropModel
 						{
 							DeclaredPath = part.MeshPath,
@@ -461,7 +486,7 @@ public sealed partial class PropScene
 							ModelGlassMaterial = part.DecalGrid == null && part.Type.Length == 0 && material.ShaderId == ObjectConfig.ModelGlassShaderId && material.ModelWaterFields != null ? material : null,
 							ModelPbrMaterial = part.DecalGrid == null && part.Type.Length == 0 && material.ShaderId == ObjectConfig.ModelPbrShaderId && material.ModelWaterFields != null ? material : null,
 							GlossFactorDisabled = material.ShaderId is ModelPbrShaderId or ModelDecalShaderId or ModelIconShaderId,
-							AdjustToTerrainHeight = part.DecalGrid == null && material.AdjustToTerrainHeight && !material.AbsoluteTerrainAdaption && !material.VertexColoredTerrainAdaption,
+							TerrainAdaption = terrainAdaption,
 						});
 						if (part.Type.Length == 0
 							&& material.AuthoredAlphaRef is { } authored
@@ -530,11 +555,24 @@ public sealed partial class PropScene
 						// is random in the engine and its seed is not recovered, so the viewer hashes the
 						// instance's world position (viewer rule, printed once by ReportPaletteChoice).
 						Vector4 instanceColor = PaletteColor(part.Colors, position, placement.Color);
-						// ADJUST_TO_TERRAIN_HEIGHT parts follow the ground per vertex (PropModel.AdjustToTerrainHeight).
-						bool adaptTerrain = models[index].AdjustToTerrainHeight;
+						// Any arm clears the instance's NoTerrainAdapt bit: the shipped model shader then runs
+						// the material's own arm (relative, absolute, or the vertex-coloured lerp) from its
+						// compile defines (model_common.fxh:146-156, model_base.fxh:485-501).
+						bool adaptTerrain = models[index].TerrainAdaption != ObjectTerrainAdaption.None;
 						if (adaptTerrain)
 						{
-							terrainAdaptedInstances++;
+							if (models[index].AbsoluteTerrainAdaption)
+							{
+								absoluteAdaptedInstances++;
+							}
+							else if (models[index].VertexColouredTerrainAdaption)
+							{
+								vertexColouredAdaptionInstances++;
+							}
+							else
+							{
+								terrainAdaptedInstances++;
+							}
 						}
 						allInstances.Add(new IslandPropInstance(index, position, partRotation, new Float3(instanceScale.X, instanceScale.Y, instanceScale.Z), instanceColor, adaptTerrain));
 						if (MathF.Abs(instanceScale.X - 1f) > 1e-6f || MathF.Abs(instanceScale.Y - 1f) > 1e-6f || MathF.Abs(instanceScale.Z - 1f) > 1e-6f)
@@ -557,8 +595,11 @@ public sealed partial class PropScene
 				propPlacements++;
 			}
 		}
-		Console.WriteLine($"placement terrain adaption: {terrainAdaptedInstances:N0} .cfg MODEL instance(s) with ADJUST_TO_TERRAIN_HEIGHT follow the ground per vertex (y + h(xz) - objectY, functions_terrain.fxh:295-305)");
-		Log.Omission("RO-TERRAIN-ADAPT-VARIANT", "placement.terrain-adapt", "placement terrain adaption: ABSOLUTE_TERRAIN_ADAPTION (y = h + 0.01) and VERTEX_COLORED_TERRAIN_ADAPTION (lerp by 1 - color.r) materials are not adapted yet (model_base.fxh AdaptModelToTerrainHeight); objectY is the raw instance y, not the engine's 6.9 fixed-point value clamped to [-4, 60) (model_base.fxh GetApproxObjectPosY)");
+		Console.WriteLine($"placement terrain adaption: {terrainAdaptedInstances:N0} .cfg MODEL instance(s) relative (y + h(xz) - objectY, functions_terrain.fxh:295-305); {absoluteAdaptedInstances:N0} absolute (y = h(xz) + 0.01, model_base.fxh:487-488); {vertexColouredAdaptionInstances:N0} vertex-coloured (the arm above, then lerped by 1 - Color.r, model_base.fxh:493-498, reproduced by the shipped model shader)");
+		if (absoluteWithoutAdjustParts > 0)
+		{
+			Log.Omission("RO-TERRAIN-ADAPT-VARIANT", "placement.terrain-adapt", $"placement terrain adaption: {absoluteWithoutAdjustParts:N0} part(s) set ABSOLUTE_TERRAIN_ADAPTION without ADJUST_TO_TERRAIN_HEIGHT, the runtime gate of the whole adaptation block (model_materials.fxh:221, model_common.fxh:148), so they adapt nothing; objectY is the engine's packed 6.9 fixed-point value (model_base.fxh GetApproxObjectPosY)");
+		}
 		(int bonePlaced, int boneHeld) = ObjectConfig.BoneLinks;
 		if (bonePlaced + boneHeld > 0)
 		{

@@ -69,6 +69,28 @@ public sealed partial class Dx12Viewer
 		public required uint Stride { get; init; }
 	}
 
+	/// <summary>
+	/// The compile defines a <see cref="ObjectTerrainAdaption"/> arm needs in the selected variant. The
+	/// block itself is gated by the ADJUST_TO_TERRAIN_HEIGHT material constant, but the arms are compile
+	/// defines (model_base.fxh:485-501); a variant without them would keep the stored Y while the material
+	/// asks for the terrain, so the pass refuses the part instead of drawing it unadapted.
+	/// </summary>
+	private static string? TerrainAdaptionDeficit(FxoFamily family, ObjectTerrainAdaption arm)
+	{
+		List<string> missing = [];
+		if (arm is ObjectTerrainAdaption.Absolute or ObjectTerrainAdaption.AbsoluteVertexColored
+			&& !family.Vocabulary.Contains("ABSOLUTE_TERRAIN_ADAPTION"))
+		{
+			missing.Add("ABSOLUTE_TERRAIN_ADAPTION");
+		}
+		if (arm is ObjectTerrainAdaption.VertexColored or ObjectTerrainAdaption.AbsoluteVertexColored
+			&& !family.Vocabulary.Contains("VERTEX_COLORED_TERRAIN_ADAPTION"))
+		{
+			missing.Add("VERTEX_COLORED_TERRAIN_ADAPTION");
+		}
+		return missing.Count == 0 ? null : string.Join('/', missing);
+	}
+
 	private readonly record struct ShippedModelDraw(PropGpuMesh Mesh, int Level);
 
 	private ID3D12DescriptorHeap? _modelWaterHeap;
@@ -133,11 +155,15 @@ public sealed partial class Dx12Viewer
 			}
 			else
 			{
-				HashSet<string> locals = ShippedModelLocals(family, fields);
+				HashSet<string> locals = ShippedModelLocals(source, "data/shaders/fx/model_water.fx", family, fields);
 				path = family.Find(locals);
 				if (path == null)
 				{
 					reason = $"no shipped variant for [{string.Join(' ', locals.Order(StringComparer.Ordinal))}]";
+				}
+				else if (TerrainAdaptionDeficit(family, model.TerrainAdaption) is { } deficit)
+				{
+					reason = "the compiled model_water family carries no {deficit} variant, so the material's terrain adaption cannot run; the part stays on Prop.hlsl";
 				}
 				else
 				{
@@ -221,7 +247,7 @@ public sealed partial class Dx12Viewer
 							if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 							{
 								int offset = ((m * 2) + nextBlock) * ShippedModelBlockBytes;
-								WriteModelWaterBlock(materialData.Slice(offset, ShippedModelBlockBytes), layout, fields, unwritten);
+								WriteModelWaterBlock(materialData.Slice(offset, ShippedModelBlockBytes), layout, fields, unwritten, MaterialSchemaFor(source, "data/shaders/fx/model_water.fx"));
 								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ShippedModelBlockBytes), ShippedModelBlockBytes), handle);
 								nextBlock++;
 							}
@@ -253,7 +279,7 @@ public sealed partial class Dx12Viewer
 		_modelWaterMaterials.Unmap(0, null);
 		foreach (string name in unwritten)
 		{
-			Log.NotFound("NF-MODEL-WATER", "modelwater.constant:" + name, $"model_water: material constant {name} is declared by the compiled variant but at least one ShaderID 7 material of this scene does not carry the field; it stays 0 there (the .fx annotation default is the editor's, not applied)", "Warning");
+			Log.NotFound("NF-MODEL-WATER", "modelwater.constant:" + name, $"model_water: material constant {name} is declared by the compiled variant but at least one ShaderID 7 material of this scene does not carry the field; neither that material nor the compiled variant's RDEF default table carries a value, so it stays 0", "Warning");
 		}
 
 		HashSet<int> waterModels = [.. _propMeshByModel.Where(pair => pair.Value.ModelWater != null).Select(pair => pair.Key)];
@@ -284,9 +310,15 @@ public sealed partial class Dx12Viewer
 	private static int ShippedModelTableSlots(ShippedModelVariant1800 variant, ShippedModelTableKind kind) =>
 		variant.Technique.Parameters.Where(parameter => ModelWaterKind(parameter) == kind).Sum(parameter => parameter.Ranges.Sum(range => (int)range.Count));
 
-	/// <summary>The local define set: every bare define of the family the material sets non-zero, NUM_BONES_PER_VERTEX=n, and the engine's set.</summary>
-	private static HashSet<string> ShippedModelLocals(FxoFamily family, IReadOnlyDictionary<string, string> fields)
+	/// <summary>
+	/// The local define set the material asks for: every bare define of the family the material sets non-zero,
+	/// every bare define the material omits but the shipped schema declares <c>default = true</c>
+	/// (<see cref="MaterialSchema"/> — the engine compiles from that value, so "absent" is not "off"),
+	/// <c>NUM_BONES_PER_VERTEX=n</c>, and the engine's per-object set.
+	/// </summary>
+	private HashSet<string> ShippedModelLocals(ArchiveGameDataSource source, string effectPath, FxoFamily family, IReadOnlyDictionary<string, string> fields)
 	{
+		MaterialSchema schema = MaterialSchemaFor(source, effectPath);
 		HashSet<string> locals = new(StringComparer.Ordinal);
 		foreach (string name in family.Vocabulary)
 		{
@@ -294,9 +326,14 @@ public sealed partial class Dx12Viewer
 			{
 				continue;
 			}
-			if (fields.TryGetValue(name, out string? value) && value.Length > 0 && value != "0")
+			bool present = fields.TryGetValue(name, out string? value);
+			if (MaterialSchema.IsOn(name, present ? value : null, schema))
 			{
 				locals.Add(name);
+				if (!present)
+				{
+					ReportSchemaDefault(name, schema);
+				}
 			}
 		}
 		if (family.ValuesOf("NUM_BONES_PER_VERTEX").Count > 0)
@@ -384,9 +421,12 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>
 	/// Writes one material constant block by RDEF name: a 4-byte variable reads the field of the same name, a 12/16-byte
-	/// one the <c>.r/.g/.b(/.a)</c> or <c>.x/.y/.z(/.w)</c> fields. A declared variable without a field is collected.
+	/// one the <c>.r/.g/.b(/.a)</c> or <c>.x/.y/.z(/.w)</c> fields. A declared variable with no field takes the
+	/// <b>compiled variant's own default</b> (<see cref="DxbcShader.Variable.Default"/>, the RDEF default-value table),
+	/// which is the value the effect compiler recorded from the parameter declaration — the engine's material system
+	/// hands a material that omits the parameter that value, not 0. Only a variable that has neither is collected.
 	/// </summary>
-	private static void WriteModelWaterBlock(Span<byte> block, DxbcShader.ConstantBuffer layout, IReadOnlyDictionary<string, string> fields, HashSet<string> unwritten)
+	private static void WriteModelWaterBlock(Span<byte> block, DxbcShader.ConstantBuffer layout, IReadOnlyDictionary<string, string> fields, HashSet<string> unwritten, MaterialSchema schema)
 	{
 		foreach (DxbcShader.Variable variable in layout.Variables ?? [])
 		{
@@ -409,10 +449,34 @@ public sealed partial class Dx12Viewer
 					break;
 				}
 			}
-			if (!written)
+			if (written)
 			{
-				unwritten.Add($"{layout.Name}.{variable.Name}");
+				continue;
 			}
+			if (components == 1 && schema.ScalarDefaultOf(variable.Name) is { } declared)
+			{
+				SetFloats(block, variable.Offset, [declared]);
+				ReportConstantDefault(layout.Name, variable.Name, $"the shipped schema default {declared.ToString(CultureInfo.InvariantCulture)} is written ({MaterialSchemaPath}:{schema.LineOf(variable.Name)}), which is what the engine's material system gives a material that omits the parameter");
+				continue;
+			}
+			if (variable.Default is { Length: > 0 } defaults)
+			{
+				defaults.AsSpan(0, Math.Min(defaults.Length, variable.Size)).CopyTo(block[variable.Offset..]);
+				ReportConstantDefault(layout.Name, variable.Name, $"the compiled variant's RDEF default is written ({Convert.ToHexString(defaults)}), which is the initializer the effect compiler recorded");
+				continue;
+			}
+			unwritten.Add($"{layout.Name}.{variable.Name}");
+		}
+	}
+
+	/// <summary>Constant names whose shipped default has been applied and printed once, so the substitution is visible in the log.</summary>
+	private static readonly HashSet<string> MaterialConstantDefaultsReported = new(StringComparer.Ordinal);
+
+	private static void ReportConstantDefault(string buffer, string name, string source)
+	{
+		if (MaterialConstantDefaultsReported.Add($"{buffer}.{name}"))
+		{
+			Log.Info("material.constant.default", $"shipped  material constant {buffer}.{name}: the material does not carry the field, so {source}");
 		}
 	}
 

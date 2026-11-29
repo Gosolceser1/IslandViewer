@@ -595,6 +595,28 @@ Consequences for the viewer:
 - this loader fills a **settings object**, not the water manager: the `manager+0x140` descriptor of
   `docs/anno1800/ANNO1800-13-WATER.md` §E7.8 is still not written anywhere found, so that arrow stays open.
 
+### 3.3b Loader callers — PARTIAL (2026-11-29, Binary Ninja)
+
+The loader entry `0x1403bfc40` has **six direct call sites**, and the second entry `0x14031d960` has **none** — it is
+reached only as a virtual method. What is proven:
+
+| entry | sites | evidence |
+|---|---|---|
+| `0x1403bfc40` | `0x1403c4348`, `0x140455169`, `0x140455b03`, `0x14050a78c`, `0x14051d0e5`, `0x1405e3d64` | `bn_function_callers`; every site is inside the listed function |
+| `0x1403bfc40` ← `0x140455150` | guard wrapper: `mov rax,[0x1462d6800]; test; je; lea rcx,[rax-8]; test; je; call 0x1403bfc40` | disassembly above |
+| `0x140455150` | **vtable method** — data ref from `.?AVOGO::.?AVPHI::VTable` at `0x1450b74b8` (slot `0x1450b74c8`) | `bn_data_xrefs_to 0x140455150` |
+| `0x140455a90` | **vtable method** — `.?AVOGO::.?AVPHO::VTable` at `0x1450b77c8` (slot `0x1450b77d8`) | `bn_data_xrefs_to 0x140455a90` |
+| `0x14031d960` | **vtable method** — `.?AVPRK::.?AVPRL::VTable` at `0x1450c2678` (slot `0x1450c2680`), and that vtable has **no code reference** | `bn_data_xrefs_to` |
+| `0x1403c3d80` | one real chain upward: two callers in `0x1403c43b0` and one in `0x1403c95f0` | `bn_function_callers` |
+| `0x14050a780`, `0x14051d090`, `0x1405e3d40` | **no direct callers and no data refs** — registered by pointer or reached indirectly | `bn_function_callers` / `bn_data_xrefs_to` |
+
+The global `0x1462d6800` that guards the `0x140455150` wrapper has no resolved data xrefs in the database either.
+
+**Conclusion:** the *reader* side is complete (file → object → per-key readers, §3.3/§3.3a). The *caller* side is
+**not** closed: the immediate callers are known addresses, but they sit behind virtual dispatch into unnamed classes
+(`OGO::PHI`, `OGO::PHO`, `PRK::PRL`) and pointer-registered callbacks, and no path up to a UI, session-load or
+settings-change entry has been established. Any claim that the loader's trigger is known would be invention.
+
 ### 3.4 Per-frame evaluator `0x141c6e610` — CONFIRMED
 
 Called from `0x141c719f0` (`renderer.c` 65269) as `(this+0x748, time, blend, prevTime)`; bodies `0x141c6e642`,

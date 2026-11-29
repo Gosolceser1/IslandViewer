@@ -311,3 +311,9 @@ address	label	confidence	evidence	doc
 0x1410007b0	enum remap switch (small)	structureswitch mapping small ids to values (case 5->0xa, 6->0x16, 8->3, 9->0x20, 0xf->0x36)	ENGINE-FUNCTION-INVENTORY §14.29
 0x140ca0c90	in-place sort over int32 elements	structurecompare-swap loops with a heap-style partial rebuild ((result+1)>>3 index arithmetic); orders the int32 values in the range descending	ENGINE-FUNCTION-INVENTORY §14.30
 0x14403ba50	error-code to name switch	confirmedeturns literal names per code: 'Aborted', 'AlreadyExists', 'AlreadyQueued', 'AlreadyInitialized', 'BadResultCall', 'ConnectionTimeout' (LocalFeedback module)	ENGINE-FUNCTION-INVENTORY §14.30
+0x1410136a0	session-end reason names	confirmedswitch returning the literals 'Invalid' / 'Bankruptcy' / 'Regicide' / 'Annihilation' per code	ENGINE-FUNCTION-INVENTORY §14.31
+0x14403b610	log category name setter	confirmed	ail-calls sub_141f64730(arg1+0x68, name): 'Assert', 'Warning' (arg2==4), 'Flag' (arg2==0x10), 'Custom' by default	ENGINE-FUNCTION-INVENTORY §14.31
+0x140e28b70	colour code to name switch	confirmedcase 0 -> 'DarkRed', 1/4/5 -> 'SaddleBrown', 2 -> 'DarkCyan', 3 -> 'DarkGreen'	ENGINE-FUNCTION-INVENTORY §14.31
+0x1409be3d0	stats event emitter (FirstTrainMessageSent)	confirmed	ail-calls sub_14024f820 or sub_14024fc70 with the event name 'FirstTrainMessageSent' and arg1+0xb0 payload when [arg3+0x10]-7 fits its mask	ENGINE-FUNCTION-INVENTORY §14.31
+0x14401c910	MSVC STL std::future_error::what (library, not engine)	confirmedBinary Ninja symbol name std::future_error::what plus the literals 'no state', 'promise already satisfied', 'future already retrieved', 'broken promise'	ENGINE-FUNCTION-INVENTORY §14.31
+0x1400fb660	hex digit table formatter	structureeferences the 16-byte table '0123456789ABCDEF' - a hex formatting helper	ENGINE-FUNCTION-INVENTORY §14.31

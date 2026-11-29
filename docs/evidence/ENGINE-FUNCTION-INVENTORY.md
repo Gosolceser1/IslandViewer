@@ -1052,6 +1052,23 @@ Ledger **655 → 652**.
 
 Ledger **652 → 650**.
 
+### 14.31 Round 9 — the literal-bearing rows (2026-11-28)
+
+Joining the §14.2 string scan against the current ledger shows that only **18 of 650 rows reference a literal
+string**; those are the highest-yield singles because the literal often names the function. Six read:
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1410136a0` | session-end reason names | **confirmed** | switch returning `Invalid` / `Bankruptcy` / `Regicide` / `Annihilation` per code |
+| `0x14403b610` | log category name setter | **confirmed** | tail-calls `sub_141f64730(arg1+0x68, name)`: `Assert`, `Warning` (`arg2==4`), `Flag` (`arg2==0x10`), `Custom` by default |
+| `0x140e28b70` | colour code to name switch | **confirmed** | case 0 → `DarkRed`, 1/4/5 → `SaddleBrown`, 2 → `DarkCyan`, 3 → `DarkGreen` |
+| `0x1409be3d0` | stats event emitter (`FirstTrainMessageSent`) | **confirmed** | tail-calls `sub_14024f820`/`sub_14024fc70` with the event name and `arg1+0xb0` payload |
+| `0x14401c910` | **MSVC STL `std::future_error::what` — library, not engine** | **confirmed** | Binary Ninja symbol name plus `no state`, `promise already satisfied`, `future already retrieved`, `broken promise` |
+| `0x1400fb660` | hex digit table formatter | structure | references the 16-byte table `0123456789ABCDEF` |
+
+The `std::future_error::what` row is a useful classification: a **library function that the `.pdata`-gap method
+counted as an engine candidate**. Ledger **650 → 644**; twelve literal-bearing rows remain.
+
 ## Appendix — generator source
 
 ```python

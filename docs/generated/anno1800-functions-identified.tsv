@@ -489,3 +489,9 @@ address	label	confidence	evidence	doc
 0x140f47730	binary search over 0x10-stride entries (variant)	structuresame 0x10-stride search as 0x140f410d0 with a different post-match branch	ENGINE-FUNCTION-INVENTORY §14.53
 0x141173fe0	world to tile conversion bounded by [+0x38]/[+0x3c]	structuresubtracts the origin at [+0x10]/[+0x14], applies the ((x&7)+y)>>3 division and bounds the result by [+0x38] (width) and [+0x3c] (height)	ENGINE-FUNCTION-INVENTORY §14.53
 0x141cd3410	initialises a record with 7x1.0f defaults	confirmedmemsets 0x14 + 0x20 zero bytes, stores data_145e64e78 at +0x14 and memcpys seven 0x3f800000 (1.0f) floats at +0x24	ENGINE-FUNCTION-INVENTORY §14.53
+0x141005fb0	float difference with 1e-06 epsilon	confirmedcompares the floats at [+0x10] and [+0x14] against the absolute epsilon 9.99999997e-07 (0x358637bd) and returns the difference of the non-epsilon-equal pair	ENGINE-FUNCTION-INVENTORY §14.54
+0x140daa330	linear search over a pointer vector by [0x47] id	structurewalks the pointer vector at [+0x120..+0x128) looking for the element whose [+0x238] (dword index 0x47) equals arg2	ENGINE-FUNCTION-INVENTORY §14.54
+0x1409b80b0	binary search over 0x10-stride entries by 16-bit key	structurehalving search over [+0x30..+0x38] comparing a 16-bit key with arg2	ENGINE-FUNCTION-INVENTORY §14.54
+0x140a65660	binary search over 8-stride entries	structurehalving search over [+0x10..+0x18] comparing the int32 key with arg2	ENGINE-FUNCTION-INVENTORY §14.54
+0x1407cc740	binary search over 0x20-stride entries	structurehalving search over *arg1/arg1[1] with 0x20-byte stride comparing *arg2	ENGINE-FUNCTION-INVENTORY §14.54
+0x140f711c0	binary search over 0x10-stride entries	structurehalving search over *arg1/arg1[1] with 0x10-byte stride comparing *arg2	ENGINE-FUNCTION-INVENTORY §14.54

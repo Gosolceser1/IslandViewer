@@ -1423,6 +1423,19 @@ be padding, not identification.
 
 Ledger **478 → 472**.
 
+### 14.54 Continued — six more singles (2026-11-29)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x141005fb0` | float difference with 1e-06 epsilon | **confirmed** | compares `[+0x10]`/`[+0x14]` against the absolute epsilon `9.99999997e-07` (`0x358637bd`) and returns the difference of the non-equal pair |
+| `0x140daa330` | linear search over a pointer vector by `[0x47]` id | structure | walks `[+0x120..+0x128)` for the element whose `[+0x238]` equals `arg2` |
+| `0x1409b80b0` | binary search over 0x10-stride entries by 16-bit key | structure | halves `[+0x30..+0x38]` |
+| `0x140a65660` | binary search over 8-stride entries | structure | halves `[+0x10..+0x18]` comparing the int32 key |
+| `0x1407cc740` | binary search over 0x20-stride entries | structure | halves `*arg1`/`arg1[1]` step `0x20` |
+| `0x140f711c0` | binary search over 0x10-stride entries | structure | halves `*arg1`/`arg1[1]` step `0x10` |
+
+Ledger **472 → 466**.
+
 ## Appendix — generator source
 
 ```python

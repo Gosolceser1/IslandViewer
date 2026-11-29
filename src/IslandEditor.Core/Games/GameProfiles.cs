@@ -33,6 +33,9 @@ public static partial class GameProfiles
 		[0] = ObjectShaderFamily.Cloth,
 		[1] = ObjectShaderFamily.Model,
 		[2] = ObjectShaderFamily.Glass,
+		// ShaderID 4 is also the cutout volume: river_mine_pump_building.cfg carries a MODEL with
+		// ShaderID 4, VertexFormat P4h, CUT_OUT_TERRAIN 1 and CUT_OUT_WATER 1 (same shape as id 5).
+		[4] = ObjectShaderFamily.Cutout,
 		// ShaderID 5 is the cutout volume: quay_system_02_element_02_var_02.cfg holds a second MODEL
 		// with <ShaderID>5, <VertexFormat>P4h, CUT_OUT_WATER 1 and no texture keys
 		// (src/IslandEditor.Viewer/ObjectConfig.cs:23-25). The addon's Cutout name agrees.

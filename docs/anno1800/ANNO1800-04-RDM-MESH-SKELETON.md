@@ -173,7 +173,7 @@ The root record is copied to `obj` with the `0x34` cap.
 | `exportInfo` | +0x00 | **21,450 / 21,450** | **not read** | swap spec `0x145f2e940` (2 pointers + 16 u32); one record, `0x48` cap, `FUN_144283ab0(obj + 0x20, …)` (`chunk-18.c:138995`) |
 | `meta` | +0x04 | 21,450 | read, `RdmMesh.cs:177` | loop calling `FUN_144286700` per element (`chunk-18.c:139023-139050`) — the mesh list |
 | `blobToMat` | +0x08 | **21,450** | **not read** | `FUN_144288f40`, 0x48-byte object per element (`:139094` reads each 0x1C record) |
-| `skin` | +0x0C | **2,328 (10.9 %)** | counted only (`RdmMesh.cs:239-242` → `Reporting.cs:88-100`) | 0x38-byte object per element (`chunk-18.c:138865`), swap spec `0x145f2e410` (1 pointer + 6 dwords); vector at `obj + 0x90` |
+| `skin` | +0x0C | **2,328 (10.9 %)** | counted and its block header read into `SkinRecordCount`/`SkinRecordStride` (2026-11-29); the records are not evaluated (`RdmMesh.cs` → `Reporting.cs:88-100`) | 0x38-byte object per element (`chunk-18.c:138865`), swap spec `0x145f2e410` (1 pointer + 6 dwords); vector at `obj + 0x90` |
 | `metaAnim` | +0x10 | **0 / 21,450** (all clips have `meta == 0`) | read only to classify clips | 0x40-byte object per element (`chunk-18.c:138886`); vector at `obj + 0xa8` |
 | unnamed | +0x14 | **0** | not read | 0x38-byte object (`chunk-18.c:138916`); vector at `obj + 0xc0` |
 | unnamed | +0x18 | **0** | not read | 0x160-byte object via `FUN_144285280` (`chunk-18.c:138944`); vector at `obj + 0xd8` |
@@ -187,7 +187,7 @@ skeleton parses. Blocks the viewer never touches, measured:
 |---|---:|---|
 | `exportInfo` | 21,450 (2 strings on 20,161, 1 on 115, none on 1,174) | first = the `.max` source path (2,569 distinct); second = exported material profile, **24 distinct**: `static_norm.rmp` 15,524, `animated_norm.rmp` 1,820, `vegetation_scale.rmp` 1,258, `static_cutout.rmp` 395, `unit_model_norm.rmp` 301, `cloth.rmp` 178, `cloth_with_damage.rmp` 177, `vegetation.rmp` 177, `Anno7_Portrait_Norm_Model.rmp` 83, … — a 100 %-populated classifier nothing reads |
 | `blobToMat` | 21,450 (count 1→15,806 … 21→1) | material slots; count = `max(meshInfo.material)+1`; each 0x1C record points at a 0x30 record with a name and a `.psd`/`.png` string |
-| `skin` | 2,328 (count 1→2,289, 2→16, … 11→4; stride 32) | bone data; viewer only counts. File joints: dispatch doc §4 (`+0x0C` → 32-byte record per skeleton → 84-byte joints) |
+| `skin` | 2,328 (count 1→2,289, 2→16, … 11→4; stride 32) | bone data; viewer reads the block count/stride only (2026-11-29) and does not evaluate the records. File joints: dispatch doc §4 (`+0x0C` → 32-byte record per skeleton → 84-byte joints) |
 | unnamed +0x14 / +0x18 | 0 | engine allocates objects; nothing ships |
 
 `blobToMat` materials are **exporter leftovers**: stride 28 `u32 mat payload, 24 pad` → `mat` stride 48 `u32 nameString,
@@ -396,16 +396,16 @@ Ranked fixes (2026-11-10, state after that not re-checked here):
 | F2 P1 | use `interpretation`; one slot per `C` in occurrence order | `RdmMesh.Descriptors.cs:63`, `RdmMesh.Attributes.cs:66-79` (`case SemanticColor when !hasColor0`) | sequences above; keep the `2b/255−1` family for interp 6 |
 | F3 P1 | name the packed rule and print its residual | `RdmMesh.Attributes.cs:122-126` (`UnpackSigned`), comment `:128-149`, prose at `:129`, `:179` | §4.5 |
 | F4 P1 | read the 4th byte of N/G/B (e.g. `byte Flags`, meaning UNKNOWN) | `RdmMesh.Attributes.cs:185-195` (`ReadPackedVector`), `:150-175` (`ReadNormal`) | 1,179,600 vectors |
-| F5 P1 | read `exportInfo` (`.rmp` + `.max`) and `blobToMat` (slot count; validate `meshInfo.material`, passes 21,450/21,450) | `RdmMesh.cs:177-179` | `FUN_144283ab0`, `FUN_144288f40` |
-| F6 P1 | expose skin data: `SkeletonIndex` (`meta+0x18`, beside `RdmMesh.Layout.cs:45-52`), skin record (stride 32), `BoneIndices`/`BoneWeights` | `RdmMesh.Reporting.cs:88-100`, `Attributes.cs:44-80` | 2,328 files, 612 with weights |
+| F5 P1 | **PARTIAL** (2026-11-29): `blobToMat` slot count is read into `RdmMesh.MaterialSlotCount` and an instance material at/above it prints `RO-RDM-MATERIAL`; `exportInfo` (`.rmp` + `.max`) is still not read | `RdmMesh.cs:177-179` | `FUN_144283ab0`, `FUN_144288f40` |
+| F6 P1 | **PARTIAL** (2026-11-29): `skeletonIndex` (`RdmMesh.SkeletonIndex`) and the skin block header (`SkinRecordCount`/`SkinRecordStride`) are exposed and reported; `BoneIndices`/`BoneWeights` (semantic 6/7, storage 5) are still not vertex fields | `RdmMesh.Reporting.cs:88-100`, `Attributes.cs:44-80` | 2,328 files, 612 with weights |
 | F7 P2 | keep `VertId+0x04` shader id; prefer it to `root+0x0C` | `RdmMesh.Descriptors.cs:44` (`U32(data, formatPayload)`) | `chunk-18.c:140677` |
 | F8 P2 | keep the second `T` as `Uv1` | `RdmMesh.Attributes.cs:62-65` | 157 files; `FUN_1423a4330` compares `record[4]` |
-| F9 P3 | `MetaMinStride = 0x2C` too small (reads `meta+0x28…+0x33`, needs `0x34`) | `RdmMesh.Layout.cs:44`, `RdmMesh.cs:263` | latent |
-| F10 P3 | reject unknown storage by name before the stride comparison (`ComponentBytes` returns 0, `Descriptors.cs:152`, `Descriptors.cs:146-155`) | `RdmMesh.cs:223-237` | latent ("descriptor stride 0 does not match …") |
-| F11 P3 | no `Vector3.Zero`/`Vector2.Zero` fallback for unexpected storage | `RdmMesh.Attributes.cs:100`, `:112` | latent (modded `P4h`→`P4b`) |
+| F9 P3 | **FIXED** (2026-11-29): `MetaMinStride = 0x34` (bounds end at `+0x33`); shipped `metaStride` 92 is unaffected | `RdmMesh.Layout.cs:44`, `RdmMesh.cs:263` | latent |
+| F10 P3 | **FIXED** (2026-11-29): `UndecodableStorage` is tested before `DeclaredStride`, so an unknown storage reports `unsupported-storage` instead of a misleading stride mismatch | `RdmMesh.cs:223-237` | latent ("descriptor stride 0 does not match …") |
+| F11 P3 | **HAVE** — `ReadVector3`/`ReadVector2` already return `Vector3.Zero`/`Vector2.Zero` in the default arm (`Attributes.cs:105`, `:117`); the row was stale (re-checked 2026-11-29) | `RdmMesh.Attributes.cs:100`, `:112` | latent (modded `P4h`→`P4b`) |
 | F12 P3 | stop the silent whole-buffer fallback; check `material < blobToMat.Count`, `index < vertexCount` | `RdmMesh.Instances.cs:56-63` | all hold 21,450/21,450 |
-| F13 P4 | report degenerate bounds (`RenderOmission` when min == max) | `RdmMesh.cs:262-263` | `seagull_lod0/1/2.rdm`, `history_ornament_lod1/2/3/4.rdm` |
-| F14 P4 | report a failed model-name hop instead of `""` (1,180 meshes) | `RdmMesh.Layout.cs:76-84` | `FUN_144284850` on `(1, 28)` yields one garbage byte |
+| F13 P4 | **FIXED** (2026-11-29): min == max bounds print `RO-RDM-BOUNDS` instead of being used silently | `RdmMesh.cs:262-263` | `seagull_lod0/1/2.rdm`, `history_ornament_lod1/2/3/4.rdm` |
+| F14 P4 | **FIXED** (2026-11-29): `ReadString` reports whether the hop resolved; the per-process summary prints `RO-RDM-NAME` with the count of empty model names | `RdmMesh.Layout.cs:76-84` | `FUN_144284850` on `(1, 28)` yields one garbage byte |
 
 Older viewer notes (READER-RDM 2026-11-08): material instance record treated as `Materials[0]` when count/stride do not
 fit (`audit/ANNO1800-VIEWER-STANDIN-AUDIT-2026-11-07.md:240`); clips reported "RDM not decoded: animation clip, not a
@@ -1196,7 +1196,7 @@ repository.
 | `.rdm` multi-`meta` sub-meshes (3,911 meshes, 120 reachable files) | missing (as of 2026-11-10) | §4.2, F1 | VW |
 | `.rdm` descriptor `interpretation` / second `C` | missing | §4.3, F2 | VW |
 | packed-vector rule from the prop VS input declaration | OPEN | §4.5 | DS |
-| `.rdm` skin / `W` / `I` / `skeletonIndex` | **PARTIAL** (2026-11-29) — `skeletonIndex` is read into `RdmMesh.SkeletonIndex`; a non-zero skin payload now prints the bind-pose omission (85 mesh(es) on `moderate_3rdparty06_01`, example `3rd_party_06_kontor_01_lod0.rdm (skeletonIndex 0)`); no skeleton evaluation or animation playback follows | §4.1, §7.4 | VW |
+| `.rdm` skin / `W` / `I` / `skeletonIndex` | **PARTIAL** (2026-11-29) — `skeletonIndex`, the skin block count/stride and the bind-pose omission are read/reported; **model_pbr parts whose config names a clip are animated** (`ShippedModelAnimation`/`RdmPose`, `ISLAND_MODEL_ANIM`), the remaining skinned meshes draw in bind pose; `W`/`I` are not exposed as vertex fields | §4.1, §7.4 | VW |
 | `exportInfo` `.rmp` profile classifier | missing | §4.1 | VW |
 | skinned animation (palette `cModelMatrixBuffer`, CPU-evaluated) | **DELIVERED** (2026-11-28) — `RdmAnimation.cs` 2,338/2,338 clips, `RdmPose` palettes; engine path `0x142399210` | §7.5–§7.6 | VW |
 | cloth CPU simulation | missing (RO-CLOTH) | §8 | VW |

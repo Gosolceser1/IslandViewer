@@ -37,11 +37,15 @@ public sealed partial class RdmMesh
 	// skin@+0x0C, metaAnim@+0x10.
 	private const int RootMinStride = 0x14;
 	private const int RootMeta = 0x04;
+	private const int RootBlobToMat = 0x08;
 	private const int RootSkin = 0x0C;
 	private const int RootMetaAnim = 0x10;
 
 	// Meta record: name, format, index format, vertices, indices, meshInfo, skeletonIndex, bounds.
-	private const int MetaMinStride = 0x2C;
+	// The bounds end at +0x33, so a record smaller than 0x34 cannot hold the fields ReadRecord reads
+	// (F9, ANNO1800-04 §7.4): 0x2C passed the old check and read into the next record. Shipped
+	// metaStride is 92.
+	private const int MetaMinStride = 0x34;
 	private const int MetaModelName = 0x00;
 	private const int MetaFormat = 0x04;
 	private const int MetaIndexFormat = 0x08;
@@ -69,8 +73,9 @@ public sealed partial class RdmMesh
 		return offset >= 0 && length >= 0 && offset <= data.Length - length;
 	}
 
-	private static string ReadString(byte[] data, int payload)
+	private static string ReadString(byte[] data, int payload, out bool resolved)
 	{
+		resolved = false;
 		(int count, int stride) = Block(data, payload);
 		// The model-name field points at a one-record block whose first word is the string payload
 		// (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.3). Follow that hop before reading the character block.
@@ -80,6 +85,7 @@ public sealed partial class RdmMesh
 			(int innerCount, int innerStride) = Block(data, inner);
 			if (innerCount > 0 && innerStride == 1 && Fits(data, inner, innerCount))
 			{
+				resolved = true;
 				return Encoding.ASCII.GetString(data, inner, innerCount);
 			}
 		}
@@ -87,6 +93,7 @@ public sealed partial class RdmMesh
 		{
 			return "";
 		}
+		resolved = true;
 		return Encoding.ASCII.GetString(data, payload, count);
 	}
 

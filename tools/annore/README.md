@@ -49,7 +49,7 @@ process. Commands, projects and caveats are in `POWER.md` and in `AGENTS.md` §"
 | `win_mcp.py` | Talk to the Windows-MCP desktop server (streamable HTTP, default port 8001). | 1 docs, historical only |
 | `win_mcp_start.ps1` | Start the Windows-MCP desktop server that gives the agent eyes and hands. | 2 docs, historical only |
 
-### RDA / .a7m archive probes (11)
+### RDA / .a7m archive probes (12)
 
 | script | what it does (from its header) | cited by |
 |---|---|---|
@@ -64,6 +64,7 @@ process. Commands, projects and caveats are in `POWER.md` and in `AGENTS.md` §"
 | `rda_members_flags.py` | Member enumeration with descriptor flags carried through. | 1 docs, **current**: `01-CONTAINER.md` |
 | `rda_members_full.py` | Full-population member enumeration + validation for Anno 117 .rda. | 1 docs, **current**: `01-CONTAINER.md` |
 | `rda_verify_layout.py` | Verify the decoded RDA V2.2 layout (header, descriptors, entries, tombstones, resident blocks) against a whole `maindata` population. | 1 docs, **current**: `01-CONTAINERS-FILEDB.md` |
+| `rda_v22_ref.py` | Reference implementation of RDA V2.2 (key stream, read, write) with a self-test: key-stream vector, shipped `data0.rda`, write→read round-trip. | 1 docs, **current**: `01-CONTAINERS-FILEDB.md` |
 
 ### PE-file probes (no JVM) (5)
 

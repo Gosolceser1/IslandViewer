@@ -1,5 +1,7 @@
 using System.Numerics;
 
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>
@@ -64,6 +66,21 @@ public sealed partial class RdmMesh
 	/// than dropped; the skin block is still decoded as bind pose only.
 	/// </summary>
 	public int SkeletonIndex { get; init; }
+
+	/// <summary>
+	/// <c>root+0x0C</c> skin block header: record count and stride (<c>Block</c> reads the two dwords
+	/// before the payload). Zero on an unskinned mesh; the skin records themselves are not evaluated.
+	/// </summary>
+	public int SkinRecordCount { get; init; }
+
+	/// <summary>The skin block's record stride in bytes; 0 when <see cref="SkinRecordCount"/> is 0.</summary>
+	public int SkinRecordStride { get; init; }
+
+	/// <summary>
+	/// <c>root+0x08</c> blobToMat block count: the material slot count the mesh instances index
+	/// (<c>FUN_144283ab0</c>/<c>FUN_144288f40</c>, F5). Zero when the root does not carry the block.
+	/// </summary>
+	public int MaterialSlotCount { get; init; }
 
 	/// <summary>
 	/// The material index of the <b>first</b> mesh instance (<c>meshInfo+0x08</c>). The engine
@@ -193,7 +210,12 @@ public sealed partial class RdmMesh
 		// vertex/index block at all. Classify them by those two fields before touching meta, so the
 		// failure names what the file is instead of reporting a null block offset.
 		int metaPayload = (int)U32(data, root + RootMeta);
+		// root+0x08 blobToMat: its block count is the material slot count (F5, FUN_144283ab0/FUN_144288f40).
+		int blobToMatPayload = (int)U32(data, root + RootBlobToMat);
+		(int materialSlotCount, _) = blobToMatPayload != 0 ? Block(data, blobToMatPayload) : (0, 0);
 		int skinPayload = (int)U32(data, root + RootSkin);
+		// root+0x0C skin block header: count/stride 8/4 bytes before the payload (same Block rule).
+		(int skinCount, int skinStride) = skinPayload != 0 ? Block(data, skinPayload) : (0, 0);
 		int metaAnimPayload = (int)U32(data, root + RootMetaAnim);
 		if (metaPayload == 0 && metaAnimPayload != 0)
 		{
@@ -240,6 +262,10 @@ public sealed partial class RdmMesh
 				continue;
 			}
 			first ??= part;
+			if (!part.HasModelName)
+			{
+				NameHopFailures++;
+			}
 			uint baseVertex = (uint)allVertices.Count;
 			int baseIndex = allIndices.Count;
 			allVertices.AddRange(part.Vertices);
@@ -260,11 +286,25 @@ public sealed partial class RdmMesh
 		{
 			ReportMergedRecords(path, merged, metaCount);
 		}
+		// F13: seven shipped meshes carry min == max bounds (seagull_lod0/1/2, history_ornament_lod1..4);
+		// a zero-extent box is reported instead of being used silently by the culler.
+		if (boundsMin == boundsMax)
+		{
+			Log.Omission("RO-RDM-BOUNDS", "rdm.bounds", $"{path}: degenerate bounds ({boundsMin.X:0.###}, {boundsMin.Y:0.###}, {boundsMin.Z:0.###}); the mesh has a zero-extent cull box");
+		}
 		if (skinPayload != 0)
 		{
 			// The skin payload is decoded as bind pose; report it once per path so a skinned mesh is not
 			// silently drawn as static (RecordSkinned had no caller before 2026-11-29).
-			RecordSkinned(path, first!.SkeletonIndex);
+			RecordSkinned(path, first!.SkeletonIndex, skinCount, skinStride);
+		}
+		if (materialSlotCount > 0)
+		{
+			int outOfRange = allInstances.Count(instance => instance.MaterialIndex >= materialSlotCount);
+			if (outOfRange > 0)
+			{
+				Log.Omission("RO-RDM-MATERIAL", "rdm.material", $"{path}: {outOfRange} of {allInstances.Count} mesh instance(s) have material index >= blobToMat slot count {materialSlotCount}");
+			}
 		}
 		return new RdmMesh
 		{
@@ -280,12 +320,15 @@ public sealed partial class RdmMesh
 			Instances = allInstances,
 			HasUv = first.HasUv,
 			SkeletonIndex = first.SkeletonIndex,
+			SkinRecordCount = skinCount,
+			SkinRecordStride = skinStride,
+			MaterialSlotCount = materialSlotCount,
 			DeclaredSubMeshes = metaCount,
 		};
 	}
 
 	/// <summary>One decoded meta record.</summary>
-	private sealed record RecordPart(string Format, string ModelName, Vector3 BoundsMin, Vector3 BoundsMax, RdmVertex[] Vertices, byte[] Raw, int RawStride, uint[] Indices, List<RdmMeshInstance> Instances, int MaterialIndex, int SkeletonIndex, bool HasUv);
+	private sealed record RecordPart(string Format, string ModelName, bool HasModelName, Vector3 BoundsMin, Vector3 BoundsMax, RdmVertex[] Vertices, byte[] Raw, int RawStride, uint[] Indices, List<RdmMeshInstance> Instances, int MaterialIndex, int SkeletonIndex, bool HasUv);
 
 	private static RecordPart? ReadRecord(byte[] data, string path, int meta, out string error, out string kind)
 	{
@@ -319,15 +362,18 @@ public sealed partial class RdmMesh
 			return null;
 		}
 		int declaredStride = DeclaredStride(descriptors);
-		if (declaredStride != vertexStride)
-		{
-			(kind, error) = ("descriptor-stride-mismatch", $"descriptor stride {declaredStride} does not match vertex block stride {vertexStride}");
-			return null;
-		}
+		// F10: name the unsupported storage before comparing strides. ComponentBytes is 0 for an
+		// unknown storage, so the stride test would otherwise report a misleading
+		// "descriptor stride 0 does not match" instead of the real cause.
 		string undecodable = UndecodableStorage(descriptors);
 		if (undecodable.Length != 0)
 		{
 			(kind, error) = ("unsupported-storage", undecodable);
+			return null;
+		}
+		if (declaredStride != vertexStride)
+		{
+			(kind, error) = ("descriptor-stride-mismatch", $"descriptor stride {declaredStride} does not match vertex block stride {vertexStride}");
 			return null;
 		}
 		int elementType = indexFormatPayload > 0 ? (int)U32(data, indexFormatPayload) : IndexElementU16;
@@ -365,7 +411,8 @@ public sealed partial class RdmMesh
 		}
 		return new RecordPart(
 			FormatName(descriptors),
-			ReadString(data, modelNamePayload),
+			ReadString(data, modelNamePayload, out bool hasModelName),
+			hasModelName,
 			new Vector3(F32(data, meta + MetaBoundsMin), F32(data, meta + MetaBoundsMin + 4), F32(data, meta + MetaBoundsMin + 8)),
 			new Vector3(F32(data, meta + MetaBoundsMax), F32(data, meta + MetaBoundsMax + 4), F32(data, meta + MetaBoundsMax + 8)),
 			vertices,

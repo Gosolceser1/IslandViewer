@@ -785,7 +785,7 @@ stride) and `ShippedPlants.cs:190-198` (raw stride).
 | archive → reader | 10 material keys (M1-M6, M9 on the non-Plant path); `.rdp` (P2); `prop_sets.xml` contents (V1) |
 | reader → decoded | `W`/`I` (R2), second `T` (R3, replaces UV0), `meta` records 1…N (R4), `cGlossinessFactor` (M8), `DIFFUSE_ENABLED` (M7) on `.prp` |
 | decoded → uploaded | nothing: 279 meshes, 4,162 instances, 197 textures reached the GPU |
-| uploaded → bound | `cPropTintTex` bound (M5); LSAO not in `Prop.hlsl` (P1); `cWindDirection`, `cWindStrength`, `cAccumulatedWind`, `cNoiseTex2` never written/bound (W1) |
+| uploaded → bound | `cPropTintTex` bound (M5); LSAO not in the ported `Prop.hlsl` (P1); `cWindDirection`/`cWindStrength`/`cAccumulatedWind` are written (`Dx12Viewer.ShippedPlants.cs:385`,`:952`) and `cNoiseTex2` is bound at global t7 (`WriteShippedGlobalTables`) as of 2026-11-29 |
 | bound → shader term | parallax, self-shadow, wind ripples, night glow, prop tint (Plant), terrain-normal alignment for Terrain/Grass, skinning, VAT, particles |
 
 **W1.** `RO-SHIPPED-PLANT` says "wind constants are not read yet (no sway)". Measured:
@@ -795,7 +795,7 @@ stride) and `ShippedPlants.cs:190-198` (raw stride).
 | `cWindStrength` | **engine writer CONFIRMED 2026-11-28:** `UpdateFrameConstants 0x141e678a0` loads `weather+0x28` (`141e67fe1`) and stores `cbPerFrame+0x100` (`141e68003`). Source object is the weather singleton `[0x1462bc7c8]`; ctor `FUN_141e73650` initialises `+0x28 = 0`. Animated from `<WeatherFeature><Wind>`, **not** ambient `<WindStrength>` (that value feeds `cWaveWindSpeed`) | parsed into water settings (`AmbientSettings.cs:60-61,194-195`), **wrong source**; never written to cbPerFrame |
 | `cWindDirection` | **engine writer CONFIRMED 2026-11-28:** same function loads `weather+0x2c/+0x30` (`141e67fe6`/`141e67feb`) and stores `cbPerFrame+0xf8/+0xfc` (`141e67ff3`/`141e67ffb`). Ctor sets **`(1,0)`** (`+0x2c=1.0`, `+0x30=0`); **ambient `<WindDirection>` absence falls back to `(1,0)`**, not zero | never parsed or written |
 | `cAccumulatedWind` | **engine writer CONFIRMED 2026-11-28:** `t = clock([weather+0x3c]) * 0.001` (`141e68027`/`141e68030`), `accum += dir * strength * t` (`141e6803d`/`141e68041`/`141e68057`), wrap 10000 (`141e680a1..`); stores `+0xf0/+0xf4` (`141e680c9`). Not stored in ambient | never written |
-| `cNoiseTex2` (t7) | **`data/graphics/effects/noise/noise01.png`** — `FUN_141e66650` binds it to the `cNoiseTex2` material parameter by name; no `.prp`/`.cfg` key | path **HAVE**; not bound |
+| `cNoiseTex2` (t7) | **`data/graphics/effects/noise/noise01.png`** — `FUN_141e66650` binds it to the `cNoiseTex2` material parameter by name; no `.prp`/`.cfg` key | path **HAVE**; **bound** at global t7 (`WriteShippedGlobalTables` → `WaterPass.Noise01SrvSlot`, 2026-11-29), with `RO-PROP-WIND` when the water pass or noise is absent |
 | `cNoiseTex` | **`.../noise_tex_3_16.png`** — same binder (`FUN_141e66650`) | path HAVE; not bound |
 | `cNoiseTex3D` | **`.../noise_3d.dds`** — same binder | path HAVE; not bound |
 | `cBlueNoiseTex` | **`.../blue_noise_32.png`** — same binder | path HAVE; not bound |
@@ -1035,14 +1035,14 @@ descriptor is `u32 semantic, u32 storage, u32 interpretation, u32 componentCount
 | `Prop/Type` → effect table (`0x1451fd340` / `0x1451f17f0`) | have | §3 | DS |
 | Plant / SimplePBR / Terrain pixel formulas | have (source) | §6–§8 | VW |
 | `cPropTintTex` bound (M5) | **HAVE** (2026-11-28) — fourth material SRV, `RO-PROP-TINT-UNBOUND` + intensity 0 for missing files | §14.1 | VW |
-| second UV kept (R3) | missing — 157 meshes sample UV1 | §14.2 | VW |
-| `.rdm` `meta` records 1…N (R4) | missing — 1,139 reachable meshes | §14.2 | DS/VW |
+| second UV kept (R3) | **PARTIAL** (2026-11-29) — UV0 is no longer overwritten by the second `T` (`RdmMesh.Attributes.cs:63-70`); UV1 is not stored, so the 157 meshes that sample UV1 still use UV0 | §14.2 | VW |
+| `.rdm` `meta` records 1…N (R4) | **HAVE** (2026-11-29) — `RdmMesh.cs:208-251` loops every record, merges same-format records (rebased indices/materials/bounds), reports and skips cross-format records | §14.2 | DS/VW |
 | skin `W`/`I` decode (R2) | missing | §14.2 | DS |
 | parallax / self-shadow / `cHeightMap` (M1, M2) | missing | §14.1 | VW |
-| wind constants + `cNoiseTex2` (W1, M3) | missing; `cNoiseTex2` path UNKNOWN | §14.6 | DS/VW |
+| wind constants + `cNoiseTex2` (W1, M3) | **HAVE** (2026-11-29) — `cWindDirection`/`cWindStrength`/`cAccumulatedWind` are written from the ambient document + scene clock (`Dx12Viewer.ShippedPlants.cs:385`, `:952`), and `cNoiseTex2` is bound at global t7 (`WriteShippedGlobalTables` → `WaterPass.Noise01SrvSlot`) | §14.6 | DS/VW |
 | night glow (M4) | missing | §14.1 | VW |
 | `.rdp` particle reader (P2) | missing | §14.4 | DS |
-| LSAO in `Prop.hlsl` (P1) | partial | §14.4 | VW |
+| LSAO in `Prop.hlsl` (P1) | **PARTIAL** (2026-11-29) — the shipped plants path has the LSAO volume (`Dx12Viewer.OcclusionVolume.cs`, `cLSAOFactor`/`cLSAOMaximum`); the ported `Prop.hlsl` path still lacks the term | §14.4 | VW |
 | TMMU eviction / downgrade (T3) | missing; blocked on `0x141ceeaa0`, `0x141dba420` | §14.5 | DS |
 | prop technique selection (`FUN_141f07a90` / `FUN_141f08440`) | OPEN | §O 1 | DS |
 | `PropGrid` read on 301/301 islands | have | §2.2 | DS |

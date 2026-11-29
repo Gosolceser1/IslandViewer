@@ -525,8 +525,11 @@ c. **Stream getter callers** (old §6a): `FUN_140075720` ← `FUN_14007f3e0`, `F
    or reads a type byte and dispatches. Also a qword/function-pointer scan for `0x1442350f0` in every block.
 d. **Accept an empirical grammar**: infer the numeric records from the population and validate (parse to EOF, no
    trailing bytes, every length consistent) on all shipped PHX files; mark it derived-from-data.
-e. Only then extend `SequenceCore`: `PHX<kind>` magic detection, a record/tree decoder, and report the family in
-   `formats.tsv` as `PHXWI`/`PHXIM`/… instead of `Unknown:5048xxxx`.
+e. **Implemented 2026-11-29 for naming and the name/ref heuristic, not the full grammar:** `PhxReader.IsPhx`
+   detects `PHX` + two letters, `PhxReader.Read` returns the 5-byte tag as the document format and extracts the
+   `ClassId` at 0x11/0x65, CRC-32 `Name` records and GUID `Template` references; `GameDocumentReader.ReadNonFileDb`
+   calls it, so `formats.tsv` reports `PHXWI`/`PHXIM`/… instead of `Unknown:5048xxxx` (`PhxReaderTests`,
+   `GameDocumentReaderTests`). The record/tree grammar is still open.
 
 ## 11. Reproduction
 
@@ -609,4 +612,4 @@ loader shorthands `0x14422a0d0` / `0x1442356a0` (§7.1), `%TEMP%\phx\class_table
 | PHX class descriptors (id, GUID, vtable, version) | have | `.rdata` `0x145F26748…0x145F2B3A8`, 6,357 files | DS |
 | PHX template reference graph | have (tool) | `phx_refs.py`, 57,664/57,664 resolved | DS |
 | PHX body record parser / property grammar | missing | §10 routes | DS |
-| `SequenceCore` PHX family naming in `formats.tsv` | missing | §10 e | VW |
+| `SequenceCore` PHX family naming in `formats.tsv` | **HAVE** (2026-11-29) — `PhxReader` returns the 5-byte tag (`PHXWI`/`PHXIM`/…) as the format; the record grammar is still open | §10 e | VW |

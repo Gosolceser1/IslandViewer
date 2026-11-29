@@ -1665,7 +1665,7 @@ island-audit-all.csv`, per-island `--dump-props`, `--screenshot <png> --size 64x
 |---|---|---|---|
 | exe constants loaded from bytes (ocean sim) | have (tool) / missing (C# loader) | `engine_constants.py` 48/48 (§3.1) | VW |
 | `ActiveMapRect` read + framing | missing | 252/301 smaller rect (§4 C15) | VW |
-| `ShaderID` map keyed on (id, vertex format); ids 4/5 | **PARTIAL** (2026-11-29): id 5 -> `Cutout` (evidence in `ObjectConfig.cs:23-25`; `GameObjectShadersTests`); id 4 (16 files) unmapped, vertex-format keying missing | 27,588 blocks (§4) | VW |
+| `ShaderID` map keyed on (id, vertex format); ids 4/5 | **PARTIAL** (2026-11-29): ids 4 and 5 both map to `Cutout` (evidence: `river_mine_pump_building.cfg` id 4 `P4h` + `CUT_OUT_TERRAIN`/`CUT_OUT_WATER`; `quay_system_02_element_02_var_02.cfg` id 5 `P4h` + `CUT_OUT_WATER`; `GameObjectShadersTests`); vertex-format keying still missing | 27,588 blocks (§4) | VW |
 | `WaveSize` labels `TerrainBuilder.Ambient.cs:155`/`:157` | defect | §4 two 800s | VW |
 | bake slice count from tier (budget × factor ÷ 425,984) | have (rule) | §7.3 | VW |
 | camera-bound sun (`0x141e44568`) | missing, blocked on live read | §7.2 | VW |

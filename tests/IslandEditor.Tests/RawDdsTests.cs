@@ -45,6 +45,18 @@ public class RawDdsTests
 		return bytes;
 	}
 
+	[Theory]
+	[InlineData(79u)] // BC4_TYPELESS
+	[InlineData(81u)] // BC4_SNORM
+	[InlineData(82u)] // BC5_TYPELESS
+	[InlineData(94u)] // BC6H_TYPELESS
+	[InlineData(97u)] // BC7_TYPELESS
+	public void RefusesTypelessAndSignedDxgiIdsTheEngineRefuses(uint dxgi)
+	{
+		byte[] bytes = Header(4, 4, 0x4, 1, 1, dxgi: dxgi);
+		Assert.False(RawDds.TryParse(bytes, out _));
+	}
+
 	[Fact]
 	public void ReadsLuminanceR8Volume()
 	{

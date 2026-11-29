@@ -964,8 +964,9 @@ Support matrix (code):
 
 One silent conversion is now loud: `DdsTexture.cs` refuses the TYPELESS ids 70/73/76/79/82 and the
 SNORM ids 81/84 with the engine's rule (`0x141db9642`, 2026-11-29); before, DXGI 70–84 collapsed onto
-BC1…BC5 UNORM and 81/84 decoded unsigned. `RawDds.cs:35-49` still maps TYPELESS 79, 82, 94, 97 onto
-concrete formats although the engine refuses them — 0 shipped files, reachable by a mod.
+BC1…BC5 UNORM and 81/84 decoded unsigned. **`RawDds` now refuses the same ids (2026-11-29):** TYPELESS
+70/73/76/79/82/94/97 and SNORM 81/84 return `Format.Unknown`, so `TryParse` fails instead of uploading
+bytes the engine never samples; tests pin 79/81/82/94/97.
 
 ### 6.3 Reader (`src/IslandEditor.Dds`) vs engine, and the code changes of 2026-11-08
 

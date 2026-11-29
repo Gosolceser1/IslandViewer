@@ -50,16 +50,18 @@ internal sealed record RawDds(Format Format, int Width, int Height, int Levels, 
 			format = dx10
 				? BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(128)) switch
 				{
-					70 or 71 or 72 => Format.BC1_UNorm,
-					73 or 74 or 75 => Format.BC2_UNorm,
-					76 or 77 or 78 => Format.BC3_UNorm,
-					79 or 80 => Format.BC4_UNorm,
-					81 => Format.BC4_SNorm,
-					82 or 83 => Format.BC5_UNorm,
-					84 => Format.BC5_SNorm,
-					94 or 95 => Format.BC6H_Uf16,
+					// Only the typed UNORM/SRGB ids the engine accepts (0x141db9642, ANNO1800-05 §6.1):
+					// 70/73/76/79/82/94/97 are TYPELESS and 81/84 are SNORM, all refused by the engine.
+					// Mapping them onto the concrete UNORM format would upload bytes the engine never
+					// samples; leave them Unknown so TryParse reports the refusal.
+					71 or 72 => Format.BC1_UNorm,
+					74 or 75 => Format.BC2_UNorm,
+					77 or 78 => Format.BC3_UNorm,
+					80 => Format.BC4_UNorm,
+					83 => Format.BC5_UNorm,
+					95 => Format.BC6H_Uf16,
 					96 => Format.BC6H_Sf16,
-					97 or 98 or 99 => Format.BC7_UNorm,
+					98 or 99 => Format.BC7_UNorm,
 					61 => Format.R8_UNorm,
 					28 or 29 => Format.R8G8B8A8_UNorm,
 					87 or 91 => Format.B8G8R8A8_UNorm,

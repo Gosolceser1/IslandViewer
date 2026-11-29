@@ -986,7 +986,9 @@ draws 331 patches with 0 D3D12 validation errors (`--debug-device`), and the A/B
 80.0 % of pixels (>8/255, max 239) — the surface is no longer the same image. One frame per world size
 (64/128/192/256/320/384/768) all exit 0 and report the shipped pass; the all-island render gate is
 **301/301 exit 0, 0 failed, DX12 true, 0 D3D12 errors**, every log naming the shipped surface and the
-sky cube (one E_OUTOFMEMORY at three concurrent viewers was retried alone and passed). Tests 720/720.
+sky cube (one E_OUTOFMEMORY at three concurrent viewers was retried alone and passed; re-run after the
+one-Map upload as **301/301**, same report shape). Tests 720/720, then **722/722** after the upload
+change.
 The no-river island `moderate_dst_01` now creates `cSkyRenderTarget` and draws 326 patches with 0
 D3D12 validation errors; before the sky-cube follow-up it bound a null view. `cWaterRippleBumpMap` is
 the shipped 256×256×16 BC3 volume (rain only). The per-call blocks are written with **one Map per
@@ -1000,6 +1002,7 @@ bound, but a dry frame reads no texel), and the seam index packing (`RO-OTHER`).
 [ANNO1800-WATER-SHIPPED-SURFACE-SKY-2026-11-29](../evidence/ANNO1800-WATER-SHIPPED-SURFACE-SKY-2026-11-29.md),
 [ANNO1800-WATER-RIPPLE-VOLUME-2026-11-29](../evidence/ANNO1800-WATER-RIPPLE-VOLUME-2026-11-29.md),
 [ANNO1800-WATER-POPULATION-GATE-2026-11-29](../evidence/ANNO1800-WATER-POPULATION-GATE-2026-11-29.md),
+[ANNO1800-WATER-POPULATION-GATE-OPT-2026-11-29](../evidence/ANNO1800-WATER-POPULATION-GATE-OPT-2026-11-29.md),
 [ANNO1800-WATER-PER-CALL-UPLOAD-2026-11-29](../evidence/ANNO1800-WATER-PER-CALL-UPLOAD-2026-11-29.md).
 
 ---

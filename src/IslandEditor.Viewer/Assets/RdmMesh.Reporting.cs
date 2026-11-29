@@ -1,3 +1,5 @@
+using IslandEditor.Core.Logging;
+
 namespace IslandEditor.Viewer;
 
 /// <summary>
@@ -16,6 +18,7 @@ public sealed partial class RdmMesh
 	private static readonly Dictionary<string, int> FailureKinds = new(StringComparer.Ordinal);
 	private static readonly HashSet<string> ReportedSkinned = new(StringComparer.OrdinalIgnoreCase);
 	private static int SkinnedMeshes;
+	private static int NameHopFailures;
 	private static string? SkinnedExample;
 	private static readonly HashSet<string> ReportedU32 = new(StringComparer.Ordinal);
 
@@ -71,7 +74,11 @@ public sealed partial class RdmMesh
 			Console.WriteLine($"rdm      {ReadAttempts} .rdm decode attempt(s) over {AttemptedPaths.Count} distinct path(s) this process (PropGrid .prp meshes + placement .cfg/.prp chains), {ReadFailures} failed - {kinds}; each failure printed as 'rdm skip'");
 			if (SkinnedMeshes > 0)
 			{
-				Console.WriteLine($"RenderOmission  placement skinned meshes: {SkinnedMeshes} mesh(es) carry a skin payload (bone indices/weights) and are drawn in bind pose; no skeleton evaluation or animation is applied (docs/anno1800/island/PROP-MODELS.md section 4.2). Example: {SkinnedExample}");
+				Log.Omission("RO-PROP-SKIN", "placement.skinned", $"placement skinned meshes: {SkinnedMeshes} mesh(es) carry a skin payload; the parts the shipped model_pbr path resolves a clip for play it (ShippedModelAnimation), the rest draw in bind pose (docs/anno1800/island/PROP-MODELS.md section 4.2). Example: {SkinnedExample}");
+			}
+			if (NameHopFailures > 0)
+			{
+				Log.Omission("RO-RDM-NAME", "rdm.name", $"{NameHopFailures} .rdm meta record(s) have no resolvable model-name hop; ModelName stays empty (F14, ANNO1800-04 §7.4)");
 			}
 		}
 	}
@@ -85,16 +92,16 @@ public sealed partial class RdmMesh
 	/// payload), meta+0x18 skeletonIndex 0 (not -1) and an I-semantic (bone index) descriptor
 	/// with count 1, i.e. one bone index per vertex.
 	/// </summary>
-	private static void RecordSkinned(string path, int skeletonIndex)
+	private static void RecordSkinned(string path, int skeletonIndex, int skinCount, int skinStride)
 	{
-		// meta+0x18 skeletonIndex is read into RdmMesh.SkeletonIndex (2026-11-29); the skin block header
-		// and the W/I descriptor summary are still not stored (no side effect).
+		// meta+0x18 skeletonIndex is read into RdmMesh.SkeletonIndex; the skin block count/stride into
+		// SkinRecordCount/Stride (2026-11-29). The records themselves are still not evaluated.
 		lock (SkipLock)
 		{
 			if (ReportedSkinned.Add(path))
 			{
 				SkinnedMeshes++;
-				SkinnedExample ??= $"{path} (skeletonIndex {skeletonIndex})";
+				SkinnedExample ??= $"{path} (skeletonIndex {skeletonIndex}, skin {skinCount}x{skinStride} B)";
 			}
 		}
 	}

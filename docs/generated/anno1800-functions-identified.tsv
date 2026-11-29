@@ -477,3 +477,9 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x140f41ea0	binary search over 8-stride entries (+0x88)	structurehalving search over [+0x88..+0x90) with 8-byte stride comparing the int32 key with arg2	ENGINE-FUNCTION-INVENTORY §14.48
 0x140875f20	ordered-map lower-bound by 16-bit key (node[4])	structureRB-tree descent on node[4] with arg3 != 0xffffffff; returns the node's [5] payload	ENGINE-FUNCTION-INVENTORY §14.48
 0x1410d6e60	deadline expiry check with 0xdbba0 (900000 ms) window	structure x7fffffffffffffff sentinel -> 0x7fffffffffffff00; otherwise tests [arg1+0x70] + 0xdbba0 < TLS clock	ENGINE-FUNCTION-INVENTORY §14.48
+0x140d6a530	sums an int32 array (SIMD)	structurecount = (arg2-arg1+3)>>2; for >= 8 elements accumulates eight int32 per iteration with _mm_add_epi32, with a scalar tail	ENGINE-FUNCTION-INVENTORY §14.49
+0x1410ef7b0	binary search over 0x20-stride entries (sibling)	structurehalving search over [+0x78..+0x80) with 0x20-stride entries comparing with arg2 (same family as 0x1410ef9e0)	ENGINE-FUNCTION-INVENTORY §14.49
+0x141a57230	per-type sub-object accessor	structureswitch on arg2 (0,1,2,...) returning [obj+0xb8]+0x10, [obj+0xb0]+0x10, ... for the selected type, 0 when absent	ENGINE-FUNCTION-INVENTORY §14.49
+0x1407a5730	2D bit-grid test	structureounds arg2 against [r9+8] (width) and arg2>>32 against [r9+0xc] (height); word = [*(r9+0x18) + ((row * [r9+0x10]) + (arg2>>5)) << 2] and TEST_BITD on arg2 & 0x1f	ENGINE-FUNCTION-INVENTORY §14.49
+0x140d88b90	compare-swap ordering of three pairs	structureorders arg1/arg2/arg3 by their second qword, swapping both members	ENGINE-FUNCTION-INVENTORY §14.49
+0x1413b6230	applies masked flag bits from a source record	structure[+0xa] ^= ((*arg2*2) ^ [+0xa]) & 2 and [+0xc] ^= ((arg2[2]) ^ [+0xc]) & 0x3f, then copies the source fields at +8/+0x10/+0x18	ENGINE-FUNCTION-INVENTORY §14.49

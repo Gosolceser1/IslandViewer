@@ -86,10 +86,15 @@ internal sealed class ViewerSession : IDisposable
 		LoadProgress.Begin("catalog");
 		IslandCatalog.Catalog catalog = IslandCatalog.Read(Source, Profile);
 		CatalogEntries = catalog.Entries;
-		// The session templates are parsed for the ambient clock anyway; index their IslandLabel roles now
-		// so the island picker can show the campaign stage before an island is chosen (IslandRoleIndex).
-		IslandRoleIndex.Load(SessionDayTime.For(Source, Profile));
-		Console.WriteLine($"island roles: {IslandRoleIndex.Count} island(s) carry a shipped template role label");
+		// The picker and File > Open Island show the shipped template role labels, so the session
+		// templates are parsed before the chooser. A batch mode (--screenshot, --dump-props, --probe)
+		// has no chooser and must not pay the parse: its ambient stage reads the same cached instance
+		// only when it needs the session clock.
+		if (IslandChooser != null)
+		{
+			IslandRoleIndex.Load(SessionDayTime.For(Source, Profile));
+			Console.WriteLine($"island roles: {IslandRoleIndex.Count} island(s) carry a shipped template role label");
+		}
 		LoadProgress.Fraction(0.5);
 		bool defaulted = islandStem.Length == 0;
 		IslandCatalog.Entry? entry = !defaulted ? IslandCatalog.Find(catalog, islandStem)

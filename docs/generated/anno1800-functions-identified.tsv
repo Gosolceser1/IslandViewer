@@ -639,3 +639,46 @@ address	label	confidence	evidence	doc
 0x1409b5160	nested list search by [+8]	structure	walks the circular list at [+0x1b0], then each node vector [7..8], matching [ptr+8] == arg2	ENGINE-FUNCTION-INVENTORY §14.64
 0x1402edb00	0x38 record field [+8] accessor (sibling)	structure	bounds the 0x38-stride span and returns the field at [+8] of record arg2	ENGINE-FUNCTION-INVENTORY §14.64
 0x140765420	transition-table state advance (data_1450d9890)	structure	advances [+0x8c] when [arg2+0x10] matches the table entry at data_1450d9890, wrapping at 0xa, else resets to 0 (pairs with 0x140765280)	ENGINE-FUNCTION-INVENTORY §14.64
+0x1400f9620	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x1402a85c0	thread-local state access (slot not classified)	structure	body reads the TEB ThreadLocalStoragePointer (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x1402a85f0	thread-local state access (slot not classified)	structure	body reads the TEB ThreadLocalStoragePointer (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x1403f7440	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x140453d60	thread-local state access (slot not classified)	structure	body reads the TEB ThreadLocalStoragePointer (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x140456350	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x140738000	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x14097f7b0	thread-local state access (slot not classified)	structure	body reads the TEB ThreadLocalStoragePointer (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x1409814e0	thread-local state access (slot not classified)	structure	body reads the TEB ThreadLocalStoragePointer (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x140c041e0	thread-local state access (slot not classified)	structure	body reads the TEB ThreadLocalStoragePointer (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x140ca4f10	thread-local state access (slot not classified)	structure	body reads the TEB ThreadLocalStoragePointer (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x140ddff40	thread-local state access (slot not classified)	structure	body reads the TEB ThreadLocalStoragePointer (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x140de0150	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x14105df90	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x1413af9d0	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x141c9f430	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x141d1de80	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x141d30bd0	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x141d5e940	thread-local state access (slot not classified)	structure	body reads the TEB ThreadLocalStoragePointer (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x1427183e0	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x1440353d0	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x144035430	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x144235680	guarded vtable forwarder	structure	body tail-jumps through a vtable slot (template pass)	ENGINE-FUNCTION-INVENTORY §14.65
+0x140852100	nested lookup returning the record first dword (-1 on miss)	structure	walks the 0x68-stride records at [+0x60..+0x68), then each [+0x38..+0x40) vector, matching *j == arg2 and returning *i	ENGINE-FUNCTION-INVENTORY §14.65
+0x14104a700	resets state for modes 0/1/2/4 then dispatch	structure	for modes 0..2 and 4 sets [+0x2c] = -1 and [+0x30] = 0 and tail-calls sub_14104be50	ENGINE-FUNCTION-INVENTORY §14.65
+0x140c579d0	identity map 0..4 with -1 default	confirmed	returns the input for 0..4 and 0xffffffff otherwise	ENGINE-FUNCTION-INVENTORY §14.65
+0x141d6b7e0	writes a normalised value into a ring table	structure	writes (value - base)/stride at table[counter % count], then increments the counter and index	ENGINE-FUNCTION-INVENTORY §14.65
+0x144023ce0	registers a thread-exit callback (std::thread)	confirmed	calls _Cnd_register_at_thread_exit for the state at arg1+0x70	ENGINE-FUNCTION-INVENTORY §14.65
+0x1402194f0	scaled time conversion (x1000 + 1000)	structure	adds the float arg3 to *arg1, divides by arg2, multiplies by 1000 and adds 0x3e8, with the 1e-6 epsilon 0x358637bd	ENGINE-FUNCTION-INVENTORY §14.65
+0x140aac030	copies 0x18-stride records into arg3	structure	copies 0x18-byte records with a field shift (source -8/-4/0 into dest +8/+0xc/+0x10)	ENGINE-FUNCTION-INVENTORY §14.65
+0x140e5a420	sums a field over 8-stride entries	structure	sums [+4] across [+0x30..+0x38) and adds the base at [+0x28], returning 0 when negative	ENGINE-FUNCTION-INVENTORY §14.65
+0x140157480	classifies three values by ratio rules	structure	returns 2 when arg2 <= arg1-arg2 and 2*arg3 <= arg1-2*arg2, 1 for the mirror condition, else 0	ENGINE-FUNCTION-INVENTORY §14.65
+0x141104fa0	RB-tree lower-bound (predecessor) by key	structure	descends the tree at [+0x18] comparing i[4] with arg2 and returns the predecessor payload	ENGINE-FUNCTION-INVENTORY §14.65
+0x1403e68e0	thin forwarder (tail-call with globals)	structure	tail-calls sub_1403e6920 with two fields of the global at 0x50	ENGINE-FUNCTION-INVENTORY §14.65
+0x141453510	counts two vector spans and returns n-1	structure	counts (arg1[1]-*arg1)>>3 plus (arg1[4]-arg1[3])>>3 and returns count-1 when > 1	ENGINE-FUNCTION-INVENTORY §14.65
+0x140aabff0	copies 0x18-stride records backward	structure	copies 0x18-byte records backward with a field shift (backward memmove)	ENGINE-FUNCTION-INVENTORY §14.65
+0x144033950	eligibility predicate with sentinel -1	structure	checks [+0x10], [*result+0x18] == -1, the [+0x24] mask and [+0x28]->[+0x60], treating result==3 as a special case	ENGINE-FUNCTION-INVENTORY §14.65
+0x141e31c80	resets two 8-stride spans	structure	re-seats the spans at [+8..+0x10] and [+0x20..+0x28] and zeroes [+0x38], returning the second count	ENGINE-FUNCTION-INVENTORY §14.65
+0x1413cc960	global counter high-part read	structure	returns [+0x150] or the high dword of the global at 0x538 -> [+0x34]	ENGINE-FUNCTION-INVENTORY §14.65
+0x1418e3480	hash-table slot lookup by (count>>1, count&1)	structure	bucket = (count>>1 & (size-1)); element = table[bucket] + ((count&1)<<3)	ENGINE-FUNCTION-INVENTORY §14.65
+0x1413be350	fetches the last 8-stride element under two flag bits	structure	requires [+0x60]&0x10 and [+0xa4]&1, then returns the last element of [+0x78..+0x80)	ENGINE-FUNCTION-INVENTORY §14.65
+0x141063150	RB-tree lower-bound returning [+0x24]	structure	descends the tree at [+0x50] comparing i[4] with arg2 and returns [+0x24] of the bound node	ENGINE-FUNCTION-INVENTORY §14.65
+0x140150ad0	bracket detection at offset 1	structure	tests the character at offset 1 against 0x28/0x29 and 0x7b/0x7d under the &8/&0x10 flags	ENGINE-FUNCTION-INVENTORY §14.65

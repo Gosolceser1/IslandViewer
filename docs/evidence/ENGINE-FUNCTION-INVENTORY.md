@@ -1655,6 +1655,47 @@ constant, so it is the same 64-bit variant as §14.28/§14.35. Ledger **358 → 
 The last row pairs with `0x140765280` from §14.33 — same transition table, one checks it and one advances the state at
 `+0x8c`. Ledger **340 → 322**.
 
+### 14.65 Family pass and manual batches — 43 rows (2026-11-29)
+
+**Template pass** (`tools/annore/bn_family_pass.py`). The tool decompiles every remaining row and applies only templates
+whose label is read off the body itself: stubs, grid `>> N & 1`, 0x38 field offsets, FNV constants, TLS reads, free
+calls and guarded vtable tail-jumps. Of **322 rows, 23 matched** — 14 *guarded vtable forwarder*, 9 *thread-local state
+access (slot not classified)*. Each is `structure`, each cites the body line, and the tool writes a review TSV
+(`%TEMP%\anno1800-family-pass.tsv`) without touching the ledgers, so the rows were appended only after review. The other
+299 matched no template: the remaining bodies are varied and get manual reading.
+
+**Manual batch, 10 rows:**
+
+| function | label | confidence |
+|---|---|---|
+| `0x140852100` | nested lookup returning the record's first dword (−1 on miss) | structure |
+| `0x14104a700` | resets state for modes 0/1/2/4 then dispatches | structure |
+| `0x140c579d0` | **identity map 0..4 with −1 default** | **confirmed** |
+| `0x141d6b7e0` | writes a normalised value into a ring table | structure |
+| `0x144023ce0` | **registers a thread-exit callback** (`_Cnd_register_at_thread_exit`) | **confirmed** |
+| `0x1402194f0` | scaled time conversion (×1000 + 1000, 1e-6 epsilon) | structure |
+| `0x140aac030` | copies 0x18-stride records into `arg3` | structure |
+| `0x140e5a420` | sums a field over 8-stride entries | structure |
+| `0x140157480` | classifies three values by ratio rules | structure |
+| `0x141104fa0` | RB-tree lower-bound (predecessor) by key | structure |
+
+**Second manual batch, 10 rows:**
+
+| function | label | confidence |
+|---|---|---|
+| `0x1403e68e0` | thin forwarder (tail-call with globals) | structure |
+| `0x141453510` | counts two vector spans and returns n−1 | structure |
+| `0x140aabff0` | copies 0x18-stride records backward | structure |
+| `0x144033950` | eligibility predicate with sentinel −1 | structure |
+| `0x141e31c80` | resets two 8-stride spans | structure |
+| `0x1413cc960` | global counter high-part read | structure |
+| `0x1418e3480` | hash-table slot lookup by `(count>>1, count&1)` | structure |
+| `0x1413be350` | fetches the last 8-stride element under two flag bits | structure |
+| `0x141063150` | RB-tree lower-bound returning `[+0x24]` | structure |
+| `0x140150ad0` | bracket detection at offset 1 | structure |
+
+Ledger **322 → 279**.
+
 ## Appendix — generator source
 
 ```python

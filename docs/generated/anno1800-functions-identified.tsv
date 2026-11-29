@@ -43,3 +43,6 @@ address	label	confidence	evidence	doc
 0x141d35b30	page-grid cell lookup (span +0xf0, sentinel)	structurestride [arg1+0xb2] (levels 3/5) or [arg1+0xb0] (level 4), 10-bit count ([arg1+0xb8]&0x3ff); cell = [arg1+0xf0 + idx*8]; arg3-1 > 0xfd returns [arg1+0xe8] (0xfe/0xff sentinel row)	ENGINE-FUNCTION-INVENTORY §14.19
 0x141d33780	page-grid cell lookup (span +0xb0..+0xb8)	structurestride [arg1+0x5c] (levels 3/5) or [arg1+0x58] (4); index = stride*arg3 + arg2; cell = [arg1+0xb0 + idx*8]	ENGINE-FUNCTION-INVENTORY §14.19
 0x141d35e80	5-entry dispatch table	structurewhen [arg1+0xd8] is set, indexes jump_table_141d35ee0 with [arg1+0xa0] (<=5) and ends in a call through vtable slot +0x78	ENGINE-FUNCTION-INVENTORY §14.19
+0x141d06040	sort three (value,key) pairs by key	structurecompares the second member of the pairs arg1/arg2/arg3 and swaps both members in the standard three-element order	ENGINE-FUNCTION-INVENTORY §14.20
+0x141d09d80	relative-epsilon float compare + dispatch	confirmed	hreshold = 2 * FLT_EPSILON (1.1920929e-07) * max(|a|,|b|); if |a-b| >= threshold tail-calls sub_140098e50(arg2,arg3,4,arg4), else returns arg2; [arg2+0x40] non-zero tail-calls sub_140099ae0 first	ENGINE-FUNCTION-INVENTORY §14.20
+0x141d05380	array initialiser (0x20-byte stride)	structureper element: 0, then five 1.0f, -1, 0 across the 0x20-byte record	ENGINE-FUNCTION-INVENTORY §14.20

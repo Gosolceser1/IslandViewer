@@ -890,6 +890,18 @@ python -I tools\annore\bn_queue_modules.py         :: module split + unknown led
 Note: §14.3 is intentionally unused — round 3's caller and string methods are both documented in §14.2, and the
 numbering was left stable once the sections were committed as evidence.
 
+### 14.20 New goal round 1 — the `0x141d00000` window (2026-11-28)
+
+The inventory goal completed at §15; naming continues under a new goal. This window gave three rows:
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x141d06040` | sort three (value, key) pairs by key | structure | compares the second member of the pairs `arg1`/`arg2`/`arg3` and swaps both members in the standard three-element order |
+| `0x141d09d80` | relative-epsilon float compare + dispatch | **confirmed** | threshold = `2 * FLT_EPSILON (1.1920929e-07) * max(\|a\|,\|b\|)`; `\|a-b\| >= threshold` tail-calls `sub_140098e50(arg2,arg3,4,arg4)`, else returns `arg2`; `[arg2+0x40]` non-zero tail-calls `sub_140099ae0` first |
+| `0x141d05380` | array initialiser (0x20-byte stride) | structure | per element: 0, then five `1.0f`, `-1`, 0 across the 0x20-byte record |
+
+Ledger 918 → 915 data rows.
+
 ## Appendix — generator source
 
 ```python

@@ -68,6 +68,14 @@ internal static class IslandPicker
 			folder.Items.Add(f);
 		}
 		folder.SelectedIndex = 0;
+		const string AnyRegion = "All regions";
+		ComboBox region = new() { Margin = new Thickness(8, 0, 0, 0), MinWidth = 130, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "Shipped region key (SessionDayTime.RegionOf: RandomIsland/IslandRegion, else the placing session map's TemplateRegion)" };
+		region.Items.Add(AnyRegion);
+		foreach (string value in all.Select(r => r.Region).Where(value => value.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(value => value, StringComparer.OrdinalIgnoreCase))
+		{
+			region.Items.Add(value);
+		}
+		region.SelectedIndex = 0;
 		ComboBox size = new() { Margin = new Thickness(8, 0, 0, 0), MinWidth = 110, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "World size (.a7minfo MapSize)" };
 		size.Items.Add("All sizes");
 		foreach (int sx in sizes)
@@ -98,11 +106,14 @@ internal static class IslandPicker
 		toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+		toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		Grid.SetColumn(folder, 1);
-		Grid.SetColumn(size, 2);
-		Grid.SetColumn(count, 3);
+		Grid.SetColumn(region, 2);
+		Grid.SetColumn(size, 3);
+		Grid.SetColumn(count, 4);
 		toolbar.Children.Add(search);
 		toolbar.Children.Add(folder);
+		toolbar.Children.Add(region);
 		toolbar.Children.Add(size);
 		toolbar.Children.Add(count);
 
@@ -152,7 +163,7 @@ internal static class IslandPicker
 		item.Setters.Add(new Setter(Control.TemplateProperty, rowTemplate));
 		list.ItemContainerStyle = item;
 		// Dark drop-downs: the ComboBox popup and box read these system brush keys.
-		foreach (ComboBox box in new[] { folder, size })
+		foreach (ComboBox box in new[] { folder, region, size })
 		{
 			box.Resources[SystemColors.WindowBrushKey] = raised;
 			box.Resources[SystemColors.WindowTextBrushKey] = text;
@@ -161,7 +172,7 @@ internal static class IslandPicker
 			box.Resources[SystemColors.HighlightBrushKey] = accent;
 		}
 
-		TextBlock empty = new() { Text = "No island matches. Clear the search or choose another folder or size.", Foreground = dim, Margin = new Thickness(24), Visibility = Visibility.Collapsed };
+		TextBlock empty = new() { Text = "No island matches. Clear the search or choose another folder, region or size.", Foreground = dim, Margin = new Thickness(24), Visibility = Visibility.Collapsed };
 		Grid body = new();
 		body.Children.Add(list);
 		body.Children.Add(empty);
@@ -192,10 +203,12 @@ internal static class IslandPicker
 		{
 			string query = filter.Text.Trim();
 			string? wantFolder = folder.SelectedItem is string f && f != AnyFolder ? f : null;
+			string? wantRegion = region.SelectedItem is string rg && rg != AnyRegion ? rg : null;
 			int? wantSize = size.SelectedIndex > 0 ? sizes[size.SelectedIndex - 1] : null;
 			Row[] shown = all.Where(r =>
 				(query.Length == 0 || r.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
 				&& (wantFolder == null || string.Equals(r.Folder, wantFolder, StringComparison.OrdinalIgnoreCase))
+				&& (wantRegion == null || string.Equals(r.Region, wantRegion, StringComparison.OrdinalIgnoreCase))
 				&& (wantSize == null || r.SizeX == wantSize)).ToArray();
 			list.ItemsSource = shown;
 			list.SelectedIndex = shown.Length > 0 ? 0 : -1;
@@ -217,6 +230,7 @@ internal static class IslandPicker
 		}
 		filter.TextChanged += (_, _) => Refresh();
 		folder.SelectionChanged += (_, _) => Refresh();
+		region.SelectionChanged += (_, _) => Refresh();
 		size.SelectionChanged += (_, _) => Refresh();
 		filter.PreviewKeyDown += (_, e) =>
 		{

@@ -1629,6 +1629,32 @@ The four `0x140c67…` rows are one family — identical cell lookup, different 
 Another FNV instance is the notable row: initial value `-0x340d631b7bdddcdb` is `0xcbf29ce484222325` as a signed
 constant, so it is the same 64-bit variant as §14.28/§14.35. Ledger **358 → 340**.
 
+### 14.64 Continued — three batches, 18 rows (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x140e4ba80` | indexed 0x38 record accessor (variant) | structure |
+| `0x1402ecec0` | 0x38 record field `[+0x10]` accessor | structure |
+| `0x140292a20` | 2D bit-grid test (sibling) | structure |
+| `0x140e3a950` | ordered-map lookup (sibling) | structure |
+| `0x14103e090` | state predicate on `[+0x1cc..+0x1e0]` | structure |
+| `0x140b05b80` | indexed 0xc-stride accessor (−1 on miss) | structure |
+| `0x141426b20` | checks two composite keys are non-zero | structure |
+| `0x140c098c0` | **16-bit tick within 1 of now (wrap-aware)** | structure |
+| `0x140cba410` | appends a 0x44-stride record | structure |
+| `0x1410f3c60` | appends a 16-byte record by moving (source zeroed) | structure |
+| `0x1423c1410` | **default override returning 0** | **confirmed** |
+| `0x1402ef0d0` | 0x38 record field `[+0x32]` accessor | structure |
+| `0x140e4ba40` | 0x38 record field `[+8]` accessor | structure |
+| `0x1408f1640` | **default override returning 0** | **confirmed** |
+| `0x1402325a0` | appends a 16-byte record | structure |
+| `0x1409b5160` | nested list search by `[+8]` | structure |
+| `0x1402edb00` | 0x38 record field `[+8]` accessor (sibling) | structure |
+| `0x140765420` | **transition-table state advance** (`data_1450d9890`) | structure |
+
+The last row pairs with `0x140765280` from §14.33 — same transition table, one checks it and one advances the state at
+`+0x8c`. Ledger **340 → 322**.
+
 ## Appendix — generator source
 
 ```python

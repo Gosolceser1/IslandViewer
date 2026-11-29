@@ -621,3 +621,21 @@ address	label	confidence	evidence	doc
 0x1400d62c0	bracket detection after two chars	structure	skips two int16 and tests the &8/&0x10 flags against 0x28/0x7b, sibling of 0x140150b10	ENGINE-FUNCTION-INVENTORY §14.63
 0x1413b6b20	conditional record copy with validity flag	structure	copies the fields and sets arg1[5] only when the source has it, else zeroes the flag	ENGINE-FUNCTION-INVENTORY §14.63
 0x140e4bad0	indexed 0x38 record accessor (sibling)	structure	magic 0x4924924924924925 divides the span by 0x38; indexes arg2*0x38	ENGINE-FUNCTION-INVENTORY §14.63
+0x140e4ba80	indexed 0x38 record accessor (variant)	structure	magic 0x4924924924924925 over [+0x58..+0x60); indexes arg2*0x38 (sibling of 0x140e4bad0)	ENGINE-FUNCTION-INVENTORY §14.64
+0x1402ecec0	0x38 record field [+0x10] accessor	structure	bounds the 0x38-stride span and returns the dword at [+0x10] of record arg2	ENGINE-FUNCTION-INVENTORY §14.64
+0x140292a20	2D bit-grid test (sibling)	structure	bounds arg2/arg3 by [+8]/[+0xc], indexes the 32-bit word grid at [+0x18] and TEST_BITD on arg2 & 0x1f	ENGINE-FUNCTION-INVENTORY §14.64
+0x140e3a950	ordered-map lookup by dword key (sibling)	structure	descends the map at [+0x18] on node[4] and returns node[5]	ENGINE-FUNCTION-INVENTORY §14.64
+0x14103e090	state predicate on [+0x1cc..+0x1e0]	structure	requires arg2 == [+0x1cc], [+0x1d0] > 0 and the [+0x1e0] bit pair consistent with the sign of [+0x1d8]	ENGINE-FUNCTION-INVENTORY §14.64
+0x140b05b80	indexed 0xc-stride record accessor (-1 on miss)	structure	magic 0x2aaaaaaaaaaaaaab over [+0x18..+0x20); returns the 0xc-byte record or 0xffffffff out of range	ENGINE-FUNCTION-INVENTORY §14.64
+0x141426b20	checks two composite keys are non-zero	structure	tests (([+0x12]<<16 | [+0x10]) <<32 | [+0xc]) and (([+0x1a]<<16 | [+0x18]) <<32 | [+0x14])	ENGINE-FUNCTION-INVENTORY §14.64
+0x140c098c0	checks a 16-bit tick is within 1 of now (wrap-aware)	structure	compares [+0x56] with (TLS +0x510)+1, adds 0x10000 on the 16-bit wrap and returns whether the delta <= 1	ENGINE-FUNCTION-INVENTORY §14.64
+0x140cba410	appends a 0x44-stride record	structure	writes the 0x44-byte record at the vector cursor and grows via sub_140cc69c0	ENGINE-FUNCTION-INVENTORY §14.64
+0x1410f3c60	appends a 16-byte record by moving (source zeroed)	structure	moves the two qwords into the vector slot, zeroes the source and advances the cursor by 0x10	ENGINE-FUNCTION-INVENTORY §14.64
+0x1423c1410	default override returning 0	confirmed	the body is a single zero return	ENGINE-FUNCTION-INVENTORY §14.64
+0x1402ef0d0	0x38 record field [+0x32] accessor	structure	bounds the 0x38-stride span and returns the field at [+0x32] of record arg2	ENGINE-FUNCTION-INVENTORY §14.64
+0x140e4ba40	0x38 record field [+8] accessor	structure	magic 0x4924924924924925 over [+0x58..+0x60); returns the field at [+8] of record arg2	ENGINE-FUNCTION-INVENTORY §14.64
+0x1408f1640	default override returning 0	confirmed	the body is a zero return (`void* result = nullptr; result = 0;`)	ENGINE-FUNCTION-INVENTORY §14.64
+0x1402325a0	appends a 16-byte record	structure	zeroes the slot, copies the two qwords from arg2 and advances the cursor by 0x10 (grow via sub_14023cde0)	ENGINE-FUNCTION-INVENTORY §14.64
+0x1409b5160	nested list search by [+8]	structure	walks the circular list at [+0x1b0], then each node vector [7..8], matching [ptr+8] == arg2	ENGINE-FUNCTION-INVENTORY §14.64
+0x1402edb00	0x38 record field [+8] accessor (sibling)	structure	bounds the 0x38-stride span and returns the field at [+8] of record arg2	ENGINE-FUNCTION-INVENTORY §14.64
+0x140765420	transition-table state advance (data_1450d9890)	structure	advances [+0x8c] when [arg2+0x10] matches the table entry at data_1450d9890, wrapping at 0xa, else resets to 0 (pairs with 0x140765280)	ENGINE-FUNCTION-INVENTORY §14.64

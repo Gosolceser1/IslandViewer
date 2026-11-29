@@ -24,8 +24,8 @@ product and the repository are **IslandViewer**.
 ## Gallery
 
 Headless captures of IslandViewer's own renderer, reconstructed from the shipped island documents.
-Stills are 1600×900. The animated GIFs are **fixed-camera** frame sequences: only the water and the
-waterfall particles move, the camera does not. No game installation data is included in this
+Region stills are 1600×900 (the water table's close-ups are 960×540). The animated GIFs are
+**fixed-camera** frame sequences: only the water and the waterfall particles move, the camera does not. No game installation data is included in this
 repository.
 
 <table>

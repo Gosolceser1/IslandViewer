@@ -10847,6 +10847,8 @@ This leaves two open items and one viewer flag:
 
 **Consequence.** `0xA2` is a dispatcher case with a complete consumer but **no sender in the code as scanned** — NOT FOUND, not "no build ever sends it". The run-time sea state reaches the sim through `manager+0x140..+0x150` (whose own writer is still unknown, §E6.1/§EO), and the first five of those fields are the `<Water>` values the viewer already reads. The viewer must not expect a `WATER_SET_DESC_FFT` post at island load: the five-dword set it would carry is the same data the manager sync writes. The inland counterpart of this table is in §E7.6 (`0xA4` poster still OPEN; only `0xA5`/`0xA6` have literal posters).
 
+**The dispatch cases are thin (2026-11-28).** `0xa1 WATER_CHUNKS_UPDATE`'s case (`0x141c4d25f`) calls `0x141c65ac0` (143 B, 12 blocks, no unwind entry), which does the chunk work; `0xa2` is the exception that calls its consumer `SetDescFFT` directly. The 34 such render-message work functions (opcodes `0x58`–`0x14b`) are tabled in `docs/evidence/ENGINE-FUNCTION-INVENTORY.md` §14.6.
+
 ### E8. Water stencil: depth copy, state blocks, decal test (WS, 2026-11-14)
 
 Runs: Anno 1800 `campaign_moderate_player01_01` and Anno 117 `celtic_island_medium_01`, 1280x720, MSAA 2x (`engine.ini` UltraHigh, `Anti-Aliasing` 1); follows `docs/audit/STENCIL-FORMAT-2026-11-14.md` §6. Viewer snapshot.

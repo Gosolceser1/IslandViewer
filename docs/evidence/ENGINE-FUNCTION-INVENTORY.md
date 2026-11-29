@@ -604,6 +604,56 @@ Two structural identifications (purpose INFERRED from the instructions shown, no
 The other 139 are listed by module and window in `anno1800-functions-queue-modules.tsv` and are not claimed
 identified.
 
+### 14.6 Round 6 — the render-message work functions, all 34 named (2026-11-28)
+
+The 34 `RenderEngine` survivors in window `0x141c60000` are **not** independent functions: each is called from
+inside `ProcessRenderMessage 0x141c46150` by the dispatch case of one opcode, and many also by the poster family
+`0x141c5xxxx` or by gameplay code. The cases are thin — pop the payload, call the work function — so these bodies
+carry the actual work and had no unwind entry (they are the additions). Matching each raw `E8` caller against the
+opcode table (`0x141c53648`, names `0x1451f0d10`) names all 34:
+
+| work function | size / blocks | opcode |
+|---|---|---|
+| `0x141c60170` | 187 / 10 | `0x058 OBJECT_SET_PROPCONTAINER_YSCALE_INTERPOLATED` |
+| `0x141c61250` | 85 / 7 | `0x06A OBJECT_GENERATE_SPECULAR_OCCLUSION_MAP` |
+| `0x141c62610` | 132 / 15 | `0x075 PROP_SET_VISIBLE` |
+| `0x141c62820` | 113 / 7 | `0x077 PROP_SET_RENDER_PROPERTIES` |
+| `0x141c64260` | 91 / 10 | `0x088 SESSION_ACTIVATE` |
+| `0x141c65ac0` | 143 / 12 | `0x0A1 WATER_CHUNKS_UPDATE` |
+| `0x141c66160` | 70 / 6 | `0x0AC DEBUG_SET_LINES` |
+| `0x141c661b0` | 73 / 6 | `0x0AD DEBUG_SET_TRIANGLES` |
+| `0x141c667e0` | 67 / 6 | `0x0BC GUI_FONT_SET_OUTLINE_COLOR` |
+| `0x141c67070` | 71 / 6 | `0x0CE PHOENIX_SET_TEXTURE` |
+| `0x141c67d30` | 96 / 10 | `0x0F5 CAMERA_ROTATE` |
+| `0x141c67e80` | 91 / 10 | `0x0F7 AMBIENT_SET_DESC` |
+| `0x141c68450` | 76 / 6 | `0x0FF AMBIENT_AREA_SET_POSITION` |
+| `0x141c68540` | 107 / 10 | `0x105 ENVIRONMENT_SET_RAIN_DENSITY` |
+| `0x141c685b0` | 92 / 10 | `0x106 ENVIRONMENT_SET_RAIN_GUSTS` |
+| `0x141c68610` | 92 / 10 | `0x107 ENVIRONMENT_SET_WETNESS` |
+| `0x141c689a0` | 104 / 10 | `0x10E ENVIRONMENT_POLLUTION_MAP_UPDATE` |
+| `0x141c68a10` | 109 / 10 | `0x10F GROUND_EFFECT_FOGBANK_CREATE` |
+| `0x141c68b20` | 98 / 10 | `0x111 GROUND_EFFECT_FOGBANK_DELETE` |
+| `0x141c68c20` | 104 / 10 | `0x113 UNDISCOVERED_INITIALIZE` |
+| `0x141c68c90` | 104 / 10 | `0x114 UNDISCOVERED_UPDATE` |
+| `0x141c68e60` | 51 / 3 | `0x117 ADD_POINT_IMPULSE` |
+| `0x141c68ea0` | 35 / 6 | `0x118 PHYSICS_ENABLE_DEBUG_OUTPUT` |
+| `0x141c68f70` | 99 / 10 | `0x11A PHYSICS_SPAWN_OBJECTS` |
+| `0x141c6b040` | 67 / 5 | `0x138 MISC_CLEAR_BUILD_GRID_TILES` |
+| `0x141c6b110` | 103 / 11 | `0x13B STREET_UPDATE_OVERLAY` |
+| `0x141c6b180` | 95 / 10 | `0x13C STREET_CLEAR_ALL` |
+| `0x141c6b3b0` | 95 / 10 | `0x13E EFFECT_TILE_CLEAR_ALL` |
+| `0x141c6b4a0` | 165 / 11 | `0x140 STREET_CHANGE_STYLE` |
+| `0x141c6b550` | 95 / 10 | `0x141 STREET_CLEAR_STYLES` |
+| `0x141c6b620` | 89 / 10 | `0x147 POSTEFFECT_SET_ENABLE_FLAGS` |
+| `0x141c6b680` | 96 / 10 | `0x148 POSTEFFECT_ADD_ENABLE_FLAGS_ONE_FRAME` |
+| `0x141c6b750` | 92 / 10 | `0x14A POSTEFFECT_REMOVE_ENABLE_FLAGS` |
+| `0x141c6b7b0` | 96 / 10 | `0x14B POSTEFFECT_SET_PARAMETERS` |
+
+Confidence: the caller→case match is exact (an `E8` inside the case body, whose opcode the jump table fixes), so
+the *opcode* each function serves is CONFIRMED; the function's own name is the opcode's work body, not a symbol.
+`0x141c65ac0` is the water case's body and is cited in `docs/anno1800/ANNO1800-13-WATER.md` §E7.8. This is the
+pattern for the remaining windows: a survivor called from inside the dispatch is labelled by its caller's case.
+
 ## Appendix — generator source
 
 ```python

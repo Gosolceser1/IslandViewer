@@ -10865,6 +10865,29 @@ shared BN is back on `view_1`; it confirms and extends the above:
 - BN's RTTI names the library: `. ?AVSLL` and `. ?AVSLM` (SLM vtable `0x145109528`), so the sender is an `SLL` state
   handler of the `SLM`-derived state machine.
 
+**The state table, entry by entry (2026-11-29).** The table is indexed like the handler's switch, `index = state - 0x13`,
+with a 0xe0 stride:
+
+| entry | state | own methods (`+0x40/+0x48/+0x50`) | shared (`+0x58/+0x60`) |
+|---:|---:|---|---|
+| 16 | **`0x23`** (`0x144f33400`) | `0x144784b90`, `0x1447843b0`, `0x144784730` | `0x144769f40`, `0x14476a030` |
+| 1 | `0x14` (`0x144f326e0`) | `0x144775570`, `0x1447751c0`, `0x144775210` | same pair |
+
+Each entry also carries a per-state data pointer (`entry 16`: `0x144f38ce0`) and version/flag words (`0x304`/`0x20000000`
+on entry 1 vs `0xfefd`/`0x8000000` on entry 16). The three state-`0x23` methods decompile as **session-loading
+helpers** (`sub_144784b90` allocates a 0x210-byte object via `sub_144ab6a90`; `sub_1447843b0` copies/saves a 0xb0-backed
+buffer), not as the `A2` poster — the post stays in `FUN_144778040` case `0x23`.
+
+**Class hierarchy closed, constructor not.** RTTI gives `NJF ← SLM ← SLL` (`SLM`-for-`NJF` vtable `0x145109508`,
+`SLL`-for-`SLM` vtable `0x145109528`). The only reference to `0x145109528` in the image is `0x140bd0e9e`, inside
+`sub_140bd0da0` (`.pdata 0xbd0da0..0xbd0fc7`), and Ghidra decompiles it as a **stack-temporary thunk**
+(`*puStack_58 = &UNK_145109508; *puStack_58 = &UNK_145109528;`), not an object constructor. So the `SLL` instance that
+owns `[obj+8]` is built elsewhere; naming it stays open.
+
+**Status of the payload builder.** `[[obj+8]+0xc0]` slot `+0x20` is the poster called with `0xA2`/`0xA1`. Its
+implementation is not yet identified: it is not the `SLL` vtable path above, the state-`0x23` entry methods are loading
+helpers, and `[obj+8]` is not `CRenderInterface`. That is the one remaining unknown in this chain.
+
 **Why the first scan could not see it.** Every check below looks for a `CMessageQueue::begin` site (`[vtbl+0x30]`,
 `EDX = opcode`). This sender uses a **different interface slot** — `[[obj+8]+0xc0][+0x20](obj, opcode)` — so a begin-only
 scan is blind to it by construction. The negatives below stand for that method, not for the message:

@@ -10831,6 +10831,21 @@ real** — `141ec23a0` (the manager constructor, `RCX = manager+0x140`) and `14f
 offsets decodes as garbage (`ADC [RAX-0x75],CL`, `POP RSP`) and they are **not** counted as callers. So the initialiser
 has exactly the two descriptor users already known; it does not perform the manager copy either.
 
+**Do we even expect a copy? (2026-11-29).** The evidence now points to **no**: the manager descriptor is initialised
+from the constructor's literals (`0.5, 1.0, 850, 0.3, 13, 12, 10, 3.5, 1`), no function that names the manager writes
+`+0x140` (34 decompiled), the shared initialiser only writes `manager+0x140` at construction and `ambient+0xb30` in the
+ambient apply, and the per-frame path only **reads** `manager+0x140` (comparator in `FUN_141ec4e80`) and copies
+`manager→sim` (`0x141d17630`). The ambient descriptor therefore stays with the ambient object and feeds the scattering
+blocks; nothing observed copies it into the water manager.
+
+A displacement-level scan for other `+0xb30` users was attempted and **discarded**: 111 byte hits in 69 functions, but
+instruction-aligned spot checks decode as garbage (`AND EAX,[RAX]`, `IRETD`) — the hits are disp32-shaped bytes inside
+other instructions, not references. Absence claims here rest on decompiled function bodies, not on disp32 greps.
+
+Consequence: `manager+0x140` = its literal preset is a **conclusion**, not a missing link. The live `sim+0x08` read
+remains the only discriminator between "sim keeps its own 1.4 preset" and "manager preset 1.0 wins" (the sync writes
+`manager+0x144` into `sim+0x08` when it runs).
+
 | off | value | instruction | off | value | instruction |
 |---:|---|---|---:|---|---|
 | `+0x00` | `0.5` | `141c6ea8c` | `+0x10` | `13` (seed) | `141c6eaa7` |

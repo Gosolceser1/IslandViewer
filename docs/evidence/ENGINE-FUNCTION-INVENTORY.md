@@ -798,6 +798,17 @@ they stay in the ledger. Ledger 933 → 930.
 The grid accessor family is now four members (`0x141d33630`, `0x141d336e0`, `0x141d35bc0`, `0x141d3adb0`); they differ
 only in the span/stride fields, and `0x141d35b30` (137 B) is a likely fifth. Ledger 930 → 927.
 
+### 14.17 Round 17 — the `0x141c40000` helper window (2026-11-28)
+
+| function | label | evidence |
+|---|---|---|
+| `0x141c44830` | per-thread queue byte setter | for thread slot `r10` writes `arg3` into `[(*0x70)[r10]+0x2c]` and `[(*0xc8)[r10]+0x2c]`, returning the previous values; those two arrays are the queue/poster arrays of §E7.8 |
+| `0x141c432d0` | minimum over a 0x18-stride vector | iterates `[arg1[0]..arg1[1])` step `0x18`, returns the min of `[*[entry+8] + 0x20]` from `0x7f7fffff` (FLT_MAX) |
+| `0x141c434c0` | integer average | returns `[arg1+8] / [arg1+0xc]` when the count is non-zero, else 0 |
+
+The window is helper territory: three small rows, one of which (the per-thread setter) is useful because it ties
+`+0x70` and `+0xc8` — the two arrays met in the poster analysis — to a single writer. Ledger 927 → 924.
+
 ## Appendix — generator source
 
 ```python

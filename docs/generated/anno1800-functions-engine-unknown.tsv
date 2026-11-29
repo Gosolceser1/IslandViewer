@@ -803,9 +803,6 @@ address	name	size	basicBlocks	window	module
 0x141b128a0	sub_141b128a0	13	3	0x141b10000	Components/GameSession
 0x141b13930	sub_141b13930	13	3	0x141b10000	Components/GameSession
 0x141b13940	sub_141b13940	13	3	0x141b10000	Components/GameSession
-0x141c432d0	sub_141c432d0	58	6	0x141c40000	Components/RenderEngine
-0x141c434c0	sub_141c434c0	20	3	0x141c40000	Components/RenderEngine
-0x141c44830	sub_141c44830	76	4	0x141c40000	Components/RenderEngine
 0x141c73dc0	sub_141c73dc0	18	3	0x141c70000	Components/RenderEngine
 0x141c73de0	sub_141c73de0	18	3	0x141c70000	Components/RenderEngine
 0x141c73e00	sub_141c73e00	12	3	0x141c70000	Components/RenderEngine

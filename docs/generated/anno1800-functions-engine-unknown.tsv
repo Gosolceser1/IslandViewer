@@ -811,7 +811,6 @@ address	name	size	basicBlocks	window	module
 0x141c73e00	sub_141c73e00	12	3	0x141c70000	Components/RenderEngine
 0x141c73e10	sub_141c73e10	13	3	0x141c70000	Components/RenderEngine
 0x141c73e30	sub_141c73e30	21	3	0x141c70000	Components/RenderEngine
-0x141c79620	sub_141c79620	117	7	0x141c70000	Components/RenderEngine
 0x141c796a0	sub_141c796a0	117	7	0x141c70000	Components/RenderEngine
 0x141c79720	sub_141c79720	117	7	0x141c70000	Components/RenderEngine
 0x141c797a0	sub_141c797a0	111	7	0x141c70000	Components/RenderEngine
@@ -825,9 +824,7 @@ address	name	size	basicBlocks	window	module
 0x141c9d4e0	sub_141c9d4e0	24	4	0x141c90000	Components/RenderEngine
 0x141c9f430	sub_141c9f430	31	3	0x141c90000	Components/RenderEngine
 0x141c9f450	sub_141c9f450	36	5	0x141c90000	Components/RenderEngine
-0x141cd2eb0	sub_141cd2eb0	128	10	0x141cd0000	Components/RenderEngine
 0x141cd3410	sub_141cd3410	117	3	0x141cd0000	Components/RenderEngine
-0x141cd62b0	sub_141cd62b0	149	9	0x141cd0000	Components/RenderEngine
 0x141d03bb0	sub_141d03bb0	39	4	0x141d00000	Components/RenderEngine
 0x141d05380	sub_141d05380	79	4	0x141d00000	Components/RenderEngine
 0x141d06040	sub_141d06040	130	6	0x141d00000	Components/RenderEngine

@@ -775,6 +775,18 @@ The two setters are the first rows whose *ids* are the evidence: contiguous rang
 mapping to a handful of struct fields. Whether the ids are network property ids, script keys or serializer tags is
 **not** established — recorded as structure. Ledger 936 → 933.
 
+### 14.15 Round 15 — `0x141cd0000` / `0x141c70000` windows (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x141c79620` | 64-byte record writer into array slot | structure | four 16-byte blocks (`zmm0..3`) into slot `rdx`; count `<= 2` uses inline storage at `+0x00/+0x10/+0x20/+0x30`. One of five same-shaped writers at `0x141c79620/6a0/720/7a0/810` |
+| `0x141cd62b0` | FNV-1a 32-bit hash of field ranges | **confirmed** | `result = result * 0x1000193 ^ value` over qwords `[arg1+0x40..0x60)` then `[arg1+0x60..0x70)`; `0x1000193` is the FNV-1a 32-bit prime |
+| `0x141cd2eb0` | threshold test on three scaled terms | structure | multiplies `[arg1+0x5c/+0x60/+0x64]` by the per-element `[+0xcc/+0xd0/+0xd4]`, sorts the three, returns 1 when the minimum is `>= 0.2f` |
+
+The hash is the first `confirmed` row since round 9: the prime constant fixes the algorithm, not the owner. The other
+four members of the writer family (`0x141c796a0/720/7a0/810`) are the same shape but were not individually read, so
+they stay in the ledger. Ledger 933 → 930.
+
 ## Appendix — generator source
 
 ```python

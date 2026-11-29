@@ -1696,6 +1696,25 @@ access (slot not classified)*. Each is `structure`, each cites the body line, an
 
 Ledger **322 → 279**.
 
+### 14.66 Continued — twelve-row batch (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x140878730` | type dispatch via `lookup_table_140878770` | structure |
+| `0x140217b70` | thin forwarder to `sub_14031c8d0` | structure |
+| `0x140217bb0` | thin forwarder to `sub_14031cee0` | structure |
+| `0x14271e390` | clears two flag bytes on two sub-objects | structure |
+| `0x1400f7b10` | checks all vector entries against bit mask `0x410` | structure |
+| `0x1400d6700` | type membership test via bit table `0x102100` | structure |
+| `0x14097e850` | **all-zero 8-byte check** | **confirmed** |
+| `0x140232560` | appends a 16-byte record (sibling) | structure |
+| `0x140df3dc0` | state predicate returning `[+0x246]` | structure |
+| `0x140889d60` | updates a counter by half the delta | structure |
+| `0x141005f00` | **float difference with ±0.5f bias** (`0x3f000000`/`0xbf000000`) | **confirmed** |
+| `0x1407562b0` | state dispatch 0/3/5 | structure |
+
+Ledger **279 → 267**.
+
 ## Appendix — generator source
 
 ```python

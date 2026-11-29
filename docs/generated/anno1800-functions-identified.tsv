@@ -682,3 +682,15 @@ address	label	confidence	evidence	doc
 0x1413be350	fetches the last 8-stride element under two flag bits	structure	requires [+0x60]&0x10 and [+0xa4]&1, then returns the last element of [+0x78..+0x80)	ENGINE-FUNCTION-INVENTORY §14.65
 0x141063150	RB-tree lower-bound returning [+0x24]	structure	descends the tree at [+0x50] comparing i[4] with arg2 and returns [+0x24] of the bound node	ENGINE-FUNCTION-INVENTORY §14.65
 0x140150ad0	bracket detection at offset 1	structure	tests the character at offset 1 against 0x28/0x29 and 0x7b/0x7d under the &8/&0x10 flags	ENGINE-FUNCTION-INVENTORY §14.65
+0x140878730	type dispatch via lookup_table_140878770	structure	indexes the table with [arg3+0x10]-1 (<= 0x12) and switches on the result, tail-calling sub_14087875b for case 0	ENGINE-FUNCTION-INVENTORY §14.66
+0x140217b70	thin forwarder to sub_14031c8d0	structure	tail-calls sub_14031c8d0(0, arg3, arg4, arg5, arg6, 1)	ENGINE-FUNCTION-INVENTORY §14.66
+0x140217bb0	thin forwarder to sub_14031cee0	structure	tail-calls sub_14031cee0(0, arg3, arg4, arg5, arg6, 1)	ENGINE-FUNCTION-INVENTORY §14.66
+0x14271e390	clears two flag bytes on two sub-objects	structure	sets [+0x3d] and [+0x38] to zero on the objects at [+0x68] and [+0x70]	ENGINE-FUNCTION-INVENTORY §14.66
+0x1400f7b10	checks all vector entries against bit mask 0x410	structure	walks [+0x68..+0x70) testing 1 << ([*i+0x28] & 0x1f) & 0x410 and returning 1 only when every entry passes	ENGINE-FUNCTION-INVENTORY §14.66
+0x1400d6700	type membership test via bit table 0x102100	structure	tests [rdx+8] <= 0x14 against the bit table 0x102100 and follows the ==2 branch into [+0x18]	ENGINE-FUNCTION-INVENTORY §14.66
+0x14097e850	all-zero 8-byte check	confirmed	returns 1 only when all eight bytes at arg1 are zero	ENGINE-FUNCTION-INVENTORY §14.66
+0x140232560	appends a 16-byte record (sibling)	structure	zeroes the slot, copies the two qwords from arg2 and advances the cursor by 0x10 (grow via sub_14023cde0)	ENGINE-FUNCTION-INVENTORY §14.66
+0x140df3dc0	state predicate returning [+0x246]	structure	requires [+0x1e8] and its [+8], then returns [+0x246] for state [+0x1f0] == 1 or for state >= 1 with [+0x1f8] clear	ENGINE-FUNCTION-INVENTORY §14.66
+0x140889d60	updates a counter by half the delta	structure	delta = arg2 - [+0x178]; stores arg2 and adds (delta - sign)>>1 to [+0x17c]	ENGINE-FUNCTION-INVENTORY §14.66
+0x141005f00	float difference with +-0.5f bias	confirmed	computes [+0x14]-[+0x10] and returns it biased by 0x3f000000 (+0.5f) or 0xbf000000 (-0.5f)	ENGINE-FUNCTION-INVENTORY §14.66
+0x1407562b0	state dispatch 0/3/5	structure	switches on [arg1+0x38] and tail-calls sub_140756990 (5), sub_140756a00 (0) or sub_140756a70 (3)	ENGINE-FUNCTION-INVENTORY §14.66

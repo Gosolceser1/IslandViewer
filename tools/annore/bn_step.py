@@ -14,6 +14,8 @@ Call-graph and structure (all take a function start expression unless noted):
     from        outgoing function refs    data        data xrefs TO an address
     symbols     symbol search (query)     strings     string search (query)
     functions   function search (query)   triage      view summary, no address
+    at          which function contains an address (mid-address lookup; the other
+                function ops require an exact function start)
 
 Anything else:
 
@@ -156,6 +158,31 @@ def main(argv):
         args = json.loads(argv[2]) if len(argv) > 2 else {}
         print(mcp.call(argv[1], args))
         return 0
+
+    if op == "at":
+        # Resolve the function that contains an address, using bn_function_list queries
+        # (the MCP function tools require exact function starts).
+        if len(argv) < 2:
+            print("usage: bn_step.py at <address>")
+            return 1
+        want = int(argv[1], 16)
+        digits = "%x" % want
+        for n in (10, 9, 8, 7, 6, 5):
+            prefix = digits[:n]
+            text = mcp.call("bn_function_list", {"query": "sub_" + prefix, "limit": 500})
+            for line in text.splitlines():
+                if not line.startswith("| 0x"):
+                    continue
+                cells = [c.strip() for c in line.strip("|").split("|")]
+                try:
+                    lo, hi = int(cells[4], 16), int(cells[5], 16)
+                except (IndexError, ValueError):
+                    continue
+                if lo <= want <= hi:
+                    print("%s (%s..%s) %s" % (cells[2], cells[4], cells[5], cells[6]))
+                    return 0
+        print("no function contains 0x%x (searched name prefixes of 5..10 hex digits)" % want)
+        return 1
 
     if op not in OPS:
         print(__doc__)

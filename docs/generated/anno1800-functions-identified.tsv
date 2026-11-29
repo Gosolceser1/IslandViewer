@@ -531,3 +531,21 @@ address	label	confidence	evidence	doc
 0x141108870	aligns a value up to 32	structure	adds (value & 0x1f) to each coordinate - a round-up to a 32-unit alignment	ENGINE-FUNCTION-INVENTORY §14.58
 0x140e5a6f0	id/composite-key equality check	structure	compares the 64-bit id against the composite key and then [arg2+0x39] against *result	ENGINE-FUNCTION-INVENTORY §14.58
 0x141046dd0	remaining time to deadline (0 when expired)	structure	returns [arg1+0x48] minus the TLS clock, or 0 when non-positive	ENGINE-FUNCTION-INVENTORY §14.58
+0x1408ae640	classifies a header word by bit patterns	structure	skips leading zero dwords, then classifies *arg1 through bit tests (& 1, >>1, >>2) with arg2 >= 0xe as a case boundary	ENGINE-FUNCTION-INVENTORY §14.59
+0x140cb0dc0	constructor initialising vtable + four 0x2c-stride records	confirmed	stores the .?AVTYB::`vftable vtable and zeroes/fills four records (0, 0, 1.0f) at 0x2c stride	ENGINE-FUNCTION-INVENTORY §14.59
+0x140978860	orders three records descending by [1]	structure	compare-swaps the three records so arg1[1] >= arg2[1] >= arg3[1], moving all fields	ENGINE-FUNCTION-INVENTORY §14.59
+0x140d8c970	conditional copy/assign with a [5] flag	structure	gates the assignment on arg1[5] and copies *arg2 / [4] / [5] from the source	ENGINE-FUNCTION-INVENTORY §14.59
+0x140724860	per-code float lookup with 0.1f/5.0f clamp	structure	indexes data_145e64ed0 by arg2 <= 5 (0.1f for larger) and clamps the result into [0.1f, 5.0f]	ENGINE-FUNCTION-INVENTORY §14.59
+0x1402edaa0	indexed 0x38-stride record reader	structure	magic 0x4924924924924925 derives the count; copies [+0x10]/[+0x18] of record arg3*0x38 (sibling of 0x1402ef870)	ENGINE-FUNCTION-INVENTORY §14.59
+0x1402ea410	iterates 0x28-stride records with a counter	structure	magic 0x6666666666666667 derives the count over [+0x10..+0x18); walks 0x28-byte records counting matches	ENGINE-FUNCTION-INVENTORY §14.59
+0x140068830	16-bit stack push/pop over a buffer	structure	pops [r8-2] by decrementing the pointer by 2 (arg2 == 0xffff) or pushes arg2, tracking a count at [+0x50]	ENGINE-FUNCTION-INVENTORY §14.59
+0x140e3c070	ordered-map lookup by dword key, returning node[5]	structure	RB-tree descent (_Isnil +0x19) on node[4] with the key read from [+8], returning node[5]	ENGINE-FUNCTION-INVENTORY §14.59
+0x141455dd0	sets a flag and a timestamp	structure	stores arg2 at [+0x20] and the TLS clock at [+0x98]	ENGINE-FUNCTION-INVENTORY §14.59
+0x140e3c010	ordered-map lookup by dword key (variant)	structure	same descent as 0x140e3c070 with the key read from [+0] instead of [+8]	ENGINE-FUNCTION-INVENTORY §14.59
+0x140969bb0	moves 0x18-stride records	structure	copies 0x18-byte records from [arg1,arg2) to arg3	ENGINE-FUNCTION-INVENTORY §14.59
+0x140156d60	RB-tree in-order successor	structure	checks the right child, the parent chain and the _Isnil byte at +0x10 to return the next node	ENGINE-FUNCTION-INVENTORY §14.59
+0x141438870	aligns a value up to 16	structure	adds (value & 0xf) to each coordinate - a round-up to a 16-unit alignment	ENGINE-FUNCTION-INVENTORY §14.59
+0x1423c4040	returns the constant 0x53bf1415	confirmed	the function body is a single `return 0x53bf1415;` - a fixed id/hash	ENGINE-FUNCTION-INVENTORY §14.59
+0x1400dd080	writes TLS slots (0x15a8/0x1580/0x1568)	structure	stores [arg1+8] at TLS 0x15a8 and, when valid, [arg1+0x10] at 0x1580 with its [+0x18] at 0x1568	ENGINE-FUNCTION-INVENTORY §14.59
+0x1407248e0	bucketises [+0x88] into 0..5	structure	uses thresholds 0.25f/0.5f/2f/5f to map [arg1+0x88] into bucket codes 0..5	ENGINE-FUNCTION-INVENTORY §14.59
+0x1408fbb50	aligns a value up to 16 (variant)	structure	same round-up to 16 as 0x141438870 with a different caller-side check	ENGINE-FUNCTION-INVENTORY §14.59

@@ -1502,6 +1502,31 @@ guessed wrong. Ledger **454 → 448**.
 
 Ledger **448 → 430**.
 
+### 14.59 Continued — three more batches, 18 rows (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x1408ae640` | classifies a header word by bit patterns | structure |
+| `0x140cb0dc0` | **constructor** initialising the `. ?AVTYB::\`vftable'` vtable + four 0x2c-stride records | **confirmed** |
+| `0x140978860` | orders three records descending by `[1]` | structure |
+| `0x140d8c970` | conditional copy/assign with a `[5]` flag | structure |
+| `0x140724860` | per-code float lookup with 0.1f/5.0f clamp | structure |
+| `0x1402edaa0` | indexed 0x38-stride record reader | structure |
+| `0x1402ea410` | iterates 0x28-stride records with a counter | structure |
+| `0x140068830` | 16-bit stack push/pop over a buffer | structure |
+| `0x140e3c070` | ordered-map lookup by dword key, returning `node[5]` | structure |
+| `0x141455dd0` | sets a flag and a timestamp | structure |
+| `0x140e3c010` | ordered-map lookup by dword key (variant) | structure |
+| `0x140969bb0` | moves 0x18-stride records | structure |
+| `0x140156d60` | RB-tree in-order successor | structure |
+| `0x141438870` | aligns a value up to 16 | structure |
+| `0x1423c4040` | **returns the constant `0x53bf1415`** — a fixed id/hash | **confirmed** |
+| `0x1400dd080` | writes TLS slots (`0x15a8`/`0x1580`/`0x1568`) | structure |
+| `0x1407248e0` | bucketises `[+0x88]` into 0..5 (0.25/0.5/2/5 thresholds) | structure |
+| `0x1408fbb50` | aligns a value up to 16 (variant) | structure |
+
+Ledger **430 → 412**.
+
 ## Appendix — generator source
 
 ```python

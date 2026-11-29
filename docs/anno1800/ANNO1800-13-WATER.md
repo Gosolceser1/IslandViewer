@@ -10864,24 +10864,31 @@ shared BN is back on `view_1`; it confirms and extends the above:
 
 - `sub_14476a580` is the **state driver**: it sets `[obj+0x5c] = 0` (state reset), stores `[obj+0xe] = arg2`, and then
   reads the same nested interface — `rcx = *(obj+8); if (*(*(rcx+0xc0)+0x60) & 8) …`.
-- Its two callers are `sub_144769f40` (`0x144769f40`) and `sub_14476a030` (`0x14476a030`). Both are referenced from a
-  **static table** at `0x144f32658` / `0x144f32660`, entries at a **0xe0 stride** (`0x144f32658`, `0x144f32738`,
-  `0x144f32818`, …) — i.e. per-state method pairs (enter/update) of the state machine.
+- Its two callers are `sub_144769f40` (`0x144769f40`) and `0x14476a030` (`sub_14476a030`). Their addresses appear as qwords in
+  the descriptor at `0x144f32640` (below); they are state methods, not a per-state table.
 - BN's RTTI names the library: `. ?AVSLL` and `. ?AVSLM` (SLM vtable `0x145109528`), so the sender is an `SLL` state
   handler of the `SLM`-derived state machine.
 
-**The state table, entry by entry (2026-11-29).** The table is indexed like the handler's switch, `index = state - 0x13`,
-with a 0xe0 stride:
+**Correction (2026-11-29): there is no 0xe0-stride state table.** An earlier reading treated `0x144f32600 + i*0xe0` as
+24 per-state entries, derived from qword pairs at `0x144f32658`/`0x144f32738`. The bytes say otherwise. The region is:
 
-| entry | state | own methods (`+0x40/+0x48/+0x50`) | shared (`+0x58/+0x60`) |
-|---:|---:|---|---|
-| 16 | **`0x23`** (`0x144f33400`) | `0x144784b90`, `0x1447843b0`, `0x144784730` | `0x144769f40`, `0x14476a030` |
-| 1 | `0x14` (`0x144f326e0`) | `0x144775570`, `0x1447751c0`, `0x144775210` | same pair |
+```
+0x144f32600  "SERVERINFO FOR \0"
+0x144f32610  "SERVERINFOV2 FOR \0"
+0x144f32630  flags (0x00010000 …)
+0x144f32640  26 qwords: 0x144775570 0x1447751c0 0x144775210 0x144769f40 0x14476a030 … 0x144780ee0
+0x144f32710  int 0x304, 0x20000000 …   (array ends here)
+```
 
-Each entry also carries a per-state data pointer (`entry 16`: `0x144f38ce0`) and version/flag words (`0x304`/`0x20000000`
-on entry 1 vs `0xfefd`/`0x8000000` on entry 16). The three state-`0x23` methods decompile as **session-loading
-helpers** (`sub_144784b90` allocates a 0x210-byte object via `sub_144ab6a90`; `sub_1447843b0` copies/saves a 0xb0-backed
-buffer), not as the `A2` poster — the post stays in `FUN_144778040` case `0x23`.
+The `0xe0` step was an artifact: `0x144f32658`/`0x144f32660` are simply qwords 3 and 4 of that 26-qword list, and
+`0x144f32738` is a duplicate pair inside the next descriptor. The withdrawn claims are: "entry 16 = state `0x23` at
+`0x144f33400`", the per-entry method triplets, and the per-entry data/version words. The methods `0x144784b90`,
+`0x1447843b0`, `0x144784730` were read independently and stand as session-loading helpers.
+
+The descriptor is reached by a getter: `sub_144766490` is `lea rax,[0x144f32630]; ret`, and its only caller
+`sub_14476e200` selects versioned tables — `data_144f34570` when `[version] == 0x10000`, `data_144f34600` when it is
+`0x1ffff` — and iterates entries calling a callback through `sub_14476eae0(arg1, callback())`. So this is a
+versioned "server info" dispatch, not the water state machine.
 
 **Class hierarchy closed, factory found (2026-11-29, Binary Ninja `view_1`).** RTTI gives `NJF ← SLM ← SLL`
 (`SLM`-for-`NJF` vtable `0x145109508`, `SLL`-for-`SLM` vtable `0x145109528`). **BN disassembly** of `sub_140bd0da0`

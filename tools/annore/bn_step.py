@@ -220,7 +220,7 @@ def main(argv):
         if len(argv) < 2:
             print("usage: bn_step.py mem <address> [length]")
             return 1
-        length = int(argv[2]) if len(argv) > 2 else 64
+        length = int(argv[2], 0) if len(argv) > 2 else 64
         text = mcp.call("bn_memory_read", {"address": argv[1], "length": length})
         stripped = text.strip()
         try:

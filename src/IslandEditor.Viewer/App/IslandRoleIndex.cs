@@ -12,6 +12,7 @@ namespace IslandEditor.Viewer;
 internal static class IslandRoleIndex
 {
 	private static Dictionary<string, string> _labels = new(StringComparer.OrdinalIgnoreCase);
+	private static SessionDayTime? _dayTime;
 
 	/// <summary>Islands with at least one shipped template role (the last load).</summary>
 	public static int Count { get; private set; }
@@ -19,6 +20,7 @@ internal static class IslandRoleIndex
 	/// <summary>Builds the index from the loaded session templates. An island placed by several templates shows every distinct label.</summary>
 	public static void Load(SessionDayTime dayTime)
 	{
+		_dayTime = dayTime;
 		Dictionary<string, List<string>> byIsland = new(StringComparer.OrdinalIgnoreCase);
 		foreach ((string island, string label) in dayTime.RoleLabels)
 		{
@@ -38,4 +40,12 @@ internal static class IslandRoleIndex
 	/// <summary>The role label(s) the shipped templates give this island, or empty when it has none.</summary>
 	public static string Text(IslandCatalog.Entry entry) =>
 		_labels.TryGetValue(entry.ContainerPath.Replace('\\', '/'), out string? label) ? label : "";
+
+	/// <summary>
+	/// The shipped region key of this island (<c>Arctic</c>, <c>Enbesa</c>, ...): <c>RandomIsland/IslandRegion</c>,
+	/// else the region of the session maps that place it (<see cref="SessionDayTime.RegionOf"/>); empty when the
+	/// shipped documents name none.
+	/// </summary>
+	public static string Region(IslandCatalog.Entry entry) =>
+		_dayTime?.RegionOf(entry.ContainerPath.Replace('\\', '/'), out _) ?? "";
 }

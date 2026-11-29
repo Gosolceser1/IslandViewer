@@ -66,7 +66,12 @@ which is why the Arctic island had no region label. Both now call
 `IslandCatalog.GroupOf(entry)`, which returns `pack/session` (`dlc03/colony03`,
 `dlc01/moderate`, `data/moderate`, ...). The picker's column is "Data folder / session", and it also
 shows the shipped `.a7tinfo` `IslandLabel` role when the island has one (45 playable islands; see
-`docs/evidence/ANNO1800-CAMPAIGN-STAGES-2026-11-29.md` §5).
+`docs/evidence/ANNO1800-CAMPAIGN-STAGES-2026-11-29.md` §5). It also shows the shipped **region key**
+(`SessionDayTime.RegionOf`: `RandomIsland/IslandRegion`, else the session map's `TemplateRegion`):
+**291 of the 300** islands resolve one — Arctic 33, Africa 41 (Enbesa's shipped key), Colony01 117,
+Moderate 100; the 9 without one (6 eoy21/scenario event islands, scenario03_m_01, the prologue pair)
+show none rather than a typed name. The Cape pack `dlc01/moderate` resolves `Moderate` (the Cape is a
+map of the Moderate region), so the region key does not replace the group.
 
 Evidence for the fix:
 - `tests/IslandEditor.Tests/IslandCatalogGroupingTests.cs`: 11 tests (10 shipped path/name pairs + the

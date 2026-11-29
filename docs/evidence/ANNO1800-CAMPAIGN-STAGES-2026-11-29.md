@@ -85,19 +85,21 @@ label in brackets, the status bar shows it, and `--list-islands` prints it.
 
 `IslandViewer --list-islands <game>` prints 300 playable islands; **45 of them carry a label** (the
 loader indexes 46 container paths in total, one being outside the playable list). The labels are exact
-shipped strings, case included.
+shipped strings, case included. The same run resolves a shipped **region key** for **291 of 300**
+islands (Arctic 33, Africa 41, Colony01 117, Moderate 100; 9 have none), shown in the picker's
+"Region (shipped)" column and in the title/status alongside the group.
 
-| island | shipped `IslandLabel` |
-|---|---|
-| `campaign_colony01_burnt_island_01` | `Campaign_SA_IzabelBurntIsland` |
-| `campaign_colony01_la_isla_01` | `Campaign_SA_PlayerStartIsland` |
-| `campaign_colony01_prosperity_01` | `Campaign_SA_ColonialistIsland` |
-| `campaign_colony01_prologue` | `prologue_island` |
-| `campaign_moderate_player01_01` | `PlayerStartIsland` |
-| `campaign_moderate_enemy01_01` | `EdvardIsland` |
-| `campaign_colony01_atoll_01` | (none) |
-| `campaign_colony01_prologue_deco` | (none) |
-| `campaign_moderate_pyrphorians01` | (none) |
+| island | shipped region key | shipped `IslandLabel` |
+|---|---|---|
+| `campaign_colony01_burnt_island_01` | Colony01 | `Campaign_SA_IzabelBurntIsland` |
+| `campaign_colony01_la_isla_01` | Colony01 | `Campaign_SA_PlayerStartIsland` |
+| `campaign_colony01_prosperity_01` | Colony01 | `Campaign_SA_ColonialistIsland` |
+| `campaign_colony01_prologue` | (none) | `prologue_island` |
+| `campaign_moderate_player01_01` | Moderate | `PlayerStartIsland` |
+| `campaign_moderate_enemy01_01` | Moderate | `EdvardIsland` |
+| `campaign_colony01_atoll_01` | Colony01 | (none) |
+| `campaign_colony01_prologue_deco` | (none) | (none) |
+| `campaign_moderate_pyrphorians01` | Moderate | (none) |
 
 Pool islands the campaign borrows for roles (shown by the picker too, because the label is a property
 of the template element, not of the `campaign_*` folder):

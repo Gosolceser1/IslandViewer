@@ -35,7 +35,7 @@ internal static class IslandPicker
 	private const uint SwpNoSize = 0x0001, SwpNoZOrder = 0x0004;
 
 	/// <summary>One table row: the catalog entry plus the columns derived from it.</summary>
-	private sealed record Row(IslandCatalog.Entry Entry, string Name, string Folder, string Role, string Size, string Grid, int SizeX);
+	private sealed record Row(IslandCatalog.Entry Entry, string Name, string Folder, string Region, string Role, string Size, string Grid, int SizeX);
 
 	/// <summary>The shipped data folder and session that group an island (same rule as File &gt; Open Island).</summary>
 	private static string Folder(IslandCatalog.Entry entry) => IslandCatalog.GroupOf(entry);
@@ -48,7 +48,7 @@ internal static class IslandPicker
 		Row[] all = entries
 			.Where(entry => !entry.InfoPath.Contains("/_benchmark/", StringComparison.OrdinalIgnoreCase))
 			.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-			.Select(e => new Row(e, e.Name, Folder(e), IslandRoleIndex.Text(e), $"{e.MapSizeX} x {e.MapSizeY}", $"{e.ActiveGridX} x {e.ActiveGridY}", e.MapSizeX))
+			.Select(e => new Row(e, e.Name, Folder(e), IslandRoleIndex.Region(e), IslandRoleIndex.Text(e), $"{e.MapSizeX} x {e.MapSizeY}", $"{e.ActiveGridX} x {e.ActiveGridY}", e.MapSizeX))
 			.ToArray();
 		int[] sizes = all.Select(r => r.SizeX).Distinct().OrderBy(x => x).ToArray();
 		IslandCatalog.Entry? chosen = null;
@@ -109,6 +109,7 @@ internal static class IslandPicker
 		GridView columns = new();
 		columns.Columns.Add(new GridViewColumn { Header = "Island", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Name)), Width = 300 });
 		columns.Columns.Add(new GridViewColumn { Header = "Data folder / session", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Folder)), Width = 190 });
+		columns.Columns.Add(new GridViewColumn { Header = "Region (shipped)", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Region)), Width = 150 });
 		columns.Columns.Add(new GridViewColumn { Header = "Campaign role (shipped template label)", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Role)), Width = 260 });
 		columns.Columns.Add(new GridViewColumn { Header = "World size", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Size)), Width = 100 });
 		columns.Columns.Add(new GridViewColumn { Header = "Active grid", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Grid)), Width = 100 });
@@ -185,7 +186,7 @@ internal static class IslandPicker
 
 		// The loading splash is a full-screen window by the time this dialog opens; a modal chooser
 		// must be above it or the launch looks like a loading screen that never asks anything.
-		Window window = new() { Title = $"Open Island ({all.Length})", Width = 1060, Height = 680, MinWidth = 780, MinHeight = 360, Content = root, Background = surface, WindowStartupLocation = WindowStartupLocation.Manual, Topmost = true };
+		Window window = new() { Title = $"Open Island ({all.Length})", Width = 1220, Height = 680, MinWidth = 900, MinHeight = 360, Content = root, Background = surface, WindowStartupLocation = WindowStartupLocation.Manual, Topmost = true };
 		ViewerTheme.ApplyWpf(window);
 		void Refresh()
 		{

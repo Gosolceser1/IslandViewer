@@ -7,6 +7,7 @@ public static partial class Win32Window
 	private static string _currentIsland = "";
 	private static string _currentIslandGroup = "";
 	private static string _currentIslandRole = "";
+	private static string _currentIslandRegion = "";
 
 	/// <summary>The island this viewer opened (title and status bar).</summary>
 	public static string CurrentIsland => _currentIsland;
@@ -17,6 +18,9 @@ public static partial class Win32Window
 	/// <summary>The shipped <c>.a7tinfo</c> role label of <see cref="CurrentIsland"/> (e.g. <c>Campaign_SA_IzabelBurntIsland</c>), or empty.</summary>
 	public static string CurrentIslandRole => _currentIslandRole;
 
+	/// <summary>The shipped region key of <see cref="CurrentIsland"/> (<c>Arctic</c>, <c>Enbesa</c>, ...), or empty.</summary>
+	public static string CurrentIslandRegion => _currentIslandRegion;
+
 	/// <summary>The shipped island index for File &gt; Open Island; set before the window is created.</summary>
 	public static void SetIslandCatalog(IReadOnlyList<IslandEditor.Sequence.IslandCatalog.Entry> entries, string current)
 	{
@@ -26,6 +30,7 @@ public static partial class Win32Window
 		IslandEditor.Sequence.IslandCatalog.Entry? chosen = entries.FirstOrDefault(entry => string.Equals(entry.Name, current, StringComparison.OrdinalIgnoreCase));
 		_currentIslandGroup = chosen is { } ? IslandEditor.Sequence.IslandCatalog.GroupOf(chosen) : "";
 		_currentIslandRole = chosen is { } ? IslandRoleIndex.Text(chosen) : "";
+		_currentIslandRegion = chosen is { } ? IslandRoleIndex.Region(chosen) : "";
 	}
 
 	/// <summary>The shipped data folder and session that group an island (the same rule the picker uses).</summary>
@@ -76,9 +81,17 @@ public static partial class Win32Window
 	{
 		bool current = string.Equals(entry.Name, _currentIsland, StringComparison.OrdinalIgnoreCase);
 		string role = IslandRoleIndex.Text(entry);
-		AppendMenuW(menu, MfString | (current ? MfChecked : 0), IdIslandBase + index, role.Length > 0
-			? $"{entry.Name}   {entry.MapSizeX}x{entry.MapSizeY} WS   [{role}]"
-			: $"{entry.Name}   {entry.MapSizeX}x{entry.MapSizeY} WS");
+		string region = IslandRoleIndex.Region(entry);
+		string text = $"{entry.Name}   {entry.MapSizeX}x{entry.MapSizeY} WS";
+		if (region.Length > 0)
+		{
+			text += $"   [{region}]";
+		}
+		if (role.Length > 0)
+		{
+			text += $"   [{role}]";
+		}
+		AppendMenuW(menu, MfString | (current ? MfChecked : 0), IdIslandBase + index, text);
 	}
 
 	/// <summary>

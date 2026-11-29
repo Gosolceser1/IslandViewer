@@ -834,8 +834,9 @@ public sealed partial class Dx12Viewer
 	/// <summary>Title bar: island first (what the window is), then preset and the live numbers.</summary>
 	private static string WindowTitle(double fps)
 	{
+		string tag = string.Join(" · ", new[] { Win32Window.CurrentIslandGroup, Win32Window.CurrentIslandRegion }.Where(part => part.Length > 0));
 		string island = Win32Window.CurrentIsland is { Length: > 0 } name
-			? name + (Win32Window.CurrentIslandGroup is { Length: > 0 } group ? $" [{group}]" : "") + " — "
+			? name + (tag.Length > 0 ? $" [{tag}]" : "") + " — "
 			: "";
 		string preset = GameQualityPreset.Current?.Name is { Length: > 0 } p ? $"{p} — " : "";
 		return $"{island}{preset}{fps:0} fps — {DebugLog.FailureCount} omission(s) — Island Viewer";

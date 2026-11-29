@@ -617,6 +617,26 @@ The global `0x1462d6800` that guards the `0x140455150` wrapper has no resolved d
 (`OGO::PHI`, `OGO::PHO`, `PRK::PRL`) and pointer-registered callbacks, and no path up to a UI, session-load or
 settings-change entry has been established. Any claim that the loader's trigger is known would be invention.
 
+#### Class architecture behind the loader entries (2026-11-29, BN + byte scan)
+
+Binary Ninja's data xrefs reported none for these vtables, so the references were found by scanning `.text`/`.text1`
+for RIP-relative `LEA`/`MOV` encodings (`8D/8B` with modrm `05`). Six references exist, and the containing functions
+are constructors/factories — all reached through vtable slots, not direct calls:
+
+| vtable | written by | containing function | shape |
+|---|---|---|---|
+| `.?AVPRK::.?AVPRL::VTable` at `0x1450c2678` (slot `0x1450c2680` = loader entry `0x14031d960`) | `0x14031d840` | `0x14031d840` | constructor: writes `.?AVPRL::\`vftable'{for .?AVPRK}` at `[0]` and `{for .?AVPRM}` at `[1]` |
+| same | `0x1402a4d80` | `0x1402a4d80` | type **factory**: switch over `≤ 0x99` ids, allocates objects (`sub_1443d5968(0x90)` etc.) |
+| `.?AVPRM::.?AVPRL::VTable` at `0x1450c2650` | — | `0x1407061a0` = **thunk** `return sub_14031d840(arg1 - 8, …)` | the constructor is registered as a **factory slot** in the `PRM` interface |
+| `.?AVOGO::.?AVPHI::VTable` at `0x1450b74b8` | `0x140455180` | `0x140455180` | constructor: `*arg2 = &.?AVPHI::\`vftable'{for .?AVOGO}` |
+| `.?AVOGO::.?AVPHO::VTable` at `0x1450b77c8` | `0x140455b20` | `0x140455b20` | constructor: allocates **0x38 bytes**, writes the vtable, inits two members |
+| `.?AVOGO::.?AVPGY::VTable` at `0x1450b7250` (slot `0x1450b7260`) | — | `0x140454fd0` = **thunk** `return sub_1403c9950(arg1 + 8)` | `0x1403c9950` builds `PHJ` objects; the thunk is a `PGY` factory slot |
+
+So the loader is a method of `PRL` (an implementation of the `PRK`/`PRM` interfaces), created through a **factory
+vtable slot** (`0x1450c2650` in `PRM::PRL`), and the `OGO` side (`PHI`/`PHO`/`PGY`) follows the same pattern. The
+call graph above the loader is therefore interface dispatch, and the concrete call site that *asks for* the object has
+not been located; the classes are named, the trigger is not.
+
 ### 3.4 Per-frame evaluator `0x141c6e610` — CONFIRMED
 
 Called from `0x141c719f0` (`renderer.c` 65269) as `(this+0x748, time, blend, prevTime)`; bodies `0x141c6e642`,

@@ -297,7 +297,7 @@ Every water pass is registered by the engine, not the shader file. Pass-IO table
 ```
 
 - `0x14550d410` = `9.99999993922529e-09` (`const`). It sits in a pool of unrelated tiny constants (`0x14550d40c = 1e-12`, `0x14550d410 = 1e-8`, `0x14550d414 = 1e-7`, `0x14550d418 = 2^-23`, `0x14550d41c = 5e-7`, `0x14550d420 = 2^-20`), so the address alone proves nothing; `0x141d1834b` is the evidence. (`ENGINE-WATER-IMPL.md` §3.3 reached the same instruction.)
-- Per `ENGINE-WATER-IMPL.md` §12.3: the presets are code literals handed in by `FUN_141ec2550`. The `WATER_SET_DESC_FFT` message and its consumer `OceanSim_SetDescFFT 0x141c65b50` are decoded in §E7.8, and its **sender is now located** (`FUN_144778040`, session state `0x23`, posts `0xA2` then `0xA1`). Even so, the five values observed on the live sim are copied from `manager+0x140..+0x150` by `0x141d17630` (§E7.8) — the message path goes through the interface at `[obj+8]+0xc0`, whose payload handling is not decoded.
+- Per `ENGINE-WATER-IMPL.md` §12.3: the presets are code literals handed in by `FUN_141ec2550`. The `WATER_SET_DESC_FFT` message and its consumer `OceanSim_SetDescFFT 0x141c65b50` are decoded in §E7.8; the 2026-11-29 "sender found" match was **withdrawn** — it is OpenSSL TLS state-machine code whose `0xA2` only collides with the water opcode — so at run time these five values come from `manager+0x140..+0x150` copied into the sim by `0x141d17630` (§E7.8), not from the message.
 
 ---
 
@@ -10760,7 +10760,7 @@ Registry lookup (verified `ProcessSessionCreateTerrain` `0x141c63620` and `0x141
 
 3 flow/foam (`water_cluster_flow.fx` + `shared_textures/water`); 4 `.rdp` reader + particle pass; 5 waterfalls (`.cfg` + `fallin_water_plane.rdm`, `model_water.fx`); 6 weather selector, "CloudLayer/Rain/Snow", snow; 7 ocean completion. Current status in C12/D8.
 
-#### E7.8 `WATER_SET_DESC_FFT` (0xA2): consumer **and sender** decoded (Anno 1800, 2026-11-28/29)
+#### E7.8 `WATER_SET_DESC_FFT` (0xA2): consumer decoded; the 2026-11-29 "sender" was OpenSSL and is withdrawn (Anno 1800, 2026-11-28/29)
 
 Read on `ghproj_anim` (`Anno1800.exe` sha256 `c323fd6b…a1e7`). Replaces the one-line row in §E7.6 and corrects §A4.3 ("document values arrive through the `WATER_SET_DESC_FFT` message") and §A20 #20 ("copies 12 floats").
 
@@ -10796,7 +10796,17 @@ Read on `ghproj_anim` (`Anno1800.exe` sha256 `c323fd6b…a1e7`). Replaces the on
 
 So the message is `{desc14, set5, flag}` — 14 floats, not the 12 §A20 #20 records — and the flag selects which of two adjacent five-dword wave sets is overwritten. The 14 floats are the block the sim constructor `FUN_141d157b0` also writes (`0x141d157f2..0x141d15868`: patch, `1/256`, choppy, Perlin size/speed/amplitude/gradient/octave, §E6.1); set A is the constructor's `{0.33, 250, 1, 1000, 0}` and set B its `{0.35, 900, 0.3, 1000, 13}` (`sim+0x38` / `sim+0x4c`, §E6.1 table indices 14-18 / 19-23). The 360 countdown is armed when `desc[0]`/`desc[2]` change (only those two of the 14 are compared) or when a set-A value changes; a set-B-only change marks dirty without arming it.
 
-**Sender: FOUND (2026-11-29, BN `view_1`) — and it does not use `begin`.** `FUN_144778040` is a
+**Sender: WITHDRAWN (2026-11-29, later same day) — the match was OpenSSL, not game code.** The function described
+below is part of the **OpenSSL TLS state machine**: its callee `sub_14476a960` embeds the source path
+`D:\Projects\AnnoEngine\Source\ExternalComponents\Ubiservices\external\harbourcommon\libraries\_fetch\openssl\ssl\statem\statem.c`,
+and the neighbouring driver `sub_14477a920` embeds `...\statem\statem_srvr.c`. The constants `0xA2`/`0xA1` passed to
+`[[obj+8]+0xc0][+0x20]` are OpenSSL identifiers that merely **collide** with the water opcodes; they are not
+render-message posts. `WATER_SET_DESC_FFT` therefore still has **no sender in game code**. The analysis below is kept
+only as the record of what was examined; none of it may be cited as the message's producer.
+
+<details><summary>Superseded analysis (kept for the record)</summary>
+
+**Sender: FOUND (2026-11-29, BN `view_1`) — later withdrawn, see above.** `FUN_144778040` is a
 session-state handler: it switches on `[obj+0x5c]` (states `0x13..0x2a`, jump table `0x144783b0`) and in **case `0x23`**
 posts the two water messages back-to-back:
 
@@ -10942,6 +10952,8 @@ state-0x23 post above (`FUN_144778040` case `0x23`). The transition machinery is
 → post `0xA2`/`0xA1` → handler → `OceanSim_SetDescFFT` → armed counter → sync decrements it.
 
 **Where the five values come from (round 2, same day).** `manager+0x140` is not a loose field block: the constructor `FUN_141ec2320` (which stores the global at `141ec2423`) builds a descriptor sub-object there (`141ec2399 ADD RCX,0x140` / `141ec23a0 CALL 0x141c6ea30`). That initialiser writes the defaults:
+
+</details>
 
 **Class identity (2026-11-29, BN).** `sub_141ec2320` writes the vtable sequence; BN decompiles it as:
 
@@ -11126,7 +11138,7 @@ Source: `reference/testings/RD3D-TERRAIN.md` §7. Grid sizes and channel meaning
 | AM §4: four readers only LOCATED | three PROVEN in AM §2a (2026-11-24) | instruction reads | 2026-11-24 |
 | WS §3.5 reference 43,696 px | 363,202 px this tree | not reproduced | 2026-11-14 |
 | EC-T1. RD3D-TERRAIN §7: terrain never reads "the 64×64 × 2 × int16 water grid" | grid is world/2 per island (64×64 only on a 128 m island); GPU map is session-wide RGBA8 (A2.1 #9/#10). The "not read by terrain" half stands (E9) | A2.1 #9 captures + corpus decode | 2026-11-03 → 2026-11-13 |
-| A4.3: document wave values arrive through the `WATER_SET_DESC_FFT` (0xA2) message | §E7.8: consumer and **sender** decoded — `FUN_144778040` state `0x23` posts `0xA2` then `0xA1` through `[[obj+8]+0xc0][+0x20]`; the live wave set is copied from `manager+0x140..+0x150` into the sim by `0x141d17630` | `0x144778173 MOV EDX,0xa2` / `0x144778182 CALL [R8+0x20]`; `refs 0x141c65b50` = 1 | 2026-11-28, sender 2026-11-29 |
+| A4.3: document wave values arrive through the `WATER_SET_DESC_FFT` (0xA2) message | §E7.8: consumer decoded; the 2026-11-29 "sender" match was **withdrawn** (OpenSSL `statem` code, `0xA2` value collision) | the live wave set is copied from `manager+0x140..+0x150` into the sim by `0x141d17630` | 2026-11-28; corrected 2026-11-29 |
 
 ### EO. Open
 
@@ -11140,7 +11152,7 @@ Source: `reference/testings/RD3D-TERRAIN.md` §7. Grid sizes and channel meaning
 | engine record code resetting/damping the surf state | OPEN | `.xtext` unreadable (E3.4); RenderDoc dead (E3.9) | DW §31, §43; WR |
 | surf steady-state amplitude vs engine | OPEN (needs one in-game coast screenshot or `RT_PHYSICAL_WAVES` capture) | no 1800 capture/RT dump on disk (RT 525/526/527 in `anno1800_frame100367` / `frame125265` recorded, dumps gone) | DW §19 #12, §30 |
 | per-frame fill of `cbWaterPhysicalWaves` (`cSettings0/1`), window-centre function | UNVERIFIABLE (obfuscated); measured fit 128 m used | vtable slots, binder tail `FUN_141dac450`, map helper for `this+0x110` | DW §6.1, §7.1, §14.1 |
-| `WATER_SET_DESC_FFT` (0xA2) sender | **FOUND (2026-11-29)** — `FUN_144778040` case `0x23`: `0x144778173 MOV EDX,0xa2` / `0x144778182 CALL [R8+0x20]` through `[[obj+8]+0xc0][+0x20]`, then `0xA1` unless `[obj+0x7d0] == 2` | begin-only scans (1,469 literal `begin` sites, `BA A2 00 00 00` census, computed-opcode posters) were blind to this interface slot; found by a `call [reg+0x30]` neighbourhood scan + Ghidra | E7.8 |
+| `WATER_SET_DESC_FFT` (0xA2) sender | **NOT FOUND** — the 2026-11-29 match was withdrawn: `FUN_144778040` is OpenSSL `statem` code (`sub_14476a960` embeds `...\openssl\ssl\statem\statem.c`), and its `0xA2`/`0xA1` are OpenSSL identifiers, not render posts | begin-only scans (1,469 literal `begin` sites, `BA A2 00 00 00` census, computed-opcode posters); a value-collision match in the TLS state machine, disproved by the embedded source paths | E7.8 |
 | writer of `manager+0x140..+0x150` (live wave set) | **CONCLUDED: no writer beyond the constructor** — `manager+0x140` is a descriptor built by `FUN_141c6ea30` with defaults `{0.5, 1.0, 850, 0.3, 13, …}`; the sim gets literal descriptors `{4096, 1/256, 1.4, …}` + sets A/B in `FUN_141ec2550`; the sync then makes the manager preset live. No ambient→manager copy exists in the analysed code | 34 manager-referrers decompiled, no `+0x140..+0x150` store; 102 vector-store sites at `[reg+0x140]` checked, none in those functions; shared initialiser has exactly 2 real callers (ctor, ambient apply); disp32 `0xb30` scan discarded as misaligned noise | E7.8 rounds 2-4 |
 | writers of `cbHeightMapInit` / `cbOceanFFT` / `cWaterInfoCoord` | UNVERIFIABLE (obfuscated) | `0x148036020` in `.text1` not reachable as code | DW §1.1, §6.3 |
 | field meaning of the `FUN_141d157b0` default profiles | INFERRED only | `stores FUN_141d157b0` not run | DW §6.2 |

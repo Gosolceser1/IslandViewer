@@ -495,3 +495,9 @@ address	label	confidence	evidence	doc
 0x140a65660	binary search over 8-stride entries	structurehalving search over [+0x10..+0x18] comparing the int32 key with arg2	ENGINE-FUNCTION-INVENTORY §14.54
 0x1407cc740	binary search over 0x20-stride entries	structurehalving search over *arg1/arg1[1] with 0x20-byte stride comparing *arg2	ENGINE-FUNCTION-INVENTORY §14.54
 0x140f711c0	binary search over 0x10-stride entries	structurehalving search over *arg1/arg1[1] with 0x10-byte stride comparing *arg2	ENGINE-FUNCTION-INVENTORY §14.54
+0x140f78ed0	binary search over 0x14-stride entries	structuremagic 0x6666666666666667 derives the count; indexes i*5 int32 (0x14 bytes) comparing *arg2	ENGINE-FUNCTION-INVENTORY §14.55
+0x140c6b560	assembles a flag word (bits 0x10/0x81)	structurecombines bits of [arg1+0x34] with the arg2/arg3 options into flags 0x10 and 0x81, gated by *arg1 != 0x18864	ENGINE-FUNCTION-INVENTORY §14.55
+0x141d120a0	3D bounds accumulator (min +0x58, max +0x64)	structurexpands min at [+0x58/+0x5c/+0x60] from arg3 and max at [+0x64] from arg4 (sibling of 0x141d12120)	ENGINE-FUNCTION-INVENTORY §14.55
+0x14073ff70	2D bit-grid test (sibling)	structuresame TEST_BITD grid test as 0x1407a5730: width/height at [+8]/[+0xc], word stride [+0x10], bit r9 & 0x1f	ENGINE-FUNCTION-INVENTORY §14.55
+0x140e66bc0	copies 0x14-stride records	structurecopies 0x14-byte records through an overlap-safe loop	ENGINE-FUNCTION-INVENTORY §14.55
+0x140c7d1f0	copies 0x100 dwords merging the four bit fields	structuresibling of 0x140c7c3d0 that merges 0x300/0xc00/0x3000/0xc000 over a 0x100-element copy	ENGINE-FUNCTION-INVENTORY §14.55

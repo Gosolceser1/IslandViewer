@@ -1436,6 +1436,19 @@ Ledger **478 → 472**.
 
 Ledger **472 → 466**.
 
+### 14.55 Continued — six more singles (2026-11-29)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x140f78ed0` | binary search over 0x14-stride entries | structure | magic `0x6666666666666667` derives the count; indexes `i*5` int32 comparing `*arg2` |
+| `0x140c6b560` | assembles a flag word (bits `0x10`/`0x81`) | structure | combines bits of `[arg1+0x34]` with `arg2`/`arg3`, gated by `*arg1 != 0x18864` |
+| `0x141d120a0` | 3D bounds accumulator (min `+0x58`, max `+0x64`) | structure | sibling of `0x141d12120` with the min fields shifted by 4 |
+| `0x14073ff70` | 2D bit-grid test (sibling) | structure | same `TEST_BITD` grid test as `0x1407a5730` |
+| `0x140e66bc0` | copies 0x14-stride records | structure | overlap-safe loop copying 0x14-byte records |
+| `0x140c7d1f0` | copies 0x100 dwords merging four bit fields | structure | sibling of `0x140c7c3d0` with a 0x100-element count |
+
+Ledger **466 → 460**.
+
 ## Appendix — generator source
 
 ```python

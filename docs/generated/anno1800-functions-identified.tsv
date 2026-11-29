@@ -742,3 +742,39 @@ address	label	confidence	evidence	doc
 0x140af2b80	copies 0x10-stride records (single field)	structure	copies the dword at +8 of each 0x10-byte record into arg3	ENGINE-FUNCTION-INVENTORY §14.68
 0x141d2a3a0	appends an 8-byte record when key < 0x2d	structure	returns when *arg2 >= 0x2d; otherwise appends the 8-byte value at [+0x30] (grow via sub_140090c30)	ENGINE-FUNCTION-INVENTORY §14.68
 0x1407bce20	sums a per-record count over 0x30-stride entries	structure	adds (record[+0xc] if > 0 else record[+8]) across [+0x40..+0x48) step 0x30	ENGINE-FUNCTION-INVENTORY §14.68
+0x140b0ae10	compares a field with the global at 0x72	structure	returns [arg1+0x4e] == the int16 global at 0x72	ENGINE-FUNCTION-INVENTORY §14.69
+0x14009c440	pops a 16-byte element (sibling)	structure	same pop as 0x141d09c50: empty [+0x40] -> sub_140098ec0, else [+0x78]-- and [+0x90] -= 0x10	ENGINE-FUNCTION-INVENTORY §14.69
+0x140ff08f0	search over a pointer vector by [+0xc]	structure	walks [+0x38..+0x40) returning the element whose [+0xc] == arg2	ENGINE-FUNCTION-INVENTORY §14.69
+0x140233250	zeroes 16-byte records	structure	zeroes each 16-byte record in [arg2,arg3)	ENGINE-FUNCTION-INVENTORY §14.69
+0x140236f70	copy/dispatch by mode (jump table)	structure	when arg1[2] != 1 it jumps through the table at 0x140236fb0, else copies the record	ENGINE-FUNCTION-INVENTORY §14.69
+0x140e17870	sets state 3 and notifies	structure	clears [6], sets [+0x2c] = 3 and [+0xc] = 1, then tail-calls sub_140b22a60	ENGINE-FUNCTION-INVENTORY §14.69
+0x140d2f080	raises a flag under two conditions	structure	sets [+0xa4] |= 1 when [+8] == 1 and [+0x60] & 0x10	ENGINE-FUNCTION-INVENTORY §14.69
+0x140de3e40	dispatches for selected modes (0,1,2,5,7)	structure	returns for modes outside {0,1,2,5,7}, else tail-calls sub_140de4030	ENGINE-FUNCTION-INVENTORY §14.69
+0x140091410	copies qwords	structure	copies the qwords of [arg2,arg3) into arg4	ENGINE-FUNCTION-INVENTORY §14.69
+0x140d92de0	dispatches for selected modes (0,1,2,4,6)	structure	returns for modes outside {0,1,2,4,6}, else tail-calls sub_140d92fa0	ENGINE-FUNCTION-INVENTORY §14.69
+0x1416867e0	returns -1/0 by flag bytes	structure	reads [+0x16c] or [+0x189] depending on [+0x18a] and returns 0xffffffff when the byte is zero	ENGINE-FUNCTION-INVENTORY §14.69
+0x1402a8450	maps state 1..3 to 1	structure	reads [+0x20] and returns 1 when the state is 1, 2 or 3	ENGINE-FUNCTION-INVENTORY §14.69
+0x140da3c00	count vs threshold predicate	structure	requires [+0xa3] and [+0x40] > 0, and when [+0xa4] is clear also [+0x40] > [+0x3c]	ENGINE-FUNCTION-INVENTORY §14.69
+0x141b08d20	flag predicate (+0x62 -> 0/1)	structure	returns 1 when the byte at the global +0x62 is clear, else 0	ENGINE-FUNCTION-INVENTORY §14.69
+0x140d4b5b0	product of three factors	structure	returns [+0x1e4] * [+0x1dc] * [+0x1e8] when [+0x130] is set, else 0	ENGINE-FUNCTION-INVENTORY §14.69
+0x141c9f450	membership in a 2-entry table	structure	scans data_145f246d0 (2 entries, 0x18 stride) for arg2	ENGINE-FUNCTION-INVENTORY §14.69
+0x140292eb0	countdown clamped to 0..10	structure	decrements [+0xa8]; values in [0,10] are returned, otherwise resets to 0xa and tail-calls sub_140292ee0	ENGINE-FUNCTION-INVENTORY §14.69
+0x141d309b0	clears record when field matches	structure	when ([+0x28]-0xe) <= 1 and the record at [+0x48] matches arg2, zeroes it	ENGINE-FUNCTION-INVENTORY §14.69
+0x140d3ac50	type check with fallback	structure	returns 1 when [[+0x18]+0x10]+8 == 0xd, else the byte at [+0x29]	ENGINE-FUNCTION-INVENTORY §14.69
+0x140894900	dispatch by presence flags	structure	with arg2, [+0x1f8] and [+0x49] set tail-calls sub_1408949c0; otherwise sub_1402a84a0([+0x40], 5)	ENGINE-FUNCTION-INVENTORY §14.69
+0x140085e80	dot/extension check (0x2e)	structure	compares [+0x2c] and [+0x2e] with 0x2e (.) and tests [+0x30]	ENGINE-FUNCTION-INVENTORY §14.69
+0x1408b36b0	field serializer at +0x38 (save/load gate)	structure	same ([arg3+0x10]-7)&0xfffffffb gate as §14.32, dispatching to sub_14092ba70 / sub_14092bbd0 for the field at arg1+0x38	ENGINE-FUNCTION-INVENTORY §14.69
+0x1423c3bc0	thin forwarder to sub_1403602e0	structure	tail-calls sub_1403602e0(0, 2)	ENGINE-FUNCTION-INVENTORY §14.69
+0x1423c3b90	thin forwarder to sub_140360180	structure	tail-calls sub_140360180(0, 2)	ENGINE-FUNCTION-INVENTORY §14.69
+0x140cb6be0	comparison helper (null -> 1)	structure	returns 1 when arg2 is null; otherwise compares [+0x20] with [arg2+0xe] and [+8]	ENGINE-FUNCTION-INVENTORY §14.69
+0x141105190	search over 16-stride pointer pairs	structure	walks [+8..+0x10) step 0x10 for **i == *arg2	ENGINE-FUNCTION-INVENTORY §14.69
+0x1423c3810	forwarder into a TLS/global thunk	structure	tail-calls j_sub_14f994810 with the global at 0x30	ENGINE-FUNCTION-INVENTORY §14.69
+0x140cb6890	comparison helper variant	structure	same null rule as 0x140cb6be0 with [arg2+8] compared against [+0x20]	ENGINE-FUNCTION-INVENTORY §14.69
+0x140de1920	maps code 0/3 to flag 0/1 and dispatches	structure	arg2 == 0 -> sub_140de1dc0(arg1, 0), arg2 == 3 -> arg1, 1	ENGINE-FUNCTION-INVENTORY §14.69
+0x14008eaf0	appends a dword	structure	stores *arg2 and advances the cursor by 4 (grow via sub_140090df0)	ENGINE-FUNCTION-INVENTORY §14.69
+0x141063190	search 0x10-stride records by key	structure	walks [+0x28..+0x30) step 0x10 returning i[1] for *i == arg2, else 0	ENGINE-FUNCTION-INVENTORY §14.69
+0x14008fe50	4-field equality test	structure	compares four dwords of arg1/arg2 and returns 0 when all match, else 1	ENGINE-FUNCTION-INVENTORY §14.69
+0x140c0aa60	first element of a small vector (inline <= 7)	structure	uses the inline array at [+0x148] when the count at [+0x298] <= 7, else the heap pointer	ENGINE-FUNCTION-INVENTORY §14.69
+0x14197a0a0	table lookup (0x81 entries)	structure	returns data_1450ee5f0[arg1] for 0 <= arg1 < 0x81, else 0xffffffff	ENGINE-FUNCTION-INVENTORY §14.69
+0x140230340	dispatch for modes {0,2,3,6} with flag 1	structure	returns for other modes, else tail-calls sub_1402304a0(arg1, 1)	ENGINE-FUNCTION-INVENTORY §14.69
+0x140230390	dispatch for modes {0,3,4,7} with flag 0	structure	returns for other modes, else tail-calls sub_1402304a0(arg1, 0)	ENGINE-FUNCTION-INVENTORY §14.69

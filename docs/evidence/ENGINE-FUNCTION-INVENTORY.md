@@ -1784,6 +1784,50 @@ Ledger **267 → 255**.
 Two more **library functions** surfaced (`std::filebuf::_Reset_back`), and the `0x1403f1b20/60/c20` trio is one table walk
 with element indices 0/3/8. Ledger **255 → 219**.
 
+### 14.69 Continued — three twelve-row batches, 36 rows (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x140b0ae10` | compares a field with the global at `0x72` | structure |
+| `0x14009c440` | pops a 16-byte element (sibling) | structure |
+| `0x140ff08f0` | search over a pointer vector by `[+0xc]` | structure |
+| `0x140233250` | zeroes 16-byte records | structure |
+| `0x140236f70` | copy/dispatch by mode (jump table `0x140236fb0`) | structure |
+| `0x140e17870` | sets state 3 and notifies | structure |
+| `0x140d2f080` | raises a flag under two conditions | structure |
+| `0x140de3e40` | dispatches modes {0,1,2,5,7} | structure |
+| `0x140091410` | copies qwords | structure |
+| `0x140d92de0` | dispatches modes {0,1,2,4,6} | structure |
+| `0x1416867e0` | returns −1/0 by flag bytes | structure |
+| `0x1402a8450` | maps state 1..3 to 1 | structure |
+| `0x140da3c00` | count vs threshold predicate | structure |
+| `0x141b08d20` | flag predicate (`+0x62` → 0/1) | structure |
+| `0x140d4b5b0` | product of three factors | structure |
+| `0x141c9f450` | membership in a 2-entry table | structure |
+| `0x140292eb0` | countdown clamped to 0..10 | structure |
+| `0x141d309b0` | clears record when field matches | structure |
+| `0x140d3ac50` | type check with fallback | structure |
+| `0x140894900` | dispatch by presence flags | structure |
+| `0x140085e80` | dot/extension check (`0x2e`) | structure |
+| `0x1408b36b0` | **field serializer at `+0x38`** (save/load gate) | structure |
+| `0x1423c3bc0` | thin forwarder to `sub_1403602e0` | structure |
+| `0x1423c3b90` | thin forwarder to `sub_140360180` | structure |
+| `0x140cb6be0` | comparison helper (null → 1) | structure |
+| `0x141105190` | search over 16-stride pointer pairs | structure |
+| `0x1423c3810` | forwarder into a TLS/global thunk | structure |
+| `0x140cb6890` | comparison helper variant | structure |
+| `0x140de1920` | maps code 0/3 to flag 0/1 and dispatches | structure |
+| `0x14008eaf0` | appends a dword | structure |
+| `0x141063190` | search 0x10-stride records by key | structure |
+| `0x14008fe50` | 4-field equality test | structure |
+| `0x140c0aa60` | first element of a small vector (inline ≤ 7) | structure |
+| `0x14197a0a0` | table lookup (0x81 entries) | structure |
+| `0x140230340` | dispatch modes {0,2,3,6} with flag 1 | structure |
+| `0x140230390` | dispatch modes {0,3,4,7} with flag 0 | structure |
+
+One more **field serializer** (`0x1408b36b0`) with the same `([arg3+0x10]-7)&0xfffffffb` gate as §14.32 — the gate is
+now confirmed as the serializer pattern across seven functions. Ledger **219 → 183**.
+
 ## Appendix — generator source
 
 ```python

@@ -29,6 +29,7 @@ internal sealed class SessionDayTime
 
 	private static readonly ConditionalWeakTable<IGameDataSource, SessionDayTime> Loaded = new();
 
+	private readonly Dictionary<string, List<(string Map, string Label)>> _rolesOfIsland = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, string> _regionOfIsland = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, string> _regionOfGuid = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, HashSet<string>> _mapsOfIsland = new(StringComparer.OrdinalIgnoreCase);
@@ -162,11 +163,48 @@ internal sealed class SessionDayTime
 		string map = infoPath[..^"info".Length].Replace('\\', '/');
 		foreach (FileDbNode node in document.Nodes())
 		{
-			if (string.Equals(node.Path, "MapTemplate/TemplateElement/Element", StringComparison.Ordinal)
-				&& node.Attribute("MapFilePath") is { } attribute
-				&& AmbientSettings.Decode(attribute.Content.ToArray()) is { } island)
+			if (!string.Equals(node.Path, "MapTemplate/TemplateElement/Element", StringComparison.Ordinal)
+				|| node.Attribute("MapFilePath") is not { } attribute
+				|| AmbientSettings.Decode(attribute.Content.ToArray()) is not { } island)
 			{
-				AddSessionMap(map, island);
+				continue;
+			}
+			AddSessionMap(map, island);
+			// IslandLabel is the template element's role for this island (Campaign_SA_IzabelBurntIsland,
+			// prologue_island, ...): the shipped stage/role the chapter's map places (SessionAudit.Element.Label).
+			if (node.Attribute("IslandLabel") is { } labelAttribute
+				&& AmbientSettings.Decode(labelAttribute.Content.ToArray()) is { Length: > 0 } label)
+			{
+				AddRole(island, map, label);
+			}
+		}
+	}
+
+	/// <summary>Records a template element's role label for an island (<c>IslandLabel</c>).</summary>
+	internal void AddRole(string island, string map, string label)
+	{
+		string key = island.Replace('\\', '/');
+		if (!_rolesOfIsland.TryGetValue(key, out List<(string Map, string Label)>? roles))
+		{
+			_rolesOfIsland[key] = roles = new List<(string Map, string Label)>();
+		}
+		if (!roles.Any(role => string.Equals(role.Label, label, StringComparison.Ordinal) && string.Equals(role.Map, map, StringComparison.OrdinalIgnoreCase)))
+		{
+			roles.Add((map, label));
+		}
+	}
+
+	/// <summary>Every island with a template role: the island container path and the shipped label.</summary>
+	public IEnumerable<(string Island, string Label)> RoleLabels
+	{
+		get
+		{
+			foreach ((string island, List<(string Map, string Label)> roles) in _rolesOfIsland)
+			{
+				foreach ((string map, string label) in roles)
+				{
+					yield return (island, label);
+				}
 			}
 		}
 	}

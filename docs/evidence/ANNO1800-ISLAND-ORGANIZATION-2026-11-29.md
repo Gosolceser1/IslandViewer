@@ -64,7 +64,9 @@ data/dlc03/sessions/islands/pool/colony03_a03_01/colony03_a03_01.a7minfo
 So the picker's "Folder" column and every File > Open Island submenu showed one group, `pool (300)`,
 which is why the Arctic island had no region label. Both now call
 `IslandCatalog.GroupOf(entry)`, which returns `pack/session` (`dlc03/colony03`,
-`dlc01/moderate`, `data/moderate`, ...). The picker's column is "Data folder / session".
+`dlc01/moderate`, `data/moderate`, ...). The picker's column is "Data folder / session", and it also
+shows the shipped `.a7tinfo` `IslandLabel` role when the island has one (45 playable islands; see
+`docs/evidence/ANNO1800-CAMPAIGN-STAGES-2026-11-29.md` §5).
 
 Evidence for the fix:
 - `tests/IslandEditor.Tests/IslandCatalogGroupingTests.cs`: 11 tests (10 shipped path/name pairs + the

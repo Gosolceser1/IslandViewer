@@ -35,6 +35,9 @@ internal static partial class Program
 		RdaFileSystemReader reader = index.OpenReader();
 		ArchiveGameDataSource source = new(index, reader);
 		GameInstall install = GameInstall.Detect(gameFolder);
+		// The shipped template role labels (IslandLabel) are read from the same session templates the
+		// ambient clock uses; they name the campaign stage without any typed table.
+		IslandRoleIndex.Load(SessionDayTime.For(source, install.Profile));
 		// The FileDB library writes its own "BBDocument loaded" chatter to Console.Out from inside the
 		// reader. This command runs before DebugLog.Attach, so that noise would land in the island list;
 		// filter it here with the same rule the log sink uses.
@@ -65,7 +68,8 @@ internal static partial class Program
 			{
 				continue;
 			}
-			Console.WriteLine($"  {entry.Name,-34} MapSize {entry.MapSizeX}x{entry.MapSizeY} WS  active grid {entry.ActiveGridX}x{entry.ActiveGridY}  editor v{entry.EditorFileVersion}  {entry.InfoPath}");
+			string role = IslandRoleIndex.Text(entry);
+			Console.WriteLine($"  {entry.Name,-34} MapSize {entry.MapSizeX}x{entry.MapSizeY} WS  active grid {entry.ActiveGridX}x{entry.ActiveGridY}  editor v{entry.EditorFileVersion}  {entry.InfoPath}" + (role.Length > 0 ? $"   [{role}]" : ""));
 		}
 		reader.Dispose();
 		return catalog.Unreadable == 0 && catalog.WithoutContainer == 0 ? 0 : 1;

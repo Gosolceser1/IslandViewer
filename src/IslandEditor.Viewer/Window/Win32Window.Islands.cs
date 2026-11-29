@@ -6,6 +6,7 @@ public static partial class Win32Window
 	private static IReadOnlyList<IslandEditor.Sequence.IslandCatalog.Entry> _islands = Array.Empty<IslandEditor.Sequence.IslandCatalog.Entry>();
 	private static string _currentIsland = "";
 	private static string _currentIslandGroup = "";
+	private static string _currentIslandRole = "";
 
 	/// <summary>The island this viewer opened (title and status bar).</summary>
 	public static string CurrentIsland => _currentIsland;
@@ -13,15 +14,18 @@ public static partial class Win32Window
 	/// <summary>The shipped group of <see cref="CurrentIsland"/> (<c>dlc03/colony03</c>, <c>data/campaign/chapter03</c>), or empty.</summary>
 	public static string CurrentIslandGroup => _currentIslandGroup;
 
+	/// <summary>The shipped <c>.a7tinfo</c> role label of <see cref="CurrentIsland"/> (e.g. <c>Campaign_SA_IzabelBurntIsland</c>), or empty.</summary>
+	public static string CurrentIslandRole => _currentIslandRole;
+
 	/// <summary>The shipped island index for File &gt; Open Island; set before the window is created.</summary>
 	public static void SetIslandCatalog(IReadOnlyList<IslandEditor.Sequence.IslandCatalog.Entry> entries, string current)
 	{
 		// The _benchmark fixture is not a session island (same rule as --list-islands).
 		_islands = entries.Where(e => !e.InfoPath.Contains("/_benchmark/", StringComparison.OrdinalIgnoreCase)).ToArray();
 		_currentIsland = current;
-		_currentIslandGroup = entries.FirstOrDefault(entry => string.Equals(entry.Name, current, StringComparison.OrdinalIgnoreCase)) is { } chosen
-			? IslandEditor.Sequence.IslandCatalog.GroupOf(chosen)
-			: "";
+		IslandEditor.Sequence.IslandCatalog.Entry? chosen = entries.FirstOrDefault(entry => string.Equals(entry.Name, current, StringComparison.OrdinalIgnoreCase));
+		_currentIslandGroup = chosen is { } ? IslandEditor.Sequence.IslandCatalog.GroupOf(chosen) : "";
+		_currentIslandRole = chosen is { } ? IslandRoleIndex.Text(chosen) : "";
 	}
 
 	/// <summary>The shipped data folder and session that group an island (the same rule the picker uses).</summary>
@@ -71,7 +75,10 @@ public static partial class Win32Window
 	private static void AppendIsland(nint menu, IslandEditor.Sequence.IslandCatalog.Entry entry, int index)
 	{
 		bool current = string.Equals(entry.Name, _currentIsland, StringComparison.OrdinalIgnoreCase);
-		AppendMenuW(menu, MfString | (current ? MfChecked : 0), IdIslandBase + index, $"{entry.Name}   {entry.MapSizeX}x{entry.MapSizeY} WS");
+		string role = IslandRoleIndex.Text(entry);
+		AppendMenuW(menu, MfString | (current ? MfChecked : 0), IdIslandBase + index, role.Length > 0
+			? $"{entry.Name}   {entry.MapSizeX}x{entry.MapSizeY} WS   [{role}]"
+			: $"{entry.Name}   {entry.MapSizeX}x{entry.MapSizeY} WS");
 	}
 
 	/// <summary>

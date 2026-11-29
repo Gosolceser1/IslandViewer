@@ -384,6 +384,7 @@ public sealed partial class Dx12Viewer
 		Item(Win32Window.CurrentIslandGroup is { Length: > 0 } group
 			? $"{Win32Window.CurrentIsland}  [{group}]"
 			: Win32Window.CurrentIsland, bright);
+		Item(Win32Window.CurrentIslandRole, grey);
 		Item(GameQualityPreset.Current?.Name ?? "", grey);
 		Item(_fps > 0 ? $"{_fps:0} fps" : "fps n/a", grey);
 		Item($"cap {FpsCapLabel()}", grey);

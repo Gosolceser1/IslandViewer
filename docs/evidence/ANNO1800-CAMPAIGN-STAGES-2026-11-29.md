@@ -75,3 +75,47 @@ SequenceCore --archive-cat "<game>" data/sessions/maps/campaign/colony01/campaig
 ```
 
 Counts from the audit: 93 templates, 176 elements, 0 missing; 301 island records.
+
+## 5. The role labels in the viewer (added 2026-11-29)
+
+`SessionDayTime` already parsed every session template for the ambient clock; the same parse now reads
+each `MapTemplate/TemplateElement/Element`'s **`IslandLabel`** and `IslandRoleIndex` exposes it. The
+island picker has a "Campaign role (shipped template label)" column, File > Open Island appends the
+label in brackets, the status bar shows it, and `--list-islands` prints it.
+
+`IslandViewer --list-islands <game>` prints 300 playable islands; **45 of them carry a label** (the
+loader indexes 46 container paths in total, one being outside the playable list). The labels are exact
+shipped strings, case included.
+
+| island | shipped `IslandLabel` |
+|---|---|
+| `campaign_colony01_burnt_island_01` | `Campaign_SA_IzabelBurntIsland` |
+| `campaign_colony01_la_isla_01` | `Campaign_SA_PlayerStartIsland` |
+| `campaign_colony01_prosperity_01` | `Campaign_SA_ColonialistIsland` |
+| `campaign_colony01_prologue` | `prologue_island` |
+| `campaign_moderate_player01_01` | `PlayerStartIsland` |
+| `campaign_moderate_enemy01_01` | `EdvardIsland` |
+| `campaign_colony01_atoll_01` | (none) |
+| `campaign_colony01_prologue_deco` | (none) |
+| `campaign_moderate_pyrphorians01` | (none) |
+
+Pool islands the campaign borrows for roles (shown by the picker too, because the label is a property
+of the template element, not of the `campaign_*` folder):
+
+| island | shipped `IslandLabel` |
+|---|---|
+| `colony01_3rdparty05_01` | `sc04sarmento, Campaign_SA_IzabelIsland` |
+| `colony01_3rdparty04_01` | `LaFortuneIsland` |
+| `moderate_3rdparty02_01` | `BlakeIsland` |
+| `moderate_3rdparty07_01` | `BleakworthIsland` |
+| `moderate_3rdparty08_01` | `KahinaIsland` |
+| `colony02_settlement_01` | `blakeisland` (case as shipped) |
+
+The three campaign records without a label are that way in the shipped templates (their element
+carries no `IslandLabel`); the chapter group is then the only stage hint in the list. Nothing is typed
+in their place.
+
+Cost: `SessionDayTime.For` now runs when the catalog is resolved so the picker can show the labels
+before an island is chosen. The template parse moved from `terrain.ambient` to `load.session`: one
+`colony03_a03_01` run measured `load.session` 3,960 ms (template parse included), `terrain.ambient`
+37 ms; the total load is within the previous range (the parse was already done for these templates).

@@ -1031,6 +1031,18 @@ instantiated per key type, and it is the third FNV instance in the binary (the o
 
 Ledger **708 → 655**. Every multi-member group is now closed; the remaining 655 rows are singles.
 
+### 14.29 Round 7 — the largest singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x14031fcb0` | large id-remap switch | structure | 3664 B, 373 blocks: binary-search/switch over input codes `0xb41fe0..0xbc8990` returning internal codes (`0x41d6`, `0xd53c5`, `0x22ee9`, …), default `0x39f99`; the id meaning is not established |
+| `0x14086a1dc` | animal debug-option menu builder | **confirmed** | builds a debug options menu from literal `TextSources.TextSourceRoots.Animals.ToggleDebugOption(%i)` rows — "Danger Points", "Position Finding", "Chase Decision", "River Spots", "Shoals" — each toggling one bit of `[arg4+0x278]` |
+| `0x1410007b0` | enum remap switch (small) | structure | switch mapping small ids to values: `5→0xa`, `6→0x16`, `8→3`, `9→0x20`, `0xf→0x36` |
+
+The animal menu is the first single whose **own literal strings** name it: the option labels and the
+`Animals.ToggleDebugOption` format string are in the body, so the label is confirmed rather than inferred.
+Ledger **655 → 652**.
+
 ## Appendix — generator source
 
 ```python

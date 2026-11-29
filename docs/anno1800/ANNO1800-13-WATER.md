@@ -297,7 +297,7 @@ Every water pass is registered by the engine, not the shader file. Pass-IO table
 ```
 
 - `0x14550d410` = `9.99999993922529e-09` (`const`). It sits in a pool of unrelated tiny constants (`0x14550d40c = 1e-12`, `0x14550d410 = 1e-8`, `0x14550d414 = 1e-7`, `0x14550d418 = 2^-23`, `0x14550d41c = 5e-7`, `0x14550d420 = 2^-20`), so the address alone proves nothing; `0x141d1834b` is the evidence. (`ENGINE-WATER-IMPL.md` §3.3 reached the same instruction.)
-- Per `ENGINE-WATER-IMPL.md` §12.3: the presets are code literals handed in by `FUN_141ec2550`; document values arrive through the `WATER_SET_DESC_FFT` message → `OceanSim_SetDescFFT 0x141c65b50`.
+- Per `ENGINE-WATER-IMPL.md` §12.3: the presets are code literals handed in by `FUN_141ec2550`. The `WATER_SET_DESC_FFT` message and its consumer `OceanSim_SetDescFFT 0x141c65b50` are decoded in §E7.8; **no sender for it was found**, so at run time these five values come from `manager+0x140..+0x150` copied into the sim by `0x141d17630` (§E7.8), not from the message.
 
 ---
 
@@ -2116,7 +2116,7 @@ if (depth < 1.0f && length(bed.xyz - cameraPosition) < length(input.world - came
 17. **Descriptor format enums** `8`, `0x1b`, `2` in `FUN_141ec3b70`; DXGI formats measured.
 18. **Absolute FFT length unit.** `GRAV_ACCEL = 981` commented `cm/s²`, `cWaveWindSpeed = 850` ≈ 8.5 m/s → patch 4096 = 40.96 m; alternative "1 FFT unit = 1/256 world unit, patch = 16 world units". Both close exactly (`cUVScale = 1/(patch·dispScale) = 1/16`, `cTexelLengthX2 = 2·patch/512 = 16`). Tried: `const`/`fsearch` on 4096, 1/256, 1/512, 981, 850; `FUN_141d157b0` descriptor literals; `WATER-CROSS-REFERENCE.md` §4.5 (`cMtxOceanLocal` scale 0.5). Live read of `*(0x1462bc748)+0x4680` would settle it (not done, no game running).
 19. **Gradient target mip count:** capture **6**; creation in `0x141d1a1b0` not disassembled.
-20. **`cOceanPatchLength` producer.** `0x141dab2c1` reads descriptor `+0x00`; filled by `FUN_141c65b50` (copies 12 floats from caller's struct) and by a literal block in `FUN_141d157b0` (`0x45800000` = 4096; per `ENGINE-WATER-IMPL.md` §3.3). Which wins at run time not established; viewer's logged 4096 came from an earlier live capture.
+20. **`cOceanPatchLength` producer.** `0x141dab2c1` reads descriptor `+0x00`; filled by `FUN_141c65b50` (copies **14 floats, 0x38 B**, from the caller's struct — §E7.8) and by a literal block in `FUN_141d157b0` (`0x45800000` = 4096; per `ENGINE-WATER-IMPL.md` §3.3). Which wins at run time not established; viewer's logged 4096 came from an earlier live capture.
 21. **`.fxo` variant selection** — which of the 192 compiled variants of each water shader matches a tier (log `table`/`root` words are range types: `WATER-FFT-RESOURCES.md` §1.1).
 22. **`cLargeWaveDisplacementMap` vs `cFFTLargeWavesStaging`.** Wrap-up writes `cDstDataTex`; VS reads `cLargeWaveDisplacementMap`; height downsample reads `cFFTLargeWavesStaging` (`:966`). One object or texture + copy not stated in source; the three `FFT_LargeWaveDisplacement%d` instances and the 3-slot ring suggest per-frame rotation.
 
@@ -10760,6 +10760,64 @@ Registry lookup (verified `ProcessSessionCreateTerrain` `0x141c63620` and `0x141
 
 3 flow/foam (`water_cluster_flow.fx` + `shared_textures/water`); 4 `.rdp` reader + particle pass; 5 waterfalls (`.cfg` + `fallin_water_plane.rdm`, `model_water.fx`); 6 weather selector, "CloudLayer/Rain/Snow", snow; 7 ocean completion. Current status in C12/D8.
 
+#### E7.8 `WATER_SET_DESC_FFT` (0xA2): consumer decoded, sender NOT FOUND (Anno 1800, 2026-11-28)
+
+Read on `ghproj_anim` (`Anno1800.exe` sha256 `c323fd6b…a1e7`). Replaces the one-line row in §E7.6 and corrects §A4.3 ("document values arrive through the `WATER_SET_DESC_FFT` message") and §A20 #20 ("copies 12 floats").
+
+**Dispatch.** Table `0x141c53648` entry `0xa2` is the 4-byte RVA `0x1c4d399` (`hex 141c538d0` = `99 d3 c4 01`) → case `0x141c4d399` inside `ProcessRenderMessage 0x141c46150`; name table `0x1451f0d10[0xa2]` = `WATER_SET_DESC_FFT`. The case pops **three blobs** from the message object at `[RDI+0xa8]` (the object the drain stores there: `141c45f60 MOV [RCX+0xa8],RDX`) through its `vtable[0x50]`:
+
+| pop | count dest | pointer dest | consumer use |
+|---:|---|---|---|
+| 1 | `[RBP+0x6dc]` | `[RBP+0x1a50]` | `RDX` = desc |
+| 2 | `[RBP+0x6e0]` | `[RBP+0x1a48]` | `R8` = five-dword set |
+| 3 | `[RBP+0x6e4]` | `[RBP+0x1a40]` | `R9B = byte [ptr]` = flag |
+
+```
+141c4d3c5  CALL qword ptr [RAX+0x50]      ; pop 1
+141c4d3f2  CALL qword ptr [RAX+0x50]      ; pop 2
+141c4d41f  CALL qword ptr [RAX+0x50]      ; pop 3
+141c4d422  MOV RAX,qword ptr [RBP+0x1a40]
+141c4d429  MOVZX R9D,byte ptr [RAX]       ; flag = blob 3 byte 0
+141c4d42d  MOV R8,qword ptr [RBP+0x1a48]
+141c4d434  MOV RDX,qword ptr [RBP+0x1a50]
+141c4d43b  CALL 0x141c65b50               ; OceanSim_SetDescFFT
+```
+
+**Consumer `OceanSim_SetDescFFT 0x141c65b50`.** `refs` finds exactly one reference, `0x141c4d43b`, so the handler is its only caller. It ignores `RCX`, takes `manager = [0x1462bc748]`, `sim = [manager+0x4680]` (`141c65b50`/`141c65b5e`), and:
+
+| instruction | effect |
+|---|---|
+| `141c65b65`, `141c65b71` | compares `desc[0]` with `sim[0]` and `desc[2]` with `sim[8]` |
+| `141c65b79`..`141c65b81` | on difference: `r10b = sim[0x1fc]`, `sim[0x68] = 1` (dirty) |
+| `141c65b85`..`141c65ba0` | copies **0x38 B = 14 floats** `desc → sim+0x00..+0x37` (three `MOVUPS` + one `MOVSD`) |
+| `141c65baf`..`141c65bfe` | flag ≠ 0: four floats + int `arg3 → sim+0x38..+0x48` (set **A**) |
+| `141c65c03`..`141c65c4e` | flag = 0: the same `arg3 → sim+0x4c..+0x5c` (set **B**); difference only sets dirty |
+| `141c65c51`..`141c65c56` | if `r10b`: `sim[0x1f8] = 0x168` (360) |
+
+So the message is `{desc14, set5, flag}` — 14 floats, not the 12 §A20 #20 records — and the flag selects which of two adjacent five-dword wave sets is overwritten. The 14 floats are the block the sim constructor `FUN_141d157b0` also writes (`0x141d157f2..0x141d15868`: patch, `1/256`, choppy, Perlin size/speed/amplitude/gradient/octave, §E6.1); set A is the constructor's `{0.33, 250, 1, 1000, 0}` and set B its `{0.35, 900, 0.3, 1000, 13}` (`sim+0x38` / `sim+0x4c`, §E6.1 table indices 14-18 / 19-23). The 360 countdown is armed when `desc[0]`/`desc[2]` change (only those two of the 14 are compared) or when a set-A value changes; a set-B-only change marks dirty without arming it.
+
+**Sender: NOT FOUND.** No code begins a render message with opcode `0xA2`:
+
+- A look-back of 48 B before every `begin` in the two executable blocks (`.text` `0x140001000-0x144ec8fff`, `.text1` `0x14682d000-0x159a29fff`) finds 1,469 sites with a `mov edx,imm32` (≤ `0x152`), 217 distinct values. Water range: `0xA0` 0, `0xA1` 0, **`0xA2` 0**, `0xA3` 0, `0xA4` 0, `0xA5` 1 (`0x141c5a230`), `0xA6` 1 (`0x141c5a2f0`), `0xA7` 0. Bases covered `rax..rdi`, `r8..r15` and `r12` (SIB form `41 ff 54 24 30`); the terrain (`0x81`) and inland (`0xA5`/`0xA6`) sites were disassembled and confirmed.
+- `BA A2 00 00 00` occurs 19× overall: 15 in `.text`, 2 in `.text1`, 2 in `.link` (data, not code). None of the 15 `.text` sites is within 64 B of a `begin` (a poster sets `EDX` immediately before it), and the two `.text1` sites (`0x14b0b7f17 mov edx,0xa2`, `0x14c2ab272 41 BA… mov r10d,0xa2`) are each followed by `or edx,0x5d` / `or r10d,0x5d` inside control-flow-flattened code — opaque-predicate constants, not opcodes.
+- Computed-opcode `begin` sites exist and were read: `0x141c45015 MOV EDX,R14D` in `FUN_141c44f20` (switch on the document type `[RDI]` = 0..8), `0x141c5cc54 LEA EDX,[RDI+4]` in `FUN_141c5cbd0` (`RDI` = 0 after the `0x28`-entry manager loop → `begin(4)`), `0x141c5e825 LEA EDX,[R15+8]` in `FUN_141c5e740` (`R15` = 0 → `begin(8)`). None is `0xA2` and none carries a `0x38 + 0x14 + 1` payload.
+
+**What does drive the sea.** The manager's vtable slot 5 (`0x145206808 → FUN_141ec4e80`) tail-jumps at `0x141ec5343 JMP 0x141d17630`, whose stores copy the manager's live wave state into the sim:
+
+| sim field | source | load / store |
+|---|---|---|
+| `+0x8` | `manager+0x144` (choppiness) | `141d176db` / `141d17726` |
+| `+0x4c` | `manager+0x140` (amplitude, set B) | `141d176eb` / `141d17731` |
+| `+0x50` | `manager+0x148` (wind speed) | `141d176fb` / `141d1773a` |
+| `+0x54` | `manager+0x14c` (damping) | `141d1770b` / `141d17743` |
+| `+0x5c` | `manager+0x150` (seed) | `141d1771b` / `141d1774c` |
+| `+0x60` | weather `[0x1462bc7c8]+0x2c` (wind) | `141d176ac`..`141d176cb` |
+| `+0x1f8` | `0` when 1 (then calls `141d16dd0`), else `-1` when > 1 | `141d1768d` / `141d1769f` |
+
+The same function decrements the 360 counter `SetDescFFT` arms, so the transition machinery is live while the setter that arms it has no caller in the executable as scanned.
+
+**Consequence.** `0xA2` is a dispatcher case with a complete consumer but **no sender in the code as scanned** — NOT FOUND, not "no build ever sends it". The run-time sea state reaches the sim through `manager+0x140..+0x150` (whose own writer is still unknown, §E6.1/§EO), and the first five of those fields are the `<Water>` values the viewer already reads. The viewer must not expect a `WATER_SET_DESC_FFT` post at island load: the five-dword set it would carry is the same data the manager sync writes. The inland counterpart of this table is in §E7.6 (`0xA4` poster still OPEN; only `0xA5`/`0xA6` have literal posters).
+
 ### E8. Water stencil: depth copy, state blocks, decal test (WS, 2026-11-14)
 
 Runs: Anno 1800 `campaign_moderate_player01_01` and Anno 117 `celtic_island_medium_01`, 1280x720, MSAA 2x (`engine.ini` UltraHigh, `Anti-Aliasing` 1); follows `docs/audit/STENCIL-FORMAT-2026-11-14.md` §6. Viewer snapshot.
@@ -10858,6 +10916,7 @@ Source: `reference/testings/RD3D-TERRAIN.md` §7. Grid sizes and channel meaning
 | AM §4: four readers only LOCATED | three PROVEN in AM §2a (2026-11-24) | instruction reads | 2026-11-24 |
 | WS §3.5 reference 43,696 px | 363,202 px this tree | not reproduced | 2026-11-14 |
 | EC-T1. RD3D-TERRAIN §7: terrain never reads "the 64×64 × 2 × int16 water grid" | grid is world/2 per island (64×64 only on a 128 m island); GPU map is session-wide RGBA8 (A2.1 #9/#10). The "not read by terrain" half stands (E9) | A2.1 #9 captures + corpus decode | 2026-11-03 → 2026-11-13 |
+| A4.3: document wave values arrive through the `WATER_SET_DESC_FFT` (0xA2) message | §E7.8: the message and its consumer are decoded, but **no sender exists in the code as scanned**; the live wave set is copied from `manager+0x140..+0x150` into the sim by `0x141d17630` | 1,469 literal `begin` sites in `.text`+`.text1`, 0 × `0xA2`; `refs 0x141c65b50` = 1 | 2026-11-28 |
 
 ### EO. Open
 
@@ -10871,6 +10930,8 @@ Source: `reference/testings/RD3D-TERRAIN.md` §7. Grid sizes and channel meaning
 | engine record code resetting/damping the surf state | OPEN | `.xtext` unreadable (E3.4); RenderDoc dead (E3.9) | DW §31, §43; WR |
 | surf steady-state amplitude vs engine | OPEN (needs one in-game coast screenshot or `RT_PHYSICAL_WAVES` capture) | no 1800 capture/RT dump on disk (RT 525/526/527 in `anno1800_frame100367` / `frame125265` recorded, dumps gone) | DW §19 #12, §30 |
 | per-frame fill of `cbWaterPhysicalWaves` (`cSettings0/1`), window-centre function | UNVERIFIABLE (obfuscated); measured fit 128 m used | vtable slots, binder tail `FUN_141dac450`, map helper for `this+0x110` | DW §6.1, §7.1, §14.1 |
+| `WATER_SET_DESC_FFT` (0xA2) sender | NOT FOUND (consumer decoded, §E7.8) | 1,469 literal `begin` sites in `.text`+`.text1`; `BA A2 00 00 00` 15 `.text` + 2 `.text1` (opaque predicates), none a post; computed-opcode posters read | E7.8 |
+| writer of `manager+0x140..+0x150` (live wave set) | OPEN — the actual producer of the run-time values now that 0xA2 has no sender | §E7.8 store map; E6.1 writer scan of `+0xb2c` found only the ambient readers | E6.1, E7.8 |
 | writers of `cbHeightMapInit` / `cbOceanFFT` / `cWaterInfoCoord` | UNVERIFIABLE (obfuscated) | `0x148036020` in `.text1` not reachable as code | DW §1.1, §6.3 |
 | field meaning of the `FUN_141d157b0` default profiles | INFERRED only | `stores FUN_141d157b0` not run | DW §6.2 |
 | Anno 117 two-simulation blend (needs `cTerrainSDF` producer) | parked | Sim0-only `OCEAN_TILING_AND_BLENDING` variant planned | DW §17.2 (Anno 117) |

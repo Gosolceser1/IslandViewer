@@ -1449,6 +1449,20 @@ Ledger **472 → 466**.
 
 Ledger **466 → 460**.
 
+### 14.56 Continued — six more singles (2026-11-29)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x141f078b0` | container reset (three spans at `+0x80a8`) | structure | clears `[+0x80a8]`, re-seats the stride-0x30 span `[+0x80b0..+0x80b8]` (magic `0x2aaaaaaaaaaaaaab`) and the stride-0x10 span `[+0x80c8..+0x80d0]` |
+| `0x1408fcfb0` | **2D bit grid set/clear** | structure | word = `[*(obj+0x18) + ((arg3 * *(obj+0x10) + (arg2>>5)) << 2)]`, mask `1 << (arg2 & 0x1f)`; `arg4` selects set or clear |
+| `0x140cbaef0` | binary search over 4-stride entries | structure | halves `*arg1`/`arg1[1]` step 4 comparing `*arg2` |
+| `0x140d951e0` | binary search over 4-stride entries (`+0x18`) | structure | halves `[+0x18..+0x20]` step 4 comparing `arg2` |
+| `0x140882600` | linear search over int16 array | structure | walks `[+0x180..+0x188]` for `arg2` |
+| `0x1402e1670` | moves 0x30-stride records (zeroing the source) | structure | copies 0x30-byte records to `arg3` and zeroes the source fields |
+
+The bit-grid set/clear is the write-side counterpart of the `TEST_BITD` tests from §14.49 and §14.55 — the grid now has
+both its read and write paths recorded. Ledger **460 → 454**.
+
 ## Appendix — generator source
 
 ```python

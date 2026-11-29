@@ -501,3 +501,9 @@ address	label	confidence	evidence	doc
 0x14073ff70	2D bit-grid test (sibling)	structure	same TEST_BITD grid test as 0x1407a5730: width/height at [+8]/[+0xc], word stride [+0x10], bit r9 & 0x1f	ENGINE-FUNCTION-INVENTORY §14.55
 0x140e66bc0	copies 0x14-stride records	structure	copies 0x14-byte records through an overlap-safe loop	ENGINE-FUNCTION-INVENTORY §14.55
 0x140c7d1f0	copies 0x100 dwords merging the four bit fields	structure	sibling of 0x140c7c3d0 that merges 0x300/0xc00/0x3000/0xc000 over a 0x100-element copy	ENGINE-FUNCTION-INVENTORY §14.55
+0x141f078b0	container reset (three spans at +0x80a8)	structure	clears [+0x80a8], re-seats the stride-0x30 span [+0x80b0..+0x80b8] (magic 0x2aaaaaaaaaaaaaab) and the stride-0x10 span [+0x80c8..+0x80d0]	ENGINE-FUNCTION-INVENTORY §14.56
+0x1408fcfb0	2D bit grid set/clear	structure	word = [*(obj+0x18) + ((arg3 * *(obj+0x10) + (arg2>>5)) << 2)], mask 1 << (arg2 & 0x1f); arg4 selects set or clear	ENGINE-FUNCTION-INVENTORY §14.56
+0x140cbaef0	binary search over 4-stride entries	structure	halving search over *arg1/arg1[1] step 4 comparing *arg2	ENGINE-FUNCTION-INVENTORY §14.56
+0x140d951e0	binary search over 4-stride entries (+0x18)	structure	halving search over [+0x18..+0x20] step 4 comparing arg2	ENGINE-FUNCTION-INVENTORY §14.56
+0x140882600	linear search over int16 array	structure	walks the int16 array [+0x180..+0x188] looking for arg2	ENGINE-FUNCTION-INVENTORY §14.56
+0x1402e1670	moves 0x30-stride records (zeroing the source)	structure	copies 0x30-byte records to arg3 and zeroes the source fields	ENGINE-FUNCTION-INVENTORY §14.56

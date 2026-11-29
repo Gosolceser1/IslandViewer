@@ -73,7 +73,6 @@ address	name	size	basicBlocks	window	module
 0x1402a85c0	sub_1402a85c0	37	3	0x1402a0000	Components/GameSession
 0x1402a85f0	sub_1402a85f0	35	3	0x1402a0000	Components/GameSession
 0x1402a8700	sub_1402a8700	91	6	0x1402a0000	Components/GameSession
-0x1402e1670	sub_1402e1670	107	4	0x1402e0000	Components/GameSession
 0x1402ea410	sub_1402ea410	95	9	0x1402e0000	Components/GameSession
 0x1402ecec0	sub_1402ecec0	65	4	0x1402e0000	Components/GameSession
 0x1402edaa0	sub_1402edaa0	95	4	0x1402e0000	Components/GameSession
@@ -128,7 +127,6 @@ address	name	size	basicBlocks	window	module
 0x140875230	sub_140875230	46	5	0x140870000	Components/GameSession
 0x140878730	sub_140878730	53	3	0x140870000	Components/GameSession
 0x1408825c0	sub_1408825c0	48	5	0x140880000	Components/GameSession
-0x140882600	sub_140882600	107	12	0x140880000	Components/GameSession
 0x140889d60	sub_140889d60	51	3	0x140880000	Components/GameSession
 0x140889da0	sub_140889da0	48	4	0x140880000	Components/GameSession
 0x140893530	sub_140893530	40	5	0x140890000	Components/GameSession
@@ -144,7 +142,6 @@ address	name	size	basicBlocks	window	module
 0x1408e4800	sub_1408e4800	50	3	0x1408e0000	Components/GameSession
 0x1408f1640	sub_1408f1640	61	8	0x1408f0000	Components/GameSession
 0x1408fbb50	sub_1408fbb50	92	3	0x1408f0000	Components/GameSession
-0x1408fcfb0	sub_1408fcfb0	108	11	0x1408f0000	Components/GameSession
 0x1408feaf0	sub_1408feaf0	29	3	0x1408f0000	Components/GameSession
 0x140969bb0	sub_140969bb0	94	5	0x140960000	Components/GameSession
 0x14096fca0	sub_14096fca0	23	4	0x140960000	Components/GameSession
@@ -203,7 +200,6 @@ address	name	size	basicBlocks	window	module
 0x140cb6fc0	sub_140cb6fc0	23	3	0x140cb0000	Components/GameSession
 0x140cb72e0	sub_140cb72e0	28	4	0x140cb0000	Components/GameSession
 0x140cba410	sub_140cba410	64	3	0x140cb0000	Components/GameSession
-0x140cbaef0	sub_140cbaef0	108	11	0x140cb0000	Components/GameSession
 0x140cf5d00	sub_140cf5d00	85	6	0x140cf0000	Components/GameSession
 0x140cf8720	sub_140cf8720	26	5	0x140cf0000	Components/GameSession
 0x140d13990	sub_140d13990	84	9	0x140d10000	Components/GameSession
@@ -227,7 +223,6 @@ address	name	size	basicBlocks	window	module
 0x140d66c70	sub_140d66c70	19	3	0x140d60000	Components/GameSession
 0x140d8c970	sub_140d8c970	95	5	0x140d80000	Components/GameSession
 0x140d92de0	sub_140d92de0	38	7	0x140d90000	Components/GameSession
-0x140d951e0	sub_140d951e0	108	11	0x140d90000	Components/GameSession
 0x140d965b0	sub_140d965b0	10	2	0x140d90000	Components/GameSession
 0x140d99100	sub_140d99100	9	2	0x140d90000	Components/GameSession
 0x140d9af90	sub_140d9af90	23	4	0x140d90000	Components/GameSession
@@ -430,7 +425,6 @@ address	name	size	basicBlocks	window	module
 0x141ebad00	sub_141ebad00	25	4	0x141eb0000	Components/RenderEngine
 0x141ed35c0	sub_141ed35c0	86	5	0x141ed0000	Components/RenderEngine
 0x141f06e50	sub_141f06e50	24	3	0x141f00000	Components/RenderEngine
-0x141f078b0	sub_141f078b0	108	5	0x141f00000	Components/RenderEngine
 0x141f63fd0	sub_141f63fd0	9	2	0x141f60000	Components/RDBloomberg
 0x141f74050	sub_141f74050	50	7	0x141f70000	Components/RDSdk
 0x141f740c0	sub_141f740c0	41	5	0x141f70000	Components/RDSdk

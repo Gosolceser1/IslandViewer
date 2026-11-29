@@ -1176,6 +1176,20 @@ cannot be re-searched offline; discovering more members of the family needs fres
 
 Ledger **609 → 606**.
 
+### 14.37 Round 15 — the FNV hash batch, 50 rows (2026-11-28)
+
+A raw-decompile scan of all 606 remaining rows for the FNV constants found **50 rows** (49 with the 64-bit pair, 1 with
+the 32-bit prime). They were closed with a deliberately limited claim:
+
+| rows | label | confidence | evidence |
+|---:|---|---|---|
+| 49 | computes FNV-1a 64 hash (purpose not classified) | structure | the body contains basis `0xcbf29ce484222325` and prime `0x100000001b3` in a multiply-xor chain; where present the result is masked into a bucket index, but the specific map operation is not established |
+| 1 | computes FNV-1a 32 hash (purpose not classified) | structure | the body contains prime `0x1000193` in a multiply-xor chain |
+
+The label stops at **"computes the hash"**: the operation (find / insert / erase) differs per row and is not established,
+so claiming one would be invention. Each row's evidence is its own decompiled body. The batch can be upgraded later by
+reading samples and grouping by callers. Ledger **606 → 556**.
+
 ## Appendix — generator source
 
 ```python

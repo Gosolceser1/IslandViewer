@@ -1,7 +1,12 @@
-# IslandEditor
+# IslandViewer
 
-Anno 1800 island/engine workspace: a viewer that reconstructs the game's islands from the shipped
-`maindata`, format readers, and the reverse-engineering knowledge base behind them.
+Anno 1800 island/engine workspace built around **Island Viewer** (`IslandViewer.exe`): a DX12 viewer
+that reconstructs the game's islands from the shipped `maindata`, the format readers, and the
+reverse-engineering knowledge base behind them.
+
+The solution and its projects still carry the historical `IslandEditor.*` names
+(`IslandEditor.slnx`, `src/IslandEditor.Viewer` with `<AssemblyName>IslandViewer</AssemblyName>`); the
+product and the repository are **IslandViewer**.
 
 ## Start here
 
@@ -19,7 +24,7 @@ Anno 1800 island/engine workspace: a viewer that reconstructs the game's islands
 ## Layout
 
 ```
-src/IslandEditor.Viewer     the DX12 viewer and WPF host
+src/IslandEditor.Viewer     IslandViewer: the DX12 viewer and WPF host
 src/IslandEditor.Sequence   island/session loading, settings, CLI (SequenceCore)
 src/IslandEditor.Formats    archives, FileDB, effects, images
 src/IslandEditor.Core       shared types and profiles

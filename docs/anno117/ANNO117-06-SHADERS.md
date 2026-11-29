@@ -538,10 +538,54 @@ not proven).
 
 ## 6. Effect identity: the path hash chain, and what the exe knows
 
-### 6.1 The `.fxo` does not name itself
+### 6.1 The `.fxo` does not name itself — but it does name its techniques
 
-No `Name` attribute on `EffectFile` (60/60), no technique name (§3.5), and the path carries only
-hashes. The only human-readable identity inside a `.fxo` is the **entry-point names** of its shaders.
+No `Name` attribute on `EffectFile` (60/60), and the path carries only hashes. Two things inside the
+container are human-readable: the **entry-point names** of its shaders and, **correction
+2026-11-28**, the **technique names**.
+
+The earlier statement that a `.fxo` carries "no technique name" is wrong. Each
+`EffectFile/Techniques/None` node carries a `Name` attribute, and it is the technique name from the
+`.fx` source (`ModelDeferred`, `TerrainDeferred`, `CutOut`, …). Measured on **34,599/34,599 shipped
+containers** (`data/shaders/cache/windx12`, 114 `c3` groups, 0 read failures) with the production
+reader (`FxoDocument.Read`, `SequenceCore --fxo-identity <117> <csv>`; evidence
+[fxo-identity-117-2026-11-28.csv](../evidence/117/fxo-identity-117-2026-11-28.csv)): **34,239
+containers carry techniques** and 360 containers in 18 groups are description-only (no technique, the
+117 counterpart of 1800's bytecode-less families). Example
+(`…_7e72196e0cf6acf3_0000559502982c75.fxo`): `ModelDepthPrepass`, `ModelDeferred`, `ModelForward`,
+`ModelTransparent`, `ModelReflection`, `ModelSSR`, `ModelOutline`, `ModelSkin`, `ModelObj2Shadow`,
+`ModelLocalShadow`, each with a `p0` pass naming its `VertexShader`/`PixelShader` entry points.
+
+That makes **effect identity recoverable from the shipped data without the name hash**: a group's
+technique set plus its shader entry points plus its local-define vocabulary match exactly one shipped
+`data/shaders/fx/<effect>.fx` for **83 of 114** groups; 10 groups stay ambiguous and 3 unmatched, and
+18 groups are description-only containers with no technique (the 117 counterpart of 1800's 18
+bytecode-less families). The ambiguities are real, not a matching defect: `model_tree.fx` and
+`model_tree_experimental.fx` include the same two headers and claim the same material defines, and the
+`terrain` variants differ only by compile-time defines the container does not carry. Those are
+reported as ambiguous by the command rather than resolved by a tie-break.
+
+### 6.1b The 16-hex name fields are not reproducible from the container
+
+The four name fields are 64-bit values (`<c1>_<c2>_<c3>_<c4>`), not 1800's three 128-bit MD5s.
+Population measurements over the same 34,599 containers:
+
+| measurement | value |
+|---|---|
+| distinct `c1` values | **1** (`0fa819bac1ecb3c2`) — a build stamp |
+| distinct `c2` values | **1** (`e2581e12708572d9`) — a build stamp |
+| `c3` | 114 values; one per effect group (several effects share an identical implementation and are indistinguishable) |
+| `c4` unique inside its group | **114/114** groups |
+| local-define sets that map to more than one `c4` | **1,242** |
+
+So `c4` is not a function of the stored define text. One container matched `FNV-1a64("debug||<globals>|<locals>")`
+exactly (`…_aa572802d8ff27c1_00005d0160c84e2d.fxo`), which is the 1800 `hash3` text template with FNV-1a64
+instead of MD5 — but the rule does not reproduce the other families, which is the same limitation
+1800 already recorded: the hash consumes the engine's *requested* local vector, and for a container with
+non-empty `LocalDefines` that vector is not the one stored in the file (1800: 52,128 such containers,
+`docs/anno1800/ANNO1800-06-SHADERS-FXO.md` §3.3). **A factory must therefore index the containers by
+reading them, not by recomputing the name.**
+
 
 ### 6.2 Hashes that do **not** explain the path (negative results, all tested)
 

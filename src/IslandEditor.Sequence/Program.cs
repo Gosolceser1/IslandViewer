@@ -118,6 +118,10 @@ internal static class Program
 		{
 			return FxoDocumentAudit.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]));
 		}
+		if (args.Length >= 3 && string.Equals(args[0], "--fxo-identity", StringComparison.OrdinalIgnoreCase))
+		{
+			return FxoIdentity117.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]));
+		}
 		if (args.Length >= 1 && string.Equals(args[0], "--xml-census", StringComparison.OrdinalIgnoreCase))
 		{
 			return XmlCensus.Run(args);

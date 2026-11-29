@@ -2763,6 +2763,34 @@ A performance subsystem the earlier sections did not cover. The allocator is `FU
   wrap/alignment/fail policy to compare. Recorded as `PARTIAL` (allocator HAVE, consumer names not
   decoded).
 
+### 16.8 GPU adapter choice — `CGPUInfo::DetermineFastestAdapter` (deep scan 2026-11-28)
+
+The engine does not take the first adapter: it **enumerates and micro-benchmarks** them.
+
+- Enumeration: `FUN_141d08d20` creates the DXGI factory and, when available, uses
+  `EnumAdapterByGpuPreference` (`vtable+0xe8`, preference `2`) instead of `EnumAdapters`
+  (`vtable+0x60`); it calls `GetDesc` (`vtable+0x50`), skips software adapters (`Desc.Flags & 2`),
+  and filters to adapters that can create a D3D12 device with feature level **11_0**
+  (`0x141d07d93 CMP dword [RBP+0x458],0xb000`, `JL` skip).
+- Benchmark: `FUN_141d07b10` (`CGPUInfo::DetermineFastestAdapter`; name/path strings
+  `0x1451f5ec8`/`0x1451f5ef0`):
+  - for each adapter, four iterations (`0x141d0812c CMP R14D,4`);
+  - `t0 = FUN_141fc9370` at `0x141d08086`;
+  - timed operation `0x141d080dd CALL 144b919f0`;
+  - `t1 = FUN_141fc9370` at `0x141d080e6`;
+  - `RDI += t1 - t0` at `0x141d08123`/`0x141d08126`.
+- **Selection is the minimum total `RDI`**:
+  - `0x141d081b6 CMP RDI,[RBP]`;
+  - `0x141d081bf MOV [RBP+0x448],EAX` stores the winning adapter index;
+  - `0x141d081c5 MOV [RBP],RDI` stores the new best.
+- A per-adapter score `(int)(RDI * 0.5 / 1000)` is also written to an array at `0x141d081a6`;
+  the constants are shipped (`0.25` at `0x14550d614`, `1000.0` at `0x14550df10`). It is **not** the
+  selection key.
+- **Viewer status:** `EngineAdapter.cs` uses the first adapter Windows lists. That is identical on a
+  single-GPU machine, but on a machine with integrated graphics it can pick the slower adapter.
+  Copying the engine means running the same timed operation per eligible adapter and choosing the
+  minimum — not a memory-size score.
+
 ---
 
 ## 17. How the engine prioritises — passes, submission, streaming

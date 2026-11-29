@@ -1096,6 +1096,38 @@ The `7`/`0xb` gate matches the direction-polymorphic serializer pattern recorded
 naming anything a reader"): the same body both writes and reads, so the label names the **field**, not a direction.
 Ledger **644 → 632**; no literal-bearing rows remain.
 
+### 14.33 Round 11 — pattern scan and six rows (2026-11-28)
+
+`tools/annore/bn_body_scan.py` decompiles every remaining row, stores the normalised body under
+`%TEMP%\anno1800-bodies\`, and records instruction-level patterns. Over the 632 rows:
+
+| pattern | rows |
+|---|---:|
+| TLS access (`gsbase`) | 40 |
+| indirect tail jump (`jump -> *(*`) | 20 |
+| switch (≥ 3 cases) | 12 |
+| NaN-safe float compare (`FCMP_UO`) | 6 |
+| `memset` | 5 |
+| `free` | 2 |
+| serializer gate (7/0xb) | 0 |
+
+The TLS batch was deliberately **not** bulk-labelled: with the stored bodies normalised, all 40 would get the same
+"thread-local accessor" label — padding, not identification — so they stay listed until a caller or a constant
+distinguishes them.
+
+Six rows read and closed:
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1402e3990` | FNV-1a 64 hash of a float key | **confirmed** | normalises `-0` to 0, then hashes the float bit pattern with basis `0xcbf29ce484222325`, prime `0x100000001b3` |
+| `0x140356d10` | enum remap switch (case groups) | structure | 16-bit id switch: case 1 → 5, cases 2/3 → 6, groups 4/5/6/8/9/0xa/0x11 → … |
+| `0x140765280` | state-machine step with transition table | structure | switch on `([arg2+0x10]-N)`; the arm clamps an index to `0xa` against `data_1450d9890` (entry must be `6`) and stores the next state at `arg1+0x8c` |
+| `0x14097e0f0` | 4-component float equality compare | structure | component-wise `FCMP_UO` equality over `arg1[0..3]` vs `arg2[0..3]` |
+| `0x140069c00` | release owned pointer (`j_free`) | **confirmed** | null-guards `*arg1`, tail-calls `j_j_free` |
+| `0x1408fd3a0` | refcount-aware free + indirect tail call | structure | frees `&arg2[-1]` when its header word is zero, then jumps `**arg2` |
+
+Ledger **632 → 626**.
+
 ## Appendix — generator source
 
 ```python

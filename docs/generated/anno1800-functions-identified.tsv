@@ -329,3 +329,11 @@ address	label	confidence	evidence	doc
 0x1410b0990	enum name table lookup (0xf entries)	structurerg1 <= 0xf -> (data_145147d10)[arg1], else 'Undefined'	ENGINE-FUNCTION-INVENTORY §14.32
 0x1410e6fb0	debug print: LogisticNodeObjectID	confirmedormats 'LogisticNodeObjectID: %08llX' from [obj+0x28]	ENGINE-FUNCTION-INVENTORY §14.32
 0x14110bd80	enum name table lookup (0x30 entries)	structurerg1 <= 0x30 -> (data_14514b140)[arg1], else 'Undefined'	ENGINE-FUNCTION-INVENTORY §14.32
+0x1402e3990	FNV-1a 64 hash of a float key	confirmed
+ormalises -0 to 0 then hashes the float bit pattern with FNV-1a 64 (basis 0xcbf29ce484222325, prime 0x100000001b3) over the 32-bit value	ENGINE-FUNCTION-INVENTORY §14.33
+0x140356d10	enum remap switch (case groups)	structureswitch over a 16-bit id returning small values (case 1 -> 5, cases 2/3 -> 6, case groups 4/5/6/8/9/0xa/0x11 -> ...)	ENGINE-FUNCTION-INVENTORY §14.33
+0x140765280	state-machine step with transition table	structureswitch on ([arg2+0x10]-N); the arm clamps an index to 0xa against data_1450d9890 (entry must be 6) and stores the next state at arg1+0x8c	ENGINE-FUNCTION-INVENTORY §14.33
+0x14097e0f0	4-component float equality compare	structurecomponent-wise FCMP_UO equality over arg1[0..3] vs arg2[0..3]	ENGINE-FUNCTION-INVENTORY §14.33
+0x140069c00	release owned pointer (j_free)	confirmed
+ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.33
+0x1408fd3a0	refcount-aware free + indirect tail call	structureif arg2 is non-null and its header word arg2[-1] is zero, frees &arg2[-1], then jumps **arg2	ENGINE-FUNCTION-INVENTORY §14.33

@@ -1271,6 +1271,19 @@ The composite-key family is now **five members** spanning hash maps and trees wi
 triples (`+0x10/+0x14/+0x16`, `+0x1c/+0x22`, `+0x24/+0x26`) — consistent with one template instantiated for several key
 types, though only the packing is proven. Ledger **532 → 526**.
 
+### 14.44 Round 22 — six more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x140da1a10` | binary search over 0x24-stride entries (vector return) | structure | same magic `0xe38e38e38e38e39` as `0x140da1ac0`, returns a vector value |
+| `0x1413b4a80` | computes a midpoint for a range | structure | converts the range end to float and derives the `(n-1)>>1 \| ((n-1)&1)` midpoint; ranges below 2 zero the output |
+| `0x14008fda0` | rectangle containment/overlap test | structure | compares `arg2[2]` vs `*arg2` and `arg2[3]` vs `arg2[1]` against the `arg3` extents, storing the result through `*arg1` |
+| `0x14031d6d0` | deadline age in seconds | structure | compares `[arg1+8]` (`0x7fffffffffffffff` sentinel) with the TLS clock; ages under `0x3e8` return the millisecond fraction as seconds |
+| `0x141fcf480` | sums an 8-byte-element array | structure | accumulates the doubles at `[arg1+8..+0x10)` step 8 |
+| `0x140e4bb70` | indexed 0x38-stride record sum with TLS gate | structure | magic `0x4924924924924925` divides the span by `0x38`; sums `[+0x20]` and `[+0x28]` of the record |
+
+Ledger **526 → 520**.
+
 ## Appendix — generator source
 
 ```python

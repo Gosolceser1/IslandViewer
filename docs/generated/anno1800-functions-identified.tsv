@@ -447,3 +447,9 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x14142f460	binary search over 0x208-stride entries by char key	structuremagic 0xfc0fc0fc0fc0fc1 derives the count; halves the 0x208-stride array comparing a char with arg2	ENGINE-FUNCTION-INVENTORY §14.43
 0x140d8b4d0	initialises records to 0 / -1.0f	structurewrites 0 and 0xbf800000 (-1.0f) into successive records in a counted loop	ENGINE-FUNCTION-INVENTORY §14.43
 0x140e43670	stores TLS/global timestamp at +0x98	structurewhen arg2 is set, picks the TLS clock or global 0x78+0x64 and stores it at [arg1+0x98]	ENGINE-FUNCTION-INVENTORY §14.43
+0x140da1a10	binary search over 0x24-stride entries (zmm0 return)	structuresame magic 0xe38e38e38e38e39 search as 0x140da1ac0, returning a vector value	ENGINE-FUNCTION-INVENTORY §14.44
+0x1413b4a80	computes a midpoint for a range	structureconverts the range end to float and derives (n-1)>>1 | ((n-1)&1) style midpoint; ranges below 2 zero the output	ENGINE-FUNCTION-INVENTORY §14.44
+0x14008fda0	rectangle containment/overlap test	structurecompares arg2[2] vs *arg2 and arg2[3] vs arg2[1] against the arg3 extents and stores the result through *arg1	ENGINE-FUNCTION-INVENTORY §14.44
+0x14031d6d0	deadline age in seconds	structurecompares [arg1+8] (0x7fffffffffffffff sentinel) with the TLS clock, and for ages under 0x3e8 returns the millisecond fraction as seconds	ENGINE-FUNCTION-INVENTORY §14.44
+0x141fcf480	sums an 8-byte-element array	structureccumulates the doubles at [arg1+8..+0x10) (step 8) into a double result	ENGINE-FUNCTION-INVENTORY §14.44
+0x140e4bb70	indexed 0x38-stride record sum with TLS gate	structuremagic 0x4924924924924925 divides the span by 0x38; sums [+0x20] and [+0x28] of the indexed record under a TLS check	ENGINE-FUNCTION-INVENTORY §14.44

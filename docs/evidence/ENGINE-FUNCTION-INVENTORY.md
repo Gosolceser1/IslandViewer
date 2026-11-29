@@ -747,6 +747,20 @@ from the level codes 3/4/5 and the offset neighbourhood. Ledger 945 → 942.
 
 All three `structure`. Ledger 942 → 939.
 
+### 14.13 Round 13 — plateau test: negative (2026-11-28)
+
+Three of the **largest** remaining `RenderEngine` rows were read specifically to test whether the queue had
+degenerated into thin accessors. It had not:
+
+| function | label | evidence |
+|---|---|---|
+| `0x141c79890` | frame-slot ring-buffer store | for each ring at `+0x150/+0x390/+0x558/+0x5e0`: writes four 16-byte blocks into slot `[global frame counter]` (count at `ring+0x10`; `> 2` means the header is indirect) |
+| `0x141d82b70` | per-object flag word | builds a flags dword from `[r10+0x18]` (class id 0..8 via a bit table), distance `>= 1f`, `[arg1+0x78]&0x20`, `[arg1+0x7c]&4`, `[r10+0x21]&8`; bits 1/2/4/0x10 |
+| `0x141dcad10` | quad → two-triangle index emitter | int16 index pairs from base vertex `arg3`; `arg4` selects the shared diagonal; returns 0 |
+
+All three are `structure` confidence, and the verdict is that the shrinkage has **not** plateaued: the remaining 80
+`RenderEngine` rows and then `GameSession` continue to yield behaviour, not just shapes. Ledger 939 → 936.
+
 ## Appendix — generator source
 
 ```python

@@ -1166,6 +1166,16 @@ the lookups are proven. Ledger **612 → 609**.
 Method note: the cached bodies under `%TEMP%\anno1800-bodies` are address-normalised, so offset patterns like this one
 cannot be re-searched offline; discovering more members of the family needs fresh raw decompiles.
 
+### 14.36 Round 14 — three more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1408b2180` | FNV-1a 64 hash-map lookup (value slot) by 64-bit id | **confirmed** | another member of the composite-key family with mask `[+0x68]`, table `[+0x50]`; returns `node+0x18` (the slot) instead of the value |
+| `0x140351ea0` | ordered-map range iteration with vector matching | structure | walks the MSVC map (`_Isnil +0x19`, key at `node[4]`) from `arg2`, then for each node iterates its vector `node[5]..node[6]` comparing 16-bit ranges |
+| `0x140ce8280` | compare-swap pass over 12-byte entries | structure | compares the float at `[0]` and swaps entries (`[0]`/`[2]`) with `_mm_and_ps` masking — one pass of a sort |
+
+Ledger **609 → 606**.
+
 ## Appendix — generator source
 
 ```python

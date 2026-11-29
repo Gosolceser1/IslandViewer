@@ -82,6 +82,30 @@ def main():
             fh.write("0x%x\t%s\t%d\t%d\t%s\t%s\t%s\t%s\n" % (
                 r["address"], r["name"], r["size"], r["bb"], r["window"], r["module"], r["class"], r["provenance"]))
     print("\nwrote %d rows -> %s" % (len(rows), OUT))
+
+    # Durable explicit-unknown list: engine survivors not labelled by the dispatcher method. This file is
+    # small enough to track, so the "not analysed" set exists in the repository and not only as a
+    # regenerable artifact.
+    disp_path = os.path.join(ROOT, "docs", "generated", "anno1800-functions-queue-dispatch.tsv")
+    labelled = set()
+    if os.path.exists(disp_path):
+        with open(disp_path, "r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith(("#", "address\t")):
+                    continue
+                c = line.split("\t")
+                if c[0].startswith("0x"):
+                    labelled.add(int(c[0], 16))
+    unknown = [r for r in rows if r["class"] == "engine" and r["address"] not in labelled]
+    unknown_path = os.path.join(ROOT, "docs", "generated", "anno1800-functions-engine-unknown.tsv")
+    with open(unknown_path, "w", encoding="utf-8") as fh:
+        fh.write("# Engine (Components/*) functions with no .pdata entry, not documented and not labelled by the\n")
+        fh.write("# render-message dispatcher. The explicit 'not analysed' ledger; regenerate with bn_queue_modules.py.\n")
+        fh.write("address\tname\tsize\tbasicBlocks\twindow\tmodule\n")
+        for r in sorted(unknown, key=lambda r: r["address"]):
+            fh.write("0x%x\t%s\t%d\t%d\t%s\t%s\n" % (
+                r["address"], r["name"], r["size"], r["bb"], r["window"], r["module"]))
+    print("engine survivors not dispatcher-labelled: %d -> %s" % (len(unknown), unknown_path))
     return 0
 
 

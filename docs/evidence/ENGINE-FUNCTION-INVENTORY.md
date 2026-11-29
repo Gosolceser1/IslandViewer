@@ -654,6 +654,31 @@ the *opcode* each function serves is CONFIRMED; the function's own name is the o
 `0x141c65ac0` is the water case's body and is cited in `docs/anno1800/ANNO1800-13-WATER.md` §E7.8. This is the
 pattern for the remaining windows: a survivor called from inside the dispatch is labelled by its caller's case.
 
+### 14.7 Round 7 — the dispatcher method, generalised (2026-11-28)
+
+`tools/annore/bn_queue_dispatch.py` reads the opcode table from the image itself (`0x141c53648` cases,
+`0x1451f0d10` names) and labels every gated survivor whose direct caller lies inside `ProcessRenderMessage`
+(`0x141c46150`..`+0xDA44`). Result: **42 of the 4,080** survivors are work bodies of an opcode — the 34 of §14.6
+plus eight:
+
+| work function | opcode |
+|---|---|
+| `0x141c5ca00` | `0x00D RENDERENGINE_ADD_ENABLE_FLAGS` |
+| `0x141c5ca60` | `0x00E RENDERENGINE_REMOVE_ENABLE_FLAGS` |
+| `0x141c5e3e0` | `0x036 SCENE_SET_FLAGS` |
+| `0x141c5fd40` | `0x051 OBJECT_SET_DAMAGE` |
+| `0x141c5fd90` | `0x052 OBJECT_SET_COLOR` |
+| `0x141c5ff80` | `0x054 OBJECT_SET_DYE_COLOR` |
+| `0x141c5ffd0` | `0x055 OBJECT_SET_SPECIAL_COLOR` |
+| `0x141d9b660` | `0x0D9 PHOENIX_BEGIN_EFFECT_BLUR` |
+
+No other survivor has a caller inside the dispatcher, so this method is exhausted at 42.
+
+**Durable unknown ledger.** `docs/generated/anno1800-functions-engine-unknown.tsv` (**961 rows, tracked**): engine
+(`Components/*`) survivors with no `.pdata` entry that are neither documented nor dispatcher-labelled. This is the
+explicit "not analysed" set the objective requires, and it is what shrinks as functions are identified. The full
+4,080-row queue and the 2,189-row rejected set stay regenerable (`bn_queue_gate.py`, `bn_queue_modules.py`).
+
 ## Appendix — generator source
 
 ```python

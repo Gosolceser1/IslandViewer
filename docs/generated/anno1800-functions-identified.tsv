@@ -1,0 +1,9 @@
+# Identified functions from the engine-unknown ledger. Each row names the function and the instruction
+# evidence; `confidence` is `confirmed` when the body itself fixes the behaviour, `structure` when only
+# the shape is proven and the purpose stays inferred. bn_queue_modules.py excludes these from
+# docs/generated/anno1800-functions-engine-unknown.tsv.
+address	label	confidence	evidence	doc
+0x141ec2970	water-manager readiness predicate	confirmed	vtable 0x1452067e0 slot 2; checks four pointers at obj+0x78..+0x88 (non-null and [ptr+0x151]), returns [obj+0xe8] != 0	ANNO1800-13 §E7.8
+0x141ec53c0	advance sim 3-slot ring	confirmed	vtable 0x1452067e0 slot 10; [sim+0x198] and [sim+0x19c] each advance mod 3 after the sim null check	ANNO1800-13 §E7.8
+0x141eccae0	enum remap function	structure	switch on arg1: 7->0, 9->9, 0xa->8, 0x13->5, 0x14->6, 0x34->0xd (and more cases)	ENGINE-FUNCTION-INVENTORY §14.8
+0x141ec94d0	forwarder to sub-object vtable slot 1	structure	reads [arg1+0x68]; null -> 0, else tail-jump `*(*rcx+8)`	ENGINE-FUNCTION-INVENTORY §14.8

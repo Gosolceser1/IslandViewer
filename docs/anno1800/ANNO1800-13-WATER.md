@@ -10849,6 +10849,8 @@ This leaves two open items and one viewer flag:
 
 **The dispatch cases are thin (2026-11-28).** `0xa1 WATER_CHUNKS_UPDATE`'s case (`0x141c4d25f`) calls `0x141c65ac0` (143 B, 12 blocks, no unwind entry), which does the chunk work; `0xa2` is the exception that calls its consumer `SetDescFFT` directly. The 34 such render-message work functions (opcodes `0x58`–`0x14b`) are tabled in `docs/evidence/ENGINE-FUNCTION-INVENTORY.md` §14.6.
 
+**Manager vtable slots identified (2026-11-28).** Slot 2 `0x141ec2970` is the readiness predicate (four pointers at `+0x78..+0x88`, each non-null with `[ptr+0x151]`, then `[+0xe8]`); slot 10 `0x141ec53c0` advances the sim's 3-slot ring (`[sim+0x198]` and `[sim+0x19c]` mod 3). Neither has an unwind entry, so both were absent from the `.pdata` inventory (`docs/evidence/ENGINE-FUNCTION-INVENTORY.md` §14.8).
+
 ### E8. Water stencil: depth copy, state blocks, decal test (WS, 2026-11-14)
 
 Runs: Anno 1800 `campaign_moderate_player01_01` and Anno 117 `celtic_island_medium_01`, 1280x720, MSAA 2x (`engine.ini` UltraHigh, `Anti-Aliasing` 1); follows `docs/audit/STENCIL-FORMAT-2026-11-14.md` §6. Viewer snapshot.

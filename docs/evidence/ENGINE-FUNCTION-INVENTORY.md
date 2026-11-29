@@ -679,6 +679,23 @@ No other survivor has a caller inside the dispatcher, so this method is exhauste
 explicit "not analysed" set the objective requires, and it is what shrinks as functions are identified. The full
 4,080-row queue and the 2,189-row rejected set stay regenerable (`bn_queue_gate.py`, `bn_queue_modules.py`).
 
+### 14.8 Round 8 — first ledger rows closed, and the shrink workflow (2026-11-28)
+
+Identified functions are now a **tracked list** (`docs/generated/anno1800-functions-identified.tsv`: address,
+label, confidence, evidence, doc), and `bn_queue_modules.py` excludes those addresses from the ledger. Ledger:
+961 → **954** rows. Four closed this round:
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x141ec2970` | water-manager readiness predicate | confirmed | vtable `0x1452067e0` slot 2; checks four pointers at `obj+0x78..+0x88` (non-null and `[ptr+0x151]`), returns `[obj+0xe8] != 0` |
+| `0x141ec53c0` | advance the sim's 3-slot ring | confirmed | vtable slot 10; `[sim+0x198]` and `[sim+0x19c]` advance mod 3 after the null check |
+| `0x141eccae0` | enum remap function | structure | switch on `arg1`: `7→0`, `9→9`, `0xa→8`, `0x13→5`, `0x14→6`, `0x34→0xd`, further cases |
+| `0x141ec94d0` | forwarder to sub-object vtable slot 1 | structure | reads `[arg1+0x68]`; null → 0, else tail-jump `*(*rcx+8)` |
+
+Two are water-manager vtable methods that the `.pdata` inventory could not see (no unwind entry); both are
+cross-cited in `docs/anno1800/ANNO1800-13-WATER.md` §E7.8. `0x141db9f00` (102-block, zero-callee terrain
+dispatcher) stays a lead, not a row, because its purpose is not proven.
+
 ## Appendix — generator source
 
 ```python

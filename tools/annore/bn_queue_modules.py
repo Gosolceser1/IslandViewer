@@ -96,7 +96,19 @@ def main():
                 c = line.split("\t")
                 if c[0].startswith("0x"):
                     labelled.add(int(c[0], 16))
-    unknown = [r for r in rows if r["class"] == "engine" and r["address"] not in labelled]
+    ident_path = os.path.join(ROOT, "docs", "generated", "anno1800-functions-identified.tsv")
+    identified = set()
+    if os.path.exists(ident_path):
+        with open(ident_path, "r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith(("#", "address\t")):
+                    continue
+                c = line.split("\t")
+                if c[0].startswith("0x"):
+                    identified.add(int(c[0], 16))
+    print("identified (tracked list): %d" % len(identified))
+    unknown = [r for r in rows if r["class"] == "engine"
+               and r["address"] not in labelled and r["address"] not in identified]
     unknown_path = os.path.join(ROOT, "docs", "generated", "anno1800-functions-engine-unknown.tsv")
     with open(unknown_path, "w", encoding="utf-8") as fh:
         fh.write("# Engine (Components/*) functions with no .pdata entry, not documented and not labelled by the\n")

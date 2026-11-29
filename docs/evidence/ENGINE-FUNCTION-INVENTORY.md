@@ -696,6 +696,22 @@ Two are water-manager vtable methods that the `.pdata` inventory could not see (
 cross-cited in `docs/anno1800/ANNO1800-13-WATER.md` §E7.8. `0x141db9f00` (102-block, zero-callee terrain
 dispatcher) stays a lead, not a row, because its purpose is not proven.
 
+### 14.9 Round 9 — six terrain-window functions closed structurally (2026-11-28)
+
+The seven ledger rows in window `0x141db0000` were read; six are closed:
+
+| function | label | evidence |
+|---|---|---|
+| `0x141db2490` | conditional 0x40-byte clear on key match | `if (arg2 == [arg1+8]) memset(arg1+0x10, 0, 0x40)` |
+| `0x141db3050` | array element accessor | returns `[arg1 + idx*8 + 8] + 0x30`, null → 0 |
+| `0x141db3070` | single element accessor | returns `[arg1+0x48] + 0x30`, null → 0 |
+| `0x141dba6d0` | flag-gated two-field copy | gates on `[+0xbc]&2`, `[+0xcc]&1/2`, `[+0xb8]&0x3ff`, `[0x48]==2`, `[+0x3a]`; then `[arg2+0xc]=[arg1+0xa0]`, `[arg2+0x1c]=[arg1+0xb0]` |
+| `0x141dbae60` | container cleanup, stride 0x24 | finds the entry by `[i+0x18]`, clears `[i+0x14]`, resets `[arg1+0xa8]`, and re-seats the span when `(end-begin)/0x24` disagrees |
+| `0x141dbd0c0` | lookup in a 24-byte-stride vector | linear search `[arg1+0x58..+0x60]` step 0x18, keys `[+8]/[+0x10]/[+0xc]` against `[arg2+0x18]/[+0x20]/[+0x1c]` |
+
+All six are `structure` confidence: the shape and the constants are proven, the semantic name is not.
+`0x141db9f00` remains the one terrain lead. Ledger 954 → 948.
+
 ## Appendix — generator source
 
 ```python

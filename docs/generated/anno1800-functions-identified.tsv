@@ -7,3 +7,9 @@ address	label	confidence	evidence	doc
 0x141ec53c0	advance sim 3-slot ring	confirmed	vtable 0x1452067e0 slot 10; [sim+0x198] and [sim+0x19c] each advance mod 3 after the sim null check	ANNO1800-13 §E7.8
 0x141eccae0	enum remap function	structure	switch on arg1: 7->0, 9->9, 0xa->8, 0x13->5, 0x14->6, 0x34->0xd (and more cases)	ENGINE-FUNCTION-INVENTORY §14.8
 0x141ec94d0	forwarder to sub-object vtable slot 1	structure	reads [arg1+0x68]; null -> 0, else tail-jump `*(*rcx+8)`	ENGINE-FUNCTION-INVENTORY §14.8
+0x141db2490	conditional 0x40-byte clear on key match	structure	if (arg2 == [arg1+8]) memset(arg1+0x10, 0, 0x40)	ENGINE-FUNCTION-INVENTORY §14.9
+0x141db3050	array element accessor	structure	returns [arg1 + idx*8 + 8] + 0x30, null -> 0	ENGINE-FUNCTION-INVENTORY §14.9
+0x141db3070	single element accessor	structure	returns [arg1+0x48] + 0x30, null -> 0	ENGINE-FUNCTION-INVENTORY §14.9
+0x141dba6d0	flag-gated two-field copy	structure	gate on [arg1+0xbc]&2, [arg1+0xcc]&1/2, [arg1+0xb8]&0x3ff, global [0x48]==2, [arg1+0x3a]; then [arg2+0xc]=[arg1+0xa0], [arg2+0x1c]=[arg1+0xb0]	ENGINE-FUNCTION-INVENTORY §14.9
+0x141dbae60	container cleanup (stride 0x24)	structure	find entry by [i+0x18], clear [i+0x14]; reset [arg1+0xa8]; if span/0x24 mismatches reset [arg1+0x98]=[arg1+0x90]	ENGINE-FUNCTION-INVENTORY §14.9
+0x141dbd0c0	lookup in a 24-byte-stride vector	structure	linear search [arg1+0x58..+0x60] step 0x18, keys [+8],[+0x10],[+0xc] vs [arg2+0x18],[arg2+0x20],[arg2+0x1c]	ENGINE-FUNCTION-INVENTORY §14.9

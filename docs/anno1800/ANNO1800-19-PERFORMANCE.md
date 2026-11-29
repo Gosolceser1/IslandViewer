@@ -954,6 +954,13 @@ render-thread drain writes it at `0x141c465be`, `0x141c40f13` also writes it, an
 `CReleaseEngine_EndFrame` resets it. `SelectTerrainLodByDistance` returns the override when it is
 `>= 0`, otherwise clamps the ladder result to the floor; this island has `+0x84 = -1` (no override).
 
+**Prop distance factors (2026-11-28).** `settings+0x88` is the per-tier **Object percent**
+(`50/60/70/85/100`) and `settings+0x8c` its factor (`3.0/2.5/1.8/1.4/1.0`). The prop path
+`0x141da0fde..0x141da107a` computes `powf(ViewDistanceTier, 2.0) * 0.15 + 1.0`, then
+`ObjectPercent * 0.01`, then the factor; the resulting distance scale is consumed with
+`settings+0x9c` (`ObjectViewDistance²`) and `+0xbc` (`PropFadeDistanceMultiplier`). Values and table:
+`ANNO1800-17` §4.2.
+
 The per-cell instance level is written by `AssignTerrainInstanceLodLevels 0x141da6d90`, which also
 computes the fade (`docs/anno1800/engine/ENGINE-TERRAIN-SCENE-GRAPH.md` §2 states the same three
 lines):

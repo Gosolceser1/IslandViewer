@@ -761,6 +761,20 @@ degenerated into thin accessors. It had not:
 All three are `structure` confidence, and the verdict is that the shrinkage has **not** plateaued: the remaining 80
 `RenderEngine` rows and then `GameSession` continue to yield behaviour, not just shapes. Ledger 939 → 936.
 
+### 14.14 Round 14 — the `0x141c90000` window (2026-11-28)
+
+Twelve rows, all small (16–103 B); three read:
+
+| function | label | evidence |
+|---|---|---|
+| `0x141c9c300` | property-id switch setter | ids `0x10f → +0x20`, `0x110 → +0x21` (byte), `0x111 → +0x24` (int32); value pointer at `[arg2+0x10]` |
+| `0x141c9c900` | property-id switch setter | ids `0x131 → +0x25`, `0x132 → +0x20` (int32), `0x133 → +0x24`; value pointer at `[arg2+0x10]` |
+| `0x141c922c0` | guarded forwarder to sub-object `[+0x60]` | loads `[obj+0x60]`, null-guards, checks `[+0xc]`, jumps through the sub-object |
+
+The two setters are the first rows whose *ids* are the evidence: contiguous ranges `0x10f..0x111` and `0x131..0x133`
+mapping to a handful of struct fields. Whether the ids are network property ids, script keys or serializer tags is
+**not** established — recorded as structure. Ledger 936 → 933.
+
 ## Appendix — generator source
 
 ```python

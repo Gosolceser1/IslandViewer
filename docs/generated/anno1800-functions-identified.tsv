@@ -25,3 +25,6 @@ address	label	confidence	evidence	doc
 0x141c79890	frame-slot ring-buffer store	structureor each ring at [arg1+0x150], [+0x390], [+0x558], [+0x5e0]: writes four 16-byte blocks into slot [global frame counter] of the ring (count at ring+0x10, >2 means indirect header)	ENGINE-FUNCTION-INVENTORY §14.13
 0x141d82b70	per-object flag word	structureuilds a flags dword from [r10+0x18] (class id 0..8, bit table TEST_BITD on 0xa4), distance >= 1f, [arg1+0x78]&0x20, [arg1+0x7c]&4, [r10+0x21]&8; bits 1/2/4/0x10	ENGINE-FUNCTION-INVENTORY §14.13
 0x141dcad10	quad to two-triangle index emitter	structurewrites int16 index pairs from base vertex arg3: arg4 != 0 emits (+0,+3)(+1,+0)(+3,+2)(+0,+2) style order, else the other diagonal; returns 0	ENGINE-FUNCTION-INVENTORY §14.13
+0x141c9c300	property-id switch setter	structureids 0x10f -> [arg1+0x20], 0x110 -> [arg1+0x21] (byte), 0x111 -> [arg1+0x24] (int32); value pointer at [arg2+0x10]	ENGINE-FUNCTION-INVENTORY §14.14
+0x141c9c900	property-id switch setter	structureids 0x131 -> [arg1+0x25], 0x132 -> [arg1+0x20] (int32), 0x133 -> [arg1+0x24]; value pointer at [arg2+0x10]	ENGINE-FUNCTION-INVENTORY §14.14
+0x141c922c0	guarded forwarder to sub-object [+0x60]	structureloads [obj+0x60], null-guards, then calls through it after checking [+0xc] (jump through [obj+0x60] slot)	ENGINE-FUNCTION-INVENTORY §14.14

@@ -558,6 +558,43 @@ with `a = 1`; `neutral_local.xml` sets all seven to 1.0; `uncle_fire_*.xml` `Zen
 `HorizonColorGraph` 275 (14), `ZenithColorGraph` 362 (13), `HorizonFallOffGraph` 443 (6), `SunColorGraph` 482 (13, last).
 Scalar graphs carry grey rgb `0.627451` and the value in `c.a` (e.g. `:153-157` `c.a 0.053955`).
 
+### 3.3a Loader chain: folder → document → settings object (CONFIRMED, 2026-11-28, Binary Ninja + Ghidra)
+
+The §3.3 reader is reached only through this chain; every address is an instruction.
+
+```
+0x14031d960 / 0x1403bfc40             two callers, same literal
+  LEA RDX,[0x145051220]               UTF-16 "data/config/engine/ambientsettings/"
+  CALL 0x140051850                    path helper (the shader-path helper of E6.3)
+  CALL 0x141dfc590                    load one ambient folder
+     0x140052fe0(&s, u"%ls/global/*.xml", base)   0x1452029f0 = "%ls/global/*.xml"
+     0x1400c7800(&vec, &s, ...)                   enumerate
+     per entry: 0x141dfcc80(base, entry)          global document reader (graphs)
+     0x140052fe0(&s, u"%ls/local/*.xml", base)    0x1452029d0 = "%ls/local/*.xml"
+     per entry: 0x141dfdb50(base, entry)          local document reader
+```
+
+`sub_141dfdb50` (Binary Ninja `bn_function_decompile`) opens the file text as a FileDB document (`0x140074790`
+constructor, `0x14007ee90` parse), creates a query (`.?AVNEI`, `0x14008a4e0`), finds the `"AmbientArea"` node
+(`0x14008c250(&q, "AmbientArea", 0)`), allocates **0xFB8 bytes** and constructs the ambient-settings object
+(live_read.py's `CAmbientSettings`; the type is unnamed) with `0x141168da0`, then calls `FUN_141c72030`. Its
+`"Info"` branch runs `sub_141c70b20` (the Water / Atmosphere / GlobalName / cube / fog reader of §3.3) and then
+reads `Position` → `+0xFA8` (`0x141c271c0`), `RadiusInner` → `+0xFB0`, `RadiusOuter` → `+0xFB4`
+(`0x140090960`), and closes `"AmbientArea"` (`0x14008b280`, string `0x145071188`).
+
+The `"Name"` + `"&lt;"`/`"&gt;"` fragments in the same function are FileDB query operators (strings
+`0x145050348`, `0x14504d340`, `0x14504d348`), not XML output — the function reads.
+
+Consequences for the viewer:
+
+- the shipped folder is exactly `data/config/engine/ambientsettings/` with `global/*.xml` (27 in this install) and
+  `local/*.xml` (89), the same file set the viewer resolves through its ambient path table; `<GlobalName>` inside
+  a local document stays the pointer to its global document (§3.3);
+- the settings object is `0xFB8` bytes and the area placement is `+0xFA8/+0xFB0/+0xFB4`; the viewer reads neither
+  (irrelevant for a single-island frame);
+- this loader fills a **settings object**, not the water manager: the `manager+0x140` descriptor of
+  `docs/anno1800/ANNO1800-13-WATER.md` §E7.8 is still not written anywhere found, so that arrow stays open.
+
 ### 3.4 Per-frame evaluator `0x141c6e610` — CONFIRMED
 
 Called from `0x141c719f0` (`renderer.c` 65269) as `(this+0x748, time, blend, prevTime)`; bodies `0x141c6e642`,

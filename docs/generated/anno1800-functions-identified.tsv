@@ -459,3 +459,9 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x140df62e0	binary search over 0x90-stride entries	structurehalving search over the 0x90-stride array at *arg1/arg1[1] comparing with *arg2	ENGINE-FUNCTION-INVENTORY §14.45
 0x141a30f20	command dispatch 0..3	structureswitches on *arg2; case 1 tail-calls sub_141a314b0, case 3 uses the 16-bit flag with mask 0x3f and threshold 0x2000	ENGINE-FUNCTION-INVENTORY §14.45
 0x141485660	binary search over 0xd8-stride entries (variant)	structuresame 0xd8-stride search as 0x1414865d0 with a different bound update	ENGINE-FUNCTION-INVENTORY §14.45
+0x1403d0b00	multi-list lookup by id at +8	structuresearches the main list [+0x68..+0x70) (0x10 stride), then seven sub-lists at +0xe0 + i*0x18, then the list at +0x80, matching [entry+8] with arg2	ENGINE-FUNCTION-INVENTORY §14.46
+0x140cfa870	composite-id guard + max-deadline vs TLS time	structureeturns 0 when (([+0x1e]<<16 | [+0x1c]) <<32 | [+0x18]) is zero; otherwise takes max([+0x20],[+0x28]) and compares it with the TLS clock	ENGINE-FUNCTION-INVENTORY §14.46
+0x1414717c0	iterates a small-vector (inline when count <= 0xa)	structureeads the count at [+0xa8], uses the inline array when <= 0xa, else dereferences the heap pointer	ENGINE-FUNCTION-INVENTORY §14.46
+0x1409dfeb0	binary search over 0x38-stride entries	structurehalving search over *arg1/arg1[1] step 0x38 comparing with *arg2	ENGINE-FUNCTION-INVENTORY §14.46
+0x140e4bd20	conditional 0x38-stride record accessor	structureindexes arg3*0x38 after the span/magic check and skips the record unless arg4 is set or the record's [+0x20] is zero	ENGINE-FUNCTION-INVENTORY §14.46
+0x140c087c0	state timeouts by code at +0x55	structuremaps [arg1+0x55] to timeouts (1 -> 0x2bc, 2/3/4 -> ...) on top of the TLS clock (+0x508 + 0x64)	ENGINE-FUNCTION-INVENTORY §14.46

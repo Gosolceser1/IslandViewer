@@ -1298,6 +1298,19 @@ Ledger **526 → 520**.
 The ease-out row is the most interesting of the batch: the `×1000` and the `1 - 1/(1+t)` form together pin an
 **easing curve over millisecond timestamps** even though the caller is unknown. Ledger **520 → 514**.
 
+### 14.46 Round 24 — six more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1403d0b00` | multi-list lookup by id at `+8` | structure | searches `[+0x68..+0x70)` (0x10 stride), then seven sub-lists at `+0xe0 + i*0x18`, then `+0x80`, matching `[entry+8]` |
+| `0x140cfa870` | composite-id guard + max-deadline vs TLS time | structure | returns 0 when `(([+0x1e]<<16 \| [+0x1c]) <<32 \| [+0x18])` is zero; else `max([+0x20],[+0x28])` vs the TLS clock |
+| `0x1414717c0` | iterates a small-vector (inline when count ≤ 0xa) | structure | count at `[+0xa8]`; inline array when ≤ 0xa, else the heap pointer |
+| `0x1409dfeb0` | binary search over 0x38-stride entries | structure | halves `*arg1`/`arg1[1]` step `0x38` comparing with `*arg2` |
+| `0x140e4bd20` | conditional 0x38-stride record accessor | structure | indexes `arg3*0x38` after the span/magic check and skips unless `arg4` is set or `[+0x20]` is zero |
+| `0x140c087c0` | state timeouts by code at `+0x55` | structure | maps `[arg1+0x55]` to timeouts (1 → `0x2bc`, 2/3/4 → …) on top of the TLS clock |
+
+Ledger **514 → 508**.
+
 ## Appendix — generator source
 
 ```python

@@ -1190,6 +1190,23 @@ The label stops at **"computes the hash"**: the operation (find / insert / erase
 so claiming one would be invention. Each row's evidence is its own decompiled body. The batch can be upgraded later by
 reading samples and grouping by callers. Ledger **606 → 556**.
 
+### 14.38 Round 16 — FNV batch upgraded, three new rows (2026-11-28)
+
+Follow-up on §14.37: the 50 FNV rows were re-read for the bucket-chain shape. **47 of 50** also walk a chain
+(`while (key != node)`), so their label was upgraded in place to **"FNV-1a hash + bucket-chain lookup (payload not
+classified)"** — evidence: the body's own FNV constants plus the chain walk. The other three keep the hash-only label.
+The ledger is unchanged (they were already closed); the labels are now more specific without claiming a payload type.
+
+Three new rows closed:
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1408cb890` | bitmask membership test (bit table at `+0xd0`) | structure | byte-splits `arg2`/`arg4` and tests the bit with `TEST_BITD` against `[r11+0xd0]` |
+| `0x1400860e0` | path separator / `..` detection | **confirmed** | compares int16 chars with `0x5c` (`\`), `0x2f` (`/`), `0x3f` (`?`), `0x2e` (`.`) |
+| `0x140878c10` | RB-tree descent (MSVC map layout) | structure | follows the left child `[node]` and right child `node[2]` while the `_Isnil` byte at `+0x19` is clear |
+
+Ledger **556 → 553**.
+
 ## Appendix — generator source
 
 ```python

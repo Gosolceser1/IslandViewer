@@ -559,9 +559,9 @@ Largest owner modules (survivors, busiest window):
 
 | module | survivors | busiest window |
 |---|---:|---|
-| `Components/GameSession` (+lowercase 23) | 752 | `0x1403f0000` |
-| `ExternalComponents/Ubiservices` (+lowercase 76) | 372 | `0x144ac0000` |
-| `Components/RenderEngine` (+lowercase 15) | 156 | `0x141c60000` |
+| `Components/GameSession` | 752 | `0x1403f0000` |
+| `ExternalComponents/Ubiservices` | 372 | `0x144ac0000` |
+| `Components/RenderEngine` | 141 | `0x141c60000` |
 | `ExternalComponents/ChromiumEmbedded` | 50 | `0x144bf0000` |
 | `ExternalComponents/Storm` | 49 | `0x144b90000` |
 | `Components/RDSdk` | 34 | `0x140080000` |
@@ -575,7 +575,34 @@ cluster at `0x141c60000`, the window that holds the render-message handlers (the
 `docs/anno1800/ANNO1800-13-WATER.md` §E7.8).
 
 Consequence: 1,471 survivors now have a subsystem from data (engine vs third-party); the 2,609 unattributed are
-the remaining identification target. Engine work concentrates in **GameSession** (752) and **RenderEngine** (156).
+the remaining identification target. Engine work concentrates in **GameSession** (752) and **RenderEngine** (141).
+
+### 14.5 Round 5 — RenderEngine survivors and the first structural identifications (2026-11-28)
+
+The 141 `Components/RenderEngine` survivors sit in 12 windows:
+
+| window | survivors | what is already documented there |
+|---|---:|---|
+| `0x141c60000` | 34 | render-message handlers and posters (`ANNO1800-13` §E7.8) |
+| `0x141c90000` | 12 | — |
+| `0x141d30000` | 12 | — |
+| `0x141c70000` | 11 | ambient document readers (`sub_141c70b20`, §E7.8) |
+| `0x141d00000` | 8 | — |
+| `0x141c50000` | 7 | poster family `0x141c59xxx` |
+| `0x141db0000` | 7 | terrain renderer |
+| five windows | 50 | `0x141c40000` (3), `0x141d20000` (5), `0x141e90000` (5), `0x141ec0000` (5), `0x141d40000` (6), remaining spread |
+
+Two structural identifications (purpose INFERRED from the instructions shown, not from a symbol):
+
+- `0x141c60170` (187 B, 10 blocks, window `0x141c60000`): reads the object registry `[arg1+0x190]`, indexes it by
+  object id, skips `tag & 0x20` and `tag & 0x1f` — the same filter as `ProcessRenderMessage`'s registry lookup
+  (`ANNO1800-13` §E7.6) — then takes `ambient_area+0x34/+0x40`, clamps `(r8-r11)/(rdx-r11)` to `[0,1]`, lerps
+  `arg4..arg6` by it and tail-calls `0x141cc49c0(obj, value)`. **Session-object distance fade.**
+- `0x141db9f00` (627 B, 102 blocks, window `0x141db0000`): **zero direct callees** at 102 blocks — an indirect
+  dispatcher (jump table or vtable fan-out); candidate for the terrain renderer's outer loop.
+
+The other 139 are listed by module and window in `anno1800-functions-queue-modules.tsv` and are not claimed
+identified.
 
 ## Appendix — generator source
 

@@ -787,6 +787,17 @@ The hash is the first `confirmed` row since round 9: the prime constant fixes th
 four members of the writer family (`0x141c796a0/720/7a0/810`) are the same shape but were not individually read, so
 they stay in the ledger. Ledger 933 → 930.
 
+### 14.16 Round 16 — grid variants, a comparator, and a map operation (2026-11-28)
+
+| function | label | evidence |
+|---|---|---|
+| `0x141d336e0` | page-grid cell lookup (span `+0xe0..+0xe8`) | same index as `0x141d35bc0` but the span at `[arg1+0xe0..+0xe8]`; stride `[+0x5c]` (levels 3/5) or `[+0x58]` (level 4); cell = `[+0xe0 + idx*8]` |
+| `0x141d4fe20` | container comparator | orders two entries by `[+8]` (count), special-cases zero count with `*arg <= 1`, then compares the first byte/field; returns whether `arg1 < arg2` |
+| `0x141d2f790` | scene-graph map node operation (clear vector entry) | walks the MSVC `std::map` node (`_Isnil +0x19`, key `+0x20`), compares the key to `[arg2+0xa8]`, iterates the vector `+0x28..+0x30` stride `0x10`, zeroes the element whose `+8 == arg2`; layout per `tools/annore/live_state.py:14-20` |
+
+The grid accessor family is now four members (`0x141d33630`, `0x141d336e0`, `0x141d35bc0`, `0x141d3adb0`); they differ
+only in the span/stride fields, and `0x141d35b30` (137 B) is a likely fifth. Ledger 930 → 927.
+
 ## Appendix — generator source
 
 ```python

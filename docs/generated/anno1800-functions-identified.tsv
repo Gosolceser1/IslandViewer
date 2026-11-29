@@ -465,3 +465,9 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x1409dfeb0	binary search over 0x38-stride entries	structurehalving search over *arg1/arg1[1] step 0x38 comparing with *arg2	ENGINE-FUNCTION-INVENTORY §14.46
 0x140e4bd20	conditional 0x38-stride record accessor	structureindexes arg3*0x38 after the span/magic check and skips the record unless arg4 is set or the record's [+0x20] is zero	ENGINE-FUNCTION-INVENTORY §14.46
 0x140c087c0	state timeouts by code at +0x55	structuremaps [arg1+0x55] to timeouts (1 -> 0x2bc, 2/3/4 -> ...) on top of the TLS clock (+0x508 + 0x64)	ENGINE-FUNCTION-INVENTORY §14.46
+0x141001d10	swaps two multi-field records	structureswaps the four qwords at +0/+8/+0x10/+0x18 between arg1 and arg2 when they differ	ENGINE-FUNCTION-INVENTORY §14.47
+0x1408ffd00	validates a rect against size + 1.00001 epsilon	structuresets [+0x20]=1 then checks arg2[0]/[1] against arg2[2]+1.00001 and arg2[3]+1.00001, rejecting out-of-range values	ENGINE-FUNCTION-INVENTORY §14.47
+0x140eae510	sums float fields over 0x10-stride entries	structureccumulates floats across [+0x10..+0x18) (0x10 stride, 4-wide loop)	ENGINE-FUNCTION-INVENTORY §14.47
+0x140da16a0	binary search by 16-bit key over 8-stride entries	structureor arg2 <= 6, halves the 8-stride array at [+0xb8..+0xc0] comparing the 16-bit key	ENGINE-FUNCTION-INVENTORY §14.47
+0x1402e5790	compares two records field-by-field	structurecompares [4], the composite 48-bit key, [5], [6], [+0x1a] and [8] in order	ENGINE-FUNCTION-INVENTORY §14.47
+0x1400c2b20	int to decimal string conversion	confirmedwrites '-' (0x2d) for negatives and decimal digits through the 2-byte digit table at data_145052bc0, with '0' (0x30) as the base	ENGINE-FUNCTION-INVENTORY §14.47

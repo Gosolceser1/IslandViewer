@@ -1311,6 +1311,20 @@ The ease-out row is the most interesting of the batch: the `×1000` and the `1 -
 
 Ledger **514 → 508**.
 
+### 14.47 Round 25 — six more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x141001d10` | swaps two multi-field records | structure | swaps the four qwords at `+0/+8/+0x10/+0x18` between `arg1` and `arg2` |
+| `0x1408ffd00` | validates a rect against size + 1.00001 epsilon | structure | checks `arg2[0]`/`[1]` against `arg2[2]+1.00001` and `arg2[3]+1.00001`, rejecting out-of-range values |
+| `0x140eae510` | sums float fields over 0x10-stride entries | structure | accumulates floats across `[+0x10..+0x18)` with a 4-wide loop |
+| `0x140da16a0` | binary search by 16-bit key over 8-stride entries | structure | for `arg2 ≤ 6`, halves `[+0xb8..+0xc0]` comparing the key |
+| `0x1402e5790` | compares two records field-by-field | structure | compares `[4]`, the composite 48-bit key, `[5]`, `[6]`, `[+0x1a]`, `[8]` in order |
+| `0x1400c2b20` | int → decimal string conversion | **confirmed** | writes `'-'` (`0x2d`) for negatives and digits via the 2-byte table at `data_145052bc0`, `'0'` = `0x30` |
+
+The `1.00001` epsilon in `0x1408ffd00` is a notable constant: it bounds a rect against `size + 1` with a float slack,
+which is a shape found in grid/page coordinate code rather than gameplay. Ledger **508 → 502**.
+
 ## Appendix — generator source
 
 ```python

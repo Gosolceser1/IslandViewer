@@ -33,6 +33,17 @@ public sealed class FxoFamily
 		Vocabulary = vocabulary;
 	}
 
+	/// <summary>
+	/// A family built from variants another index already enumerated (Anno 117's cache needs a read to know a
+	/// variant's defines, so its <see cref="FxoIndex117"/> supplies the rows). Keys are the local define sets, as in
+	/// <see cref="Load"/>.
+	/// </summary>
+	public static FxoFamily FromVariants(IEnumerable<(string Path, IReadOnlyList<string> Locals)> variants)
+	{
+		ArgumentNullException.ThrowIfNull(variants);
+		return new FxoFamily(variants.Select(variant => (variant.Path, variant.Locals.ToArray())));
+	}
+
 	private static string Key(IEnumerable<string> locals) => string.Join(';', locals.Distinct(StringComparer.Ordinal).OrderBy(name => name, StringComparer.Ordinal));
 
 	/// <summary>

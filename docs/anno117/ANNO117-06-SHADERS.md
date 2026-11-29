@@ -587,7 +587,36 @@ non-empty `LocalDefines` that vector is not the one stored in the file (1800: 52
 reading them, not by recomputing the name.**
 
 
-### 6.2 Hashes that do **not** explain the path (negative results, all tested)
+### 6.1c The container index the viewer builds, and which build it picks
+
+Because the name cannot be recomputed, the viewer reads the cache once and keeps an index:
+`FxoIndex117` (`src/IslandEditor.Formats/Effects/FxoIndex117.cs`) writes
+`%TEMP%\IslandEditor\fxo117-index-<file_h.db md5>.tsv` — every container's path, group, global defines,
+local defines, entry points and techniques, plus the group→effect match. The layout carries a version
+on its first line, so a cache written by an older build is rebuilt instead of being misparsed. Cost on
+this install: **34,599 containers in 114 groups read in about 90 s, once per index hash**; a warm cache
+is read in under a second. `SequenceCore --fxo-identity` (the evidence table) and the viewer share the
+same file, so a reported mapping is the mapping the viewer uses.
+
+`FxoFamily117` then turns a resolved effect into variants. The one decision that is not in the data is
+**which global build** to use, and it follows from the frame: the viewer's frame is forward (one colour
+target), while 117's engine frame is deferred. The deferred containers compile `psModelDeferred` to
+write `GBufferOut` (4 targets), so they cannot be bound here; the forward containers compile
+`psModelForward` to `PSOutRTTDefault`, which is the shape this frame has. The rule is therefore:
+`USING_FORWARD_SHADING` build, the device's `SHADER_AA_SAMPLES`, then the fewest features the viewer has
+no pass for (RTGI, SSR, local shadows, ray-traced reflections) and the most sampling stages off. It is
+printed on every use as a **viewer rendering rule**, with the alternatives it was chosen from.
+
+Measured on `model_pbr` (`SequenceCore --fxo-family117 <117> model_pbr`): group
+`7e72196e0cf6acf3`, 15,819 containers, **20 global builds** (10 deferred at `SHADER_AA_SAMPLES=1`, 10
+forward), 52 local define names. At `SHADER_AA_SAMPLES=1` the rule picks the cost-0 forward build (791
+containers; no RTGI/SSR/local shadows/ray-traced reflections, SSAO/LSAO/LSSO sampling off), which yields
+**643 variants**. 148 of those local sets map to two containers of the same build — the name hash
+consumes a define *order* the file does not store, so the same defines were compiled twice; the first is
+kept and the count is printed. `FIND([])` finds nothing because every shipped variant carries at least
+one bare material define; a material's computed set is the lookup key, not the empty set.
+
+
 
 Tested against 119 shipped `.fx` paths and 273 source files:
 

@@ -989,6 +989,48 @@ Each member cites its representative and the hash; ledger **754 → 724**.
 
 Ledger **724 → 708**.
 
+### 14.28 Round 6 — the last 26 groups, 53 rows (2026-11-28)
+
+All remaining multi-member groups were read (25 pairs + one triple):
+
+| representative | × | label | confidence |
+|---|---:|---|---|
+| `0x140dd1e00` | 2 | conditional vtable dispatch (slot `+0xc0`) | structure |
+| `0x1403f1ba0` | 2 | two-level table lookup (index `*0x3c*3`) | structure |
+| `0x140ba2040` | 2 | conditional 16-bit getter with valid flag | structure |
+| `0x14035e710` | 2 | zero-init helper returning arg1 | confirmed |
+| `0x14009d410` | 2 | release owned pointer (`j_free`) | structure |
+| `0x140bab920` | 2 | global getter `[0x1c0]` | structure |
+| `0x140dbdfd0` | 2 | pointer-array search by key at `+4` | structure |
+| `0x14021c6b0` | 2 | bounds-checked int32 array accessor | structure |
+| `0x1409b0880` | 2 | per-thread hash bucket index (FNV-1a 64) | **confirmed** |
+| `0x14022a230` | 2 | hash-bucket lookup by 16-bit key (FNV-1a 64) | **confirmed** |
+| `0x141c796a0` | 2 | 64-byte record writer into ring `+0x558` | **confirmed** |
+| `0x141c73dc0` | 2 | guarded vtable forwarder (slot `+0x20`) | structure |
+| `0x14022a2c0` | 2 | hash-bucket lookup by 16-bit key | **confirmed** |
+| `0x140858f10` | 2 | default override returning null | confirmed |
+| `0x1408d6570` | 2 | hash-bucket lookup by 16-bit key | **confirmed** |
+| `0x1402e6e90` | 3 | hash-bucket lookup by 16-bit key | **confirmed** |
+| `0x141104f60` | 2 | ordered-map descent by key at node `+0x20` | structure |
+| `0x140db4550` | 2 | thread-local state compare returning a delta | structure |
+| `0x141d334a0` | 2 | guarded vtable dispatch (mask `0x2e`, slot `+0x78`) | structure |
+| `0x140b27a00` | 2 | mode query over 32-bit fields | structure |
+| `0x14097e7b0` | 2 | vector operation over 0x68-stride elements | structure |
+| `0x140ff43f0` | 2 | hash-bucket lookup by 32-bit key | **confirmed** |
+| `0x1409c7300` | 2 | two-list search by key at `+0x238` | structure |
+| `0x141040590` | 2 | thread-local state query (slot `0x1580`) | structure |
+| `0x1416808a0` | 2 | flag-to-result mapper (`-1`/`0`) | structure |
+| `0x141c797a0` | 2 | 64-byte record writer into ring `+0x40` | **confirmed** |
+
+**Cross-cutting find:** five of these groups (`0x1409b0880`, `0x14022a230`, `0x14022a2c0`, `0x1408d6570`,
+`0x1402e6e90`, `0x140ff43f0`) are the same **FNV-1a 64-bit hash** — basis `0xcbf29ce484222325`, prime
+`0x100000001b3` — over keys of different widths, each indexing a different hash table (`mask`/`table` pairs at
+`+0x38/+0x20`, `+0x1a0/+0x188`, `+0x440/+0x428`, `+0x508/+0x4f0`, `+0x198/+0x180`). That is one hash-map template
+instantiated per key type, and it is the third FNV instance in the binary (the other two are the 32-bit variants of
+§14.15 and §14.22).
+
+Ledger **708 → 655**. Every multi-member group is now closed; the remaining 655 rows are singles.
+
 ## Appendix — generator source
 
 ```python

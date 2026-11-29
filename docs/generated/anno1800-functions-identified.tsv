@@ -429,3 +429,9 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x1402ef870	indexed record accessor over 0x38-stride records	structuremagic 0x4924924924924925 divides the span by 0x38; indexes arg2*0x38 and reads [+0x10]/[+0x28]	ENGINE-FUNCTION-INVENTORY §14.40
 0x1409a11f0	default override returning 0	confirmedody is a zero return (uint64_t result; result = 0; return result;)	ENGINE-FUNCTION-INVENTORY §14.40
 0x1414865d0	binary search over 0xd8-stride entries	structurehalving search over [arg1+0x20..+0x28) step 0xd8 comparing the entry key with arg2	ENGINE-FUNCTION-INVENTORY §14.40
+0x1409db9d0	binary search over 0x50-stride entries by TLS thread id	structureeads the TLS id at 0x1574, bounds it to 0xa8, then halves the 0x50-stride array at [arg1+8..+0x10]	ENGINE-FUNCTION-INVENTORY §14.41
+0x1409dd000	binary search over 0x28-stride entries by TLS thread id	structuresame TLS id bound; magic 0x6666666666666667 derives the 0x28 element count before the halving search	ENGINE-FUNCTION-INVENTORY §14.41
+0x14103c3e0	timestamp rounded down to 0x258 ticks	structureguards on ([+0x58]&1), takes the TLS time or global counter, adds the base and returns (x / 0x258) * 0x258	ENGINE-FUNCTION-INVENTORY §14.41
+0x1410ef9e0	binary search over 0x20-stride entries	structurehalving search over [arg1+0x78..+0x80) with 0x20-stride entries (i*8 int32) comparing with arg2	ENGINE-FUNCTION-INVENTORY §14.41
+0x140da1330	binary search over 0x24-stride entries	structuremagic 0xe38e38e38e38e39 derives the element count; indexes i*0x12 int32 and takes the arg3 flag into account	ENGINE-FUNCTION-INVENTORY §14.41
+0x140df3d00	timestamp fallback (TLS time or global+0x64)	structurewhen [+0x1e8] and its [+8] are set with [+0x1f0] < 1 and [+0x168] > 0, returns the TLS clock or global 0x78 + 0x64	ENGINE-FUNCTION-INVENTORY §14.41

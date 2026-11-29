@@ -1230,6 +1230,19 @@ Ledger **553 → 550**.
 
 Ledger **550 → 544**.
 
+### 14.41 Round 19 — six more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1409db9d0` | binary search over 0x50-stride entries by TLS thread id | structure | TLS id at `0x1574` bounded to `0xa8`, then halving `[arg1+8..+0x10]` step `0x50` |
+| `0x1409dd000` | binary search over 0x28-stride entries by TLS thread id | structure | same TLS bound; magic `0x6666666666666667` derives the `0x28` element count |
+| `0x14103c3e0` | timestamp rounded down to `0x258` ticks | structure | guards on `([+0x58] & 1)`, takes TLS time or a global counter, returns `(x / 0x258) * 0x258` |
+| `0x1410ef9e0` | binary search over 0x20-stride entries | structure | halving `[arg1+0x78..+0x80)` with `0x20`-stride entries (`i*8` int32) comparing with `arg2` |
+| `0x140da1330` | binary search over 0x24-stride entries | structure | magic `0xe38e38e38e38e39` derives the count; indexes `i*0x12` int32, takes the `arg3` flag into account |
+| `0x140df3d00` | timestamp fallback (TLS time or global `+0x64`) | structure | when `[+0x1e8]` and its `[+8]` are set with `[+0x1f0] < 1` and `[+0x168] > 0`, returns the TLS clock or global `0x78 + 0x64` |
+
+Ledger **544 → 538**.
+
 ## Appendix — generator source
 
 ```python

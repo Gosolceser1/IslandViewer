@@ -183,8 +183,6 @@ address	name	size	basicBlocks	window	module
 0x140aac030	sub_140aac030	58	4	0x140aa0000	Components/GameSession
 0x140ac1770	sub_140ac1770	50	9	0x140ac0000	Components/GameSession
 0x140af2b80	sub_140af2b80	39	4	0x140af0000	Components/GameSession
-0x140afded0	sub_140afded0	121	8	0x140af0000	Components/GameSession
-0x140afe1c0	sub_140afe1c0	121	8	0x140af0000	Components/GameSession
 0x140b05b80	sub_140b05b80	64	4	0x140b00000	Components/GameSession
 0x140b06310	sub_140b06310	69	7	0x140b00000	Components/GameSession
 0x140b0ae10	sub_140b0ae10	39	3	0x140b00000	Components/GameSession
@@ -276,10 +274,8 @@ address	name	size	basicBlocks	window	module
 0x140e20150	sub_140e20150	16	4	0x140e20000	Components/GameSession
 0x140e2dbf0	sub_140e2dbf0	76	7	0x140e20000	Components/GameSession
 0x140e3a950	sub_140e3a950	65	10	0x140e30000	Components/GameSession
-0x140e3be20	sub_140e3be20	123	13	0x140e30000	Components/GameSession
 0x140e3c010	sub_140e3c010	94	13	0x140e30000	Components/GameSession
 0x140e3c070	sub_140e3c070	94	13	0x140e30000	Components/GameSession
-0x140e3c4d0	sub_140e3c4d0	122	9	0x140e30000	Components/GameSession
 0x140e3f730	sub_140e3f730	21	3	0x140e30000	Components/GameSession
 0x140e4ba40	sub_140e4ba40	62	4	0x140e40000	Components/GameSession
 0x140e4ba80	sub_140e4ba80	66	4	0x140e40000	Components/GameSession
@@ -350,7 +346,6 @@ address	name	size	basicBlocks	window	module
 0x1410e5610	sub_1410e5610	82	3	0x1410e0000	Components/GameSession
 0x1410e86f0	sub_1410e86f0	15	3	0x1410e0000	Components/GameSession
 0x1410f3c60	sub_1410f3c60	63	3	0x1410f0000	Components/GameSession
-0x1411015f0	sub_1411015f0	121	9	0x141100000	Components/GameSession
 0x141104fa0	sub_141104fa0	57	9	0x141100000	Components/GameSession
 0x141105190	sub_141105190	35	6	0x141100000	Components/GameSession
 0x141105770	sub_141105770	73	10	0x141100000	Components/GameSession
@@ -358,7 +353,6 @@ address	name	size	basicBlocks	window	module
 0x14110b000	sub_14110b000	68	7	0x141100000	Components/GameSession
 0x141173fe0	sub_141173fe0	117	9	0x141170000	Components/GameSession
 0x141176270	sub_141176270	68	7	0x141170000	Components/GameSession
-0x141177a80	sub_141177a80	122	10	0x141170000	Components/GameSession
 0x141178760	sub_141178760	17	3	0x141170000	Components/GameSession
 0x1411789d0	sub_1411789d0	28	6	0x141170000	Components/GameSession
 0x1413ae8e0	sub_1413ae8e0	28	5	0x1413a0000	Components/GameSession

@@ -1367,6 +1367,21 @@ matches the shape of a terrain/visibility mask rather than a gameplay structure.
 The world→tile conversion is the clearest shape of the batch and ties to the grid/page arithmetic seen earlier.
 Ledger **490 → 484**.
 
+### 14.51 Round 29 — six more singles, incl. the tile-chunk paging (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x140e3be20` | tree scan for a node whose payload `[+0x1f8] == id` | structure | walks the MSVC map for `[node[5]+0x1f8] == arg2`, then through the ordered children |
+| `0x140e3c4d0` | rounds a timestamp down to `0x14` (20) ticks | structure | adds `[obj+0xa8]` to the TLS clock and returns `(x / 0x14) * 0x14` |
+| `0x141177a80` | world → tile division by 8 with sign correction | structure | subtracts the origin at `[+8]`/`[+0xc]`, applies the `((x & 7) + y) >> 3` sign-corrected division |
+| `0x1411015f0` | timeout floor `max(arg2*3, 0x3a98 = 15000 ms)` | structure | clamps `arg2*3` to at least `0x3a98`, starts from the TLS clock |
+| `0x140afded0` | **tile chunk lookup (16×16 chunks) → int16** | structure | bounds `arg2`/`arg3` by `[+0xa8]`/`[+0xb0]`; chunk index `(((arg3>>4) * [+0xac] + (arg2>>4)) << 4) + [+0xb8]`; within-chunk int16 at `(((arg3&0xf) << 4) + (arg2&0xf)) << 1` |
+| `0x140afe1c0` | **tile chunk lookup (16×16 chunks) → int16 (variant)** | structure | same 16×16 chunk indexing, returning the int16 through `*arg2` |
+
+The two chunk lookups are the most concrete grid find so far: tiles are addressed as 16×16 chunks with a within-chunk
+`(y&0xf)<<4 | (x&0xf)` int16 index — the paging shape the terrain documents describe, now proven in two function
+bodies. Ledger **484 → 478**.
+
 ## Appendix — generator source
 
 ```python

@@ -489,3 +489,9 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x1408f4260	binary search over 4-stride entries by 16-bit key	structurehalving search over [+0x58..+0x60] comparing a 16-bit key with arg2	ENGINE-FUNCTION-INVENTORY §14.50
 0x140da1730	weights a value by code	structureswitch on arg3 <= 2: code 0 multiplies by arg2, code 1 blends with a 0.6f weight, and so on	ENGINE-FUNCTION-INVENTORY §14.50
 0x1404574e0	world to tile coordinate conversion	structuresubtracts the int32 origin at [r9+8]/[r9+0xc] as float, divides by the tile size at [r9+0x20] and floors negatives with x-1	ENGINE-FUNCTION-INVENTORY §14.50
+0x140e3be20	tree scan for a node whose payload [+0x1f8] == id	structurewalks the MSVC map looking for the node whose [node[5]+0x1f8] equals arg2, then continues through the ordered children	ENGINE-FUNCTION-INVENTORY §14.51
+0x140e3c4d0	rounds a timestamp down to 0x14 (20) ticks	structuredds [obj+0xa8] to the TLS clock and returns (x / 0x14) * 0x14	ENGINE-FUNCTION-INVENTORY §14.51
+0x141177a80	world to tile division by 8 with sign correction	structuresubtracts the origin at [+8]/[+0xc] and applies the (x & 7) + y) >> 3 sign-corrected division	ENGINE-FUNCTION-INVENTORY §14.51
+0x1411015f0	timeout floor max(arg2*3, 0x3a98 = 15000 ms)	structureclamps arg2*3 to at least 0x3a98 and starts the timeout from the TLS clock	ENGINE-FUNCTION-INVENTORY §14.51
+0x140afded0	tile chunk lookup (16x16 chunks) to int16	structureounds arg2/arg3 by [+0xa8]/[+0xb0], indexes the chunk at (((arg3>>4) * [+0xac] + (arg2>>4)) << 4) + [+0xb8], then the within-chunk int16 at (((arg3&0xf) << 4) + (arg2&0xf)) << 1	ENGINE-FUNCTION-INVENTORY §14.51
+0x140afe1c0	tile chunk lookup (16x16 chunks) to int16 (variant)	structuresame 16x16 chunk indexing as 0x140afded0, returning the int16 through *arg2	ENGINE-FUNCTION-INVENTORY §14.51

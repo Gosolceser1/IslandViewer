@@ -10829,6 +10829,22 @@ Those are exactly the `<Water>` census medians (WaveAmplitude 0.5, WaveSize 850,
 
 The **copy** `ambient+0xb30 → manager+0x140` is not in the readable code: the 34 functions that reference `[0x1462bc748]` were disassembled and contain no store to `+0x140..+0x150`; the manager create `FUN_141ec2550` has no `+0x1xx` store at all and the constructor only initialises the descriptor; 1,253 byte hits for the ambient displacements `+0xb2c..+0xb60` confirm instructions only inside the ambient objects (`sub_141c70b20`, `FUN_141c704e0` and neighbours). The remaining candidate is the `.text1` apply path — the same place a `0xA2` sender would hide.
 
+**Round 3 — the sim's own descriptors are literals too.** `FUN_141ec2550` (manager vtable[0], the session init) builds three descriptors on the stack from code literals and passes them to the sim constructor (`141ec262c LEA RDX`, `141ec2633 CALL 0x141d157b0`, result stored at `141ec2639 [RBX+0x4680]`):
+
+| stack | size | literal | values |
+|---|---|---|---|
+| `[RBP+0x1f]` | 0x38 | `0x14550f780`/`0x14550f7e0`/`0x14550f1f0` (0x10 each) + `0x14550d610` + `0x14550d894` | `{4096, 1/256, 1.4, 2.6, 0.3, 35, 39, 46, 2.0, 2.2, 2.6, 0.45, 0.23, 1.09}` |
+| `[RBP-0x19]` | 0x14 | `0x14550f830` (0x10) + int `0` | set A `{0.33, 250, 1.0, 1000, 0}` |
+| `[RBP+0x7]` | 0x14 | `0x14550f820` (0x10) + int `0xd` | set B `{0.35, 900, 0.3, 1000, 13}` |
+
+These equal the constructor's own defaults (`FUN_141d157b0` writes the same 14 floats and both sets at `141d157f2..141d1588d`), so a new sim starts at one fixed preset. The manager's descriptor at `+0x140` is a **different** preset (`{0.5, 1.0, 850, 0.3, 13, 12, 10, 3.5, 1}`), and the per-frame sync makes that the live set B — so the wave set the FFT build reads (`cbHeightMapInit`) is the manager's literal preset, not the sim's own.
+
+This leaves two open items and one viewer flag:
+
+- the copy that would write `manager+0x140` (and possibly the sim's 14-float header) from the ambient document is still missing — §EO;
+- captured `cChoppyScale` **1.6** (old world) against the literal `1.4` is evidence that a document path exists somewhere (second init variant, ambient apply, or preset table). The literal preset is the default, not proof that documents are ignored;
+- the viewer reads `<WaveAmplitude>`/`<WaveSize>`/`<WindDamping>`/`<WaveSeed>` for this block. On an island whose `<Water>` differs from `{0.5, 850, 0.3, 13}` that is a divergence **iff** no document apply exists. Do not change the viewer on this evidence: it is a flag for the next gate, not a defect proven here.
+
 **Consequence.** `0xA2` is a dispatcher case with a complete consumer but **no sender in the code as scanned** — NOT FOUND, not "no build ever sends it". The run-time sea state reaches the sim through `manager+0x140..+0x150` (whose own writer is still unknown, §E6.1/§EO), and the first five of those fields are the `<Water>` values the viewer already reads. The viewer must not expect a `WATER_SET_DESC_FFT` post at island load: the five-dword set it would carry is the same data the manager sync writes. The inland counterpart of this table is in §E7.6 (`0xA4` poster still OPEN; only `0xA5`/`0xA6` have literal posters).
 
 ### E8. Water stencil: depth copy, state blocks, decal test (WS, 2026-11-14)
@@ -10944,7 +10960,7 @@ Source: `reference/testings/RD3D-TERRAIN.md` §7. Grid sizes and channel meaning
 | surf steady-state amplitude vs engine | OPEN (needs one in-game coast screenshot or `RT_PHYSICAL_WAVES` capture) | no 1800 capture/RT dump on disk (RT 525/526/527 in `anno1800_frame100367` / `frame125265` recorded, dumps gone) | DW §19 #12, §30 |
 | per-frame fill of `cbWaterPhysicalWaves` (`cSettings0/1`), window-centre function | UNVERIFIABLE (obfuscated); measured fit 128 m used | vtable slots, binder tail `FUN_141dac450`, map helper for `this+0x110` | DW §6.1, §7.1, §14.1 |
 | `WATER_SET_DESC_FFT` (0xA2) sender | NOT FOUND (consumer decoded, §E7.8) | 1,469 literal `begin` sites in `.text`+`.text1`; `BA A2 00 00 00` 15 `.text` + 2 `.text1` (opaque predicates), none a post; computed-opcode posters read | E7.8 |
-| writer of `manager+0x140..+0x150` (live wave set) | OPEN — `manager+0x140` is a descriptor built by `FUN_141c6ea30` with defaults, and the same initialiser builds `ambient+0xb30`; the copy between them is not in the readable code | 34 manager-referrers disassembled, no `+0x140..+0x150` store; 1,253 ambient-offset sites confirmed | E7.8 round 2 |
+| writer of `manager+0x140..+0x150` (live wave set) | OPEN — `manager+0x140` is a descriptor built by `FUN_141c6ea30` with defaults `{0.5, 1.0, 850, 0.3, 13, …}`; the sim gets literal descriptors `{4096, 1/256, 1.4, …}` + sets A/B in `FUN_141ec2550`; the sync then makes the manager preset live. The ambient→manager copy is not in the readable code | 34 manager-referrers disassembled, no `+0x140..+0x150` store; 1 store/LEA scan of the manager range; 1,253 ambient-offset sites confirmed | E7.8 rounds 2-3 |
 | writers of `cbHeightMapInit` / `cbOceanFFT` / `cWaterInfoCoord` | UNVERIFIABLE (obfuscated) | `0x148036020` in `.text1` not reachable as code | DW §1.1, §6.3 |
 | field meaning of the `FUN_141d157b0` default profiles | INFERRED only | `stores FUN_141d157b0` not run | DW §6.2 |
 | Anno 117 two-simulation blend (needs `cTerrainSDF` producer) | parked | Sim0-only `OCEAN_TILING_AND_BLENDING` variant planned | DW §17.2 (Anno 117) |

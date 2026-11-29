@@ -637,6 +637,11 @@ vtable slot** (`0x1450c2650` in `PRM::PRL`), and the `OGO` side (`PHI`/`PHO`/`PG
 call graph above the loader is therefore interface dispatch, and the concrete call site that *asks for* the object has
 not been located; the classes are named, the trigger is not.
 
+One negative result is worth recording: the type factory `0x1402a4d80` has **349 callees and none of them is the `PRL`
+constructor** (`0x14031d840`) or either loader entry — its reference to the `PRL` vtable is therefore a **type test**
+(comparing an object's vtable pointer), not a construction. So the factory does not create the object that owns the
+loader.
+
 ### 3.4 Per-frame evaluator `0x141c6e610` — CONFIRMED
 
 Called from `0x141c719f0` (`renderer.c` 65269) as `(this+0x748, time, blend, prevTime)`; bodies `0x141c6e642`,

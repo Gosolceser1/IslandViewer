@@ -1069,6 +1069,33 @@ string**; those are the highest-yield singles because the literal often names th
 The `std::future_error::what` row is a useful classification: a **library function that the `.pdata`-gap method
 counted as an engine candidate**. Ledger **650 → 644**; twelve literal-bearing rows remain.
 
+### 14.32 Round 10 — the last twelve literal-bearing rows (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1402390e0` | enum name table lookup (0xa8 entries) | structure | `arg1 <= 0xa8 → (data_14506e1e0)[arg1]`, else `Undefined` |
+| `0x1409bab60` | enum name lookup with `[Garbage]`/`[Invalid]` fallbacks | structure | same table; `0xffff → [Invalid]`, otherwise `[Garbage]` |
+| `0x1410b0990` | enum name table lookup (0xf entries) | structure | `arg1 <= 0xf → (data_145147d10)[arg1]`, else `Undefined` |
+| `0x14110bd80` | enum name table lookup (0x30 entries) | structure | `arg1 <= 0x30 → (data_14514b140)[arg1]`, else `Undefined` |
+| `0x1410e6fb0` | debug print `LogisticNodeObjectID` | **confirmed** | formats `LogisticNodeObjectID: %08llX` from `[obj+0x28]` |
+| `0x140dae0e0` | scan for the first non-zero int32 slot | structure | walks from `arg1+0x14` while `*result == 0` (the `Detected` string in its extent is not referenced by the body) |
+
+**Serializer family — six rows, all `confirmed`:** each persists one named game field and selects its arm with the
+same gate, `([arg3+0x10] - 7) & 0xfffffffb`, i.e. the direction code is **7 or 0xb**:
+
+| function | field name | field offset |
+|---|---|---|
+| `0x140262930` | `ParticipantIDToObjects` | `+0x38` |
+| `0x1407b47d0` | `unlockedProducts` | `+0x60` |
+| `0x14085d510` | `PlannedSettlements` | `+0x38` |
+| `0x140dbac40` | `NextReservationTime` | `+0x28` |
+| `0x140e21690` | `buildPermits` | `+0x18` |
+| `0x14105d1e0` | `ItemStorage` | `+0x10` |
+
+The `7`/`0xb` gate matches the direction-polymorphic serializer pattern recorded in `AGENTS.md` ("check before
+naming anything a reader"): the same body both writes and reads, so the label names the **field**, not a direction.
+Ledger **644 → 632**; no literal-bearing rows remain.
+
 ## Appendix — generator source
 
 ```python

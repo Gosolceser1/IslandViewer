@@ -317,3 +317,15 @@ address	label	confidence	evidence	doc
 0x1409be3d0	stats event emitter (FirstTrainMessageSent)	confirmed	ail-calls sub_14024f820 or sub_14024fc70 with the event name 'FirstTrainMessageSent' and arg1+0xb0 payload when [arg3+0x10]-7 fits its mask	ENGINE-FUNCTION-INVENTORY §14.31
 0x14401c910	MSVC STL std::future_error::what (library, not engine)	confirmedBinary Ninja symbol name std::future_error::what plus the literals 'no state', 'promise already satisfied', 'future already retrieved', 'broken promise'	ENGINE-FUNCTION-INVENTORY §14.31
 0x1400fb660	hex digit table formatter	structureeferences the 16-byte table '0123456789ABCDEF' - a hex formatting helper	ENGINE-FUNCTION-INVENTORY §14.31
+0x1402390e0	enum name table lookup (0xa8 entries)	structurerg1 <= 0xa8 -> (data_14506e1e0)[arg1], else the literal 'Undefined'	ENGINE-FUNCTION-INVENTORY §14.32
+0x140262930	field serializer: ParticipantIDToObjects	confirmedsave/load arms at arg1+0x38 through sub_1402c16f0 / sub_1402c1b40 with the field name 'ParticipantIDToObjects', gated by ([arg3+0x10]-7)&0xfffffffb	ENGINE-FUNCTION-INVENTORY §14.32
+0x1407b47d0	field serializer: unlockedProducts	confirmedsave/load arms at arg1+0x60 through sub_140250530 / sub_140250e60 with the field name 'unlockedProducts'	ENGINE-FUNCTION-INVENTORY §14.32
+0x14085d510	field serializer: PlannedSettlements	confirmedsave/load arms at arg1+0x38 through sub_1409430d0 / sub_140943630 with the field name 'PlannedSettlements'	ENGINE-FUNCTION-INVENTORY §14.32
+0x1409bab60	enum name lookup with [Garbage]/[Invalid] fallbacks	structurerg1 <= 0xa8 -> (data_14506e1e0)[arg1]; 0xffff -> '[Invalid]'; otherwise '[Garbage]'	ENGINE-FUNCTION-INVENTORY §14.32
+0x140dae0e0	scan for the first non-zero int32 slot	structurewalks from arg1+0x14 while *result == 0, counting slots, and stops on the first non-zero value (the 'Detected' string in its extent is not referenced by the shown body)	ENGINE-FUNCTION-INVENTORY §14.32
+0x140dbac40	field serializer: NextReservationTime	confirmed	ail-calls sub_1402386c0 with the field name 'NextReservationTime' at arg1+0x28, gated by ([arg3+0x10]-7)&0xfffffffb	ENGINE-FUNCTION-INVENTORY §14.32
+0x140e21690	field serializer: buildPermits	confirmedsave/load arms at arg1+0x18 through sub_140e760b0 / sub_140e76ad0 with the field name 'buildPermits'	ENGINE-FUNCTION-INVENTORY §14.32
+0x14105d1e0	field serializer: ItemStorage	confirmedsave/load arms at arg1+0x10 through sub_1409721c0 / sub_140972610 with the field name 'ItemStorage'	ENGINE-FUNCTION-INVENTORY §14.32
+0x1410b0990	enum name table lookup (0xf entries)	structurerg1 <= 0xf -> (data_145147d10)[arg1], else 'Undefined'	ENGINE-FUNCTION-INVENTORY §14.32
+0x1410e6fb0	debug print: LogisticNodeObjectID	confirmedormats 'LogisticNodeObjectID: %08llX' from [obj+0x28]	ENGINE-FUNCTION-INVENTORY §14.32
+0x14110bd80	enum name table lookup (0x30 entries)	structurerg1 <= 0x30 -> (data_14514b140)[arg1], else 'Undefined'	ENGINE-FUNCTION-INVENTORY §14.32

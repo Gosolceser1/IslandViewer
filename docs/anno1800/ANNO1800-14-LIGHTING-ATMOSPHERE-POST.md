@@ -642,6 +642,11 @@ constructor** (`0x14031d840`) or either loader entry — its reference to the `P
 (comparing an object's vtable pointer), not a construction. So the factory does not create the object that owns the
 loader.
 
+A second negative: a qword scan of **every non-code section** for the five vtable addresses (`0x1450c2678`, `0x1450c2650`,
+`0x1450b74b8`, `0x1450b77c8`, `0x1450b7250`) found **no data occurrence** — there is no static interface-registry table
+that names these classes, so the trigger cannot be recovered by following a registration table. It has to come from
+runtime dispatch, which is where this line of investigation stops.
+
 ### 3.4 Per-frame evaluator `0x141c6e610` — CONFIRMED
 
 Called from `0x141c719f0` (`renderer.c` 65269) as `(this+0x748, time, blend, prevTime)`; bodies `0x141c6e642`,

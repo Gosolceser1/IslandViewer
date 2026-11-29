@@ -1740,6 +1740,50 @@ the active view lives in the shared GUI server, a parallel session must switch b
 
 Ledger **267 → 255**.
 
+### 14.68 Continued — three twelve-row batches, 36 rows (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x140889da0` | type dispatch via `lookup_table_140889ddc` | structure |
+| `0x140845300` | default override returning 0 | **confirmed** |
+| `0x140217a40` | thin forwarder to `sub_14031ca90` | structure |
+| `0x1400d0f60` | **MSVC STL `std::filebuf::_Reset_back`** (library, not engine) | **confirmed** |
+| `0x140875230` | predicate on two spans and a value | structure |
+| `0x1402325e0` | appends a 16-byte record (sibling) | structure |
+| `0x1402323c0` | clears an 8-stride vector | structure |
+| `0x140ead800` | conditionally writes a record (state ≠ −1) | structure |
+| `0x141052ae0` | counts 0x28-stride elements of a sub-object | structure |
+| `0x141d6a800` | **tests `[+0x38]` against 87.5 % of `[+0x14]`** | **confirmed** |
+| `0x140dc4d10` | gated forwarder for a non-−1 id | structure |
+| `0x1403585c0` | forwarder with a conditional `+0x30` offset | structure |
+| `0x14022c670` | valid-record predicate (3 ids + 3 pointers) | structure |
+| `0x140d30390` | nested u32 high-half read | structure |
+| `0x14008fd10` | selector on code returning field addresses | structure |
+| `0x1408c01a0` | state initialiser (sentinel −1) | structure |
+| `0x140239080` | conditional char/int16 copy | structure |
+| `0x14073f150` | appends an 8-byte value unless code is 1/2 | structure |
+| `0x140d46920` | **code to constant map** (`0x5f17`/`0x5f18`/`0x5f1a`) | **confirmed** |
+| `0x14143dbc0` | accumulates two counters from a sub-object | structure |
+| `0x14008dda0` | counts a linked chain length (`+0x28`) | structure |
+| `0x1413b3180` | flag test (`+8 & 0x10` → 1/0) | structure |
+| `0x1403f1c20` | two-level table lookup (index 3) | structure |
+| `0x1403f1b60` | two-level table lookup (index 8) | structure |
+| `0x140217a70` | thin forwarder to `sub_14031c740` | structure |
+| `0x140c5d650` | search over 0x40-stride records by key (−1 on miss) | structure |
+| `0x140351ff0` | membership test in an int32 array (`+0xe0`) | structure |
+| `0x141f740c0` | membership test against a pointer vector | structure |
+| `0x140d32a20` | membership test over a circular list | structure |
+| `0x140d4b3b0` | remaining fraction of a budget | structure |
+| `0x1403f1b20` | two-level table lookup (index 0) | structure |
+| `0x140893530` | int16 array access with inline/heap switch | structure |
+| `0x1403d0ad0` | finds a ready record (two fields set) | structure |
+| `0x140af2b80` | copies 0x10-stride records (single field) | structure |
+| `0x141d2a3a0` | appends an 8-byte record when key < `0x2d` | structure |
+| `0x1407bce20` | sums a per-record count over 0x30-stride entries | structure |
+
+Two more **library functions** surfaced (`std::filebuf::_Reset_back`), and the `0x1403f1b20/60/c20` trio is one table walk
+with element indices 0/3/8. Ledger **255 → 219**.
+
 ## Appendix — generator source
 
 ```python

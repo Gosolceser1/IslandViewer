@@ -706,3 +706,39 @@ address	label	confidence	evidence	doc
 0x140ddf970	remaining time from a state record	structure	returns [*(+0x70)+0x20] - [+0x38] when [+0x29], [+0x30] and [+0x18]&3 hold, handling the 0xffffffff sentinel	ENGINE-FUNCTION-INVENTORY §14.67
 0x1408825c0	index of int16 in array (-1 on miss)	structure	returns the element index of arg2 in the int16 array [+0x180..+0x188], or 0xffffffff	ENGINE-FUNCTION-INVENTORY §14.67
 0x1402efca0	index lookup in 0x38 vector (-1 on miss)	structure	returns the index of the 0x38-stride record whose [+0x10] == *arg2, or 0xffffffff	ENGINE-FUNCTION-INVENTORY §14.67
+0x140889da0	type dispatch via lookup_table_140889ddc	structure	indexes the table with [arg3+0x10]-1 (<= 0x12) and tail-calls sub_14088a0b0 for case 0	ENGINE-FUNCTION-INVENTORY §14.68
+0x140845300	default override returning 0	confirmed	the body is a zero return	ENGINE-FUNCTION-INVENTORY §14.68
+0x140217a40	thin forwarder to sub_14031ca90	structure	tail-calls sub_14031ca90(0, arg3, arg4, arg5, arg6)	ENGINE-FUNCTION-INVENTORY §14.68
+0x1400d0f60	MSVC STL std::filebuf::_Reset_back (library, not engine)	confirmed	Binary Ninja symbol name std::filebuf::_Reset_back	ENGINE-FUNCTION-INVENTORY §14.68
+0x140875230	predicate on two spans and a value	structure	true only when both span pairs are empty and [+0x1f8] <= 0	ENGINE-FUNCTION-INVENTORY §14.68
+0x1402325e0	appends a 16-byte record (sibling)	structure	copies the two qwords from arg2 and advances the cursor by 0x10 (grow via sub_14023d1d0)	ENGINE-FUNCTION-INVENTORY §14.68
+0x1402323c0	clears an 8-stride vector	structure	zeroes each 16-byte element and re-seats the cursor to the start	ENGINE-FUNCTION-INVENTORY §14.68
+0x140ead800	conditionally writes a record (state != -1)	structure	when [+0x28] != 0xffffffff and arg4 > 0, writes arg2 and the two qwords of arg3 into the record	ENGINE-FUNCTION-INVENTORY §14.68
+0x141052ae0	counts 0x28-stride elements of a sub-object	structure	magic 0x6666666666666667 over the [+0x10..+0x18] span of the object at [+0x18]	ENGINE-FUNCTION-INVENTORY §14.68
+0x141d6a800	tests [+0x38] against 87.5% of [+0x14]	confirmed	computes *(rdx+0x14) * 0.875f and returns whether [+0x38] >= it	ENGINE-FUNCTION-INVENTORY §14.68
+0x140dc4d10	gated forwarder for a non -1 id	structure	when [+0x10] is set and [+0x14] != 0xffffffff, tail-calls sub_1408522e0(0, id)	ENGINE-FUNCTION-INVENTORY §14.68
+0x1403585c0	forwarder with a conditional +0x30 offset	structure	passes arg1+0x30 (or 0) to sub_14040ede0 together with the global at 0x30	ENGINE-FUNCTION-INVENTORY §14.68
+0x14022c670	valid-record predicate (3 ids + 3 pointers)	structure	requires three 16-bit fields != 0xffff and the pointers at +0x10/+0x18/+0x1c to be non-null	ENGINE-FUNCTION-INVENTORY §14.68
+0x140d30390	nested u32 high-half read	structure	follows [+0x18] -> [+0x10] -> [+0x38] and returns the shifted high dword	ENGINE-FUNCTION-INVENTORY §14.68
+0x14008fd10	selector on code returning field addresses	structure	returns arg1+8, arg1+4 or arg1+0xc for codes 1..3 and arg1 for 0	ENGINE-FUNCTION-INVENTORY §14.68
+0x1408c01a0	state initialiser (sentinel -1)	structure	returns when [+0x10c] == 0xffffffff, else initialises +0x160/+0x168/+0x16c from +0x110/+0x114	ENGINE-FUNCTION-INVENTORY §14.68
+0x140239080	conditional char/int16 copy	structure	copies *arg2 or *arg3 into arg1 depending on the arg3[1] flag and a match against arg1[1]/arg1[2]	ENGINE-FUNCTION-INVENTORY §14.68
+0x14073f150	appends an 8-byte value unless code is 1/2	structure	returns for *arg2 in {1,2}; otherwise appends the 8-byte value (grow via sub_140090c30)	ENGINE-FUNCTION-INVENTORY §14.68
+0x140d46920	code to constant map (0x5f17/0x5f18/0x5f1a)	confirmed	maps 0 -> 0x5f17, 1 -> 0x5f1a, 2 -> 0x5f18, else 0	ENGINE-FUNCTION-INVENTORY §14.68
+0x14143dbc0	accumulates two counters from a sub-object	structure	adds [obj+0x180]+0x154 to *[arg1+8] and [+0x150] to *[arg1+0x10]	ENGINE-FUNCTION-INVENTORY §14.68
+0x14008dda0	counts a linked chain length (+0x28)	structure	follows the +0x28 links from [*(+0x20)+0x20] counting nodes, 1-based	ENGINE-FUNCTION-INVENTORY §14.68
+0x1413b3180	flag test (+8 & 0x10 -> 1/0)	structure	returns 1 when [arg1+8] & 0x10 is set, else 0	ENGINE-FUNCTION-INVENTORY §14.68
+0x1403f1c20	two-level table lookup (index 3)	structure	indexes the table at (([0x3c]*3)<<3)+0x40 and returns element 3 when the span is large enough	ENGINE-FUNCTION-INVENTORY §14.68
+0x1403f1b60	two-level table lookup (index 8)	structure	same table walk as 0x1403f1c20 with element index 8	ENGINE-FUNCTION-INVENTORY §14.68
+0x140217a70	thin forwarder to sub_14031c740	structure	tail-calls sub_14031c740(0, arg3, arg4, arg5, 1)	ENGINE-FUNCTION-INVENTORY §14.68
+0x140c5d650	search over 0x40-stride records by key (-1 on miss)	structure	walks [+0x278..+0x280) step 0x40 for *i == arg2 and returns i[1], else 0xffffffff	ENGINE-FUNCTION-INVENTORY §14.68
+0x140351ff0	membership test in an int32 array (+0xe0)	structure	scans [[+0x30]+0xe0..+0xe8] for arg2	ENGINE-FUNCTION-INVENTORY §14.68
+0x141f740c0	membership test against a pointer vector	structure	scans *(arg1+8) for *(*arg2+8) (sibling of 0x141f74050)	ENGINE-FUNCTION-INVENTORY §14.68
+0x140d32a20	membership test over a circular list (key at [i[2]+8])	structure	walks the circular list at [+0x18] matching [i[2]+8] == arg2	ENGINE-FUNCTION-INVENTORY §14.68
+0x140d4b3b0	remaining fraction of a budget	structure	returns ([+0x1f8] - [+0x134]) / [+0x1f8] when [+0x130] is set, else 0	ENGINE-FUNCTION-INVENTORY §14.68
+0x1403f1b20	two-level table lookup (index 0)	structure	same table walk as 0x1403f1c20 with element index 0	ENGINE-FUNCTION-INVENTORY §14.68
+0x140893530	int16 array access with inline/heap switch	structure	count at [r8+4]; dereferences r8 when count > 0x10 and returns the int16 at idx*2+1, or 1 when idx >= count	ENGINE-FUNCTION-INVENTORY §14.68
+0x1403d0ad0	finds a ready record (two fields set)	structure	scans the 16-stride list at [+0x68..+0x70) for a record whose [+0x40] and [+0x50] are both set	ENGINE-FUNCTION-INVENTORY §14.68
+0x140af2b80	copies 0x10-stride records (single field)	structure	copies the dword at +8 of each 0x10-byte record into arg3	ENGINE-FUNCTION-INVENTORY §14.68
+0x141d2a3a0	appends an 8-byte record when key < 0x2d	structure	returns when *arg2 >= 0x2d; otherwise appends the 8-byte value at [+0x30] (grow via sub_140090c30)	ENGINE-FUNCTION-INVENTORY §14.68
+0x1407bce20	sums a per-record count over 0x30-stride entries	structure	adds (record[+0xc] if > 0 else record[+8]) across [+0x40..+0x48) step 0x30	ENGINE-FUNCTION-INVENTORY §14.68

@@ -10816,6 +10816,19 @@ So the message is `{desc14, set5, flag}` — 14 floats, not the 12 §A20 #20 rec
 
 The same function decrements the 360 counter `SetDescFFT` arms, so the transition machinery is live while the setter that arms it has no caller in the executable as scanned.
 
+**Where the five values come from (round 2, same day).** `manager+0x140` is not a loose field block: the constructor `FUN_141ec2320` (which stores the global at `141ec2423`) builds a descriptor sub-object there (`141ec2399 ADD RCX,0x140` / `141ec23a0 CALL 0x141c6ea30`). That initialiser writes the defaults:
+
+| off | value | instruction | off | value | instruction |
+|---:|---|---|---:|---|---|
+| `+0x00` | `0.5` | `141c6ea8c` | `+0x10` | `13` (seed) | `141c6eaa7` |
+| `+0x04` | `1.0` | `141c6ea92` | `+0x14` | `12.0` | `141c6eaae` |
+| `+0x08` | `850.0` | `141c6ea99` | `+0x18` | `10.0` | `141c6eab5` |
+| `+0x0c` | `0.3` | `141c6eaa0` | `+0x1c` | `3.5`, `+0x20` `1.0` | `141c6eabc`, `141c6eac3` |
+
+Those are exactly the `<Water>` census medians (WaveAmplitude 0.5, WaveSize 850, WindDamping 0.3, WaveSeed 13), so a captured value alone cannot tell a document value from the default. The **same initialiser** builds the ambient document's water descriptor: `14f9070d2 LEA RCX,[RBX+0xb30]` / `14f9070d9 CALL 0x141c6ea30` inside `FUN_14f906fc0` (readable `.text1`), and `sub_141c70b20` then overwrites `ambient+0xb2c..` from the XML. Ambient and manager therefore carry the same 20-byte descriptor at `+0xb30` and `+0x140`, and `0x141d17630` copies the manager's `+0x00/+0x04/+0x08/+0x0c/+0x10` into `sim+0x4c/+0x8/+0x50/+0x54/+0x5c`.
+
+The **copy** `ambient+0xb30 → manager+0x140` is not in the readable code: the 34 functions that reference `[0x1462bc748]` were disassembled and contain no store to `+0x140..+0x150`; the manager create `FUN_141ec2550` has no `+0x1xx` store at all and the constructor only initialises the descriptor; 1,253 byte hits for the ambient displacements `+0xb2c..+0xb60` confirm instructions only inside the ambient objects (`sub_141c70b20`, `FUN_141c704e0` and neighbours). The remaining candidate is the `.text1` apply path — the same place a `0xA2` sender would hide.
+
 **Consequence.** `0xA2` is a dispatcher case with a complete consumer but **no sender in the code as scanned** — NOT FOUND, not "no build ever sends it". The run-time sea state reaches the sim through `manager+0x140..+0x150` (whose own writer is still unknown, §E6.1/§EO), and the first five of those fields are the `<Water>` values the viewer already reads. The viewer must not expect a `WATER_SET_DESC_FFT` post at island load: the five-dword set it would carry is the same data the manager sync writes. The inland counterpart of this table is in §E7.6 (`0xA4` poster still OPEN; only `0xA5`/`0xA6` have literal posters).
 
 ### E8. Water stencil: depth copy, state blocks, decal test (WS, 2026-11-14)
@@ -10931,7 +10944,7 @@ Source: `reference/testings/RD3D-TERRAIN.md` §7. Grid sizes and channel meaning
 | surf steady-state amplitude vs engine | OPEN (needs one in-game coast screenshot or `RT_PHYSICAL_WAVES` capture) | no 1800 capture/RT dump on disk (RT 525/526/527 in `anno1800_frame100367` / `frame125265` recorded, dumps gone) | DW §19 #12, §30 |
 | per-frame fill of `cbWaterPhysicalWaves` (`cSettings0/1`), window-centre function | UNVERIFIABLE (obfuscated); measured fit 128 m used | vtable slots, binder tail `FUN_141dac450`, map helper for `this+0x110` | DW §6.1, §7.1, §14.1 |
 | `WATER_SET_DESC_FFT` (0xA2) sender | NOT FOUND (consumer decoded, §E7.8) | 1,469 literal `begin` sites in `.text`+`.text1`; `BA A2 00 00 00` 15 `.text` + 2 `.text1` (opaque predicates), none a post; computed-opcode posters read | E7.8 |
-| writer of `manager+0x140..+0x150` (live wave set) | OPEN — the actual producer of the run-time values now that 0xA2 has no sender | §E7.8 store map; E6.1 writer scan of `+0xb2c` found only the ambient readers | E6.1, E7.8 |
+| writer of `manager+0x140..+0x150` (live wave set) | OPEN — `manager+0x140` is a descriptor built by `FUN_141c6ea30` with defaults, and the same initialiser builds `ambient+0xb30`; the copy between them is not in the readable code | 34 manager-referrers disassembled, no `+0x140..+0x150` store; 1,253 ambient-offset sites confirmed | E7.8 round 2 |
 | writers of `cbHeightMapInit` / `cbOceanFFT` / `cWaterInfoCoord` | UNVERIFIABLE (obfuscated) | `0x148036020` in `.text1` not reachable as code | DW §1.1, §6.3 |
 | field meaning of the `FUN_141d157b0` default profiles | INFERRED only | `stores FUN_141d157b0` not run | DW §6.2 |
 | Anno 117 two-simulation blend (needs `cTerrainSDF` producer) | parked | Sim0-only `OCEAN_TILING_AND_BLENDING` variant planned | DW §17.2 (Anno 117) |

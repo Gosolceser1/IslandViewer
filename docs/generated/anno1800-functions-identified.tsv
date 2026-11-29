@@ -46,3 +46,6 @@ address	label	confidence	evidence	doc
 0x141d06040	sort three (value,key) pairs by key	structurecompares the second member of the pairs arg1/arg2/arg3 and swaps both members in the standard three-element order	ENGINE-FUNCTION-INVENTORY §14.20
 0x141d09d80	relative-epsilon float compare + dispatch	confirmed	hreshold = 2 * FLT_EPSILON (1.1920929e-07) * max(|a|,|b|); if |a-b| >= threshold tail-calls sub_140098e50(arg2,arg3,4,arg4), else returns arg2; [arg2+0x40] non-zero tail-calls sub_140099ae0 first	ENGINE-FUNCTION-INVENTORY §14.20
 0x141d05380	array initialiser (0x20-byte stride)	structureper element: 0, then five 1.0f, -1, 0 across the 0x20-byte record	ENGINE-FUNCTION-INVENTORY §14.20
+0x141d09c50	pop 16-byte element	structure[arg2+0x40] == 0 -> tail-call sub_140098ec0(arg2); else [arg2+0x78] -= 1, return the old [arg2+0x90], then [arg2+0x90] -= 0x10 when it equalled [arg2+0x88]	ENGINE-FUNCTION-INVENTORY §14.21
+0x141d03bb0	copy int128 elements	structurecopies 16-byte elements from [arg1,arg2) to arg3 and returns the new destination end	ENGINE-FUNCTION-INVENTORY §14.21
+0x141d0b910	getter with fallback	structureeturns [arg1+0x68] when non-zero, else [arg1+0x6c]	ENGINE-FUNCTION-INVENTORY §14.21

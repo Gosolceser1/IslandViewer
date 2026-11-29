@@ -902,6 +902,16 @@ The inventory goal completed at §15; naming continues under a new goal. This wi
 
 Ledger 918 → 915 data rows.
 
+### 14.21 New goal round 2 — `0x141d00000` finished (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x141d09c50` | pop 16-byte element | structure | `[arg2+0x40] == 0` → tail-call `sub_140098ec0(arg2)`; else `[arg2+0x78] -= 1`, return the old `[arg2+0x90]`, then `[arg2+0x90] -= 0x10` when it equalled `[arg2+0x88]` |
+| `0x141d03bb0` | copy int128 elements | structure | copies 16-byte elements from `[arg1,arg2)` to `arg3`, returns the new destination end |
+| `0x141d0b910` | getter with fallback | structure | returns `[arg1+0x68]` when non-zero, else `[arg1+0x6c]` |
+
+Window `0x141d00000` is now read completely (6/6). Ledger 915 → 912.
+
 ## Appendix — generator source
 
 ```python

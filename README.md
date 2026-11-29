@@ -141,3 +141,9 @@ The game is installed at
 - A claim is only "confirmed" when two independent methods agree; otherwise it is marked inferred
   or open.
 - A single island is a smoke check. Acceptance needs the all-island gates in `AGENTS.md`.
+
+## License
+
+The original source code, tests and tooling are **MIT-licensed** — see [LICENSE](LICENSE). Anno 1800 /
+Anno 117 names, assets and game-derived data belong to Ubisoft Entertainment and are **not** covered by
+that license; see [NOTICE.md](NOTICE.md) for the full disclaimer and third-party components.

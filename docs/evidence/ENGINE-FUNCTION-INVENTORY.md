@@ -1043,6 +1043,15 @@ The animal menu is the first single whose **own literal strings** name it: the o
 `Animals.ToggleDebugOption` format string are in the body, so the label is confirmed rather than inferred.
 Ledger **655 → 652**.
 
+### 14.30 Round 8 — a sort and an error-name switch (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x140ca0c90` | in-place sort over int32 elements | structure | compare-swap loops with a heap-style partial rebuild (`(result+1)>>3` index arithmetic); orders the int32 values in the range |
+| `0x14403ba50` | error-code to name switch | **confirmed** | returns literal names per code: `Aborted`, `AlreadyExists`, `AlreadyQueued`, `AlreadyInitialized`, `BadResultCall`, `ConnectionTimeout` (`LocalFeedback` module) |
+
+Ledger **652 → 650**.
+
 ## Appendix — generator source
 
 ```python

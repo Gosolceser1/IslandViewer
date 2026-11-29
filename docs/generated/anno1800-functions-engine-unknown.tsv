@@ -286,7 +286,6 @@ address	name	size	basicBlocks	window	module
 0x140c7c3d0	sub_140c7c3d0	124	3	0x140c70000	components/GameSession
 0x140c7d1f0	sub_140c7d1f0	110	5	0x140c70000	components/GameSession
 0x140c7e380	sub_140c7e380	16	3	0x140c70000	components/GameSession
-0x140ca0c90	sub_140ca0c90	394	27	0x140ca0000	Components/GameSession
 0x140ca4f10	sub_140ca4f10	61	5	0x140ca0000	Components/GameSession
 0x140cb0dc0	sub_140cb0dc0	96	3	0x140cb0000	Components/GameSession
 0x140cb6890	sub_140cb6890	35	3	0x140cb0000	Components/GameSession
@@ -648,7 +647,6 @@ address	name	size	basicBlocks	window	module
 0x1440353d0	sub_1440353d0	31	4	0x144030000	Components/LocalFeedback
 0x144035430	sub_144035430	42	4	0x144030000	Components/LocalFeedback
 0x14403b610	sub_14403b610	105	9	0x144030000	Components/LocalFeedback
-0x14403ba50	sub_14403ba50	350	42	0x144030000	Components/LocalFeedback
 0x144227910	sub_144227910	76	5	0x144220000	Components/Halo
 0x14422f410	sub_14422f410	91	7	0x144220000	Components/Halo
 0x144234fd0	sub_144234fd0	171	10	0x144230000	Components/Halo

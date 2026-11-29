@@ -712,6 +712,18 @@ The seven ledger rows in window `0x141db0000` were read; six are closed:
 All six are `structure` confidence: the shape and the constants are proven, the semantic name is not.
 `0x141db9f00` remains the one terrain lead. Ledger 954 → 948.
 
+### 14.10 Round 10 — three `0x141d0…` window rows closed (2026-11-28)
+
+| function | label | evidence |
+|---|---|---|
+| `0x141d09710` | bulk copy of 16-byte elements | copies `arg2[0..arg3)` to `arg1`: 1/2/3-element special cases, then four 16-byte moves per iteration |
+| `0x141d062b0` | three-key sort ascending | orders `arg1`/`arg2`/`arg3` by 32-bit key, tiebreak on `key & 0x7fffffff` (absolute value) |
+| `0x141d12120` | 3D bounds accumulator | expands min at `[arg2+0x54/+0x58/+0x5c]` from `arg3` and max at `[+0x64/+0x68/+0x6c]` from `arg4`; returns 1 when any component changed |
+
+The first two are shapes an inlined STL instantiation would also produce (`std::copy`, a three-element ordering);
+they are recorded as structure, and whether the body is engine code or an inlined standard algorithm is not
+proven. Ledger 948 → 945.
+
 ## Appendix — generator source
 
 ```python

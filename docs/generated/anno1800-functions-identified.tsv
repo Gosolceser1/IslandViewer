@@ -13,3 +13,6 @@ address	label	confidence	evidence	doc
 0x141dba6d0	flag-gated two-field copy	structure	gate on [arg1+0xbc]&2, [arg1+0xcc]&1/2, [arg1+0xb8]&0x3ff, global [0x48]==2, [arg1+0x3a]; then [arg2+0xc]=[arg1+0xa0], [arg2+0x1c]=[arg1+0xb0]	ENGINE-FUNCTION-INVENTORY §14.9
 0x141dbae60	container cleanup (stride 0x24)	structure	find entry by [i+0x18], clear [i+0x14]; reset [arg1+0xa8]; if span/0x24 mismatches reset [arg1+0x98]=[arg1+0x90]	ENGINE-FUNCTION-INVENTORY §14.9
 0x141dbd0c0	lookup in a 24-byte-stride vector	structure	linear search [arg1+0x58..+0x60] step 0x18, keys [+8],[+0x10],[+0xc] vs [arg2+0x18],[arg2+0x20],[arg2+0x1c]	ENGINE-FUNCTION-INVENTORY §14.9
+0x141d09710	bulk copy of 16-byte elements	structure	copies arg2[0..arg3) to arg1: 1/2/3-element special cases, then 4x16 B per loop iteration	ENGINE-FUNCTION-INVENTORY §14.10
+0x141d062b0	three-key sort ascending	structureorders arg1/arg2/arg3 by 32-bit key, tiebreak on key&0x7fffffff (absolute value)	ENGINE-FUNCTION-INVENTORY §14.10
+0x141d12120	3D bounds accumulator	structurexpands min at [arg2+0x54/+0x58/+0x5c] from arg3 and max at [+0x64/+0x68/+0x6c] from arg4; returns 1 if any component changed	ENGINE-FUNCTION-INVENTORY §14.10

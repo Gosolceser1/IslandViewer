@@ -471,3 +471,9 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x140da16a0	binary search by 16-bit key over 8-stride entries	structureor arg2 <= 6, halves the 8-stride array at [+0xb8..+0xc0] comparing the 16-bit key	ENGINE-FUNCTION-INVENTORY §14.47
 0x1402e5790	compares two records field-by-field	structurecompares [4], the composite 48-bit key, [5], [6], [+0x1a] and [8] in order	ENGINE-FUNCTION-INVENTORY §14.47
 0x1400c2b20	int to decimal string conversion	confirmedwrites '-' (0x2d) for negatives and decimal digits through the 2-byte digit table at data_145052bc0, with '0' (0x30) as the base	ENGINE-FUNCTION-INVENTORY §14.47
+0x140a6d020	binary search over 8-stride entries (+0x4c8)	structurehalving search over [+0x4c8..+0x4d0) with 8-byte stride comparing the int32 key with arg2	ENGINE-FUNCTION-INVENTORY §14.48
+0x141481840	binary search over 0x18-stride entries	structurehalving search with i*3 int32 stride comparing the key with arg2	ENGINE-FUNCTION-INVENTORY §14.48
+0x140e16640	orders three records by field [2]	structurecompare-swaps the three records so that arg1[2] <= arg2[2] <= arg3[2], moving all fields	ENGINE-FUNCTION-INVENTORY §14.48
+0x140f41ea0	binary search over 8-stride entries (+0x88)	structurehalving search over [+0x88..+0x90) with 8-byte stride comparing the int32 key with arg2	ENGINE-FUNCTION-INVENTORY §14.48
+0x140875f20	ordered-map lower-bound by 16-bit key (node[4])	structureRB-tree descent on node[4] with arg3 != 0xffffffff; returns the node's [5] payload	ENGINE-FUNCTION-INVENTORY §14.48
+0x1410d6e60	deadline expiry check with 0xdbba0 (900000 ms) window	structure x7fffffffffffffff sentinel -> 0x7fffffffffffff00; otherwise tests [arg1+0x70] + 0xdbba0 < TLS clock	ENGINE-FUNCTION-INVENTORY §14.48

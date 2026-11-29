@@ -1325,6 +1325,20 @@ Ledger **514 → 508**.
 The `1.00001` epsilon in `0x1408ffd00` is a notable constant: it bounds a rect against `size + 1` with a float slack,
 which is a shape found in grid/page coordinate code rather than gameplay. Ledger **508 → 502**.
 
+### 14.48 Round 26 — six more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x140a6d020` | binary search over 8-stride entries (`+0x4c8`) | structure | halves `[+0x4c8..+0x4d0)` comparing the int32 key with `arg2` |
+| `0x141481840` | binary search over 0x18-stride entries | structure | halves with an `i*3` int32 stride |
+| `0x140e16640` | orders three records by field `[2]` | structure | compare-swaps so `arg1[2] ≤ arg2[2] ≤ arg3[2]`, moving all fields |
+| `0x140f41ea0` | binary search over 8-stride entries (`+0x88`) | structure | halves `[+0x88..+0x90)` comparing the int32 key with `arg2` |
+| `0x140875f20` | ordered-map lower-bound by 16-bit key (`node[4]`) | structure | RB-tree descent on `node[4]` with `arg3 != 0xffffffff`, returning `node[5]` |
+| `0x1410d6e60` | deadline expiry check with `0xdbba0` (900000 ms) window | structure | `0x7fffffffffffffff` sentinel → `0x7fffffffffffff00`; otherwise `[arg1+0x70] + 0xdbba0 < TLS clock` |
+
+The `0xdbba0` = **900000 ms = 15 minutes** window in `0x1410d6e60` is a concrete time budget; like the `0x3e8`/`0x2bc`
+constants before it, it is recorded as a proven constant with an unproven owner. Ledger **502 → 496**.
+
 ## Appendix — generator source
 
 ```python

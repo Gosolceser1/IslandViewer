@@ -809,6 +809,17 @@ only in the span/stride fields, and `0x141d35b30` (137 B) is a likely fifth. Led
 The window is helper territory: three small rows, one of which (the per-thread setter) is useful because it ties
 `+0x70` and `+0xc8` — the two arrays met in the poster analysis — to a single writer. Ledger 927 → 924.
 
+### 14.18 Round 18 — the `0x141e90000` window (2026-11-28)
+
+| function | label | evidence |
+|---|---|---|
+| `0x141e90060` | two-object readiness predicate | returns 1 when `[arg1+0x1a8]` and its ready byte `+0x151` are set together with `[arg1+0x168]`, **and** `[arg1+0x208]` and its `+0x151` with `[arg1+0x210]` and `[arg1+0x2e0]` |
+| `0x141e940e0` | flag update over a 0x18-stride vector | if `[obj+0x88]` and `arg2 < 2`, tail-calls `0x141eff9f0(obj)`; otherwise loops `[obj+0x248..0x250)` step `0x18` doing `entry[+0x10] &= ~1; |= 2` |
+| `0x141e96870` | global container reset | clears the vectors at `0x4e10..0x4e18` and at `(*0x4e28)+8/+0x10` and `+0x20/+0x28`, zeroes `(*0x4e28)+0x38` and `0x4e30` |
+
+The `+0x151` byte reappears here as a generic "sub-object ready" flag, the same one the water-manager predicate
+(`0x141ec2970`, §14.8) tests — an engine-wide convention, not a water-specific field. Ledger 924 → 921.
+
 ## Appendix — generator source
 
 ```python

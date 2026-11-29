@@ -37,3 +37,6 @@ address	label	confidence	evidence	doc
 0x141c44830	per-thread queue byte setter	structureor thread slot r10 writes arg3 into [(*0x70)[r10]+0x2c] and [(*0xc8)[r10]+0x2c], returning the previous values; the two arrays are the queue/poster arrays of ANNO1800-13 §E7.8	ENGINE-FUNCTION-INVENTORY §14.17
 0x141c432d0	minimum over a 0x18-stride vector	structureiterates [arg1[0]..arg1[1]) step 0x18, returns min of [*[entry+8] + 0x20] starting from 0x7f7fffff (FLT_MAX)	ENGINE-FUNCTION-INVENTORY §14.17
 0x141c434c0	integer average	structureeturns ([arg1+8]) / ([arg1+0xc]) when the count is non-zero, else 0	ENGINE-FUNCTION-INVENTORY §14.17
+0x141e90060	two-object readiness predicate	structureeturns 1 when [arg1+0x1a8] and its ready byte +0x151 are set with [arg1+0x168], and [arg1+0x208] and its +0x151 with [arg1+0x210] and [arg1+0x2e0]; same +0x151 'ready' byte as the water-manager predicate of §14.8	ENGINE-FUNCTION-INVENTORY §14.18
+0x141e940e0	flag update over a 0x18-stride vector	structureif [obj+0x88] and arg2 < 2, tail-calls 0x141eff9f0(obj); otherwise loops [obj+0x248..0x250) step 0x18 doing entry[+0x10] &= ~1; |= 2	ENGINE-FUNCTION-INVENTORY §14.18
+0x141e96870	global container reset	structureclears the vectors at 0x4e10..0x4e18 and at (*0x4e28)+8/+0x10 and +0x20/+0x28, zeroes (*0x4e28)+0x38 and 0x4e30	ENGINE-FUNCTION-INVENTORY §14.18

@@ -1284,6 +1284,20 @@ types, though only the packing is proven. Ledger **532 → 526**.
 
 Ledger **526 → 520**.
 
+### 14.45 Round 23 — six more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1410ca9a0` | sorts two 3-dword records | structure | compares `[arg2+8]` with `[arg1+8]`, swaps the three dwords at `+8/+0xc/+0x10` |
+| `0x140e2dc40` | ease-out interpolation between millisecond thresholds | structure | scales the args by `0x3e8` (1000) and applies `(1 - 1/(1+(a-b)/(c-b))) * (c-b) + b` across the two thresholds |
+| `0x14099e750` | binary search over 0x10-stride entries by TLS thread id | structure | TLS id at `0x1574` (`0xffff` = none), halves `[arg1+0x30..+0x38]` |
+| `0x140df62e0` | binary search over 0x90-stride entries | structure | halves the array at `*arg1`/`arg1[1]` comparing with `*arg2` |
+| `0x141a30f20` | command dispatch 0..3 | structure | switches on `*arg2`; case 1 tail-calls `sub_141a314b0`, case 3 uses a 16-bit flag with mask `0x3f` and threshold `0x2000` |
+| `0x141485660` | binary search over 0xd8-stride entries (variant) | structure | same search as `0x1414865d0` with a different bound update |
+
+The ease-out row is the most interesting of the batch: the `×1000` and the `1 - 1/(1+t)` form together pin an
+**easing curve over millisecond timestamps** even though the caller is unknown. Ledger **520 → 514**.
+
 ## Appendix — generator source
 
 ```python

@@ -453,3 +453,9 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x14031d6d0	deadline age in seconds	structurecompares [arg1+8] (0x7fffffffffffffff sentinel) with the TLS clock, and for ages under 0x3e8 returns the millisecond fraction as seconds	ENGINE-FUNCTION-INVENTORY §14.44
 0x141fcf480	sums an 8-byte-element array	structureccumulates the doubles at [arg1+8..+0x10) (step 8) into a double result	ENGINE-FUNCTION-INVENTORY §14.44
 0x140e4bb70	indexed 0x38-stride record sum with TLS gate	structuremagic 0x4924924924924925 divides the span by 0x38; sums [+0x20] and [+0x28] of the indexed record under a TLS check	ENGINE-FUNCTION-INVENTORY §14.44
+0x1410ca9a0	sorts two 3-dword records	structurecompares [arg2+8] with [arg1+8] and swaps the three dwords at +8/+0xc/+0x10	ENGINE-FUNCTION-INVENTORY §14.45
+0x140e2dc40	ease-out interpolation between millisecond thresholds	structurescales the arguments by 0x3e8 (1000) and applies (1 - 1/(1+(a-b)/(c-b))) * (c-b) + b across the two thresholds	ENGINE-FUNCTION-INVENTORY §14.45
+0x14099e750	binary search over 0x10-stride entries by TLS thread id	structureeads the TLS id at 0x1574 (0xffff = none) and halves the 0x10-stride array at [arg1+0x30..+0x38]	ENGINE-FUNCTION-INVENTORY §14.45
+0x140df62e0	binary search over 0x90-stride entries	structurehalving search over the 0x90-stride array at *arg1/arg1[1] comparing with *arg2	ENGINE-FUNCTION-INVENTORY §14.45
+0x141a30f20	command dispatch 0..3	structureswitches on *arg2; case 1 tail-calls sub_141a314b0, case 3 uses the 16-bit flag with mask 0x3f and threshold 0x2000	ENGINE-FUNCTION-INVENTORY §14.45
+0x141485660	binary search over 0xd8-stride entries (variant)	structuresame 0xd8-stride search as 0x1414865d0 with a different bound update	ENGINE-FUNCTION-INVENTORY §14.45

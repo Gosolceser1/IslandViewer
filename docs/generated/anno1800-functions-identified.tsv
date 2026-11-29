@@ -567,3 +567,39 @@ address	label	confidence	evidence	doc
 0x141ed35c0	iterates a pointer array at [+0xa8]	structure	walks [+0xa8..+0xb0) step 8 over the object at [+8]	ENGINE-FUNCTION-INVENTORY §14.60
 0x140e4bcc0	checks a 0x38-stride record range for non-null [+0x10]	structure	starts at index [+0x70] of the [+0x58..+0x60) range and returns 1 when a record has a non-null [+0x10]	ENGINE-FUNCTION-INVENTORY §14.60
 0x1410cae40	copies 0xc-stride records	structure	copies 0xc-byte records (int16 fields) from [arg1,arg2) to arg3	ENGINE-FUNCTION-INVENTORY §14.60
+0x140cf5d00	finds the nearest 0x20-stride entry to a point	structure	iterates [+0x68..+0x70) step 0x20 tracking the minimum |arg2 - entry| (initial 3.5f = 0x40600000)	ENGINE-FUNCTION-INVENTORY §14.61
+0x141c90af0	property-id setter (0x104/0x123/0x124)	structure	dispatches on the id at [arg2+2] and stores the pointed values at [+0x18]/[+0x20]/[+0x24] of arg1	ENGINE-FUNCTION-INVENTORY §14.61
+0x141e3d340	default-or-map lookup	structure	returns [obj+0xb8] when arg2 is zero, else the ordered-map lookup at [+0xa8] keyed by arg2	ENGINE-FUNCTION-INVENTORY §14.61
+0x140d13990	TLS-driven flag set	structure	via TLS 0x15a8 and its [+0xc8], sets [+0x40] = 1 when arg2 is zero and the guard bit at [[arg1+8]+0x58]&1 is set	ENGINE-FUNCTION-INVENTORY §14.61
+0x140a84dd0	initialises 0x30-stride records with -1/0/1 defaults	structure	per record writes -1, 0, 1, 1, -1 and memsets 0x18 zero bytes at +6 dwords, stepping 0x30	ENGINE-FUNCTION-INVENTORY §14.61
+0x140e652b0	writes TLS slots (0x1580/0x1568) when changed	structure	compares arg1[1] with the TLS value, then updates 0x1580/0x1568 or clears both	ENGINE-FUNCTION-INVENTORY §14.61
+0x140724120	TLS clock getter (fallback +0x78+0x64)	structure	returns the TLS clock at [r9+0x518] or the global 0x78+0x64 fallback through *arg2	ENGINE-FUNCTION-INVENTORY §14.61
+0x1410674d0	bit flag test/set by index	structure	mask = 1 << ((table[0x7c8 + arg2*4] - 1) & 0x1f); tests/sets/clears it in [arg1+0x14] and tail-calls sub_141065f50	ENGINE-FUNCTION-INVENTORY §14.61
+0x1410e5610	moves a 0x28-byte record (zeroing source)	structure	copies the five qwords of the record and memsets the source 0x28 bytes after the move	ENGINE-FUNCTION-INVENTORY §14.61
+0x1408d06e0	indexed record lookup (8-entry table)	structure	reads [+0x220], indexes the [+0xa8] array by arg2<<2 (arg2 < 8), bounds it by the [+0xb0..+0xb8) span and returns the record	ENGINE-FUNCTION-INVENTORY §14.61
+0x140150b10	path prefix / bracket detection	structure	checks the leading 0x5c (\\) and the flag bits & 8 / & 0x10 to accept 0x28/0x29 (parens) or 0x7b/0x7d (braces)	ENGINE-FUNCTION-INVENTORY §14.61
+0x1414683a0	small-vector scan by 16-bit key	structure	uses the inline array when the count at [i+0x60] <= 0xc, else the heap pointer, and scans for arg2	ENGINE-FUNCTION-INVENTORY §14.61
+0x140069290	32-bit stack push/pop over a buffer	structure	pops [r8-1] by decrementing the pointer by 1 (arg2 == 0xffffffff) or pushes arg2, tracking the count at [+0x50] (sibling of 0x140068830)	ENGINE-FUNCTION-INVENTORY §14.61
+0x1410c32f0	copies 0x18-stride records backward	structure	copies 0x18-byte records backward from (arg2-0x18) to arg3	ENGINE-FUNCTION-INVENTORY §14.61
+0x141d63930	selector on arg2 returning +0x168/+0x170 or dispatch	structure	returns arg1+0x168 for code 1, arg1+0x170 for code 2, tail-calls sub_141d63840 for code 0 and guards the flag pair (arg3+1)&0xfe / arg4	ENGINE-FUNCTION-INVENTORY §14.61
+0x144033170	conditional value fetch (+0x2c or nested)	structure	returns [+0x2c] when [+0x24] is set, else derives the value from the pointers at [+0x18]/[+0x10]	ENGINE-FUNCTION-INVENTORY §14.61
+0x140ff2db0	max over nested pointer vectors	structure	iterates [+0x38..+0x40), then each element\u0027s [+0x18..+0x20), returning the max of [*j+0x1c] (-1 when empty)	ENGINE-FUNCTION-INVENTORY §14.61
+0x141c91490	record assembly from an indexed array	structure	indexes [+0x48..+0x50) by arg4, reads [+0x70]\u2192[+0x28] and fills arg2 including the [+0x7c]>>8 & 0x3f field	ENGINE-FUNCTION-INVENTORY §14.61
+0x140c672f0	grid cell id lookup + packed value	structure	index = width*arg3 + arg2 (bounds-checked), reads the u32 id, then [0x278 + (id<<6) + 0x34] u>> 2	ENGINE-FUNCTION-INVENTORY §14.62
+0x141fdc440	size to class bucket (0x20/0x160/0x800/0x4000)	confirmed	returns 0/1/2/3 for size thresholds 0x20, 0x160, 0x800 and 0x4000	ENGINE-FUNCTION-INVENTORY §14.62
+0x1409c7360	search by id pair (+0x1e8/+0x1f2)	structure	walks [+0x120..+0x128) matching [ptr+0x1e8] dword == arg2 and [ptr+0x1f2] == arg3	ENGINE-FUNCTION-INVENTORY §14.62
+0x140154800	escaped control char mapping (f/n/r)	confirmed	maps 0x66 (f) -> 0xc, 0x6e (n) -> 0xa, 0x72 (r) -> 0xd into [+0x74]	ENGINE-FUNCTION-INVENTORY §14.62
+0x144227910	UI extent query (0x334x0x2f8 fallback)	structure	returns 0x334/0x2f8 when the override at [+0x68] is clear, else [+0x20]/[+0x24]	ENGINE-FUNCTION-INVENTORY §14.62
+0x140e2dbf0	converts milliseconds by a rate divisor	structure	multiplies arg1 by 0x3e8 and divides by arg3 (or arg2) as a float	ENGINE-FUNCTION-INVENTORY §14.62
+0x141eba6d0	appends a 0x18-stride record to a global vector	structure	writes the 0x18-byte record at the global cursor 0x228/0x230 and grows the vector via sub_141f1d840 when full	ENGINE-FUNCTION-INVENTORY §14.62
+0x140d44dd0	state-gated update dispatch	structure	accepts only arg2 in {0,1,2}; when the composite at [+0x10] is non-zero tail-calls sub_140d45040	ENGINE-FUNCTION-INVENTORY §14.62
+0x1407b3da0	id clamp + jump-table dispatch	structure	clamps ids above 0xa8 to 8, dispatches ids <= 7 through jump_table_1407b3dec and tests [result+0xfc0]	ENGINE-FUNCTION-INVENTORY §14.62
+0x14035e6a0	ordered-map lookup by dword key (sibling)	structure	same descent as 0x140e3c070 over the map at [+0x30], returning node[5]	ENGINE-FUNCTION-INVENTORY §14.62
+0x140cb6910	predicate with element scan	structure	checks [+0x38] and [+0x8], then scans [+0x20..+0x28) for *(arg2+8)	ENGINE-FUNCTION-INVENTORY §14.62
+0x140724180	TLS frame counter getter	structure	returns [r8+0x520] from the TLS record or [+0x80]+1 from the caller object	ENGINE-FUNCTION-INVENTORY §14.62
+0x140c674f0	grid cell packed-word bit 3 test	structure	cell id from width*arg3+arg2, then ([[id<<6]+0x278+0x34] >> 3) & 1	ENGINE-FUNCTION-INVENTORY §14.62
+0x140c672a0	grid cell packed-word bit 6 test	structure	same cell lookup, ([[id<<6]+0x278+0x34] >> 6) & 1	ENGINE-FUNCTION-INVENTORY §14.62
+0x140c67250	grid cell packed-word bit 1 test	structure	same cell lookup, ([[id<<6]+0x278+0x34] >> 1) & 1	ENGINE-FUNCTION-INVENTORY §14.62
+0x140c67540	grid cell subtype == 9 test	structure	same cell lookup, tests [[id<<6]+0x278+0x22] == 9	ENGINE-FUNCTION-INVENTORY §14.62
+0x141105770	field selector by mode	structure	selects the compared field by arg2 (0 -> +0x44, 2 -> +0x18) on two objects and compares them	ENGINE-FUNCTION-INVENTORY §14.62
+0x141d30960	record writer gated by state 0xe/0xf	structure	when ([+0x28]-0xe) <= 1, writes arg3..arg6 into bytes +8/+9/+0xa/+0xb of the record at [+0x48]	ENGINE-FUNCTION-INVENTORY §14.62

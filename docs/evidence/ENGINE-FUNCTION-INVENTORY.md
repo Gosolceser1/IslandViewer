@@ -1552,6 +1552,57 @@ Ledger **430 → 412**.
 
 Ledger **412 → 394**.
 
+### 14.61 Continued — three more batches, 18 rows (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x140cf5d00` | finds the nearest 0x20-stride entry to a point (initial 3.5f) | structure |
+| `0x141c90af0` | property-id setter (`0x104`/`0x123`/`0x124`) | structure |
+| `0x141e3d340` | default-or-map lookup | structure |
+| `0x140d13990` | TLS-driven flag set | structure |
+| `0x140a84dd0` | initialises 0x30-stride records with −1/0/1 defaults | structure |
+| `0x140e652b0` | writes TLS slots when changed | structure |
+| `0x140724120` | TLS clock getter (fallback `+0x78+0x64`) | structure |
+| `0x1410674d0` | bit flag test/set by index | structure |
+| `0x1410e5610` | moves a 0x28-byte record (zeroing source) | structure |
+| `0x1408d06e0` | indexed record lookup (8-entry table) | structure |
+| `0x140150b10` | path prefix / bracket detection (`\\`, `(`, `)`, `{`, `}`) | structure |
+| `0x1414683a0` | small-vector scan by 16-bit key | structure |
+| `0x140069290` | 32-bit stack push/pop over a buffer | structure |
+| `0x1410c32f0` | copies 0x18-stride records backward | structure |
+| `0x141d63930` | selector on `arg2` returning `+0x168`/`+0x170` | structure |
+| `0x144033170` | conditional value fetch (`+0x2c` or nested) | structure |
+| `0x140ff2db0` | max over nested pointer vectors | structure |
+| `0x141c91490` | record assembly from an indexed array | structure |
+
+Ledger **394 → 376**.
+
+### 14.62 Continued — three batches, 18 rows (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x140c672f0` | grid cell id lookup + packed value | structure |
+| `0x141fdc440` | **size to class bucket** (0x20 / 0x160 / 0x800 / 0x4000) | **confirmed** |
+| `0x1409c7360` | search by id pair (`+0x1e8`/`+0x1f2`) | structure |
+| `0x140154800` | **escaped control-char mapping** (`f`→0xc, `n`→0xa, `r`→0xd) | **confirmed** |
+| `0x144227910` | UI extent query (0x334×0x2f8 fallback) | structure |
+| `0x140e2dbf0` | converts milliseconds by a rate divisor | structure |
+| `0x141eba6d0` | appends a 0x18-stride record to a global vector | structure |
+| `0x140d44dd0` | state-gated update dispatch | structure |
+| `0x1407b3da0` | id clamp + jump-table dispatch | structure |
+| `0x14035e6a0` | ordered-map lookup by dword key (sibling) | structure |
+| `0x140cb6910` | predicate with element scan | structure |
+| `0x140724180` | TLS frame counter getter | structure |
+| `0x140c674f0` | **grid cell packed-word bit 3 test** | structure |
+| `0x140c672a0` | grid cell packed-word bit 6 test | structure |
+| `0x140c67250` | grid cell packed-word bit 1 test | structure |
+| `0x140c67540` | grid cell subtype `== 9` test | structure |
+| `0x141105770` | field selector by mode | structure |
+| `0x141d30960` | record writer gated by state 0xe/0xf | structure |
+
+The four `0x140c67…` rows are one family — identical cell lookup, different bit of the packed word — and the two
+`confirmed` rows are pinned by their constants (size thresholds, ASCII `f`/`n`/`r`). Ledger **376 → 358**.
+
 ## Appendix — generator source
 
 ```python

@@ -1382,6 +1382,34 @@ The two chunk lookups are the most concrete grid find so far: tiles are addresse
 `(y&0xf)<<4 | (x&0xf)` int16 index — the paging shape the terrain documents describe, now proven in two function
 bodies. Ledger **484 → 478**.
 
+### 14.52 Progress report — end of the shrink goal (round 30) (2026-11-28)
+
+**Result.** The tracked ledger went from **918 to 478 rows — 48 % closed** — with **480 functions identified** during
+this goal: **248 `confirmed`**, **232 `structure`**. The engine partition still closes exactly:
+
+```
+1,000 = 42 opcode-labelled work functions + 480 identified + 478 listed
+```
+
+**How the 480 arrived:**
+
+| batch | rows |
+|---|---:|
+| bulk body classification — trivial stubs (empty / `return 0` / `return 1`) | 51 |
+| identical-body groups (§14.25–§14.28) | 198 |
+| FNV hash batch (§14.37; 47 later upgraded to "hash + bucket-chain lookup") | 50 |
+| single-row reads (§14.29–§14.51) | 181 |
+
+**Data-quality repair.** The tracked `docs/generated/anno1800-functions-identified.tsv` had accumulated **166 malformed
+rows** from repeated appends: 17 where a stray CRLF split a row and ate the leading `r`, and 149 where the tab between
+confidence and evidence was lost. Both classes are deterministic and were repaired mechanically; the file now verifies
+at **480 rows × 5 fields** with every confidence in `{confirmed, structure}`.
+
+**What is not claimed.** The 478 remaining rows are *listed*, not identified. Some labels stop deliberately short: 49
+rows say "computes FNV-1a 64 hash (purpose not classified)" (47 of those upgraded only to "hash + bucket-chain
+lookup"), and the TLS (40) and indirect-jump (20) groups were never bulk-labelled because a shared generic label would
+be padding, not identification.
+
 ## Appendix — generator source
 
 ```python

@@ -14,57 +14,49 @@ address	label	confidence	evidence	doc
 0x141dbae60	container cleanup (stride 0x24)	structure	find entry by [i+0x18], clear [i+0x14]; reset [arg1+0xa8]; if span/0x24 mismatches reset [arg1+0x98]=[arg1+0x90]	ENGINE-FUNCTION-INVENTORY §14.9
 0x141dbd0c0	lookup in a 24-byte-stride vector	structure	linear search [arg1+0x58..+0x60] step 0x18, keys [+8],[+0x10],[+0xc] vs [arg2+0x18],[arg2+0x20],[arg2+0x1c]	ENGINE-FUNCTION-INVENTORY §14.9
 0x141d09710	bulk copy of 16-byte elements	structure	copies arg2[0..arg3) to arg1: 1/2/3-element special cases, then 4x16 B per loop iteration	ENGINE-FUNCTION-INVENTORY §14.10
-0x141d062b0	three-key sort ascending	structureorders arg1/arg2/arg3 by 32-bit key, tiebreak on key&0x7fffffff (absolute value)	ENGINE-FUNCTION-INVENTORY §14.10
-0x141d12120	3D bounds accumulator	structurexpands min at [arg2+0x54/+0x58/+0x5c] from arg3 and max at [+0x64/+0x68/+0x6c] from arg4; returns 1 if any component changed	ENGINE-FUNCTION-INVENTORY §14.10
-0x141d33630	page-grid cell lookup (mode stride)	structure
-ow-major lookup: stride from [arg1+0x58] or [arg1+0x5c] by [arg1+0x64] (3/4); bounds ([arg1+0xd0]-[arg1+0xc8])>>3; cell = [arg1+0xc8 + (y*stride+x)*8]; 0xff row falls back to [arg1+0xf8]	ENGINE-FUNCTION-INVENTORY §14.11
-0x141d35bc0	page-grid cell lookup (dims at +0xb0/+0xb2)	structureindex = row*stride + col with stride [arg1+0xb2] (level 3/5) or [arg1+0xb0] (level 4); bounds ([arg1+0x110]-[arg1+0x108])>>3; cell = [arg1+0x108 + idx*8]	ENGINE-FUNCTION-INVENTORY §14.11
-0x141d3adb0	page-grid cell visit + visitor dispatch	structuresame grid index into [arg2+0x108..+0x110]; on a non-null cell [arg1+0x1c0]++ and tail-jump *(**(arg1+0x1a8)+0x180) with the column cleared	ENGINE-FUNCTION-INVENTORY §14.11
-0x141f06d90	float4 multiplied by an indexed 16-byte entry	structurentry = [arg1+0x258 + idx*16], idx = [arg1+0x268] when < count [arg1+0x260] else arg2 % count; multiplies arg3[0..3] component-wise by the entry	ENGINE-FUNCTION-INVENTORY §14.12
-0x141ed51f0	multi-container reset	structureclears [arg1+0x1288], memset +0x1290..+0x12b0 (0x20), clears [+0x12e8]; resets the stride-0x24 span +0x12f0..+0x12f8 and the stride-0x10 span +0x1308..+0x1310; tail-calls sub_141f09e30(arg1+0x1320)	ENGINE-FUNCTION-INVENTORY §14.12
-0x141ecd1f0	typed buffer comparison by element count	structureswitch on element count: case 1 compares one u32, case 2/3 compare 2/3 u32, case 4 compares floats with ordered FCMP (FCMP_UO); returns 1 on equality	ENGINE-FUNCTION-INVENTORY §14.12
-0x141c79890	frame-slot ring-buffer store	structureor each ring at [arg1+0x150], [+0x390], [+0x558], [+0x5e0]: writes four 16-byte blocks into slot [global frame counter] of the ring (count at ring+0x10, >2 means indirect header)	ENGINE-FUNCTION-INVENTORY §14.13
-0x141d82b70	per-object flag word	structureuilds a flags dword from [r10+0x18] (class id 0..8, bit table TEST_BITD on 0xa4), distance >= 1f, [arg1+0x78]&0x20, [arg1+0x7c]&4, [r10+0x21]&8; bits 1/2/4/0x10	ENGINE-FUNCTION-INVENTORY §14.13
-0x141dcad10	quad to two-triangle index emitter	structurewrites int16 index pairs from base vertex arg3: arg4 != 0 emits (+0,+3)(+1,+0)(+3,+2)(+0,+2) style order, else the other diagonal; returns 0	ENGINE-FUNCTION-INVENTORY §14.13
-0x141c9c300	property-id switch setter	structureids 0x10f -> [arg1+0x20], 0x110 -> [arg1+0x21] (byte), 0x111 -> [arg1+0x24] (int32); value pointer at [arg2+0x10]	ENGINE-FUNCTION-INVENTORY §14.14
-0x141c9c900	property-id switch setter	structureids 0x131 -> [arg1+0x25], 0x132 -> [arg1+0x20] (int32), 0x133 -> [arg1+0x24]; value pointer at [arg2+0x10]	ENGINE-FUNCTION-INVENTORY §14.14
-0x141c922c0	guarded forwarder to sub-object [+0x60]	structureloads [obj+0x60], null-guards, then calls through it after checking [+0xc] (jump through [obj+0x60] slot)	ENGINE-FUNCTION-INVENTORY §14.14
-0x141c79620	64-byte record writer into array slot	structurewrites four 16-byte blocks (zmm0..3) into slot rdx of an array; count <= 2 uses inline storage at fixed +0x00/+0x10/+0x20/+0x30. One of five same-shaped writers at 0x141c79620/6a0/720/7a0/810	ENGINE-FUNCTION-INVENTORY §14.15
-0x141cd62b0	FNV-1a 32-bit hash of field ranges	confirmed
-esult = result * 0x1000193 ^ value over qwords [arg1+0x40..0x60) then [arg1+0x60..0x70); 0x1000193 is the FNV-1a 32-bit prime	ENGINE-FUNCTION-INVENTORY §14.15
-0x141cd2eb0	threshold test on three scaled terms	structuremultiplies [arg1+0x5c/+0x60/+0x64] by per-element [+0xcc/+0xd0/+0xd4], sorts them, and returns 1 when the minimum is >= 0.2f	ENGINE-FUNCTION-INVENTORY §14.15
-0x141d336e0	page-grid cell lookup (span +0xe0..+0xe8)	structuresame grid index as 0x141d35bc0 but the span at [arg1+0xe0..+0xe8]; stride [arg1+0x5c] (levels 3/5) or [arg1+0x58] (level 4); bounds (end-begin)>>3; cell = [arg1+0xe0 + idx*8]	ENGINE-FUNCTION-INVENTORY §14.16
-0x141d4fe20	container comparator	structureorders two entries by [+8] (count), special-cases a zero count with *arg <= 1, then compares the first byte/field; returns whether arg1 < arg2	ENGINE-FUNCTION-INVENTORY §14.16
-0x141d2f790	scene-graph map node operation (clear vector entry)	structurewalks the MSVC std::map node (_Isnil +0x19, key +0x20), compares the key to [arg2+0xa8], iterates the vector +0x28..+0x30 stride 0x10 and zeroes the element whose +8 == arg2; layout per tools/annore/live_state.py:14-20	ENGINE-FUNCTION-INVENTORY §14.16
-0x141c44830	per-thread queue byte setter	structureor thread slot r10 writes arg3 into [(*0x70)[r10]+0x2c] and [(*0xc8)[r10]+0x2c], returning the previous values; the two arrays are the queue/poster arrays of ANNO1800-13 §E7.8	ENGINE-FUNCTION-INVENTORY §14.17
-0x141c432d0	minimum over a 0x18-stride vector	structureiterates [arg1[0]..arg1[1]) step 0x18, returns min of [*[entry+8] + 0x20] starting from 0x7f7fffff (FLT_MAX)	ENGINE-FUNCTION-INVENTORY §14.17
-0x141c434c0	integer average	structure
-eturns ([arg1+8]) / ([arg1+0xc]) when the count is non-zero, else 0	ENGINE-FUNCTION-INVENTORY §14.17
-0x141e90060	two-object readiness predicate	structure
-eturns 1 when [arg1+0x1a8] and its ready byte +0x151 are set with [arg1+0x168], and [arg1+0x208] and its +0x151 with [arg1+0x210] and [arg1+0x2e0]; same +0x151 'ready' byte as the water-manager predicate of §14.8	ENGINE-FUNCTION-INVENTORY §14.18
-0x141e940e0	flag update over a 0x18-stride vector	structureif [obj+0x88] and arg2 < 2, tail-calls 0x141eff9f0(obj); otherwise loops [obj+0x248..0x250) step 0x18 doing entry[+0x10] &= ~1; |= 2	ENGINE-FUNCTION-INVENTORY §14.18
-0x141e96870	global container reset	structureclears the vectors at 0x4e10..0x4e18 and at (*0x4e28)+8/+0x10 and +0x20/+0x28, zeroes (*0x4e28)+0x38 and 0x4e30	ENGINE-FUNCTION-INVENTORY §14.18
-0x141d35b30	page-grid cell lookup (span +0xf0, sentinel)	structurestride [arg1+0xb2] (levels 3/5) or [arg1+0xb0] (level 4), 10-bit count ([arg1+0xb8]&0x3ff); cell = [arg1+0xf0 + idx*8]; arg3-1 > 0xfd returns [arg1+0xe8] (0xfe/0xff sentinel row)	ENGINE-FUNCTION-INVENTORY §14.19
-0x141d33780	page-grid cell lookup (span +0xb0..+0xb8)	structurestride [arg1+0x5c] (levels 3/5) or [arg1+0x58] (4); index = stride*arg3 + arg2; cell = [arg1+0xb0 + idx*8]	ENGINE-FUNCTION-INVENTORY §14.19
-0x141d35e80	5-entry dispatch table	structurewhen [arg1+0xd8] is set, indexes jump_table_141d35ee0 with [arg1+0xa0] (<=5) and ends in a call through vtable slot +0x78	ENGINE-FUNCTION-INVENTORY §14.19
-0x141d06040	sort three (value,key) pairs by key	structurecompares the second member of the pairs arg1/arg2/arg3 and swaps both members in the standard three-element order	ENGINE-FUNCTION-INVENTORY §14.20
+0x141d062b0	three-key sort ascending	structure	orders arg1/arg2/arg3 by 32-bit key, tiebreak on key&0x7fffffff (absolute value)	ENGINE-FUNCTION-INVENTORY §14.10
+0x141d12120	3D bounds accumulator	structure	xpands min at [arg2+0x54/+0x58/+0x5c] from arg3 and max at [+0x64/+0x68/+0x6c] from arg4; returns 1 if any component changed	ENGINE-FUNCTION-INVENTORY §14.10
+0x141d33630	page-grid cell lookup (mode stride)	structure	row-major lookup: stride from [arg1+0x58] or [arg1+0x5c] by [arg1+0x64] (3/4); bounds ([arg1+0xd0]-[arg1+0xc8])>>3; cell = [arg1+0xc8 + (y*stride+x)*8]; 0xff row falls back to [arg1+0xf8]	ENGINE-FUNCTION-INVENTORY §14.11
+0x141d35bc0	page-grid cell lookup (dims at +0xb0/+0xb2)	structure	index = row*stride + col with stride [arg1+0xb2] (level 3/5) or [arg1+0xb0] (level 4); bounds ([arg1+0x110]-[arg1+0x108])>>3; cell = [arg1+0x108 + idx*8]	ENGINE-FUNCTION-INVENTORY §14.11
+0x141d3adb0	page-grid cell visit + visitor dispatch	structure	same grid index into [arg2+0x108..+0x110]; on a non-null cell [arg1+0x1c0]++ and tail-jump *(**(arg1+0x1a8)+0x180) with the column cleared	ENGINE-FUNCTION-INVENTORY §14.11
+0x141f06d90	float4 multiplied by an indexed 16-byte entry	structure	ntry = [arg1+0x258 + idx*16], idx = [arg1+0x268] when < count [arg1+0x260] else arg2 % count; multiplies arg3[0..3] component-wise by the entry	ENGINE-FUNCTION-INVENTORY §14.12
+0x141ed51f0	multi-container reset	structure	clears [arg1+0x1288], memset +0x1290..+0x12b0 (0x20), clears [+0x12e8]; resets the stride-0x24 span +0x12f0..+0x12f8 and the stride-0x10 span +0x1308..+0x1310; tail-calls sub_141f09e30(arg1+0x1320)	ENGINE-FUNCTION-INVENTORY §14.12
+0x141ecd1f0	typed buffer comparison by element count	structure	switch on element count: case 1 compares one u32, case 2/3 compare 2/3 u32, case 4 compares floats with ordered FCMP (FCMP_UO); returns 1 on equality	ENGINE-FUNCTION-INVENTORY §14.12
+0x141c79890	frame-slot ring-buffer store	structure	or each ring at [arg1+0x150], [+0x390], [+0x558], [+0x5e0]: writes four 16-byte blocks into slot [global frame counter] of the ring (count at ring+0x10, >2 means indirect header)	ENGINE-FUNCTION-INVENTORY §14.13
+0x141d82b70	per-object flag word	structure	uilds a flags dword from [r10+0x18] (class id 0..8, bit table TEST_BITD on 0xa4), distance >= 1f, [arg1+0x78]&0x20, [arg1+0x7c]&4, [r10+0x21]&8; bits 1/2/4/0x10	ENGINE-FUNCTION-INVENTORY §14.13
+0x141dcad10	quad to two-triangle index emitter	structure	writes int16 index pairs from base vertex arg3: arg4 != 0 emits (+0,+3)(+1,+0)(+3,+2)(+0,+2) style order, else the other diagonal; returns 0	ENGINE-FUNCTION-INVENTORY §14.13
+0x141c9c300	property-id switch setter	structure	ids 0x10f -> [arg1+0x20], 0x110 -> [arg1+0x21] (byte), 0x111 -> [arg1+0x24] (int32); value pointer at [arg2+0x10]	ENGINE-FUNCTION-INVENTORY §14.14
+0x141c9c900	property-id switch setter	structure	ids 0x131 -> [arg1+0x25], 0x132 -> [arg1+0x20] (int32), 0x133 -> [arg1+0x24]; value pointer at [arg2+0x10]	ENGINE-FUNCTION-INVENTORY §14.14
+0x141c922c0	guarded forwarder to sub-object [+0x60]	structure	loads [obj+0x60], null-guards, then calls through it after checking [+0xc] (jump through [obj+0x60] slot)	ENGINE-FUNCTION-INVENTORY §14.14
+0x141c79620	64-byte record writer into array slot	structure	writes four 16-byte blocks (zmm0..3) into slot rdx of an array; count <= 2 uses inline storage at fixed +0x00/+0x10/+0x20/+0x30. One of five same-shaped writers at 0x141c79620/6a0/720/7a0/810	ENGINE-FUNCTION-INVENTORY §14.15
+0x141cd62b0	FNV-1a 32-bit hash of field ranges	confirmed	result = result * 0x1000193 ^ value over qwords [arg1+0x40..0x60) then [arg1+0x60..0x70); 0x1000193 is the FNV-1a 32-bit prime	ENGINE-FUNCTION-INVENTORY §14.15
+0x141cd2eb0	threshold test on three scaled terms	structure	multiplies [arg1+0x5c/+0x60/+0x64] by per-element [+0xcc/+0xd0/+0xd4], sorts them, and returns 1 when the minimum is >= 0.2f	ENGINE-FUNCTION-INVENTORY §14.15
+0x141d336e0	page-grid cell lookup (span +0xe0..+0xe8)	structure	same grid index as 0x141d35bc0 but the span at [arg1+0xe0..+0xe8]; stride [arg1+0x5c] (levels 3/5) or [arg1+0x58] (level 4); bounds (end-begin)>>3; cell = [arg1+0xe0 + idx*8]	ENGINE-FUNCTION-INVENTORY §14.16
+0x141d4fe20	container comparator	structure	orders two entries by [+8] (count), special-cases a zero count with *arg <= 1, then compares the first byte/field; returns whether arg1 < arg2	ENGINE-FUNCTION-INVENTORY §14.16
+0x141d2f790	scene-graph map node operation (clear vector entry)	structure	walks the MSVC std::map node (_Isnil +0x19, key +0x20), compares the key to [arg2+0xa8], iterates the vector +0x28..+0x30 stride 0x10 and zeroes the element whose +8 == arg2; layout per tools/annore/live_state.py:14-20	ENGINE-FUNCTION-INVENTORY §14.16
+0x141c44830	per-thread queue byte setter	structure	or thread slot r10 writes arg3 into [(*0x70)[r10]+0x2c] and [(*0xc8)[r10]+0x2c], returning the previous values; the two arrays are the queue/poster arrays of ANNO1800-13 §E7.8	ENGINE-FUNCTION-INVENTORY §14.17
+0x141c432d0	minimum over a 0x18-stride vector	structure	iterates [arg1[0]..arg1[1]) step 0x18, returns min of [*[entry+8] + 0x20] starting from 0x7f7fffff (FLT_MAX)	ENGINE-FUNCTION-INVENTORY §14.17
+0x141c434c0	integer average	structure	returns ([arg1+8]) / ([arg1+0xc]) when the count is non-zero, else 0	ENGINE-FUNCTION-INVENTORY §14.17
+0x141e90060	two-object readiness predicate	structure	returns 1 when [arg1+0x1a8] and its ready byte +0x151 are set with [arg1+0x168], and [arg1+0x208] and its +0x151 with [arg1+0x210] and [arg1+0x2e0]; same +0x151 'ready' byte as the water-manager predicate of §14.8	ENGINE-FUNCTION-INVENTORY §14.18
+0x141e940e0	flag update over a 0x18-stride vector	structure	if [obj+0x88] and arg2 < 2, tail-calls 0x141eff9f0(obj); otherwise loops [obj+0x248..0x250) step 0x18 doing entry[+0x10] &= ~1; |= 2	ENGINE-FUNCTION-INVENTORY §14.18
+0x141e96870	global container reset	structure	clears the vectors at 0x4e10..0x4e18 and at (*0x4e28)+8/+0x10 and +0x20/+0x28, zeroes (*0x4e28)+0x38 and 0x4e30	ENGINE-FUNCTION-INVENTORY §14.18
+0x141d35b30	page-grid cell lookup (span +0xf0, sentinel)	structure	stride [arg1+0xb2] (levels 3/5) or [arg1+0xb0] (level 4), 10-bit count ([arg1+0xb8]&0x3ff); cell = [arg1+0xf0 + idx*8]; arg3-1 > 0xfd returns [arg1+0xe8] (0xfe/0xff sentinel row)	ENGINE-FUNCTION-INVENTORY §14.19
+0x141d33780	page-grid cell lookup (span +0xb0..+0xb8)	structure	stride [arg1+0x5c] (levels 3/5) or [arg1+0x58] (4); index = stride*arg3 + arg2; cell = [arg1+0xb0 + idx*8]	ENGINE-FUNCTION-INVENTORY §14.19
+0x141d35e80	5-entry dispatch table	structure	when [arg1+0xd8] is set, indexes jump_table_141d35ee0 with [arg1+0xa0] (<=5) and ends in a call through vtable slot +0x78	ENGINE-FUNCTION-INVENTORY §14.19
+0x141d06040	sort three (value,key) pairs by key	structure	compares the second member of the pairs arg1/arg2/arg3 and swaps both members in the standard three-element order	ENGINE-FUNCTION-INVENTORY §14.20
 0x141d09d80	relative-epsilon float compare + dispatch	confirmed	hreshold = 2 * FLT_EPSILON (1.1920929e-07) * max(|a|,|b|); if |a-b| >= threshold tail-calls sub_140098e50(arg2,arg3,4,arg4), else returns arg2; [arg2+0x40] non-zero tail-calls sub_140099ae0 first	ENGINE-FUNCTION-INVENTORY §14.20
-0x141d05380	array initialiser (0x20-byte stride)	structureper element: 0, then five 1.0f, -1, 0 across the 0x20-byte record	ENGINE-FUNCTION-INVENTORY §14.20
-0x141d09c50	pop 16-byte element	structure[arg2+0x40] == 0 -> tail-call sub_140098ec0(arg2); else [arg2+0x78] -= 1, return the old [arg2+0x90], then [arg2+0x90] -= 0x10 when it equalled [arg2+0x88]	ENGINE-FUNCTION-INVENTORY §14.21
-0x141d03bb0	copy int128 elements	structurecopies 16-byte elements from [arg1,arg2) to arg3 and returns the new destination end	ENGINE-FUNCTION-INVENTORY §14.21
-0x141d0b910	getter with fallback	structure
-eturns [arg1+0x68] when non-zero, else [arg1+0x6c]	ENGINE-FUNCTION-INVENTORY §14.21
-0x141d4daf0	record-list scan for type 0x15	structurewalks entries at [arg1+0x28]; when an entry's first dword == 0x15 it stores [entry+4] at [arg1+0x40]	ENGINE-FUNCTION-INVENTORY §14.22
-0x141d4e0d0	FNV-1a 32-bit string hash + store	confirmed
-9 = r9 * 0x1000193 ^ byte over the C string at r8 (0x1000193 = FNV-1a 32-bit prime); stores the hash at [arg1+0xe]; tail-calls when arg1[0xb] is set	ENGINE-FUNCTION-INVENTORY §14.22
-0x141d42240	guarded forwarder to sub_141d382d0	structure[arg1+0x9500] non-null -> tail-call sub_141d382d0(ptr, arg2, 1)	ENGINE-FUNCTION-INVENTORY §14.22
-0x141d42260	guarded forwarder to sub_141d38060	structure[arg1+0x9500] non-null -> tail-call sub_141d38060(ptr)	ENGINE-FUNCTION-INVENTORY §14.22
-0x141d465d0	getter [+0x1a8] -> [+0x50]	structure
-eturns [[arg1+0x1a8]+0x50] when the pointer is non-null, else 0	ENGINE-FUNCTION-INVENTORY §14.22
-0x1403f3f50	intrusive-list lookup by 16-bit id	structurewalks the [+8] chain and the circular list at rcx_4 comparing [entry+0x12] (16-bit) with arg2; returns the matching entry or the sentinel head	ENGINE-FUNCTION-INVENTORY §14.23
-0x1403f2c50	empty default override (returns 0)	confirmedBinary Ninja decompile is 
-eturn 0; - a no-op virtual default	ENGINE-FUNCTION-INVENTORY §14.23
-0x1403f4c00	empty default override (void)	confirmedBinary Ninja decompile is an empty body (oid f(int64, char) { return; })	ENGINE-FUNCTION-INVENTORY §14.23
+0x141d05380	array initialiser (0x20-byte stride)	structure	per element: 0, then five 1.0f, -1, 0 across the 0x20-byte record	ENGINE-FUNCTION-INVENTORY §14.20
+0x141d09c50	pop 16-byte element	structure	[arg2+0x40] == 0 -> tail-call sub_140098ec0(arg2); else [arg2+0x78] -= 1, return the old [arg2+0x90], then [arg2+0x90] -= 0x10 when it equalled [arg2+0x88]	ENGINE-FUNCTION-INVENTORY §14.21
+0x141d03bb0	copy int128 elements	structure	copies 16-byte elements from [arg1,arg2) to arg3 and returns the new destination end	ENGINE-FUNCTION-INVENTORY §14.21
+0x141d0b910	getter with fallback	structure	returns [arg1+0x68] when non-zero, else [arg1+0x6c]	ENGINE-FUNCTION-INVENTORY §14.21
+0x141d4daf0	record-list scan for type 0x15	structure	walks entries at [arg1+0x28]; when an entry's first dword == 0x15 it stores [entry+4] at [arg1+0x40]	ENGINE-FUNCTION-INVENTORY §14.22
+0x141d4e0d0	FNV-1a 32-bit string hash + store	confirmed	r9 = r9 * 0x1000193 ^ byte over the C string at r8 (0x1000193 = FNV-1a 32-bit prime); stores the hash at [arg1+0xe]; tail-calls when arg1[0xb] is set	ENGINE-FUNCTION-INVENTORY §14.22
+0x141d42240	guarded forwarder to sub_141d382d0	structure	[arg1+0x9500] non-null -> tail-call sub_141d382d0(ptr, arg2, 1)	ENGINE-FUNCTION-INVENTORY §14.22
+0x141d42260	guarded forwarder to sub_141d38060	structure	[arg1+0x9500] non-null -> tail-call sub_141d38060(ptr)	ENGINE-FUNCTION-INVENTORY §14.22
+0x141d465d0	getter [+0x1a8] -> [+0x50]	structure	returns [[arg1+0x1a8]+0x50] when the pointer is non-null, else 0	ENGINE-FUNCTION-INVENTORY §14.22
+0x1403f3f50	intrusive-list lookup by 16-bit id	structure	walks the [+8] chain and the circular list at rcx_4 comparing [entry+0x12] (16-bit) with arg2; returns the matching entry or the sentinel head	ENGINE-FUNCTION-INVENTORY §14.23
+0x1403f2c50	empty default override (returns 0)	confirmed	Binary Ninja decompile is return 0; - a no-op virtual default	ENGINE-FUNCTION-INVENTORY §14.23
+0x1403f4c00	empty default override (void)	confirmed	Binary Ninja decompile is an empty body (oid f(int64, char) { return; })	ENGINE-FUNCTION-INVENTORY §14.23
 0x1400e9b40	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
 0x1400e9b80	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
 0x1400eaac0	empty default override (void)	confirmed	Binary Ninja decompile body is the empty stub (0 statement(s))	ENGINE-FUNCTION-INVENTORY §14.24
@@ -314,59 +306,55 @@ eturn 0; - a no-op virtual default	ENGINE-FUNCTION-INVENTORY §14.23
 0x141682f90	flag-to-result mapper (-1 / 0)	structure	returns 0xffffffff when [arg1+0x171] is clear, else 0; identical normalised body to 0x1416808a0 (hash d2cff8cc59ef3ff4)	ENGINE-FUNCTION-INVENTORY §14.28
 0x141c797a0	64-byte record writer into ring slot (+0x40)	confirmed	writes four 16-byte blocks into slot [global frame counter] of the ring at arg1+0x40; identical normalised body to 0x141c797a0 (hash f19396ea9a867436)	ENGINE-FUNCTION-INVENTORY §14.28
 0x141c79810	64-byte record writer into ring slot (+0x40)	confirmed	writes four 16-byte blocks into slot [global frame counter] of the ring at arg1+0x40; identical normalised body to 0x141c797a0 (hash f19396ea9a867436)	ENGINE-FUNCTION-INVENTORY §14.28
-0x14031fcb0	large id-remap switch	structure3664 B, 373 blocks: a binary-search/switch over input codes (0xb41fe0..0xbc8990) returning internal codes (0x41d6, 0xd53c5, 0x22ee9, ...), default 0x39f99; the id meaning is not established	ENGINE-FUNCTION-INVENTORY §14.29
-0x14086a1dc	animal debug-option menu builder	confirmeduilds a debug options menu from literals: TextSources.TextSourceRoots.Animals.ToggleDebugOption(%i) for 'Danger Points', 'Position Finding', 'Chase Decision', 'River Spots', 'Shoals', each toggling one bit of [arg4+0x278]	ENGINE-FUNCTION-INVENTORY §14.29
-0x1410007b0	enum remap switch (small)	structureswitch mapping small ids to values (case 5->0xa, 6->0x16, 8->3, 9->0x20, 0xf->0x36)	ENGINE-FUNCTION-INVENTORY §14.29
-0x140ca0c90	in-place sort over int32 elements	structurecompare-swap loops with a heap-style partial rebuild ((result+1)>>3 index arithmetic); orders the int32 values in the range descending	ENGINE-FUNCTION-INVENTORY §14.30
-0x14403ba50	error-code to name switch	confirmed
-eturns literal names per code: 'Aborted', 'AlreadyExists', 'AlreadyQueued', 'AlreadyInitialized', 'BadResultCall', 'ConnectionTimeout' (LocalFeedback module)	ENGINE-FUNCTION-INVENTORY §14.30
-0x1410136a0	session-end reason names	confirmedswitch returning the literals 'Invalid' / 'Bankruptcy' / 'Regicide' / 'Annihilation' per code	ENGINE-FUNCTION-INVENTORY §14.31
+0x14031fcb0	large id-remap switch	structure	3664 B, 373 blocks: a binary-search/switch over input codes (0xb41fe0..0xbc8990) returning internal codes (0x41d6, 0xd53c5, 0x22ee9, ...), default 0x39f99; the id meaning is not established	ENGINE-FUNCTION-INVENTORY §14.29
+0x14086a1dc	animal debug-option menu builder	confirmed	uilds a debug options menu from literals: TextSources.TextSourceRoots.Animals.ToggleDebugOption(%i) for 'Danger Points', 'Position Finding', 'Chase Decision', 'River Spots', 'Shoals', each toggling one bit of [arg4+0x278]	ENGINE-FUNCTION-INVENTORY §14.29
+0x1410007b0	enum remap switch (small)	structure	switch mapping small ids to values (case 5->0xa, 6->0x16, 8->3, 9->0x20, 0xf->0x36)	ENGINE-FUNCTION-INVENTORY §14.29
+0x140ca0c90	in-place sort over int32 elements	structure	compare-swap loops with a heap-style partial rebuild ((result+1)>>3 index arithmetic); orders the int32 values in the range descending	ENGINE-FUNCTION-INVENTORY §14.30
+0x14403ba50	error-code to name switch	confirmed	returns literal names per code: 'Aborted', 'AlreadyExists', 'AlreadyQueued', 'AlreadyInitialized', 'BadResultCall', 'ConnectionTimeout' (LocalFeedback module)	ENGINE-FUNCTION-INVENTORY §14.30
+0x1410136a0	session-end reason names	confirmed	switch returning the literals 'Invalid' / 'Bankruptcy' / 'Regicide' / 'Annihilation' per code	ENGINE-FUNCTION-INVENTORY §14.31
 0x14403b610	log category name setter	confirmed	ail-calls sub_141f64730(arg1+0x68, name): 'Assert', 'Warning' (arg2==4), 'Flag' (arg2==0x10), 'Custom' by default	ENGINE-FUNCTION-INVENTORY §14.31
-0x140e28b70	colour code to name switch	confirmedcase 0 -> 'DarkRed', 1/4/5 -> 'SaddleBrown', 2 -> 'DarkCyan', 3 -> 'DarkGreen'	ENGINE-FUNCTION-INVENTORY §14.31
+0x140e28b70	colour code to name switch	confirmed	case 0 -> 'DarkRed', 1/4/5 -> 'SaddleBrown', 2 -> 'DarkCyan', 3 -> 'DarkGreen'	ENGINE-FUNCTION-INVENTORY §14.31
 0x1409be3d0	stats event emitter (FirstTrainMessageSent)	confirmed	ail-calls sub_14024f820 or sub_14024fc70 with the event name 'FirstTrainMessageSent' and arg1+0xb0 payload when [arg3+0x10]-7 fits its mask	ENGINE-FUNCTION-INVENTORY §14.31
-0x14401c910	MSVC STL std::future_error::what (library, not engine)	confirmedBinary Ninja symbol name std::future_error::what plus the literals 'no state', 'promise already satisfied', 'future already retrieved', 'broken promise'	ENGINE-FUNCTION-INVENTORY §14.31
-0x1400fb660	hex digit table formatter	structure
-eferences the 16-byte table '0123456789ABCDEF' - a hex formatting helper	ENGINE-FUNCTION-INVENTORY §14.31
-0x1402390e0	enum name table lookup (0xa8 entries)	structurerg1 <= 0xa8 -> (data_14506e1e0)[arg1], else the literal 'Undefined'	ENGINE-FUNCTION-INVENTORY §14.32
-0x140262930	field serializer: ParticipantIDToObjects	confirmedsave/load arms at arg1+0x38 through sub_1402c16f0 / sub_1402c1b40 with the field name 'ParticipantIDToObjects', gated by ([arg3+0x10]-7)&0xfffffffb	ENGINE-FUNCTION-INVENTORY §14.32
-0x1407b47d0	field serializer: unlockedProducts	confirmedsave/load arms at arg1+0x60 through sub_140250530 / sub_140250e60 with the field name 'unlockedProducts'	ENGINE-FUNCTION-INVENTORY §14.32
-0x14085d510	field serializer: PlannedSettlements	confirmedsave/load arms at arg1+0x38 through sub_1409430d0 / sub_140943630 with the field name 'PlannedSettlements'	ENGINE-FUNCTION-INVENTORY §14.32
-0x1409bab60	enum name lookup with [Garbage]/[Invalid] fallbacks	structurerg1 <= 0xa8 -> (data_14506e1e0)[arg1]; 0xffff -> '[Invalid]'; otherwise '[Garbage]'	ENGINE-FUNCTION-INVENTORY §14.32
-0x140dae0e0	scan for the first non-zero int32 slot	structurewalks from arg1+0x14 while *result == 0, counting slots, and stops on the first non-zero value (the 'Detected' string in its extent is not referenced by the shown body)	ENGINE-FUNCTION-INVENTORY §14.32
+0x14401c910	MSVC STL std::future_error::what (library, not engine)	confirmed	Binary Ninja symbol name std::future_error::what plus the literals 'no state', 'promise already satisfied', 'future already retrieved', 'broken promise'	ENGINE-FUNCTION-INVENTORY §14.31
+0x1400fb660	hex digit table formatter	structure	references the 16-byte table '0123456789ABCDEF' - a hex formatting helper	ENGINE-FUNCTION-INVENTORY §14.31
+0x1402390e0	enum name table lookup (0xa8 entries)	structure	rg1 <= 0xa8 -> (data_14506e1e0)[arg1], else the literal 'Undefined'	ENGINE-FUNCTION-INVENTORY §14.32
+0x140262930	field serializer: ParticipantIDToObjects	confirmed	save/load arms at arg1+0x38 through sub_1402c16f0 / sub_1402c1b40 with the field name 'ParticipantIDToObjects', gated by ([arg3+0x10]-7)&0xfffffffb	ENGINE-FUNCTION-INVENTORY §14.32
+0x1407b47d0	field serializer: unlockedProducts	confirmed	save/load arms at arg1+0x60 through sub_140250530 / sub_140250e60 with the field name 'unlockedProducts'	ENGINE-FUNCTION-INVENTORY §14.32
+0x14085d510	field serializer: PlannedSettlements	confirmed	save/load arms at arg1+0x38 through sub_1409430d0 / sub_140943630 with the field name 'PlannedSettlements'	ENGINE-FUNCTION-INVENTORY §14.32
+0x1409bab60	enum name lookup with [Garbage]/[Invalid] fallbacks	structure	rg1 <= 0xa8 -> (data_14506e1e0)[arg1]; 0xffff -> '[Invalid]'; otherwise '[Garbage]'	ENGINE-FUNCTION-INVENTORY §14.32
+0x140dae0e0	scan for the first non-zero int32 slot	structure	walks from arg1+0x14 while *result == 0, counting slots, and stops on the first non-zero value (the 'Detected' string in its extent is not referenced by the shown body)	ENGINE-FUNCTION-INVENTORY §14.32
 0x140dbac40	field serializer: NextReservationTime	confirmed	ail-calls sub_1402386c0 with the field name 'NextReservationTime' at arg1+0x28, gated by ([arg3+0x10]-7)&0xfffffffb	ENGINE-FUNCTION-INVENTORY §14.32
-0x140e21690	field serializer: buildPermits	confirmedsave/load arms at arg1+0x18 through sub_140e760b0 / sub_140e76ad0 with the field name 'buildPermits'	ENGINE-FUNCTION-INVENTORY §14.32
-0x14105d1e0	field serializer: ItemStorage	confirmedsave/load arms at arg1+0x10 through sub_1409721c0 / sub_140972610 with the field name 'ItemStorage'	ENGINE-FUNCTION-INVENTORY §14.32
-0x1410b0990	enum name table lookup (0xf entries)	structurerg1 <= 0xf -> (data_145147d10)[arg1], else 'Undefined'	ENGINE-FUNCTION-INVENTORY §14.32
-0x1410e6fb0	debug print: LogisticNodeObjectID	confirmedormats 'LogisticNodeObjectID: %08llX' from [obj+0x28]	ENGINE-FUNCTION-INVENTORY §14.32
-0x14110bd80	enum name table lookup (0x30 entries)	structurerg1 <= 0x30 -> (data_14514b140)[arg1], else 'Undefined'	ENGINE-FUNCTION-INVENTORY §14.32
-0x1402e3990	FNV-1a 64 hash of a float key	confirmed
-ormalises -0 to 0 then hashes the float bit pattern with FNV-1a 64 (basis 0xcbf29ce484222325, prime 0x100000001b3) over the 32-bit value	ENGINE-FUNCTION-INVENTORY §14.33
-0x140356d10	enum remap switch (case groups)	structureswitch over a 16-bit id returning small values (case 1 -> 5, cases 2/3 -> 6, case groups 4/5/6/8/9/0xa/0x11 -> ...)	ENGINE-FUNCTION-INVENTORY §14.33
-0x140765280	state-machine step with transition table	structureswitch on ([arg2+0x10]-N); the arm clamps an index to 0xa against data_1450d9890 (entry must be 6) and stores the next state at arg1+0x8c	ENGINE-FUNCTION-INVENTORY §14.33
-0x14097e0f0	4-component float equality compare	structurecomponent-wise FCMP_UO equality over arg1[0..3] vs arg2[0..3]	ENGINE-FUNCTION-INVENTORY §14.33
-0x140069c00	release owned pointer (j_free)	confirmed
-ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.33
-0x1408fd3a0	refcount-aware free + indirect tail call	structureif arg2 is non-null and its header word arg2[-1] is zero, frees &arg2[-1], then jumps **arg2	ENGINE-FUNCTION-INVENTORY §14.33
-0x1402390b0	float-keyed entry compare and copy	structurecompares arg3[1] with arg1[2], then the float arg3[0] against arg1[1]; copies the entry on match	ENGINE-FUNCTION-INVENTORY §14.34
-0x1402a1510	type dispatch 0..7 (payload copy)	structureswitch on [arg2+0x10] <= 7; the arm copies [arg2+0xa0] into *arg3 and reads [+0x1f8]	ENGINE-FUNCTION-INVENTORY §14.34
-0x140356da0	enum remap switch (16-bit id)	structureswitch over arg1 <= 0x11 mapping case groups to small values	ENGINE-FUNCTION-INVENTORY §14.34
-0x140a69080	enum identity/validator switch (1..0x12)	structureswitch over arg1 <= 0x12 that returns the same value for cases 1, 2, 3 (identity mapping with bounds check)	ENGINE-FUNCTION-INVENTORY §14.34
-0x140b20e70	mode setter by code 0..5	structureswitch on arg2 <= 5 writing [+0x3f] and [+0x58] and returning 1	ENGINE-FUNCTION-INVENTORY §14.34
-0x140d4aa00	binary search over 16-byte entries	structurehalving search over [arg1+0x188..+0x190) with 16-byte stride, comparing the entry key (r10_1[i*2]) with arg3	ENGINE-FUNCTION-INVENTORY §14.34
-0x14118b420	mode query returning 1/2 from [+0x10]	structureswitch on arg2 in 1..7 answering 1 or 2 based on [arg1+0x10]	ENGINE-FUNCTION-INVENTORY §14.34
-0x1414670f0	state code remap ([+0x172] -> 5/0/6)	structuremaps the dword at [arg1+0x172] to 5 (values 1/2), 0 (3/4) or 6	ENGINE-FUNCTION-INVENTORY §14.34
-0x1414678f0	value normalisation by 26.0	structureconverts the signed 32-bit at [arg1+6] plus the fractional dword at [arg1+8] (scaled by 2^-32) and divides by 26.0	ENGINE-FUNCTION-INVENTORY §14.34
-0x1418d1830	type-indexed field getter (+0x40/+0x48)	structureswitch on arg2 in 0xa..0x1f returning [arg1+0x40] or [arg1+0x48] by case group	ENGINE-FUNCTION-INVENTORY §14.34
-0x1418d44b0	colour by index (ARGB constants)	structureswitch over 0..8 returning ARGB literals (0xffaaaaaa, 0xffffffaa, ...)	ENGINE-FUNCTION-INVENTORY §14.34
-0x141db9f00	index identity/clamp switch	structure102-block switch over arg1 returning the same value per case (1->1, 2->2, 3->3); it is this switch, not a caller-less dispatcher, which resolves the round-5 lead	ENGINE-FUNCTION-INVENTORY §14.34
-0x142041730	index remap by shifted code	structureswitch on arg1+1 (1..8) returning 0, 1, ... by case	ENGINE-FUNCTION-INVENTORY §14.34
+0x140e21690	field serializer: buildPermits	confirmed	save/load arms at arg1+0x18 through sub_140e760b0 / sub_140e76ad0 with the field name 'buildPermits'	ENGINE-FUNCTION-INVENTORY §14.32
+0x14105d1e0	field serializer: ItemStorage	confirmed	save/load arms at arg1+0x10 through sub_1409721c0 / sub_140972610 with the field name 'ItemStorage'	ENGINE-FUNCTION-INVENTORY §14.32
+0x1410b0990	enum name table lookup (0xf entries)	structure	rg1 <= 0xf -> (data_145147d10)[arg1], else 'Undefined'	ENGINE-FUNCTION-INVENTORY §14.32
+0x1410e6fb0	debug print: LogisticNodeObjectID	confirmed	ormats 'LogisticNodeObjectID: %08llX' from [obj+0x28]	ENGINE-FUNCTION-INVENTORY §14.32
+0x14110bd80	enum name table lookup (0x30 entries)	structure	rg1 <= 0x30 -> (data_14514b140)[arg1], else 'Undefined'	ENGINE-FUNCTION-INVENTORY §14.32
+0x1402e3990	FNV-1a 64 hash of a float key	confirmed	rormalises -0 to 0 then hashes the float bit pattern with FNV-1a 64 (basis 0xcbf29ce484222325, prime 0x100000001b3) over the 32-bit value	ENGINE-FUNCTION-INVENTORY §14.33
+0x140356d10	enum remap switch (case groups)	structure	switch over a 16-bit id returning small values (case 1 -> 5, cases 2/3 -> 6, case groups 4/5/6/8/9/0xa/0x11 -> ...)	ENGINE-FUNCTION-INVENTORY §14.33
+0x140765280	state-machine step with transition table	structure	switch on ([arg2+0x10]-N); the arm clamps an index to 0xa against data_1450d9890 (entry must be 6) and stores the next state at arg1+0x8c	ENGINE-FUNCTION-INVENTORY §14.33
+0x14097e0f0	4-component float equality compare	structure	component-wise FCMP_UO equality over arg1[0..3] vs arg2[0..3]	ENGINE-FUNCTION-INVENTORY §14.33
+0x140069c00	release owned pointer (j_free)	confirmed	rull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.33
+0x1408fd3a0	refcount-aware free + indirect tail call	structure	if arg2 is non-null and its header word arg2[-1] is zero, frees &arg2[-1], then jumps **arg2	ENGINE-FUNCTION-INVENTORY §14.33
+0x1402390b0	float-keyed entry compare and copy	structure	compares arg3[1] with arg1[2], then the float arg3[0] against arg1[1]; copies the entry on match	ENGINE-FUNCTION-INVENTORY §14.34
+0x1402a1510	type dispatch 0..7 (payload copy)	structure	switch on [arg2+0x10] <= 7; the arm copies [arg2+0xa0] into *arg3 and reads [+0x1f8]	ENGINE-FUNCTION-INVENTORY §14.34
+0x140356da0	enum remap switch (16-bit id)	structure	switch over arg1 <= 0x11 mapping case groups to small values	ENGINE-FUNCTION-INVENTORY §14.34
+0x140a69080	enum identity/validator switch (1..0x12)	structure	switch over arg1 <= 0x12 that returns the same value for cases 1, 2, 3 (identity mapping with bounds check)	ENGINE-FUNCTION-INVENTORY §14.34
+0x140b20e70	mode setter by code 0..5	structure	switch on arg2 <= 5 writing [+0x3f] and [+0x58] and returning 1	ENGINE-FUNCTION-INVENTORY §14.34
+0x140d4aa00	binary search over 16-byte entries	structure	halving search over [arg1+0x188..+0x190) with 16-byte stride, comparing the entry key (r10_1[i*2]) with arg3	ENGINE-FUNCTION-INVENTORY §14.34
+0x14118b420	mode query returning 1/2 from [+0x10]	structure	switch on arg2 in 1..7 answering 1 or 2 based on [arg1+0x10]	ENGINE-FUNCTION-INVENTORY §14.34
+0x1414670f0	state code remap ([+0x172] -> 5/0/6)	structure	maps the dword at [arg1+0x172] to 5 (values 1/2), 0 (3/4) or 6	ENGINE-FUNCTION-INVENTORY §14.34
+0x1414678f0	value normalisation by 26.0	structure	converts the signed 32-bit at [arg1+6] plus the fractional dword at [arg1+8] (scaled by 2^-32) and divides by 26.0	ENGINE-FUNCTION-INVENTORY §14.34
+0x1418d1830	type-indexed field getter (+0x40/+0x48)	structure	switch on arg2 in 0xa..0x1f returning [arg1+0x40] or [arg1+0x48] by case group	ENGINE-FUNCTION-INVENTORY §14.34
+0x1418d44b0	colour by index (ARGB constants)	structure	switch over 0..8 returning ARGB literals (0xffaaaaaa, 0xffffffaa, ...)	ENGINE-FUNCTION-INVENTORY §14.34
+0x141db9f00	index identity/clamp switch	structure	102-block switch over arg1 returning the same value per case (1->1, 2->2, 3->3); it is this switch, not a caller-less dispatcher, which resolves the round-5 lead	ENGINE-FUNCTION-INVENTORY §14.34
+0x142041730	index remap by shifted code	structure	switch on arg1+1 (1..8) returning 0, 1, ... by case	ENGINE-FUNCTION-INVENTORY §14.34
 0x1440128f0	float sign/exponent handling	structure	ests the sign bit 0x80000000 and thresholds 0x5f000000 (2^63) / 0x5f800000 (2^64) while adjusting the float	ENGINE-FUNCTION-INVENTORY §14.34
-0x1407a4de0	map lookup by composite 48-bit key	confirmedkey = (([+0x16] << 16 | [+0x14]) << 32 | [+0x10]), i.e. three 16-bit fields; walks the chain and returns [node+0x18] with a found flag at arg2[1]	ENGINE-FUNCTION-INVENTORY §14.35
-0x14101afd0	map membership test by composite 48-bit key	confirmedsame composite key derivation as 0x1407a4de0; chain walk returning found/not-found as a bool	ENGINE-FUNCTION-INVENTORY §14.35
-0x14085fe50	FNV-1a 64 hash-map lookup by 64-bit id	confirmedull FNV-1a 64 over eight bytes of the id (basis 0xcbf29ce484222325, prime 0x100000001b3), mask [+0xf0], table [+0xd8], then the composite-key chain compare, returning [node+0x18]	ENGINE-FUNCTION-INVENTORY §14.35
-0x1408b2180	FNV-1a 64 hash-map lookup (value slot) by 64-bit id	confirmedsame composite-key family as 0x14085fe50 with mask [+0x68] and table [+0x50]; returns the value slot node+0x18 instead of the value	ENGINE-FUNCTION-INVENTORY §14.36
-0x140351ea0	ordered-map range iteration with vector matching	structurewalks the MSVC map (_Isnil +0x19, key at node[4]) from arg2, then for each node iterates its vector (node[5]..node[6]) comparing 16-bit ranges	ENGINE-FUNCTION-INVENTORY §14.36
-0x140ce8280	compare-swap pass over 12-byte entries	structurecompares the float at [0] and swaps entries ([0] and [2]) with _mm_and_ps masking - one pass of a sort	ENGINE-FUNCTION-INVENTORY §14.36
+0x1407a4de0	map lookup by composite 48-bit key	confirmed	key = (([+0x16] << 16 | [+0x14]) << 32 | [+0x10]), i.e. three 16-bit fields; walks the chain and returns [node+0x18] with a found flag at arg2[1]	ENGINE-FUNCTION-INVENTORY §14.35
+0x14101afd0	map membership test by composite 48-bit key	confirmed	same composite key derivation as 0x1407a4de0; chain walk returning found/not-found as a bool	ENGINE-FUNCTION-INVENTORY §14.35
+0x14085fe50	FNV-1a 64 hash-map lookup by 64-bit id	confirmed	ull FNV-1a 64 over eight bytes of the id (basis 0xcbf29ce484222325, prime 0x100000001b3), mask [+0xf0], table [+0xd8], then the composite-key chain compare, returning [node+0x18]	ENGINE-FUNCTION-INVENTORY §14.35
+0x1408b2180	FNV-1a 64 hash-map lookup (value slot) by 64-bit id	confirmed	same composite-key family as 0x14085fe50 with mask [+0x68] and table [+0x50]; returns the value slot node+0x18 instead of the value	ENGINE-FUNCTION-INVENTORY §14.36
+0x140351ea0	ordered-map range iteration with vector matching	structure	walks the MSVC map (_Isnil +0x19, key at node[4]) from arg2, then for each node iterates its vector (node[5]..node[6]) comparing 16-bit ranges	ENGINE-FUNCTION-INVENTORY §14.36
+0x140ce8280	compare-swap pass over 12-byte entries	structure	compares the float at [0] and swaps entries ([0] and [2]) with _mm_and_ps masking - one pass of a sort	ENGINE-FUNCTION-INVENTORY §14.36
 0x1400d2e60	FNV-1a hash + bucket-chain lookup (payload not classified)	structure	raw decompile contains the FNV-1a constants and a bucket-chain walk (while key != node) - hash plus chain lookup; the payload returned per type is not classified	ENGINE-FUNCTION-INVENTORY §14.37
 0x14022a1a0	FNV-1a hash + bucket-chain lookup (payload not classified)	structure	raw decompile contains the FNV-1a constants and a bucket-chain walk (while key != node) - hash plus chain lookup; the payload returned per type is not classified	ENGINE-FUNCTION-INVENTORY §14.37
 0x14022a550	FNV-1a hash + bucket-chain lookup (payload not classified)	structure	raw decompile contains the FNV-1a constants and a bucket-chain walk (while key != node) - hash plus chain lookup; the payload returned per type is not classified	ENGINE-FUNCTION-INVENTORY §14.37
@@ -417,81 +405,81 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x1423b6f80	FNV-1a hash + bucket-chain lookup (payload not classified)	structure	raw decompile contains the FNV-1a constants and a bucket-chain walk (while key != node) - hash plus chain lookup; the payload returned per type is not classified	ENGINE-FUNCTION-INVENTORY §14.37
 0x14401ca50	FNV-1a hash + bucket-chain lookup (payload not classified)	structure	raw decompile contains the FNV-1a constants and a bucket-chain walk (while key != node) - hash plus chain lookup; the payload returned per type is not classified	ENGINE-FUNCTION-INVENTORY §14.37
 0x144234fd0	FNV-1a hash + bucket-chain lookup (payload not classified)	structure	raw decompile contains the FNV-1a constants and a bucket-chain walk (while key != node) - hash plus chain lookup; the payload returned per type is not classified	ENGINE-FUNCTION-INVENTORY §14.37
-0x1408cb890	bitmask membership test (bit table at +0xd0)	structureyte-splits arg2/arg4 and tests the bit with TEST_BITD against the table at [r11+0xd0] when the range at [r11+0xc8] is non-empty	ENGINE-FUNCTION-INVENTORY §14.38
-0x1400860e0	path separator / '..' detection	confirmedcompares int16 chars with 0x5c ('\\'), 0x2f ('/'), 0x3f ('?') and 0x2e ('.'), returning a position for a separator or '..' pattern	ENGINE-FUNCTION-INVENTORY §14.38
-0x140878c10	RB-tree descent (MSVC map layout)	structureollows the left child ([node]) and right child (node[2]) while the _Isnil byte at +0x19 is clear - tree minimum/maximum descent	ENGINE-FUNCTION-INVENTORY §14.38
-0x1408458e0	default override returning null	confirmedoid** result = nullptr; result = 0; return result;	ENGINE-FUNCTION-INVENTORY §14.39
-0x1407c7850	fills an int array with a value	structurestores *arg2 into arg1[4] through arg1[0x15] (a 0x48-byte range fill)	ENGINE-FUNCTION-INVENTORY §14.39
-0x1408f4110	binary search over 16-byte entries (heap variant)	structureheap-index halving (i*2, i -= 1+i_1) comparing rcx[i*2*4] with arg2 over 16-byte-stride entries	ENGINE-FUNCTION-INVENTORY §14.39
-0x1402348d0	compares two circular lists element-wise	structurewalks both circular lists in lockstep comparing [node+0x1c] and returns 0 on mismatch	ENGINE-FUNCTION-INVENTORY §14.40
-0x140c21ee0	ordered-map range query by composite 48-bit key	structureRB-tree descent (_Isnil +0x19) over nodes keyed by (([+0x26]<<16 | [+0x24]) <<32 | node[4]) - the tree counterpart of the composite-key hashes of §14.35	ENGINE-FUNCTION-INVENTORY §14.40
-0x1409dc2f0	binary search over 0x198-stride entries by TLS thread id	structureeads the TLS id at 0x1574, bounds it to 0xa8, then binary-searches the 0x198-stride array at [arg1+8..+0x10]	ENGINE-FUNCTION-INVENTORY §14.40
-0x1402ef870	indexed record accessor over 0x38-stride records	structuremagic 0x4924924924924925 divides the span by 0x38; indexes arg2*0x38 and reads [+0x10]/[+0x28]	ENGINE-FUNCTION-INVENTORY §14.40
-0x1409a11f0	default override returning 0	confirmedody is a zero return (uint64_t result; result = 0; return result;)	ENGINE-FUNCTION-INVENTORY §14.40
-0x1414865d0	binary search over 0xd8-stride entries	structurehalving search over [arg1+0x20..+0x28) step 0xd8 comparing the entry key with arg2	ENGINE-FUNCTION-INVENTORY §14.40
-0x1409db9d0	binary search over 0x50-stride entries by TLS thread id	structureeads the TLS id at 0x1574, bounds it to 0xa8, then halves the 0x50-stride array at [arg1+8..+0x10]	ENGINE-FUNCTION-INVENTORY §14.41
-0x1409dd000	binary search over 0x28-stride entries by TLS thread id	structuresame TLS id bound; magic 0x6666666666666667 derives the 0x28 element count before the halving search	ENGINE-FUNCTION-INVENTORY §14.41
-0x14103c3e0	timestamp rounded down to 0x258 ticks	structureguards on ([+0x58]&1), takes the TLS time or global counter, adds the base and returns (x / 0x258) * 0x258	ENGINE-FUNCTION-INVENTORY §14.41
-0x1410ef9e0	binary search over 0x20-stride entries	structurehalving search over [arg1+0x78..+0x80) with 0x20-stride entries (i*8 int32) comparing with arg2	ENGINE-FUNCTION-INVENTORY §14.41
-0x140da1330	binary search over 0x24-stride entries	structuremagic 0xe38e38e38e38e39 derives the element count; indexes i*0x12 int32 and takes the arg3 flag into account	ENGINE-FUNCTION-INVENTORY §14.41
-0x140df3d00	timestamp fallback (TLS time or global+0x64)	structurewhen [+0x1e8] and its [+8] are set with [+0x1f0] < 1 and [+0x168] > 0, returns the TLS clock or global 0x78 + 0x64	ENGINE-FUNCTION-INVENTORY §14.41
-0x144033c00	state transition with 0xffffffff sentinel	structureguards on [arg1+0x28] and its [+0x60], treats 0xffffffff as unset and (value & 0xfffffffd) as flag group, then sets *arg3 to 1	ENGINE-FUNCTION-INVENTORY §14.42
-0x141a50350	int32 to float coordinate conversion (+0.5)	structureconverts both int32 arguments to float, adds 0.5f and transforms them through the object at [+0xb8] ([+0x10]/[+0x18])	ENGINE-FUNCTION-INVENTORY §14.42
-0x14106c4d0	copies a transform block into a snapshot	structurecopies [rcx+0x94/+0xa4/+0xb4/+0xbc] into [rcx+0x10/+0x20/+0x30/+0x38] and repeats the pattern for the second half	ENGINE-FUNCTION-INVENTORY §14.42
-0x140e3b610	sums [node[5]+0xe] across all tree nodes	structurewalks the MSVC map (_Isnil +0x19) accumulating the byte at [[node+0x28]+0xe]	ENGINE-FUNCTION-INVENTORY §14.42
-0x140da1ac0	binary search over 0x24-stride entries returning a float	structuremagic 0xe38e38e38e38e39 derives the count; halves the array and returns a float per matching entry	ENGINE-FUNCTION-INVENTORY §14.42
-0x140da1b70	binary search over 0x24-stride entries returning a float (variant)	structuresame search and magic as 0x140da1ac0 with a different post-match branch	ENGINE-FUNCTION-INVENTORY §14.42
-0x140ae0de0	ordered-map membership test by composite key (+0x1c/+0x22)	structureRB-tree descent with the key (([+0x22]<<16 | node[4]) <<32 | [+0x1c]) and a lower/upper bound check returning 1 on hit	ENGINE-FUNCTION-INVENTORY §14.43
-0x140e6aa60	copies 0x40-stride records	structurecopies 0x40-byte records from arg1+0x10 forward until arg2	ENGINE-FUNCTION-INVENTORY §14.43
-0x140c2c620	ordered-map lower-bound by composite key (+0x24/+0x26)	structureRB-tree descent with the key (([+0x26]<<16 | [+0x24]) <<32 | node[4]) returning the lower-bound node	ENGINE-FUNCTION-INVENTORY §14.43
-0x14142f460	binary search over 0x208-stride entries by char key	structuremagic 0xfc0fc0fc0fc0fc1 derives the count; halves the 0x208-stride array comparing a char with arg2	ENGINE-FUNCTION-INVENTORY §14.43
-0x140d8b4d0	initialises records to 0 / -1.0f	structurewrites 0 and 0xbf800000 (-1.0f) into successive records in a counted loop	ENGINE-FUNCTION-INVENTORY §14.43
-0x140e43670	stores TLS/global timestamp at +0x98	structurewhen arg2 is set, picks the TLS clock or global 0x78+0x64 and stores it at [arg1+0x98]	ENGINE-FUNCTION-INVENTORY §14.43
-0x140da1a10	binary search over 0x24-stride entries (zmm0 return)	structuresame magic 0xe38e38e38e38e39 search as 0x140da1ac0, returning a vector value	ENGINE-FUNCTION-INVENTORY §14.44
-0x1413b4a80	computes a midpoint for a range	structureconverts the range end to float and derives (n-1)>>1 | ((n-1)&1) style midpoint; ranges below 2 zero the output	ENGINE-FUNCTION-INVENTORY §14.44
-0x14008fda0	rectangle containment/overlap test	structurecompares arg2[2] vs *arg2 and arg2[3] vs arg2[1] against the arg3 extents and stores the result through *arg1	ENGINE-FUNCTION-INVENTORY §14.44
-0x14031d6d0	deadline age in seconds	structurecompares [arg1+8] (0x7fffffffffffffff sentinel) with the TLS clock, and for ages under 0x3e8 returns the millisecond fraction as seconds	ENGINE-FUNCTION-INVENTORY §14.44
-0x141fcf480	sums an 8-byte-element array	structureccumulates the doubles at [arg1+8..+0x10) (step 8) into a double result	ENGINE-FUNCTION-INVENTORY §14.44
-0x140e4bb70	indexed 0x38-stride record sum with TLS gate	structuremagic 0x4924924924924925 divides the span by 0x38; sums [+0x20] and [+0x28] of the indexed record under a TLS check	ENGINE-FUNCTION-INVENTORY §14.44
-0x1410ca9a0	sorts two 3-dword records	structurecompares [arg2+8] with [arg1+8] and swaps the three dwords at +8/+0xc/+0x10	ENGINE-FUNCTION-INVENTORY §14.45
-0x140e2dc40	ease-out interpolation between millisecond thresholds	structurescales the arguments by 0x3e8 (1000) and applies (1 - 1/(1+(a-b)/(c-b))) * (c-b) + b across the two thresholds	ENGINE-FUNCTION-INVENTORY §14.45
-0x14099e750	binary search over 0x10-stride entries by TLS thread id	structureeads the TLS id at 0x1574 (0xffff = none) and halves the 0x10-stride array at [arg1+0x30..+0x38]	ENGINE-FUNCTION-INVENTORY §14.45
-0x140df62e0	binary search over 0x90-stride entries	structurehalving search over the 0x90-stride array at *arg1/arg1[1] comparing with *arg2	ENGINE-FUNCTION-INVENTORY §14.45
-0x141a30f20	command dispatch 0..3	structureswitches on *arg2; case 1 tail-calls sub_141a314b0, case 3 uses the 16-bit flag with mask 0x3f and threshold 0x2000	ENGINE-FUNCTION-INVENTORY §14.45
-0x141485660	binary search over 0xd8-stride entries (variant)	structuresame 0xd8-stride search as 0x1414865d0 with a different bound update	ENGINE-FUNCTION-INVENTORY §14.45
-0x1403d0b00	multi-list lookup by id at +8	structuresearches the main list [+0x68..+0x70) (0x10 stride), then seven sub-lists at +0xe0 + i*0x18, then the list at +0x80, matching [entry+8] with arg2	ENGINE-FUNCTION-INVENTORY §14.46
-0x140cfa870	composite-id guard + max-deadline vs TLS time	structureeturns 0 when (([+0x1e]<<16 | [+0x1c]) <<32 | [+0x18]) is zero; otherwise takes max([+0x20],[+0x28]) and compares it with the TLS clock	ENGINE-FUNCTION-INVENTORY §14.46
-0x1414717c0	iterates a small-vector (inline when count <= 0xa)	structureeads the count at [+0xa8], uses the inline array when <= 0xa, else dereferences the heap pointer	ENGINE-FUNCTION-INVENTORY §14.46
-0x1409dfeb0	binary search over 0x38-stride entries	structurehalving search over *arg1/arg1[1] step 0x38 comparing with *arg2	ENGINE-FUNCTION-INVENTORY §14.46
-0x140e4bd20	conditional 0x38-stride record accessor	structureindexes arg3*0x38 after the span/magic check and skips the record unless arg4 is set or the record's [+0x20] is zero	ENGINE-FUNCTION-INVENTORY §14.46
-0x140c087c0	state timeouts by code at +0x55	structuremaps [arg1+0x55] to timeouts (1 -> 0x2bc, 2/3/4 -> ...) on top of the TLS clock (+0x508 + 0x64)	ENGINE-FUNCTION-INVENTORY §14.46
-0x141001d10	swaps two multi-field records	structureswaps the four qwords at +0/+8/+0x10/+0x18 between arg1 and arg2 when they differ	ENGINE-FUNCTION-INVENTORY §14.47
-0x1408ffd00	validates a rect against size + 1.00001 epsilon	structuresets [+0x20]=1 then checks arg2[0]/[1] against arg2[2]+1.00001 and arg2[3]+1.00001, rejecting out-of-range values	ENGINE-FUNCTION-INVENTORY §14.47
-0x140eae510	sums float fields over 0x10-stride entries	structureccumulates floats across [+0x10..+0x18) (0x10 stride, 4-wide loop)	ENGINE-FUNCTION-INVENTORY §14.47
-0x140da16a0	binary search by 16-bit key over 8-stride entries	structureor arg2 <= 6, halves the 8-stride array at [+0xb8..+0xc0] comparing the 16-bit key	ENGINE-FUNCTION-INVENTORY §14.47
-0x1402e5790	compares two records field-by-field	structurecompares [4], the composite 48-bit key, [5], [6], [+0x1a] and [8] in order	ENGINE-FUNCTION-INVENTORY §14.47
-0x1400c2b20	int to decimal string conversion	confirmedwrites '-' (0x2d) for negatives and decimal digits through the 2-byte digit table at data_145052bc0, with '0' (0x30) as the base	ENGINE-FUNCTION-INVENTORY §14.47
-0x140a6d020	binary search over 8-stride entries (+0x4c8)	structurehalving search over [+0x4c8..+0x4d0) with 8-byte stride comparing the int32 key with arg2	ENGINE-FUNCTION-INVENTORY §14.48
-0x141481840	binary search over 0x18-stride entries	structurehalving search with i*3 int32 stride comparing the key with arg2	ENGINE-FUNCTION-INVENTORY §14.48
-0x140e16640	orders three records by field [2]	structurecompare-swaps the three records so that arg1[2] <= arg2[2] <= arg3[2], moving all fields	ENGINE-FUNCTION-INVENTORY §14.48
-0x140f41ea0	binary search over 8-stride entries (+0x88)	structurehalving search over [+0x88..+0x90) with 8-byte stride comparing the int32 key with arg2	ENGINE-FUNCTION-INVENTORY §14.48
-0x140875f20	ordered-map lower-bound by 16-bit key (node[4])	structureRB-tree descent on node[4] with arg3 != 0xffffffff; returns the node's [5] payload	ENGINE-FUNCTION-INVENTORY §14.48
-0x1410d6e60	deadline expiry check with 0xdbba0 (900000 ms) window	structure x7fffffffffffffff sentinel -> 0x7fffffffffffff00; otherwise tests [arg1+0x70] + 0xdbba0 < TLS clock	ENGINE-FUNCTION-INVENTORY §14.48
-0x140d6a530	sums an int32 array (SIMD)	structurecount = (arg2-arg1+3)>>2; for >= 8 elements accumulates eight int32 per iteration with _mm_add_epi32, with a scalar tail	ENGINE-FUNCTION-INVENTORY §14.49
-0x1410ef7b0	binary search over 0x20-stride entries (sibling)	structurehalving search over [+0x78..+0x80) with 0x20-stride entries comparing with arg2 (same family as 0x1410ef9e0)	ENGINE-FUNCTION-INVENTORY §14.49
-0x141a57230	per-type sub-object accessor	structureswitch on arg2 (0,1,2,...) returning [obj+0xb8]+0x10, [obj+0xb0]+0x10, ... for the selected type, 0 when absent	ENGINE-FUNCTION-INVENTORY §14.49
-0x1407a5730	2D bit-grid test	structureounds arg2 against [r9+8] (width) and arg2>>32 against [r9+0xc] (height); word = [*(r9+0x18) + ((row * [r9+0x10]) + (arg2>>5)) << 2] and TEST_BITD on arg2 & 0x1f	ENGINE-FUNCTION-INVENTORY §14.49
-0x140d88b90	compare-swap ordering of three pairs	structureorders arg1/arg2/arg3 by their second qword, swapping both members	ENGINE-FUNCTION-INVENTORY §14.49
-0x1413b6230	applies masked flag bits from a source record	structure[+0xa] ^= ((*arg2*2) ^ [+0xa]) & 2 and [+0xc] ^= ((arg2[2]) ^ [+0xc]) & 0x3f, then copies the source fields at +8/+0x10/+0x18	ENGINE-FUNCTION-INVENTORY §14.49
-0x14045a190	bitmap word+bit address computation	structurederives word offset (idx>>5 <<2) and bit index (idx&0x1f) for a bitmap, handling negative indices via the ~-based path	ENGINE-FUNCTION-INVENTORY §14.50
-0x140ffa8b0	iterates 0x24-stride records	structuremagic 0xe38e38e38e38e39 derives the count over [+0x80..+0x88) and walks 0x24-byte records	ENGINE-FUNCTION-INVENTORY §14.50
-0x140c7c3d0	copies fields merging 0x300/0xc00/0x3000/0xc000 bit fields	structurecopies the byte fields then merges each bit field with ^(src ^ dst) & mask for the four masks	ENGINE-FUNCTION-INVENTORY §14.50
-0x1408f4260	binary search over 4-stride entries by 16-bit key	structurehalving search over [+0x58..+0x60] comparing a 16-bit key with arg2	ENGINE-FUNCTION-INVENTORY §14.50
-0x140da1730	weights a value by code	structureswitch on arg3 <= 2: code 0 multiplies by arg2, code 1 blends with a 0.6f weight, and so on	ENGINE-FUNCTION-INVENTORY §14.50
-0x1404574e0	world to tile coordinate conversion	structuresubtracts the int32 origin at [r9+8]/[r9+0xc] as float, divides by the tile size at [r9+0x20] and floors negatives with x-1	ENGINE-FUNCTION-INVENTORY §14.50
-0x140e3be20	tree scan for a node whose payload [+0x1f8] == id	structurewalks the MSVC map looking for the node whose [node[5]+0x1f8] equals arg2, then continues through the ordered children	ENGINE-FUNCTION-INVENTORY §14.51
-0x140e3c4d0	rounds a timestamp down to 0x14 (20) ticks	structuredds [obj+0xa8] to the TLS clock and returns (x / 0x14) * 0x14	ENGINE-FUNCTION-INVENTORY §14.51
-0x141177a80	world to tile division by 8 with sign correction	structuresubtracts the origin at [+8]/[+0xc] and applies the (x & 7) + y) >> 3 sign-corrected division	ENGINE-FUNCTION-INVENTORY §14.51
-0x1411015f0	timeout floor max(arg2*3, 0x3a98 = 15000 ms)	structureclamps arg2*3 to at least 0x3a98 and starts the timeout from the TLS clock	ENGINE-FUNCTION-INVENTORY §14.51
-0x140afded0	tile chunk lookup (16x16 chunks) to int16	structureounds arg2/arg3 by [+0xa8]/[+0xb0], indexes the chunk at (((arg3>>4) * [+0xac] + (arg2>>4)) << 4) + [+0xb8], then the within-chunk int16 at (((arg3&0xf) << 4) + (arg2&0xf)) << 1	ENGINE-FUNCTION-INVENTORY §14.51
-0x140afe1c0	tile chunk lookup (16x16 chunks) to int16 (variant)	structuresame 16x16 chunk indexing as 0x140afded0, returning the int16 through *arg2	ENGINE-FUNCTION-INVENTORY §14.51
+0x1408cb890	bitmask membership test (bit table at +0xd0)	structure	yte-splits arg2/arg4 and tests the bit with TEST_BITD against the table at [r11+0xd0] when the range at [r11+0xc8] is non-empty	ENGINE-FUNCTION-INVENTORY §14.38
+0x1400860e0	path separator / '..' detection	confirmed	compares int16 chars with 0x5c ('\\'), 0x2f ('/'), 0x3f ('?') and 0x2e ('.'), returning a position for a separator or '..' pattern	ENGINE-FUNCTION-INVENTORY §14.38
+0x140878c10	RB-tree descent (MSVC map layout)	structure	ollows the left child ([node]) and right child (node[2]) while the _Isnil byte at +0x19 is clear - tree minimum/maximum descent	ENGINE-FUNCTION-INVENTORY §14.38
+0x1408458e0	default override returning null	confirmed	oid** result = nullptr; result = 0; return result;	ENGINE-FUNCTION-INVENTORY §14.39
+0x1407c7850	fills an int array with a value	structure	stores *arg2 into arg1[4] through arg1[0x15] (a 0x48-byte range fill)	ENGINE-FUNCTION-INVENTORY §14.39
+0x1408f4110	binary search over 16-byte entries (heap variant)	structure	heap-index halving (i*2, i -= 1+i_1) comparing rcx[i*2*4] with arg2 over 16-byte-stride entries	ENGINE-FUNCTION-INVENTORY §14.39
+0x1402348d0	compares two circular lists element-wise	structure	walks both circular lists in lockstep comparing [node+0x1c] and returns 0 on mismatch	ENGINE-FUNCTION-INVENTORY §14.40
+0x140c21ee0	ordered-map range query by composite 48-bit key	structure	RB-tree descent (_Isnil +0x19) over nodes keyed by (([+0x26]<<16 | [+0x24]) <<32 | node[4]) - the tree counterpart of the composite-key hashes of §14.35	ENGINE-FUNCTION-INVENTORY §14.40
+0x1409dc2f0	binary search over 0x198-stride entries by TLS thread id	structure	reads the TLS id at 0x1574, bounds it to 0xa8, then binary-searches the 0x198-stride array at [arg1+8..+0x10]	ENGINE-FUNCTION-INVENTORY §14.40
+0x1402ef870	indexed record accessor over 0x38-stride records	structure	magic 0x4924924924924925 divides the span by 0x38; indexes arg2*0x38 and reads [+0x10]/[+0x28]	ENGINE-FUNCTION-INVENTORY §14.40
+0x1409a11f0	default override returning 0	confirmed	ody is a zero return (uint64_t result; result = 0; return result;)	ENGINE-FUNCTION-INVENTORY §14.40
+0x1414865d0	binary search over 0xd8-stride entries	structure	halving search over [arg1+0x20..+0x28) step 0xd8 comparing the entry key with arg2	ENGINE-FUNCTION-INVENTORY §14.40
+0x1409db9d0	binary search over 0x50-stride entries by TLS thread id	structure	reads the TLS id at 0x1574, bounds it to 0xa8, then halves the 0x50-stride array at [arg1+8..+0x10]	ENGINE-FUNCTION-INVENTORY §14.41
+0x1409dd000	binary search over 0x28-stride entries by TLS thread id	structure	same TLS id bound; magic 0x6666666666666667 derives the 0x28 element count before the halving search	ENGINE-FUNCTION-INVENTORY §14.41
+0x14103c3e0	timestamp rounded down to 0x258 ticks	structure	guards on ([+0x58]&1), takes the TLS time or global counter, adds the base and returns (x / 0x258) * 0x258	ENGINE-FUNCTION-INVENTORY §14.41
+0x1410ef9e0	binary search over 0x20-stride entries	structure	halving search over [arg1+0x78..+0x80) with 0x20-stride entries (i*8 int32) comparing with arg2	ENGINE-FUNCTION-INVENTORY §14.41
+0x140da1330	binary search over 0x24-stride entries	structure	magic 0xe38e38e38e38e39 derives the element count; indexes i*0x12 int32 and takes the arg3 flag into account	ENGINE-FUNCTION-INVENTORY §14.41
+0x140df3d00	timestamp fallback (TLS time or global+0x64)	structure	when [+0x1e8] and its [+8] are set with [+0x1f0] < 1 and [+0x168] > 0, returns the TLS clock or global 0x78 + 0x64	ENGINE-FUNCTION-INVENTORY §14.41
+0x144033c00	state transition with 0xffffffff sentinel	structure	guards on [arg1+0x28] and its [+0x60], treats 0xffffffff as unset and (value & 0xfffffffd) as flag group, then sets *arg3 to 1	ENGINE-FUNCTION-INVENTORY §14.42
+0x141a50350	int32 to float coordinate conversion (+0.5)	structure	converts both int32 arguments to float, adds 0.5f and transforms them through the object at [+0xb8] ([+0x10]/[+0x18])	ENGINE-FUNCTION-INVENTORY §14.42
+0x14106c4d0	copies a transform block into a snapshot	structure	copies [rcx+0x94/+0xa4/+0xb4/+0xbc] into [rcx+0x10/+0x20/+0x30/+0x38] and repeats the pattern for the second half	ENGINE-FUNCTION-INVENTORY §14.42
+0x140e3b610	sums [node[5]+0xe] across all tree nodes	structure	walks the MSVC map (_Isnil +0x19) accumulating the byte at [[node+0x28]+0xe]	ENGINE-FUNCTION-INVENTORY §14.42
+0x140da1ac0	binary search over 0x24-stride entries returning a float	structure	magic 0xe38e38e38e38e39 derives the count; halves the array and returns a float per matching entry	ENGINE-FUNCTION-INVENTORY §14.42
+0x140da1b70	binary search over 0x24-stride entries returning a float (variant)	structure	same search and magic as 0x140da1ac0 with a different post-match branch	ENGINE-FUNCTION-INVENTORY §14.42
+0x140ae0de0	ordered-map membership test by composite key (+0x1c/+0x22)	structure	RB-tree descent with the key (([+0x22]<<16 | node[4]) <<32 | [+0x1c]) and a lower/upper bound check returning 1 on hit	ENGINE-FUNCTION-INVENTORY §14.43
+0x140e6aa60	copies 0x40-stride records	structure	copies 0x40-byte records from arg1+0x10 forward until arg2	ENGINE-FUNCTION-INVENTORY §14.43
+0x140c2c620	ordered-map lower-bound by composite key (+0x24/+0x26)	structure	RB-tree descent with the key (([+0x26]<<16 | [+0x24]) <<32 | node[4]) returning the lower-bound node	ENGINE-FUNCTION-INVENTORY §14.43
+0x14142f460	binary search over 0x208-stride entries by char key	structure	magic 0xfc0fc0fc0fc0fc1 derives the count; halves the 0x208-stride array comparing a char with arg2	ENGINE-FUNCTION-INVENTORY §14.43
+0x140d8b4d0	initialises records to 0 / -1.0f	structure	writes 0 and 0xbf800000 (-1.0f) into successive records in a counted loop	ENGINE-FUNCTION-INVENTORY §14.43
+0x140e43670	stores TLS/global timestamp at +0x98	structure	when arg2 is set, picks the TLS clock or global 0x78+0x64 and stores it at [arg1+0x98]	ENGINE-FUNCTION-INVENTORY §14.43
+0x140da1a10	binary search over 0x24-stride entries (zmm0 return)	structure	same magic 0xe38e38e38e38e39 search as 0x140da1ac0, returning a vector value	ENGINE-FUNCTION-INVENTORY §14.44
+0x1413b4a80	computes a midpoint for a range	structure	converts the range end to float and derives (n-1)>>1 | ((n-1)&1) style midpoint; ranges below 2 zero the output	ENGINE-FUNCTION-INVENTORY §14.44
+0x14008fda0	rectangle containment/overlap test	structure	compares arg2[2] vs *arg2 and arg2[3] vs arg2[1] against the arg3 extents and stores the result through *arg1	ENGINE-FUNCTION-INVENTORY §14.44
+0x14031d6d0	deadline age in seconds	structure	compares [arg1+8] (0x7fffffffffffffff sentinel) with the TLS clock, and for ages under 0x3e8 returns the millisecond fraction as seconds	ENGINE-FUNCTION-INVENTORY §14.44
+0x141fcf480	sums an 8-byte-element array	structure	ccumulates the doubles at [arg1+8..+0x10) (step 8) into a double result	ENGINE-FUNCTION-INVENTORY §14.44
+0x140e4bb70	indexed 0x38-stride record sum with TLS gate	structure	magic 0x4924924924924925 divides the span by 0x38; sums [+0x20] and [+0x28] of the indexed record under a TLS check	ENGINE-FUNCTION-INVENTORY §14.44
+0x1410ca9a0	sorts two 3-dword records	structure	compares [arg2+8] with [arg1+8] and swaps the three dwords at +8/+0xc/+0x10	ENGINE-FUNCTION-INVENTORY §14.45
+0x140e2dc40	ease-out interpolation between millisecond thresholds	structure	scales the arguments by 0x3e8 (1000) and applies (1 - 1/(1+(a-b)/(c-b))) * (c-b) + b across the two thresholds	ENGINE-FUNCTION-INVENTORY §14.45
+0x14099e750	binary search over 0x10-stride entries by TLS thread id	structure	reads the TLS id at 0x1574 (0xffff = none) and halves the 0x10-stride array at [arg1+0x30..+0x38]	ENGINE-FUNCTION-INVENTORY §14.45
+0x140df62e0	binary search over 0x90-stride entries	structure	halving search over the 0x90-stride array at *arg1/arg1[1] comparing with *arg2	ENGINE-FUNCTION-INVENTORY §14.45
+0x141a30f20	command dispatch 0..3	structure	switches on *arg2; case 1 tail-calls sub_141a314b0, case 3 uses the 16-bit flag with mask 0x3f and threshold 0x2000	ENGINE-FUNCTION-INVENTORY §14.45
+0x141485660	binary search over 0xd8-stride entries (variant)	structure	same 0xd8-stride search as 0x1414865d0 with a different bound update	ENGINE-FUNCTION-INVENTORY §14.45
+0x1403d0b00	multi-list lookup by id at +8	structure	searches the main list [+0x68..+0x70) (0x10 stride), then seven sub-lists at +0xe0 + i*0x18, then the list at +0x80, matching [entry+8] with arg2	ENGINE-FUNCTION-INVENTORY §14.46
+0x140cfa870	composite-id guard + max-deadline vs TLS time	structure	returns 0 when (([+0x1e]<<16 | [+0x1c]) <<32 | [+0x18]) is zero; otherwise takes max([+0x20],[+0x28]) and compares it with the TLS clock	ENGINE-FUNCTION-INVENTORY §14.46
+0x1414717c0	iterates a small-vector (inline when count <= 0xa)	structure	reads the count at [+0xa8], uses the inline array when <= 0xa, else dereferences the heap pointer	ENGINE-FUNCTION-INVENTORY §14.46
+0x1409dfeb0	binary search over 0x38-stride entries	structure	halving search over *arg1/arg1[1] step 0x38 comparing with *arg2	ENGINE-FUNCTION-INVENTORY §14.46
+0x140e4bd20	conditional 0x38-stride record accessor	structure	indexes arg3*0x38 after the span/magic check and skips the record unless arg4 is set or the record's [+0x20] is zero	ENGINE-FUNCTION-INVENTORY §14.46
+0x140c087c0	state timeouts by code at +0x55	structure	maps [arg1+0x55] to timeouts (1 -> 0x2bc, 2/3/4 -> ...) on top of the TLS clock (+0x508 + 0x64)	ENGINE-FUNCTION-INVENTORY §14.46
+0x141001d10	swaps two multi-field records	structure	swaps the four qwords at +0/+8/+0x10/+0x18 between arg1 and arg2 when they differ	ENGINE-FUNCTION-INVENTORY §14.47
+0x1408ffd00	validates a rect against size + 1.00001 epsilon	structure	sets [+0x20]=1 then checks arg2[0]/[1] against arg2[2]+1.00001 and arg2[3]+1.00001, rejecting out-of-range values	ENGINE-FUNCTION-INVENTORY §14.47
+0x140eae510	sums float fields over 0x10-stride entries	structure	ccumulates floats across [+0x10..+0x18) (0x10 stride, 4-wide loop)	ENGINE-FUNCTION-INVENTORY §14.47
+0x140da16a0	binary search by 16-bit key over 8-stride entries	structure	or arg2 <= 6, halves the 8-stride array at [+0xb8..+0xc0] comparing the 16-bit key	ENGINE-FUNCTION-INVENTORY §14.47
+0x1402e5790	compares two records field-by-field	structure	compares [4], the composite 48-bit key, [5], [6], [+0x1a] and [8] in order	ENGINE-FUNCTION-INVENTORY §14.47
+0x1400c2b20	int to decimal string conversion	confirmed	writes '-' (0x2d) for negatives and decimal digits through the 2-byte digit table at data_145052bc0, with '0' (0x30) as the base	ENGINE-FUNCTION-INVENTORY §14.47
+0x140a6d020	binary search over 8-stride entries (+0x4c8)	structure	halving search over [+0x4c8..+0x4d0) with 8-byte stride comparing the int32 key with arg2	ENGINE-FUNCTION-INVENTORY §14.48
+0x141481840	binary search over 0x18-stride entries	structure	halving search with i*3 int32 stride comparing the key with arg2	ENGINE-FUNCTION-INVENTORY §14.48
+0x140e16640	orders three records by field [2]	structure	compare-swaps the three records so that arg1[2] <= arg2[2] <= arg3[2], moving all fields	ENGINE-FUNCTION-INVENTORY §14.48
+0x140f41ea0	binary search over 8-stride entries (+0x88)	structure	halving search over [+0x88..+0x90) with 8-byte stride comparing the int32 key with arg2	ENGINE-FUNCTION-INVENTORY §14.48
+0x140875f20	ordered-map lower-bound by 16-bit key (node[4])	structure	RB-tree descent on node[4] with arg3 != 0xffffffff; returns the node's [5] payload	ENGINE-FUNCTION-INVENTORY §14.48
+0x1410d6e60	deadline expiry check with 0xdbba0 (900000 ms) window	structure	 x7fffffffffffffff sentinel -> 0x7fffffffffffff00; otherwise tests [arg1+0x70] + 0xdbba0 < TLS clock	ENGINE-FUNCTION-INVENTORY §14.48
+0x140d6a530	sums an int32 array (SIMD)	structure	count = (arg2-arg1+3)>>2; for >= 8 elements accumulates eight int32 per iteration with _mm_add_epi32, with a scalar tail	ENGINE-FUNCTION-INVENTORY §14.49
+0x1410ef7b0	binary search over 0x20-stride entries (sibling)	structure	halving search over [+0x78..+0x80) with 0x20-stride entries comparing with arg2 (same family as 0x1410ef9e0)	ENGINE-FUNCTION-INVENTORY §14.49
+0x141a57230	per-type sub-object accessor	structure	switch on arg2 (0,1,2,...) returning [obj+0xb8]+0x10, [obj+0xb0]+0x10, ... for the selected type, 0 when absent	ENGINE-FUNCTION-INVENTORY §14.49
+0x1407a5730	2D bit-grid test	structure	ounds arg2 against [r9+8] (width) and arg2>>32 against [r9+0xc] (height); word = [*(r9+0x18) + ((row * [r9+0x10]) + (arg2>>5)) << 2] and TEST_BITD on arg2 & 0x1f	ENGINE-FUNCTION-INVENTORY §14.49
+0x140d88b90	compare-swap ordering of three pairs	structure	orders arg1/arg2/arg3 by their second qword, swapping both members	ENGINE-FUNCTION-INVENTORY §14.49
+0x1413b6230	applies masked flag bits from a source record	structure	[+0xa] ^= ((*arg2*2) ^ [+0xa]) & 2 and [+0xc] ^= ((arg2[2]) ^ [+0xc]) & 0x3f, then copies the source fields at +8/+0x10/+0x18	ENGINE-FUNCTION-INVENTORY §14.49
+0x14045a190	bitmap word+bit address computation	structure	derives word offset (idx>>5 <<2) and bit index (idx&0x1f) for a bitmap, handling negative indices via the ~-based path	ENGINE-FUNCTION-INVENTORY §14.50
+0x140ffa8b0	iterates 0x24-stride records	structure	magic 0xe38e38e38e38e39 derives the count over [+0x80..+0x88) and walks 0x24-byte records	ENGINE-FUNCTION-INVENTORY §14.50
+0x140c7c3d0	copies fields merging 0x300/0xc00/0x3000/0xc000 bit fields	structure	copies the byte fields then merges each bit field with ^(src ^ dst) & mask for the four masks	ENGINE-FUNCTION-INVENTORY §14.50
+0x1408f4260	binary search over 4-stride entries by 16-bit key	structure	halving search over [+0x58..+0x60] comparing a 16-bit key with arg2	ENGINE-FUNCTION-INVENTORY §14.50
+0x140da1730	weights a value by code	structure	switch on arg3 <= 2: code 0 multiplies by arg2, code 1 blends with a 0.6f weight, and so on	ENGINE-FUNCTION-INVENTORY §14.50
+0x1404574e0	world to tile coordinate conversion	structure	subtracts the int32 origin at [r9+8]/[r9+0xc] as float, divides by the tile size at [r9+0x20] and floors negatives with x-1	ENGINE-FUNCTION-INVENTORY §14.50
+0x140e3be20	tree scan for a node whose payload [+0x1f8] == id	structure	walks the MSVC map looking for the node whose [node[5]+0x1f8] equals arg2, then continues through the ordered children	ENGINE-FUNCTION-INVENTORY §14.51
+0x140e3c4d0	rounds a timestamp down to 0x14 (20) ticks	structure	dds [obj+0xa8] to the TLS clock and returns (x / 0x14) * 0x14	ENGINE-FUNCTION-INVENTORY §14.51
+0x141177a80	world to tile division by 8 with sign correction	structure	subtracts the origin at [+8]/[+0xc] and applies the (x & 7) + y) >> 3 sign-corrected division	ENGINE-FUNCTION-INVENTORY §14.51
+0x1411015f0	timeout floor max(arg2*3, 0x3a98 = 15000 ms)	structure	clamps arg2*3 to at least 0x3a98 and starts the timeout from the TLS clock	ENGINE-FUNCTION-INVENTORY §14.51
+0x140afded0	tile chunk lookup (16x16 chunks) to int16	structure	ounds arg2/arg3 by [+0xa8]/[+0xb0], indexes the chunk at (((arg3>>4) * [+0xac] + (arg2>>4)) << 4) + [+0xb8], then the within-chunk int16 at (((arg3&0xf) << 4) + (arg2&0xf)) << 1	ENGINE-FUNCTION-INVENTORY §14.51
+0x140afe1c0	tile chunk lookup (16x16 chunks) to int16 (variant)	structure	same 16x16 chunk indexing as 0x140afded0, returning the int16 through *arg2	ENGINE-FUNCTION-INVENTORY §14.51

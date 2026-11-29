@@ -1463,6 +1463,20 @@ Ledger **466 → 460**.
 The bit-grid set/clear is the write-side counterpart of the `TEST_BITD` tests from §14.49 and §14.55 — the grid now has
 both its read and write paths recorded. Ledger **460 → 454**.
 
+### 14.57 Continued — six more singles (2026-11-29)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x141b0bef0` | TLS worker slot query + vector match | structure | TLS slot `0x15a8`, requires `value & 0x3f` and `value >= 0x2000`, then scans a vector by `(value >> 6 & 0x7f)` |
+| `0x141fd1e30` | **half-float (f16) → float conversion** | **confirmed** | `(arg1 & 0x7fff) << 13` with exponent handling at `0xf800000`, `+0x38000000`/`+0x38800000` offsets, `(arg1 & 0xffff8000) << 16` sign reinsertion |
+| `0x141478210` | adds a duration to the TLS clock | structure | `[arg1+8] + TLS clock` (`[r9+0x518]` or global `0x78+0x64`) into `*arg2` |
+| `0x1400861d0` | int16 array comparison (memcmp-like) | structure | compares `(arg2-arg1)>>1` vs `(arg4-arg3)>>1` elements, returning the length difference for a prefix |
+| `0x140c28eb0` | moves 0xc-stride records (backward copy) | structure | backward copy of 0xc-byte records (overlap-safe) |
+| `0x140068890` | tracks a high-water mark over a region | structure | compares the pointer at `*[arg1+0x38]` with its end and raises `[arg1+0x68]` when larger |
+
+The f16 conversion is a genuine utility confirmed by its exponent constants — the kind of row that would otherwise be
+guessed wrong. Ledger **454 → 448**.
+
 ## Appendix — generator source
 
 ```python

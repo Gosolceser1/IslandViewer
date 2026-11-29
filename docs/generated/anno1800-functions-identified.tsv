@@ -507,3 +507,9 @@ address	label	confidence	evidence	doc
 0x140d951e0	binary search over 4-stride entries (+0x18)	structure	halving search over [+0x18..+0x20] step 4 comparing arg2	ENGINE-FUNCTION-INVENTORY §14.56
 0x140882600	linear search over int16 array	structure	walks the int16 array [+0x180..+0x188] looking for arg2	ENGINE-FUNCTION-INVENTORY §14.56
 0x1402e1670	moves 0x30-stride records (zeroing the source)	structure	copies 0x30-byte records to arg3 and zeroes the source fields	ENGINE-FUNCTION-INVENTORY §14.56
+0x141b0bef0	TLS worker slot query + vector match	structure	reads the TLS slot at 0x15a8, requires the value & 0x3f and >= 0x2000, then scans a vector for the entry whose (value >> 6 & 0x7f) matches	ENGINE-FUNCTION-INVENTORY §14.57
+0x141fd1e30	half-float (f16) to float conversion	confirmed	(arg1 & 0x7fff) << 13 with exponent handling at 0xf800000, +0x38000000 / +0x38800000 offsets and (arg1 & 0xffff8000) << 16 sign reinsertion	ENGINE-FUNCTION-INVENTORY §14.57
+0x141478210	adds a duration to the TLS clock	structure	writes [arg1+8] + the TLS clock ([r9+0x518] or global 0x78+0x64) into *arg2	ENGINE-FUNCTION-INVENTORY §14.57
+0x1400861d0	int16 array comparison (memcmp-like)	structure	compares (arg4-arg3)>>1 and (arg2-arg1)>>1 elements and returns the length difference when one is a prefix	ENGINE-FUNCTION-INVENTORY §14.57
+0x140c28eb0	moves 0xc-stride records (backward copy)	structure	copies 0xc-byte records backward (memmove for an overlapping range)	ENGINE-FUNCTION-INVENTORY §14.57
+0x140068890	tracks a high-water mark over a region	structure	compares the pointer at *[arg1+0x38] with its end and raises [arg1+0x68] when the observed value is larger	ENGINE-FUNCTION-INVENTORY §14.57

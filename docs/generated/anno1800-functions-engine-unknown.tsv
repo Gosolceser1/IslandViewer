@@ -2,12 +2,10 @@
 # render-message dispatcher. The explicit 'not analysed' ledger; regenerate with bn_queue_modules.py.
 address	name	size	basicBlocks	window	module
 0x140068830	sub_140068830	94	9	0x140060000	Components/RDSdk
-0x140068890	sub_140068890	105	8	0x140060000	Components/RDSdk
 0x140069290	sub_140069290	81	9	0x140060000	Components/RDSdk
 0x1400692f0	sub_1400692f0	100	8	0x140060000	Components/RDSdk
 0x140069a70	sub_140069a70	32	3	0x140060000	Components/RDSdk
 0x140085e80	sub_140085e80	36	6	0x140080000	Components/RDSdk
-0x1400861d0	sub_1400861d0	106	10	0x140080000	Components/RDSdk
 0x1400872c0	sub_1400872c0	14	3	0x140080000	Components/RDSdk
 0x14008c3c0	sub_14008c3c0	29	3	0x140080000	Components/RDSdk
 0x14008dda0	sub_14008dda0	43	6	0x140080000	Components/RDSdk
@@ -180,7 +178,6 @@ address	name	size	basicBlocks	window	module
 0x140c041e0	sub_140c041e0	53	3	0x140c00000	Components/GameSession
 0x140c098c0	sub_140c098c0	64	3	0x140c00000	Components/GameSession
 0x140c0aa60	sub_140c0aa60	34	5	0x140c00000	Components/GameSession
-0x140c28eb0	sub_140c28eb0	106	6	0x140c20000	Components/GameSession
 0x140c579d0	sub_140c579d0	59	11	0x140c50000	Components/GameSession
 0x140c5d650	sub_140c5d650	41	5	0x140c50000	Components/GameSession
 0x140c5fba0	sub_140c5fba0	87	11	0x140c50000	Components/GameSession
@@ -350,7 +347,6 @@ address	name	size	basicBlocks	window	module
 0x141453510	sub_141453510	57	3	0x141450000	Components/GameSession
 0x141455dd0	sub_141455dd0	94	6	0x141450000	Components/GameSession
 0x1414683a0	sub_1414683a0	81	9	0x141460000	Components/GameSession
-0x141478210	sub_141478210	106	6	0x141470000	Components/GameSession
 0x141495910	sub_141495910	101	8	0x141490000	Components/GameSession
 0x14149a430	sub_14149a430	26	4	0x141490000	Components/GameSession
 0x14149bcd0	sub_14149bcd0	19	3	0x141490000	Components/GameSession
@@ -385,7 +381,6 @@ address	name	size	basicBlocks	window	module
 0x141a59c70	sub_141a59c70	21	2	0x141a50000	Components/GameSession
 0x141b06ee0	sub_141b06ee0	49	7	0x141b00000	Components/GameSession
 0x141b08d20	sub_141b08d20	37	6	0x141b00000	Components/GameSession
-0x141b0bef0	sub_141b0bef0	107	11	0x141b00000	Components/GameSession
 0x141b0eb10	sub_141b0eb10	23	4	0x141b00000	Components/GameSession
 0x141b111c0	sub_141b111c0	13	3	0x141b10000	Components/GameSession
 0x141b128a0	sub_141b128a0	13	3	0x141b10000	Components/GameSession
@@ -430,7 +425,6 @@ address	name	size	basicBlocks	window	module
 0x141f740c0	sub_141f740c0	41	5	0x141f70000	Components/RDSdk
 0x141fc7f70	sub_141fc7f70	19	3	0x141fc0000	Components/RDSdk
 0x141fc8930	sub_141fc8930	69	7	0x141fc0000	Components/RDSdk
-0x141fd1e30	sub_141fd1e30	107	5	0x141fd0000	Components/RDSdk
 0x141fdc440	sub_141fdc440	77	11	0x141fd0000	Components/RDSdk
 0x142042bd0	sub_142042bd0	33	4	0x142040000	Components/ToolOneDefinitions
 0x1420481e0	sub_1420481e0	104	9	0x142040000	Components/ToolOneDefinitions

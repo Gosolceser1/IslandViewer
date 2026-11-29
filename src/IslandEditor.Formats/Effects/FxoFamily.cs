@@ -41,7 +41,14 @@ public sealed class FxoFamily
 	public static FxoFamily FromVariants(IEnumerable<(string Path, IReadOnlyList<string> Locals)> variants)
 	{
 		ArgumentNullException.ThrowIfNull(variants);
-		return new FxoFamily(variants.Select(variant => (variant.Path, variant.Locals.ToArray())));
+		// The same normalisation FxoFamily.Load applies to an index line: drop empty entries and trim the
+		// trailing '=' of a name-only define. Anno 117's containers write an empty-valued define as
+		// "NAME=" (FxoDocument.LocalDefines), while the selector builds bare names; without this trim no
+		// 117 variant key can ever equal a requested set.
+		return new FxoFamily(variants.Select(variant => (variant.Path, variant.Locals
+			.Where(local => local.Length > 0)
+			.Select(local => local.TrimEnd('='))
+			.ToArray())));
 	}
 
 	private static string Key(IEnumerable<string> locals) => string.Join(';', locals.Distinct(StringComparer.Ordinal).OrderBy(name => name, StringComparer.Ordinal));

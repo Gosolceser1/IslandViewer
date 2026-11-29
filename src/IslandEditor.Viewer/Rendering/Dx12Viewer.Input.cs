@@ -75,6 +75,7 @@ public sealed partial class Dx12Viewer
 			DrainHostInput();
 			DrainInspectorRequests();
 			_camera.Update(deltaSeconds);
+			ApplyCameraTerrainConstraint();
 			WaitForFenceValue(_frameFenceValues[frame]);
 			_frameIndex = frame;
 			_presentSlot = frame % D3DImagePresenter.Slots;
@@ -228,6 +229,7 @@ public sealed partial class Dx12Viewer
 			last = now;
 			DrainInspectorRequests();
 			_camera.Update(deltaSeconds);
+			ApplyCameraTerrainConstraint();
 			// The window is the authority on size, not the swapchain. A WM_SIZE that arrives before
 			// Attach (or a DPI/maximise change during the load) leaves the two out of step, and a
 			// swapchain smaller than the client presents the frame into a corner of the window with
@@ -1013,4 +1015,33 @@ public sealed partial class Dx12Viewer
 
 	[DllImport("user32.dll")]
 	private static extern nint DispatchMessage(ref MSG message);
+
+	private float? _cameraMinFromHeight;
+	private float? _cameraMinTerrainDistance;
+
+	/// <summary>
+	/// Applies the shipped <c>camera.xml</c> <c>MinFromHeight</c>/<c>MinTerrainDistance</c> to the orbit
+	/// camera. The engine's exact raise instruction is not recovered; this uses the shipped values with
+	/// a nearest terrain sample and is printed as a viewer rule.
+	/// </summary>
+	internal void SetCameraTerrainConstraint(float minFromHeight, float minTerrainDistance)
+	{
+		_cameraMinFromHeight = minFromHeight;
+		_cameraMinTerrainDistance = minTerrainDistance;
+		Console.WriteLine($"camera   terrain constraint: MinFromHeight {minFromHeight:0.###}, MinTerrainDistance {minTerrainDistance:0.###} from camera.xml applied (eye >= sampled terrain + height; the engine's exact raise path is not recovered, viewer rule)");
+	}
+
+	private void ApplyCameraTerrainConstraint()
+	{
+		if (_cameraMinFromHeight is not { } minFromHeight || _terrain?.HeightPages is not { } pages)
+		{
+			return;
+		}
+		float minTerrainDistance = _cameraMinTerrainDistance ?? 0f;
+		_camera.ConstrainToTerrain(
+			(float x, float z) => pages.TryHeight(x, z, out float height) ? height : null,
+			minFromHeight,
+			minTerrainDistance);
+	}
 }
+

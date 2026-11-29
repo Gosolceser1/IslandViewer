@@ -43,6 +43,8 @@ internal sealed record EngineCameraPreset(
 	int MaxZoomId,
 	IReadOnlyList<OrbitCamera.ZoomPresetStep> ZoomLadder,
 	float? ZoomDurationMs,
+	float? MinFromHeight,
+	float? MinTerrainDistance,
 	string Path)
 {
 	/// <summary>
@@ -139,6 +141,8 @@ internal sealed record EngineCameraPreset(
 			maxZoom.Id,
 			ladder,
 			Attribute(settingsAttributes, "ZoomDuration", out float zoomDuration) && zoomDuration > 0f ? zoomDuration : null,
+			Attribute(settingsAttributes, "MinFromHeight", out float minFromHeight) ? minFromHeight : null,
+			Attribute(settingsAttributes, "MinTerrainDistance", out float minTerrainDistance) ? minTerrainDistance : null,
 			GamePath);
 	}
 

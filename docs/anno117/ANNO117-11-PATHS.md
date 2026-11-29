@@ -62,6 +62,38 @@ The strings were scanned as UTF-16LE over the whole 396,163,064 B executable and
 offset to VA with the PE section table (`.rdata`/`.udata`); the matched names are the only occurrences
 of each term (`waves_small`: 1 hit; `perlin_noise`: 1; `rainsplash2`: 1; `foam01`: 1).
 
+### What the viewer binds from this table (measured 2026-11-29)
+
+`EngineWaterTextures.ReadForGame` reads a profile row directly when it differs from 1800's engine name,
+and otherwise applies the 1800 `<stem>_0.dds` rule. On `celtic_island_3rdparty_trader_01` (960x540) the
+117 run now binds:
+
+| input | bound file | format |
+|---|---|---|
+| `cPerlinNoiseTex` | `data/base/graphics/engine/noise/perlin_noise_and_gradients.dds` | 64x64 `R16G16B16A16_FLOAT`, 7 mips |
+| `cNoiseTex2` | `data/base/graphics/engine/noise/noise01_0.dds` | 128x128 BC7, 1 mip |
+| `cNoiseTex3D` | `data/base/graphics/engine/noise/noise_3d.dds` | 64x64x64 R8 |
+| `cWaterRippleBumpMap` | `data/base/graphics/engine/environment/rainsplash2_bump.dds` | 256x256x16 BC3 |
+
+**What is not bound, and why.** `cWaterFoamMap` keeps the 1800 name on purpose. The 117 file
+(`engine/water/foam01_0.dds`, 2048x2048 BC7, 12 mips) is a foam **atlas** laid out for the 117 ocean
+shader's UV convention; binding it to the viewer's 1800 water expression tiled the atlas over the sea as
+a regular gray grid (960x540 frame, 2026-11-29). The 117 foam input belongs to the 117 ocean pass, not to
+the 1800 expression, so it stays unbound and printed as the foam omission.
+
+**Frame evidence (same tree, A/B by reverting only this change).**
+
+| game | before | after | verdict |
+|---|---|---|---|
+| Anno 1800 `moderate_l_01` 320x180 | `3A65B82B…67E642` | `3A65B82B…67E642` | byte-identical |
+| Anno 117 `celtic_island_3rdparty_trader_01` 960x540 | `334D9C57…F969AA` | `A2979222…11B06C` | changed: mean abs 0.918/255, max 81, 83,057 of 518,400 px |
+
+The 117 difference is the sea surface only: wave detail across the open water and a surf band at the
+coastline; the island pixels are unchanged. That is `cPerlinNoiseTex` / `cNoiseTex2` reaching the water
+pass. The 117 wave pair itself still cannot run (no `waves_small_xz` in this install) and the report says
+so as `NF-WATER-WAVES`.
+
+
 | `ModdedIslandPoolFolder` | `sessions/islands/pool/modded` | **null** — no 117 mod packaging is established | — |
 | `PostEffectsFile` | `config/engine/posteffects/post/default.pfx` | **`config/engine/posteffects/default.pfx`** | `data/base/config/engine/posteffects/default.pfx` |
 

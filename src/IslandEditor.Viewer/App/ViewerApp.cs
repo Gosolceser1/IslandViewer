@@ -82,7 +82,7 @@ internal static class ViewerApp
 				Console.WriteLine("RenderOmission  camera pitch sign: the binary camera-config reader stores -Pitch; using XML Pitch as positive viewer eye elevation is inferred (docs/anno1800/engine/ENGINE-CAMERA.md §5)");
 				Console.WriteLine("camera   height: 0x1413e57d0 offsets the eye by Height along a HORIZONTAL direction (the y lane is multiplied by zero at 0x1413e5abc); the viewer converts that ground-plane Height to the orbit radius with the shipped Pitch (Height / cos(Pitch)), so the eye is raised by the same Pitch. The exact instruction that raises the eye was not recovered (INFERRED, docs/anno1800/engine/ENGINE-CAMERA.md §5)");
 				Console.WriteLine("RenderOmission  camera azimuth: camera.xml has no yaw and the running game's camera state is unavailable; viewer starts at the neutral yaw (0)");
-				Console.WriteLine("RenderOmission  camera terrain constraint: the engine ships MinFromHeight 5.0 and MinTerrainDistance 2.0 (camera.xml <Normal><Settings>), but the code path that raises the eye above terrain was not recovered, so the viewer does not clamp the eye against the terrain");
+				Console.WriteLine($"RenderOmission  camera terrain constraint path: the engine ships MinFromHeight {preset.MinFromHeight?.ToString("0.###") ?? "NOT FOUND"} and MinTerrainDistance {preset.MinTerrainDistance?.ToString("0.###") ?? "NOT FOUND"} (camera.xml <Normal><Settings>); the exact instruction that raises the eye was not recovered, so the viewer applies those values as a nearest-sample viewer rule (eye >= sampled terrain + height)");
 			}
 			else
 			{
@@ -148,6 +148,10 @@ internal static class ViewerApp
 				try
 				{
 					created = Dx12Viewer.Create(hwnd, clientWidth, clientHeight, headless, profile, camera, terrain, tint, water, props, textureReader, waterfalls: waterfalls);
+					if (cameraPreset is { MinFromHeight: { } minFromHeight })
+					{
+						created.SetCameraTerrainConstraint(minFromHeight, cameraPreset.MinTerrainDistance ?? 0f);
+					}
 				}
 				catch (Exception ex)
 				{

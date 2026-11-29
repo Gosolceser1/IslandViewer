@@ -292,6 +292,40 @@ public sealed class OrbitCamera
 		Target = Vector3.Lerp(Target, _goalTarget, k);
 	}
 
+	/// <summary>
+	/// The shipped <c>camera.xml</c> terrain constraint: <c>MinFromHeight</c> and
+	/// <c>MinTerrainDistance</c> (reader <c>0x140b502e0</c> settings <c>+0x28</c>/<c>+0x2c</c>). The
+	/// exact engine instruction was not recovered; this raises the orbit target until the eye is at
+	/// least the sampled terrain height + <paramref name="minFromHeight"/>, using the four points one
+	/// <paramref name="minTerrainDistance"/> around the eye so a nearby cliff also raises it. That is a
+	/// viewer rule built from the shipped values, printed by the caller.
+	/// </summary>
+	public void ConstrainToTerrain(Func<float, float, float?> height, float minFromHeight, float minTerrainDistance)
+	{
+		if (height == null || !(minFromHeight > 0f))
+		{
+			return;
+		}
+		Vector3 eye = Position;
+		float Ground(float x, float z) => MathF.Max(0f, height(x, z) ?? 0f);
+		float ground = Ground(eye.X, eye.Z);
+		if (minTerrainDistance > 0f)
+		{
+			float d = minTerrainDistance;
+			ground = MathF.Max(ground, Ground(eye.X + d, eye.Z));
+			ground = MathF.Max(ground, Ground(eye.X - d, eye.Z));
+			ground = MathF.Max(ground, Ground(eye.X, eye.Z + d));
+			ground = MathF.Max(ground, Ground(eye.X, eye.Z - d));
+		}
+		float minEyeY = ground + minFromHeight;
+		if (eye.Y < minEyeY)
+		{
+			float lift = minEyeY - eye.Y;
+			Target.Y += lift;
+			_goalTarget.Y += lift;
+		}
+	}
+
 	/// <summary>Left-drag: orbit. Pixels are converted to radians.</summary>
 	public void Orbit(float deltaX, float deltaY)
 	{

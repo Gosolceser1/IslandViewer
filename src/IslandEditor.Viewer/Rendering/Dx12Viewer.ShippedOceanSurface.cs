@@ -80,20 +80,12 @@ public sealed partial class Dx12Viewer
 			FxoEffectFile effect = FxoEffect.Read(_oceanSurfaceEffectBytes);
 			Dictionary<string, DxbcShader.ConstantBuffer> buffers = new(StringComparer.Ordinal);
 			Format[] targets = [Format.R16G16B16A16_Float];
-			RenderTargetBlendDescription oceanBlend = new()
-			{
-				BlendEnable = true,
-				SourceBlend = Blend.One,
-				DestinationBlend = Blend.Source1Color,
-				BlendOperation = BlendOperation.Add,
-				SourceBlendAlpha = Blend.One,
-				DestinationBlendAlpha = Blend.Zero,
-				BlendOperationAlpha = BlendOperation.Add,
-				LogicOp = LogicOp.Noop,
-				RenderTargetWriteMask = ColorWriteEnable.All,
-			};
-			_oceanSurfaceStrip = CreateInlandPass(document, effect, "WaterFFT_TriStrip", 0, targets, FrameDepthFormat, _msaaSamples, buffers, "P2f", oceanBlend);
-			_oceanSurfaceList = CreateInlandPass(document, effect, "WaterFFT_TriList", 0, targets, FrameDepthFormat, _msaaSamples, buffers, "P2f", oceanBlend);
+			// The shipped psWaterFFT has ONE output (SV_Target0, alpha = 1) and blends the scene colour
+			// inside the shader (cColorBufferCopy, water_ocean.fx:686-689). sbWaterFFT leaves
+			// AlphaBlendEnable unset, so the PSO is opaque; the port's dual-source pair is for Water.hlsl,
+			// whose pixel shader has a second target, and must not be forced onto the shipped pass.
+			_oceanSurfaceStrip = CreateInlandPass(document, effect, "WaterFFT_TriStrip", 0, targets, FrameDepthFormat, _msaaSamples, buffers, "P2f");
+			_oceanSurfaceList = CreateInlandPass(document, effect, "WaterFFT_TriList", 0, targets, FrameDepthFormat, _msaaSamples, buffers, "P2f");
 			EnsureShippedFrameResources(buffers);
 			// The ocean is drawn before the inland pass in the frame. If this island has rivers the inland
 			// setup creates the blocks and the heap later; every ocean draw rewrites its tables from the
@@ -111,7 +103,7 @@ public sealed partial class Dx12Viewer
 				CreateShippedSkyCube(skySource, buffers);
 			}
 			ShippedPipelines.PipelineState state = ShippedPipelines.ApplyStates(document.RenderStates[_oceanSurfaceStrip.Technique.Passes[0].StateBlocks[0]]);
-			Console.WriteLine($"shipped  ocean surface: {Path.GetFileName(_oceanSurfaceEffectPath)} WaterFFT_TriStrip + WaterFFT_TriList (vsWaterFFT/psWaterFFT, {OceanHeapSlots} descriptor slots, {OceanMaxPatches} per-call blocks x {OceanPerCallStride} B); the state block leaves AlphaBlendEnable unset (blend {state.Blend}), so the PSO uses the engine's water blend One/Source1Color (water_ocean.fx:689) and state write 0x{state.WriteMask:X2} depth {state.DepthEnable}/{state.DepthFunc}/{state.DepthWrite} stencil {state.StencilEnable} cull {state.Cull}; the Water.hlsl port is not drawn");
+			Console.WriteLine($"shipped  ocean surface: {Path.GetFileName(_oceanSurfaceEffectPath)} WaterFFT_TriStrip + WaterFFT_TriList (vsWaterFFT/psWaterFFT, {OceanHeapSlots} descriptor slots, {OceanMaxPatches} per-call blocks x {OceanPerCallStride} B); the state block leaves AlphaBlendEnable unset (blend {state.Blend}), matching the one-output psWaterFFT (SV_Target0, scene blended in-shader at water_ocean.fx:686-689); the PSO is opaque with write 0x{state.WriteMask:X2} depth {state.DepthEnable}/{state.DepthFunc}/{state.DepthWrite} stencil {state.StencilEnable} cull {state.Cull}; the Water.hlsl port's dual-source pair is not used");
 		}
 		catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidDataException or InvalidOperationException or KeyNotFoundException or ArgumentException)
 		{

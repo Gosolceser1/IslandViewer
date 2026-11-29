@@ -41,4 +41,21 @@ public sealed class FxoFamilyTests
 		Assert.Equal(["1024", "256"], family.ValuesOf("TERRAIN_BAKED_TEX_SIZE"));
 		Assert.Empty(family.ValuesOf("DIFFUSE_ENABLED"));
 	}
+
+	/// <summary>
+	/// Anno 117's containers store a name-only define as <c>NAME=</c> (the 117 index reads
+	/// <c>FxoDocument.LocalDefines</c>), while a selector asks for the bare <c>NAME</c>. The 117 factory
+	/// must normalise the trailing '=' exactly as <see cref="FxoFamily.Load"/> does for an 1800 index
+	/// line, otherwise no 117 <see cref="FxoFamily.Find"/> can match.
+	/// </summary>
+	[Fact]
+	public void FromVariants_TrimsTheTrailingEqualsLikeTheIndexLoader()
+	{
+		FxoFamily family = FxoFamily.FromVariants(
+			[("a.fxo", new[] { "DIFFUSE_ENABLED=", "TERRAIN_BAKED_TEX_SIZE=512" })]);
+
+		Assert.Equal("a.fxo", family.Find(["DIFFUSE_ENABLED", "TERRAIN_BAKED_TEX_SIZE=512"]));
+		// The normalisation is on the variant side, as in FxoFamily.Load: a selector asks for bare names.
+		Assert.Null(family.Find(["DIFFUSE_ENABLED=", "TERRAIN_BAKED_TEX_SIZE=512"]));
+	}
 }

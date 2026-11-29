@@ -91,14 +91,14 @@ docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	913	OPEN	(none)		14–17 | stat /
 docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1056	OPEN	(none)		24-byte, sentinel `0xFFFFFFFD` (−3) | `file.db`, colony01_d_06 `gamedata` | `-0x18` u32 0 · `-0x14` node count incl. root (`*(param_1+0x10) = max(N,1)`) · `-0x10` tag-table offset · `-0x0C` attribute-table offset · `-0x08` `8` (OPEN) · `-0x04` `-3` | `0x140099120` decompile (`(int)(uStack_28 >> 0x20) != -3`) + bytes
 docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1205	NOT READ	(none)	code	`.fxo`/`.fx`/`.fxh`/`.fxb` | 56,832 / 89 / 67 / 12 | `0x141e9b240` family (INFERRED) | `Formats/Effects/FxoDocument.cs`; fxb not read
 docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1221	NOT READ	(none)		(none) | 6,439 | — | not read
-docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1360	OPEN	(none)		.a7m/.a7minfo | `0x145150d18`/`0x145150d28` | `0x1411710e0` (761), `0x141188cf0` (738) | rename + FileDB open + `mapinfo.info`; LEA `0x141171137`, `0x141171169` | CONFIRMED path
-docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1372	OPEN	(none)		.wem/.bnk | `%u.wem` `0x1454993a0`, `%u.bnk` | `0x14401b400` `CAkIOHookBlockingImpl::Open` (also `0x14401a610`); `.bnk` `0x1449e9a10..` | LEA `0x14401b6f9`, `0x14401b700` | CONFIRMED
-docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1667	OPEN	(none)		5 | ARCHIVE-PATH-CANDIDATES: `0x14007fd40` "known header writer" (memset 0x318 + magic); AGENT-ARCHIVE: open path + RDA probe; catalogue: located, not read | **WRITER — the save arm**, not an open path: `0x140080124 lea r9,[rel 0x145050360]` feeds `sprintf_s(header, 0x104, "%s", …)` at `0x14008013b`, then `0x140080152 call [rax+0x10]` writes the 0x318 header; caller `0x14007f3e0` logs `u"WRITE (R): '"` before `0x14007f551 call`. A writer therefore does ship, so the old §2.6 "no RDA writer" was wrong; the *multi-entry* packer is still external (`0x140076702 mov [rcx+0x3c4],1`) | `FUN_140076a10`
-docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1669	OPEN	(none)		7 | catalogue §1a: `0x140098b30` is the record parser every FileDB document goes through; its `short` read unexplained | dialect A (8-byte framing) is walked by `0x140098930`; `0x140098b30` is the dialect-B (u16 + varint) normaliser — INFERRED resolution of the catalogue's open note | READER-FILEDB §1.5 decompile; AGENT-ARCHIVE C.1/C.5; catalogue §9 | 2026-11-08 / 2026-11-27
-docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1677	OPEN	(none)		15 | SESSION-MAP: `MapTemplate/PlayableArea(16)` = 4 floats (meaning open) | **4 × Int32 = a rectangle `(x0, y0, x1, y1)` in cells** — the engine computes a playable area as `(maxX−minX)·(maxY−minY)`, not as a width·height product: session rect `+0x88..+0x94` (`0x14028a068 sub ebx,[rcx+0x8c]` / `0x14028a074 sub eax,[rcx+0x88]` / `0x14028a07a imul ebx,eax`) and per-region rects `+0x50..+0x5c` (`0x14028a0af sub edx,[r8+0x54]` / `0x14028a0b7 sub ecx,[r8+0x50]` / `0x14028a0bb imul edx,ecx`), both feeding `"PlayableArea / Session Size Ratio"`. The attribute is copied verbatim into the map-template 
-docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1681	NOT READ	(none)	code	19 | READER-INVENTORY: `.fxo` "deliberately not read" (§3) | `.fxo` read (`FxoDocument.cs`, `--fxo-audit`) | MAINDATA-MAP Level 3, §11.6 | 2026-11-07 → 2026-11-25
-docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1727	MISSING	DS		`file.db` entry per-field decoder in the exe | missing (OPEN) | §O | DS
-docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1732	MISSING	DS		per-extension loader for `.dds`/`.rdp`/`.ifo` | missing | §9.3 | DS
+docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1365	OPEN	(none)		.a7m/.a7minfo | `0x145150d18`/`0x145150d28` | `0x1411710e0` (761), `0x141188cf0` (738) | rename + FileDB open + `mapinfo.info`; LEA `0x141171137`, `0x141171169` | CONFIRMED path
+docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1377	OPEN	(none)		.wem/.bnk | `%u.wem` `0x1454993a0`, `%u.bnk` | `0x14401b400` `CAkIOHookBlockingImpl::Open` (also `0x14401a610`); `.bnk` `0x1449e9a10..` | LEA `0x14401b6f9`, `0x14401b700` | CONFIRMED
+docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1672	OPEN	(none)		5 | ARCHIVE-PATH-CANDIDATES: `0x14007fd40` "known header writer" (memset 0x318 + magic); AGENT-ARCHIVE: open path + RDA probe; catalogue: located, not read | **WRITER — the save arm**, not an open path: `0x140080124 lea r9,[rel 0x145050360]` feeds `sprintf_s(header, 0x104, "%s", …)` at `0x14008013b`, then `0x140080152 call [rax+0x10]` writes the 0x318 header; caller `0x14007f3e0` logs `u"WRITE (R): '"` before `0x14007f551 call`. A writer therefore does ship, so the old §2.6 "no RDA writer" was wrong; the *multi-entry* packer is still external (`0x140076702 mov [rcx+0x3c4],1`) | `FUN_140076a10`
+docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1674	OPEN	(none)		7 | catalogue §1a: `0x140098b30` is the record parser every FileDB document goes through; its `short` read unexplained | dialect A (8-byte framing) is walked by `0x140098930`; `0x140098b30` is the dialect-B (u16 + varint) normaliser — INFERRED resolution of the catalogue's open note | READER-FILEDB §1.5 decompile; AGENT-ARCHIVE C.1/C.5; catalogue §9 | 2026-11-08 / 2026-11-27
+docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1682	OPEN	(none)		15 | SESSION-MAP: `MapTemplate/PlayableArea(16)` = 4 floats (meaning open) | **4 × Int32 = a rectangle `(x0, y0, x1, y1)` in cells** — the engine computes a playable area as `(maxX−minX)·(maxY−minY)`, not as a width·height product: session rect `+0x88..+0x94` (`0x14028a068 sub ebx,[rcx+0x8c]` / `0x14028a074 sub eax,[rcx+0x88]` / `0x14028a07a imul ebx,eax`) and per-region rects `+0x50..+0x5c` (`0x14028a0af sub edx,[r8+0x54]` / `0x14028a0b7 sub ecx,[r8+0x50]` / `0x14028a0bb imul edx,ecx`), both feeding `"PlayableArea / Session Size Ratio"`. The attribute is copied verbatim into the map-template 
+docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1686	NOT READ	(none)	code	19 | READER-INVENTORY: `.fxo` "deliberately not read" (§3) | `.fxo` read (`FxoDocument.cs`, `--fxo-audit`) | MAINDATA-MAP Level 3, §11.6 | 2026-11-07 → 2026-11-25
+docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1732	MISSING	DS		`file.db` entry per-field decoder in the exe | missing (OPEN) | §O | DS
+docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md	1737	MISSING	DS		per-extension loader for `.dds`/`.rdp`/`.ifo` | missing | §9.3 | DS
 docs/anno1800/ANNO1800-02-PSEUDOXML.md	23	OPEN	(none)	code	engine tag/attribute walker | **OPEN** | writer side known (`0x14008b280`, `0x14008ce60`, `0x14008d290`, `0x14008e0c0`, `0x14008e6d0`, `0x14008e840`); read side converts through `0x14008a330`; viewer leads: tree builder `FUN_14008c860`, tokenizer `FUN_14008eb40` (`PropDescriptor.cs:510-528`), CDATA test `0x14008f00c CMP R15D,0x6` (`GameDocumentReader.cs:479`) | catalogue §10.5, gap ledger §1
 docs/anno1800/ANNO1800-03-CFG-OBJECT-CONFIG.md	700	NOT READ	(none)		**`cAlignToTerrainNormal`** | 776 / **768** | 0 | FX | **not read — but `cAdaptToTerrainNormal` is.** `prop_plant.fx:202`, `prop_terrain.fx:51`, `prop_terrain_object.fxh:124-130`; used at `prop_terrain_object.fxh:200-207` to rotate vertices onto the terrain normal. Different key and feature from `cAdaptToTerrainNormal` (`prop_terrain.fx:92-98`, skirt area), §5.6.1
 docs/anno1800/ANNO1800-03-CFG-OBJECT-CONFIG.md	1124	OPEN	(none)		row0.r | packed instance colour | `PackColor(rgb/2)`; `rgb` = source `+0x14/+0x18/+0x1c` (`0x141cd0ab8 MOVUPS XMM9,[RBX+0x14]`), packed with `floor(c*0.5*128+0.5)` and base 129 (`0x141cd0acb..0x141cd0b55`; constants `0x14550d700` = 0.5, `0x14550de08` = 128.0, `0x14550de0c` = 129.0); shader `UnpackColor(row0.r)*2` (`functions.fxh:172-196`, `decal_pbr.fx:133`). The rgb comes from `FUN_141c9d590`: the packed ARGB word at `[RDI+0x24]` (`0x141c9d8b5 MOV ECX,[RDI+0x24]`), bits 16-23/8-15/0-7 (`0x141c9d8c0`, `0x141c9d8d3`, `0x141c9d8e1`), stored at `0x141c9d9a1 MOVUPS [RBP+0x14],XMM0`; `RDI` is the b
@@ -114,6 +114,7 @@ docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md	181	NOT READ	(none)		extra word |
 docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md	214	NOT READ	(none)		10 × u32 | +0x34…+0x5B | **all zero** | not read | a 68-byte record would end at `+0x43`
 docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md	243	NOT READ	(none)		**shader id** | +0x04 | `0` on 19,122, `1` on 2,175, `15` on 4, `16` on 149 | **not read** | stored at mesh `+0x18` (`chunk-18.c:140677`); writer emits it
 docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md	244	NOT READ	(none)		4 × u32 | +0x08…+0x17 | all zero | not read | 
+docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md	396	PARTIAL	(none)	code	F2 P1 | **PARTIAL** (2026-11-29): a second `C` is stored as `RdmVertex.Color1`/`HasColor1` instead of being dropped; the descriptor's `interpretation` field is still ignored, so the 2b/255−1 family is not applied per interpretation | `RdmMesh.Descriptors.cs:63`, `RdmMesh.Attributes.cs:66-79` | sequences above; keep the `2b/255−1` family for interp 6
 docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md	398	PARTIAL	(none)	code	F4 P1 | **PARTIAL** (2026-11-29): the 4th byte of N/G/B is preserved in `RdmVertex.PackedFlags` (raw, OR of the three); its meaning is UNKNOWN and no consumer reads it yet | `RdmMesh.Attributes.cs:185-195` (`ReadPackedVector`), `:150-175` (`ReadNormal`) | 1,179,600 vectors
 docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md	399	PARTIAL	(none)	code	F5 P1 | **PARTIAL** (2026-11-29): `blobToMat` slot count is read into `RdmMesh.MaterialSlotCount` and an instance material at/above it prints `RO-RDM-MATERIAL`; `exportInfo` (`.rmp` + `.max`) is still not read | `RdmMesh.cs:177-179` | `FUN_144283ab0`, `FUN_144288f40`
 docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md	400	PARTIAL	(none)	code	F6 P1 | **PARTIAL** (2026-11-29): `skeletonIndex` (`RdmMesh.SkeletonIndex`) and the skin block header (`SkinRecordCount`/`SkinRecordStride`) are exposed and reported; `BoneIndices`/`BoneWeights` (semantic 6/7, storage 5) are still not vertex fields | `RdmMesh.Reporting.cs:88-100`, `Attributes.cs:44-80` | 2,328 files, 612 with weights
@@ -285,121 +286,121 @@ docs/anno1800/ANNO1800-13-WATER.md	135	NOT READ	(none)		13 | `cOceanPatchLength 
 docs/anno1800/ANNO1800-13-WATER.md	150	MISSING	(none)		C5 | `cbOceanFFT` is **80 B** (72 B fields); `cbOceanFFTPerCall` **160 B** (156 B fields). `0x48`/`0x9c` are field bytes. `cWaterInfoDebugMode` at `+68`, missing from the viewer's record. | `WATER-FFT-RESOURCES.md` §7.4, §5 (RDEF) | CONFIRMED (RDEF)
 docs/anno1800/ANNO1800-13-WATER.md	158	MISSING	(none)		C13 | "3 of 20 water textures bound" (`WATER-COMPLETENESS.md`) is a 2026-11-10/11 snapshot. 2026-11-13: FFT gradient maps, both small-wave volumes, `WaterInfos`, planar reflection, surf maps bound; `WaterFlow`, foam, sky cube, refraction copy, physical-wave *inputs* still missing. Delivery chain: `DATA.md` §7. | `WATER-CROSS-REFERENCE.md` §0 (62 rows); `DELIVERY-WATER-2026-11-10.md` §11 | per-row labels in `DATA.md` §7
 docs/anno1800/ANNO1800-13-WATER.md	643	OPEN	(none)		symptom | flat, glint-free squares on the open sea, repeating with the gradient texture's tiling; survived every water switch (surf, shadow, reflection, caustics, decals, patch mesh); a debug view of the raw gradient maps showed both flat in the same tiles. The diagnostic readback looked clean because it copies level 0 **before** the mip steps
-docs/anno1800/ANNO1800-13-WATER.md	1057	OPEN	(none)		`water.patch.underwater` | `cUnderwaterHeightMap` (`:115-126`): builder effect **HAVE** (`FUN_141ded750`, `underwater_builder.fx`; dispatch NOT FOUND bounded); viewer build is OPEN; `WaterInfos.r` is the fallback
-docs/anno1800/ANNO1800-13-WATER.md	1428	DEAD	(none)		`g` | "Coast waves" | `water_physical_waves.fx:229` `coastDist = saturate(waterInfos.g * flowData.b)`, three travelling bands `:244-246` (`:244-248`) added to the simulated height `:253`; `g·b` → `beachDist` `:232`; debug view `water_ocean.fx:783`. The surface's own copy `water_ocean.fx:711-747` is inside `/* … */` (`/*` at 711, `*/` at 747) — dead. `g` reaches the surface only through the surf step's height and foam
-docs/anno1800/ANNO1800-13-WATER.md	1505	OPEN	(none)		open-sea roughness gated by `flowData.b²` | `fx/water_ocean.fx:279`
-docs/anno1800/ANNO1800-13-WATER.md	1512	DEAD	(none)		dead coast/beach-wave block | `fx/water_ocean.fx:711-747`
-docs/anno1800/ANNO1800-13-WATER.md	2032	MISSING	(none)		10 | print | mirror height `0.02` (engine value, not data), the `cCamDirection` bug, the `0.04` inconsistency, `RenderOmission` for anything missing
-docs/anno1800/ANNO1800-13-WATER.md	3462	MISSING	(none)		9 | print | mirror height `0.02` (engine constant, not data), `cCamDirection` bug, `0.04` inconsistency, `RenderOmission` for missing
-docs/anno1800/ANNO1800-13-WATER.md	3789	FAIL	(none)	code	4 | `Water.hlsl` + `#include "WaterCaustics.hlsl"`, bare name | `ps_6_0 / WaterPS` | **FAIL**: `Water.hlsl:700:10: fatal error: 'WaterCaustics.hlsl' file not found`
-docs/anno1800/ANNO1800-13-WATER.md	4870	OPEN	(none)		`--target 170,0,380 --distance 28 --pitch 5 --yaw 25` | **2 px** (open sea 110 m south of last knot; ribbons span x 86..197, z 133..269)
-docs/anno1800/ANNO1800-13-WATER.md	6488	MISSING	(none)		DATA §8, §8.1-§8.4 | D6 (merged with ENGINE-WATER-MISSING-PRODUCERS; duplicates kept once)
-docs/anno1800/ANNO1800-13-WATER.md	6511	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS header, §0 | D6.0
-docs/anno1800/ANNO1800-13-WATER.md	6512	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS §1.1-§1.8 | D6.1
-docs/anno1800/ANNO1800-13-WATER.md	6513	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS §2.1-§2.7 | D6.2
-docs/anno1800/ANNO1800-13-WATER.md	6514	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS §3.1-§3.6 | D6.3
-docs/anno1800/ANNO1800-13-WATER.md	6515	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS §4 | D6.4
-docs/anno1800/ANNO1800-13-WATER.md	6516	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS §5 | D6.5
-docs/anno1800/ANNO1800-13-WATER.md	6545	MISSING	(none)		D7 | "`cbOceanFFT` is 0x48 bytes, `cbOceanFFTPerCall` 0x9c" | field bytes, not blocks: **80 B** and **160 B**; `cWaterInfoDebugMode` at +68, missing from `OceanFftConstants` | CONFIRMED (RDEF)
-docs/anno1800/ANNO1800-13-WATER.md	6610	PARTIAL	(none)		New World | `south_america_*` / colony01 | `anno1800_frame100367` (2026-11-12, file deleted; values in §E, §X) | partial, old set only
-docs/anno1800/ANNO1800-13-WATER.md	6795	OPEN	(none)		channel | meaning | `-1 0` over open sea
-docs/anno1800/ANNO1800-13-WATER.md	7572	NOT READ	(none)		`DAT_1462bc7c8 + 0x2c, +0x30` | `+0x60` | wind vector (use not read)
-docs/anno1800/ANNO1800-13-WATER.md	7641	NOT READ	(none)		session size derivable from shipped data the viewer reads? | yes — `.a7tinfo` `MapTemplate/Size` (already parsed, field not read)
-docs/anno1800/ANNO1800-13-WATER.md	7735	OPEN	(none)	code	R1 | `src/IslandEditor.Viewer/Environment/WaterSettings.cs:95-96` | Replace `Log.Info("water.open-ocean", …)` text. It asserts a false engine fact: "outside the WaterInfos footprint … there is no cWaterInfoMap cell, so … WaterInfo returns the deep end of the r channel (1) with 0 for the coastal terms". Engine grid is session-wide, pre-filled `(1,1,0,0)` (`0x141d18dd4`), islands write only masked cells (`0x141d19126`). Already ordered in `WATER-COAST-BLOCKINESS.md` §2.3 step 2, still in code. | none — `Log.Info` has no omission code; wording only
-docs/anno1800/ANNO1800-13-WATER.md	7779	OPEN	(none)	code	false open-sea claim | `src/IslandEditor.Viewer/Environment/WaterSettings.cs:95-96`
-docs/anno1800/ANNO1800-13-WATER.md	8109	NOT IMPLEMENTED	(none)		A5 | shadow term | NOT IMPLEMENTED | hardcoded 1 (`:437`, `:449`, `:528`, `:671`)
-docs/anno1800/ANNO1800-13-WATER.md	8114	NOT IMPLEMENTED	(none)		B2 | 5-tap ±25 average | NOT IMPLEMENTED | one texel today
-docs/anno1800/ANNO1800-13-WATER.md	8115	NOT IMPLEMENTED	(none)		B3 | `cUnderwaterHeightMap` correction | NOT IMPLEMENTED | 
-docs/anno1800/ANNO1800-13-WATER.md	8122	NOT IMPLEMENTED	(none)		C5 | `roughnessNoise` | NOT IMPLEMENTED | needs flow + `cNoiseTex3D`
-docs/anno1800/ANNO1800-13-WATER.md	8123	NOT IMPLEMENTED	(none)		C6 | perlin far-field blend | NOT IMPLEMENTED | texture never bound; `PATCH_BLEND_BEGIN/END` 35/320; horizon-only gain
-docs/anno1800/ANNO1800-13-WATER.md	8124	NOT IMPLEMENTED	(none)		C7 | detail normals | NOT IMPLEMENTED | two `SampleGrad` taps; largest near-field gain
-docs/anno1800/ANNO1800-13-WATER.md	8127	NOT IMPLEMENTED	(none)		D3 | per-patch `cUVBase`/`cPerlinMovement` | NOT IMPLEMENTED | needed only with C6
-docs/anno1800/ANNO1800-13-WATER.md	8128	NOT IMPLEMENTED	(none)		D4 | `gradient.a` fold | NOT IMPLEMENTED | viewer comment claiming it was applied was false
-docs/anno1800/ANNO1800-13-WATER.md	8130	NOT IMPLEMENTED	(none)		E2 | displaced surface | NOT IMPLEMENTED | one quad
-docs/anno1800/ANNO1800-13-WATER.md	8131	NOT IMPLEMENTED	(none)		E3 | patch cascade | NOT IMPLEMENTED | cascade source NOT FOUND; only consumer read
-docs/anno1800/ANNO1800-13-WATER.md	8136	NOT IMPLEMENTED	(none)		F2 | `animNoise` | NOT IMPLEMENTED | `cNoiseTex3D`
-docs/anno1800/ANNO1800-13-WATER.md	8137	NOT IMPLEMENTED	(none)		F3 | binding | NOT IMPLEMENTED | commented out (slot collision) while `ReportWaterInputs` printed that it parses
-docs/anno1800/ANNO1800-13-WATER.md	8139	NOT IMPLEMENTED	(none)		F5 | coast/beach foam particles | NOT IMPLEMENTED | own GPU pass
-docs/anno1800/ANNO1800-13-WATER.md	8141	NOT IMPLEMENTED	(none)		G1 | `CalculateWaterCausticIntensity` | NOT IMPLEMENTED at snapshot | now ported, `EFFECTS.md` §13
-docs/anno1800/ANNO1800-13-WATER.md	8148	NOT IMPLEMENTED	(none)		H4 | reflection depth crop | NOT IMPLEMENTED | depth created, no SRV
-docs/anno1800/ANNO1800-13-WATER.md	8150	NOT IMPLEMENTED	(none)		H6 | `reflectionOffsetFactor` | NOT IMPLEMENTED | 
-docs/anno1800/ANNO1800-13-WATER.md	8151	NOT IMPLEMENTED	(none)		H7 | sky cube | NOT IMPLEMENTED | horizon gain
-docs/anno1800/ANNO1800-13-WATER.md	8152	NOT IMPLEMENTED	(none)		H8 | props/models in reflection | NOT IMPLEMENTED | captures show the engine draws terrain only there too
-docs/anno1800/ANNO1800-13-WATER.md	8153	NOT IMPLEMENTED	(none)		I1 | `psShadow2Obj(8,10,…)` | NOT IMPLEMENTED | hardcoded 1; feeds A5, absorption path, F4, specular
-docs/anno1800/ANNO1800-13-WATER.md	8155	NOT IMPLEMENTED	(none)		I3 | `WATER_STENCIL_REF` write | NOT IMPLEMENTED | no stencil plane; water PSO has no depth-stencil state
-docs/anno1800/ANNO1800-13-WATER.md	8156	NOT IMPLEMENTED	(none)		I4 | decal stencil test | NOT IMPLEMENTED | frame code comment claimed the gate existed
-docs/anno1800/ANNO1800-13-WATER.md	8158	NOT IMPLEMENTED	(none)		J2 | depth fallback | NOT IMPLEMENTED | 
-docs/anno1800/ANNO1800-13-WATER.md	8160	MISSING	(none)		J4 | final lerp / shore transparency | MATCHES | missing `step(1, bed.y)` matters only above sea level
-docs/anno1800/ANNO1800-13-WATER.md	8161	NOT IMPLEMENTED	(none)		J5 | `ApplyScattering` | NOT IMPLEMENTED for water | constants are the blocker (`OCEAN.md` §4.8)
-docs/anno1800/ANNO1800-13-WATER.md	8166	DEAD	(none)		K4 | 0.04 caustics phase | NOT IN DATA | live path analytic; block dead
-docs/anno1800/ANNO1800-13-WATER.md	8259	OPEN	(none)		3 | session-wide 2 m RGBA8 water-info map, `cWaterInfoCoord = 1/session size` | design written (D5) — island-local map texel-identical for one island; open gap is the layer mask | 0 (data only; 1184² RGBA8 ≈ 5.6 MB)
-docs/anno1800/ANNO1800-13-WATER.md	8271	MISSING	(none)	code	`cWindDirection` | feeds `Phillips(K, W, …)` in `csInitWaveHeightMap` only → whole large-wave field runs along +x instead of session wind. `(1,0)` is the engine initial state; missing is the shipped animation (900±300 s period, ±90°, 120 s blend) | the only visible gap — fix site `Environment/OceanFftConstants.cs:132`
-docs/anno1800/ANNO1800-13-WATER.md	8362	PARTIAL	(none)		New World | `south_america_*` / colony01 | `anno1800_frame100367` (2026-11-12, file deleted; values in §E, §X) | partial, old set only
-docs/anno1800/ANNO1800-13-WATER.md	8391	OPEN	(none)		2026-11-24 | `moderate_wormways_topdown_sea_frame51914` | Old World, small island, open sea top-down — **reference** | yes | `rd_water`: 119 water events of 1131
-docs/anno1800/ANNO1800-13-WATER.md	8396	OPEN	(none)		2026-11-24 | `moderate_unsettled_coast_z3_frame29852` | Old World, whole coast, open sea | yes | `rd_water`: 493 of 2024 water events
-docs/anno1800/ANNO1800-13-WATER.md	8413	OPEN	(none)		`moderate_wormways_topdown_sea_frame51914` | small island, open sea all round, top-down, surf ring | **reference frame**: FFT, patches, surf, colour
-docs/anno1800/ANNO1800-13-WATER.md	8417	OPEN	(none)		`moderate_unsettled_coast_z3_frame29852` | whole coast, two waterfalls, open sea with whitecaps | cascade bands, PATCH_BLEND, foam
-docs/anno1800/ANNO1800-13-WATER.md	9006	NOT READ	(none)		`cbOceanFFT` | `cWaterInfoDebugMode` | **-1.0** | not written; the viewer's shaders do not read it
-docs/anno1800/ANNO1800-13-WATER.md	9658	DEAD	(none)		DW §31 why no steady-state reference (RenderDoc dead) | E3.9
-docs/anno1800/ANNO1800-13-WATER.md	9671	PARTIAL	(none)		DW §42.4 partial inland inventory | E3.10
-docs/anno1800/ANNO1800-13-WATER.md	9682	OPEN	(none)		WR §The one open question | E3.9, EO
-docs/anno1800/ANNO1800-13-WATER.md	9701	OPEN	(none)		RA Gaps left open | EO
-docs/anno1800/ANNO1800-13-WATER.md	9709	MISSING	(none)		WC §3 missing passes | A3/A7 (chain), E5.1
-docs/anno1800/ANNO1800-13-WATER.md	9710	MISSING	(none)		WC §4 missing features | D7.3, E5.1
-docs/anno1800/ANNO1800-13-WATER.md	9757	MISSING	(none)		AM §4 still missing | E6.3, EO
-docs/anno1800/ANNO1800-13-WATER.md	9778	OPEN	(none)		WS §4 still open | EO
-docs/anno1800/ANNO1800-13-WATER.md	9936	OPEN	(none)		8 | foam channel authorship | open, keep shader arithmetic
-docs/anno1800/ANNO1800-13-WATER.md	10306	MISSING	(none)		omission baseline | `docs/audit/OMISSION-BASELINE-2026-11-24.json`: **302 islands / 61 codes**; 3 intentional new codes `CLAMP-exposure`, `DEF-WATER-COLOUR`, `NF-ATMOSPHERE`; 0 uncoded on 1800 (2 records on `celtic_island_3rdparty_trader_02`, Anno 117: `NF-OTHER x7`, `RO-OTHER x8`); 239 deltas; 144 missing = 117 | `gate1800inish-gates.ps1`, `gate1800\gate-omissions.ps1`, `post-gates.ps1`; all reports `gate1800\*.csv`
-docs/anno1800/ANNO1800-13-WATER.md	10441	NOT READ	(none)		River Path Minimum/Maximum | 536 each / 114 | not read | printed `RenderOmission water reader`
-docs/anno1800/ANNO1800-13-WATER.md	10442	NOT READ	(none)		River `PathColor` | 1 (`-14600374`) | not read | editor display colour per trunk lead, not verified
-docs/anno1800/ANNO1800-13-WATER.md	10449	NOT READ	(none)		Lake Min/Max | 6 each | not read | printed
-docs/anno1800/ANNO1800-13-WATER.md	10453	NOT READ	(none)		CoastLine `d` (float2, e.g. `0 -1`) | 2,968 | not read | printed
-docs/anno1800/ANNO1800-13-WATER.md	10454	NOT READ	(none)		CoastLine Min/Max, empty node | 369 each | not read / - | printed
-docs/anno1800/ANNO1800-13-WATER.md	10608	NOT IMPLEMENTED	(none)		B2 5-tap average | `water_ocean.fx:96-105` (`avgDist = 25`, `*0.2`) — NOT IMPLEMENTED then
-docs/anno1800/ANNO1800-13-WATER.md	10638	NOT READ	(none)		G4 `cSOIntensity` | `constants.fxh:102`; `141e67e0a MOV EAX,[RCX+0x7b4]`, `141e67e17 [RDI+0xe8]` — not read by water
-docs/anno1800/ANNO1800-13-WATER.md	10639	NOT READ	(none)		H intro | `cScreenReflect*` `constants.fxh:113-115`, `:304` not read by ocean; "Inland Water SSR" pass name `0x1451e3a20` (C16)
-docs/anno1800/ANNO1800-13-WATER.md	10642	MISSING	(none)	code	H3/H4 | `samplelevel(roughness)` missing; `water_ocean.fx:407-409` crop; reflection depth created `ReflectionPass.cs:100-104`
-docs/anno1800/ANNO1800-13-WATER.md	10653	NOT READ	(none)		K3 `cRealTimer` | `constants.fxh:82`, `[+0x3d8]`, `141e679b0`, `141e679b7` — not read
-docs/anno1800/ANNO1800-13-WATER.md	10654	DEAD	(none)		K4 0.04 clock | `constants_water.fxh:18`; `141daaff8 MULSS XMM9,[0x14550d520]`, `fract()` via `CALL 0x144c0af48`, `141dab14b [RDI+0x58]`; dead (map caustics commented out `functions_water.fxh:181`)
-docs/anno1800/ANNO1800-13-WATER.md	10717	DEAD	(none)		4 | caustics | A dead | `caustics.dds` 87,536 B 256² 9 mips DXT5; path `0x14520d420`, loaded `0x141ec353e`; reads commented out `functions_water.fxh:184-185`
-docs/anno1800/ANNO1800-13-WATER.md	11193	OPEN	(none)		IG gate 1: `moderate_s_05` lake not on screen, open | IG: lake wholly under ground (246/246), hidden in game too | `.ctt` height pages vs surface y 0.86 | 2026-11-25
-docs/anno1800/ANNO1800-13-WATER.md	11222	NOT READ	(none)		EC-T1. RD3D-TERRAIN §7: terrain never reads "the 64×64 × 2 × int16 water grid" | grid is world/2 per island (64×64 only on a 128 m island); GPU map is session-wide RGBA8 (A2.1 #9/#10). The "not read by terrain" half stands (E9) | A2.1 #9 captures + corpus decode | 2026-11-03 → 2026-11-13
-docs/anno1800/ANNO1800-13-WATER.md	11229	OPEN	(none)		reflection/sky face matrices `this+0x80..0xbc` values | OPEN (see A5.4) | not extracted in EI | EI §11.5
-docs/anno1800/ANNO1800-13-WATER.md	11230	NOT READ	(none)		T1 zero-clear by the engine | OPEN | not read | FR §6.2
-docs/anno1800/ANNO1800-13-WATER.md	11231	OPEN	(none)		radix `Dispatch(...)` call site; Ht/Dxy source order | OPEN | not located | FR §6.3, §6.5
-docs/anno1800/ANNO1800-13-WATER.md	11232	OPEN	(none)		`cLargeWaveDisplacementMap` / `cFFTLargeWavesStaging` aliasing | OPEN | source silent | FR §6.6
-docs/anno1800/ANNO1800-13-WATER.md	11233	OPEN	(none)		foam channel semantics | OPEN | `water_ocean.fx:654` only r/g/b/a | EI §11.8
-docs/anno1800/ANNO1800-13-WATER.md	11234	OPEN	(none)		engine record code resetting/damping the surf state | OPEN | `.xtext` unreadable (E3.4); RenderDoc dead (E3.9) | DW §31, §43; WR
-docs/anno1800/ANNO1800-13-WATER.md	11235	OPEN	(none)		surf steady-state amplitude vs engine | OPEN (needs one in-game coast screenshot or `RT_PHYSICAL_WAVES` capture) | no 1800 capture/RT dump on disk (RT 525/526/527 in `anno1800_frame100367` / `frame125265` recorded, dumps gone) | DW §19 #12, §30
-docs/anno1800/ANNO1800-13-WATER.md	11242	OPEN	(none)	code	Anno 117 SkinGuid branch | open (117 props) | `IslandAssetIndex.cs:198-208` | DW §46.3 (Anno 117)
-docs/anno1800/ANNO1800-13-WATER.md	11243	OPEN	(none)		coarse-clip line wall (terrain) | open if a frame ever exercises it | prototype reverted | DW §42.2
-docs/anno1800/ANNO1800-13-WATER.md	11244	NOT READ	(none)		Minimum/Maximum (3,123 paths), CoastLine `d` (2,968), `PathColor` (1), `TangentScale` (1,813) not read | printed every load; no consumer needs them | RA census | RA
-docs/anno1800/ANNO1800-13-WATER.md	11249	OPEN	(none)		Lake `WaterColor` schema entry | open (Formats scope) | - | RA
-docs/anno1800/ANNO1800-13-WATER.md	11255	OPEN	(none)		`cWaterInfoCoord` unit | OPEN | world units vs cells (B5) | XR §7.3
-docs/anno1800/ANNO1800-13-WATER.md	11257	OPEN	(none)		cascade list `FUN_141ec76d0` | OPEN | only consumer read | XR §7.5
-docs/anno1800/ANNO1800-13-WATER.md	11258	OPEN	(none)		per-patch `k` `[RDX+0xc]`, `[RDX+0x10]` | OPEN | RDX object unidentified | XR §7.6
-docs/anno1800/ANNO1800-13-WATER.md	11259	NOT READ	(none)		wave-height blur consumer | OPEN | surface does not read it | XR §7.7
-docs/anno1800/ANNO1800-13-WATER.md	11260	OPEN	(none)		`waves_small_xz_%02u.dds` writer vs runtime | OPEN | `0x1451f65e0` | XR §7.8
-docs/anno1800/ANNO1800-13-WATER.md	11261	OPEN	(none)		physical-wave producer (`cPhysWavesRT0/1`, manager `+0x14`) | OPEN | not traced | XR §7.9
-docs/anno1800/ANNO1800-13-WATER.md	11262	OPEN	(none)		perlin slot→bind edge | OPEN | path/load/bind each confirmed, link not traced | DW §9.1
-docs/anno1800/ANNO1800-13-WATER.md	11263	OPEN	(none)		Anno 117 `cTerrainSDF` producer | OPEN (Anno 117) | not traced | DW §9.2
-docs/anno1800/ANNO1800-13-WATER.md	11264	OPEN	(none)		spline→ribbon builder address | OPEN | flags proven only | DW §9.4
-docs/anno1800/ANNO1800-13-WATER.md	11265	OPEN	(none)		`settings+0xfc` / LOD clamp | OPEN | CONSTANTS-TRACE §5 item 3 | DW §9.5
-docs/anno1800/ANNO1800-13-WATER.md	11266	OPEN	(none)		writer of water manager `+0x13c..+0x178` | OPEN | encoding scan `0x141000000..0x142100000` | CT §5
-docs/anno1800/ANNO1800-13-WATER.md	11267	OPEN	(none)		`cWaterQuality`; `FUN_141ec76d0`, `settings + 0xfc`; variant per tier (192 variants); `cWaterFoamMap`/`cNoiseTex3D`/`cNoiseTex2`/`cWaterRippleBumpMap` files | OPEN | — | CT §5
-docs/anno1800/ANNO1800-13-WATER.md	11270	OPEN	(none)		poster of `0xa4`; `0x141e96c20` read | OPEN | 115-hit scan, post helper callers | WP §2
-docs/anno1800/ANNO1800-13-WATER.md	11271	OPEN	(none)		28/36-B blob stride vs 46-B declaration | OPEN | — | WP §2
-docs/anno1800/ANNO1800-13-WATER.md	11273	OPEN	(none)		effect factory `0x14160a920`; `.rdp` exe field order; `water_ocean.fx` name source | OPEN | — | AM §4
-docs/anno1800/ANNO1800-13-WATER.md	11274	OPEN	(none)		water decal pixel case (0 `prop_decal.fx` decals; 355 / 67 terrain decals); crest rejects sea-level decal (`cAlignOnWater`); omission baseline rebuild; `d3d12:538`/646 fix | OPEN | needs `Type=Decal` prop on sea | WS §4
-docs/anno1800/ANNO1800-13-WATER.md	11301	MISSING	VW		`cWindDirection` producer (weather state) for `InitWaveHeightMap` | missing (omission printed) | FP §5, FR §6.9; weather object A16 | VW
-docs/anno1800/ANNO1800-13-WATER.md	11303	MISSING	VW		surf state reset/damp in engine record code | missing (needs one in-game coast frame) | DW §31, WR | VW
-docs/anno1800/ANNO1800-13-WATER.md	11306	MISSING	VW		Anno 117 4-band ocean (`OceanBlend117` wired into render) | missing (parked) | DW §18.2 | VW
-docs/anno1800/ANNO1800-13-WATER.md	11309	MISSING	VW		non-`waterfall` configs with waterfall `.rdp` (45) | missing | RA §3 | VW
-docs/anno1800/ANNO1800-13-WATER.md	11311	OPEN	VW		`cWaterInfoCoord` unit (grid dim vs world extent) | OPEN | `141dab142` | VW
-docs/anno1800/ANNO1800-13-WATER.md	11312	OPEN	DS		perlin manager slot `+0x98` → bind `0x141d1bfbe` link | OPEN | DW §9.1 | DS
-docs/anno1800/ANNO1800-13-WATER.md	11313	MISSING	VW		writer of ambient → water manager `+0x13c` block | missing | CT §4b live check | VW
-docs/anno1800/ANNO1800-13-WATER.md	11314	MISSING	DS		weather ambient selection | missing | WP §1 NOT FOUND | DS
-docs/anno1800/ANNO1800-13-WATER.md	11315	MISSING	VW		inland water page-list filler | missing | WP §1b.4 | VW
+docs/anno1800/ANNO1800-13-WATER.md	1059	OPEN	(none)		`water.patch.underwater` | `cUnderwaterHeightMap` (`:115-126`): builder effect **HAVE** (`FUN_141ded750`, `underwater_builder.fx`; dispatch NOT FOUND bounded); viewer build is OPEN; `WaterInfos.r` is the fallback
+docs/anno1800/ANNO1800-13-WATER.md	1434	DEAD	(none)		`g` | "Coast waves" | `water_physical_waves.fx:229` `coastDist = saturate(waterInfos.g * flowData.b)`, three travelling bands `:244-246` (`:244-248`) added to the simulated height `:253`; `g·b` → `beachDist` `:232`; debug view `water_ocean.fx:783`. The surface's own copy `water_ocean.fx:711-747` is inside `/* … */` (`/*` at 711, `*/` at 747) — dead. `g` reaches the surface only through the surf step's height and foam
+docs/anno1800/ANNO1800-13-WATER.md	1511	OPEN	(none)		open-sea roughness gated by `flowData.b²` | `fx/water_ocean.fx:279`
+docs/anno1800/ANNO1800-13-WATER.md	1518	DEAD	(none)		dead coast/beach-wave block | `fx/water_ocean.fx:711-747`
+docs/anno1800/ANNO1800-13-WATER.md	2038	MISSING	(none)		10 | print | mirror height `0.02` (engine value, not data), the `cCamDirection` bug, the `0.04` inconsistency, `RenderOmission` for anything missing
+docs/anno1800/ANNO1800-13-WATER.md	3468	MISSING	(none)		9 | print | mirror height `0.02` (engine constant, not data), `cCamDirection` bug, `0.04` inconsistency, `RenderOmission` for missing
+docs/anno1800/ANNO1800-13-WATER.md	3795	FAIL	(none)	code	4 | `Water.hlsl` + `#include "WaterCaustics.hlsl"`, bare name | `ps_6_0 / WaterPS` | **FAIL**: `Water.hlsl:700:10: fatal error: 'WaterCaustics.hlsl' file not found`
+docs/anno1800/ANNO1800-13-WATER.md	4876	OPEN	(none)		`--target 170,0,380 --distance 28 --pitch 5 --yaw 25` | **2 px** (open sea 110 m south of last knot; ribbons span x 86..197, z 133..269)
+docs/anno1800/ANNO1800-13-WATER.md	6494	MISSING	(none)		DATA §8, §8.1-§8.4 | D6 (merged with ENGINE-WATER-MISSING-PRODUCERS; duplicates kept once)
+docs/anno1800/ANNO1800-13-WATER.md	6517	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS header, §0 | D6.0
+docs/anno1800/ANNO1800-13-WATER.md	6518	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS §1.1-§1.8 | D6.1
+docs/anno1800/ANNO1800-13-WATER.md	6519	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS §2.1-§2.7 | D6.2
+docs/anno1800/ANNO1800-13-WATER.md	6520	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS §3.1-§3.6 | D6.3
+docs/anno1800/ANNO1800-13-WATER.md	6521	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS §4 | D6.4
+docs/anno1800/ANNO1800-13-WATER.md	6522	MISSING	(none)		ENGINE-WATER-MISSING-PRODUCERS §5 | D6.5
+docs/anno1800/ANNO1800-13-WATER.md	6551	MISSING	(none)		D7 | "`cbOceanFFT` is 0x48 bytes, `cbOceanFFTPerCall` 0x9c" | field bytes, not blocks: **80 B** and **160 B**; `cWaterInfoDebugMode` at +68, missing from `OceanFftConstants` | CONFIRMED (RDEF)
+docs/anno1800/ANNO1800-13-WATER.md	6616	PARTIAL	(none)		New World | `south_america_*` / colony01 | `anno1800_frame100367` (2026-11-12, file deleted; values in §E, §X) | partial, old set only
+docs/anno1800/ANNO1800-13-WATER.md	6801	OPEN	(none)		channel | meaning | `-1 0` over open sea
+docs/anno1800/ANNO1800-13-WATER.md	7578	NOT READ	(none)		`DAT_1462bc7c8 + 0x2c, +0x30` | `+0x60` | wind vector (use not read)
+docs/anno1800/ANNO1800-13-WATER.md	7647	NOT READ	(none)		session size derivable from shipped data the viewer reads? | yes — `.a7tinfo` `MapTemplate/Size` (already parsed, field not read)
+docs/anno1800/ANNO1800-13-WATER.md	7741	OPEN	(none)	code	R1 | `src/IslandEditor.Viewer/Environment/WaterSettings.cs:95-96` | Replace `Log.Info("water.open-ocean", …)` text. It asserts a false engine fact: "outside the WaterInfos footprint … there is no cWaterInfoMap cell, so … WaterInfo returns the deep end of the r channel (1) with 0 for the coastal terms". Engine grid is session-wide, pre-filled `(1,1,0,0)` (`0x141d18dd4`), islands write only masked cells (`0x141d19126`). Already ordered in `WATER-COAST-BLOCKINESS.md` §2.3 step 2, still in code. | none — `Log.Info` has no omission code; wording only
+docs/anno1800/ANNO1800-13-WATER.md	7785	OPEN	(none)	code	false open-sea claim | `src/IslandEditor.Viewer/Environment/WaterSettings.cs:95-96`
+docs/anno1800/ANNO1800-13-WATER.md	8115	NOT IMPLEMENTED	(none)		A5 | shadow term | NOT IMPLEMENTED | hardcoded 1 (`:437`, `:449`, `:528`, `:671`)
+docs/anno1800/ANNO1800-13-WATER.md	8120	NOT IMPLEMENTED	(none)		B2 | 5-tap ±25 average | NOT IMPLEMENTED | one texel today
+docs/anno1800/ANNO1800-13-WATER.md	8121	NOT IMPLEMENTED	(none)		B3 | `cUnderwaterHeightMap` correction | NOT IMPLEMENTED | 
+docs/anno1800/ANNO1800-13-WATER.md	8128	NOT IMPLEMENTED	(none)		C5 | `roughnessNoise` | NOT IMPLEMENTED | needs flow + `cNoiseTex3D`
+docs/anno1800/ANNO1800-13-WATER.md	8129	NOT IMPLEMENTED	(none)		C6 | perlin far-field blend | NOT IMPLEMENTED | texture never bound; `PATCH_BLEND_BEGIN/END` 35/320; horizon-only gain
+docs/anno1800/ANNO1800-13-WATER.md	8130	NOT IMPLEMENTED	(none)		C7 | detail normals | NOT IMPLEMENTED | two `SampleGrad` taps; largest near-field gain
+docs/anno1800/ANNO1800-13-WATER.md	8133	NOT IMPLEMENTED	(none)		D3 | per-patch `cUVBase`/`cPerlinMovement` | NOT IMPLEMENTED | needed only with C6
+docs/anno1800/ANNO1800-13-WATER.md	8134	NOT IMPLEMENTED	(none)		D4 | `gradient.a` fold | NOT IMPLEMENTED | viewer comment claiming it was applied was false
+docs/anno1800/ANNO1800-13-WATER.md	8136	NOT IMPLEMENTED	(none)		E2 | displaced surface | NOT IMPLEMENTED | one quad
+docs/anno1800/ANNO1800-13-WATER.md	8137	NOT IMPLEMENTED	(none)		E3 | patch cascade | NOT IMPLEMENTED | cascade source NOT FOUND; only consumer read
+docs/anno1800/ANNO1800-13-WATER.md	8142	NOT IMPLEMENTED	(none)		F2 | `animNoise` | NOT IMPLEMENTED | `cNoiseTex3D`
+docs/anno1800/ANNO1800-13-WATER.md	8143	NOT IMPLEMENTED	(none)		F3 | binding | NOT IMPLEMENTED | commented out (slot collision) while `ReportWaterInputs` printed that it parses
+docs/anno1800/ANNO1800-13-WATER.md	8145	NOT IMPLEMENTED	(none)		F5 | coast/beach foam particles | NOT IMPLEMENTED | own GPU pass
+docs/anno1800/ANNO1800-13-WATER.md	8147	NOT IMPLEMENTED	(none)		G1 | `CalculateWaterCausticIntensity` | NOT IMPLEMENTED at snapshot | now ported, `EFFECTS.md` §13
+docs/anno1800/ANNO1800-13-WATER.md	8154	NOT IMPLEMENTED	(none)		H4 | reflection depth crop | NOT IMPLEMENTED | depth created, no SRV
+docs/anno1800/ANNO1800-13-WATER.md	8156	NOT IMPLEMENTED	(none)		H6 | `reflectionOffsetFactor` | NOT IMPLEMENTED | 
+docs/anno1800/ANNO1800-13-WATER.md	8157	NOT IMPLEMENTED	(none)		H7 | sky cube | NOT IMPLEMENTED | horizon gain
+docs/anno1800/ANNO1800-13-WATER.md	8158	NOT IMPLEMENTED	(none)		H8 | props/models in reflection | NOT IMPLEMENTED | captures show the engine draws terrain only there too
+docs/anno1800/ANNO1800-13-WATER.md	8159	NOT IMPLEMENTED	(none)		I1 | `psShadow2Obj(8,10,…)` | NOT IMPLEMENTED | hardcoded 1; feeds A5, absorption path, F4, specular
+docs/anno1800/ANNO1800-13-WATER.md	8161	NOT IMPLEMENTED	(none)		I3 | `WATER_STENCIL_REF` write | NOT IMPLEMENTED | no stencil plane; water PSO has no depth-stencil state
+docs/anno1800/ANNO1800-13-WATER.md	8162	NOT IMPLEMENTED	(none)		I4 | decal stencil test | NOT IMPLEMENTED | frame code comment claimed the gate existed
+docs/anno1800/ANNO1800-13-WATER.md	8164	NOT IMPLEMENTED	(none)		J2 | depth fallback | NOT IMPLEMENTED | 
+docs/anno1800/ANNO1800-13-WATER.md	8166	MISSING	(none)		J4 | final lerp / shore transparency | MATCHES | missing `step(1, bed.y)` matters only above sea level
+docs/anno1800/ANNO1800-13-WATER.md	8167	NOT IMPLEMENTED	(none)		J5 | `ApplyScattering` | NOT IMPLEMENTED for water | constants are the blocker (`OCEAN.md` §4.8)
+docs/anno1800/ANNO1800-13-WATER.md	8172	DEAD	(none)		K4 | 0.04 caustics phase | NOT IN DATA | live path analytic; block dead
+docs/anno1800/ANNO1800-13-WATER.md	8265	OPEN	(none)		3 | session-wide 2 m RGBA8 water-info map, `cWaterInfoCoord = 1/session size` | design written (D5) — island-local map texel-identical for one island; open gap is the layer mask | 0 (data only; 1184² RGBA8 ≈ 5.6 MB)
+docs/anno1800/ANNO1800-13-WATER.md	8277	MISSING	(none)	code	`cWindDirection` | feeds `Phillips(K, W, …)` in `csInitWaveHeightMap` only → whole large-wave field runs along +x instead of session wind. `(1,0)` is the engine initial state; missing is the shipped animation (900±300 s period, ±90°, 120 s blend) | the only visible gap — fix site `Environment/OceanFftConstants.cs:132`
+docs/anno1800/ANNO1800-13-WATER.md	8368	PARTIAL	(none)		New World | `south_america_*` / colony01 | `anno1800_frame100367` (2026-11-12, file deleted; values in §E, §X) | partial, old set only
+docs/anno1800/ANNO1800-13-WATER.md	8397	OPEN	(none)		2026-11-24 | `moderate_wormways_topdown_sea_frame51914` | Old World, small island, open sea top-down — **reference** | yes | `rd_water`: 119 water events of 1131
+docs/anno1800/ANNO1800-13-WATER.md	8402	OPEN	(none)		2026-11-24 | `moderate_unsettled_coast_z3_frame29852` | Old World, whole coast, open sea | yes | `rd_water`: 493 of 2024 water events
+docs/anno1800/ANNO1800-13-WATER.md	8419	OPEN	(none)		`moderate_wormways_topdown_sea_frame51914` | small island, open sea all round, top-down, surf ring | **reference frame**: FFT, patches, surf, colour
+docs/anno1800/ANNO1800-13-WATER.md	8423	OPEN	(none)		`moderate_unsettled_coast_z3_frame29852` | whole coast, two waterfalls, open sea with whitecaps | cascade bands, PATCH_BLEND, foam
+docs/anno1800/ANNO1800-13-WATER.md	9012	NOT READ	(none)		`cbOceanFFT` | `cWaterInfoDebugMode` | **-1.0** | not written; the viewer's shaders do not read it
+docs/anno1800/ANNO1800-13-WATER.md	9664	DEAD	(none)		DW §31 why no steady-state reference (RenderDoc dead) | E3.9
+docs/anno1800/ANNO1800-13-WATER.md	9677	PARTIAL	(none)		DW §42.4 partial inland inventory | E3.10
+docs/anno1800/ANNO1800-13-WATER.md	9688	OPEN	(none)		WR §The one open question | E3.9, EO
+docs/anno1800/ANNO1800-13-WATER.md	9707	OPEN	(none)		RA Gaps left open | EO
+docs/anno1800/ANNO1800-13-WATER.md	9715	MISSING	(none)		WC §3 missing passes | A3/A7 (chain), E5.1
+docs/anno1800/ANNO1800-13-WATER.md	9716	MISSING	(none)		WC §4 missing features | D7.3, E5.1
+docs/anno1800/ANNO1800-13-WATER.md	9763	MISSING	(none)		AM §4 still missing | E6.3, EO
+docs/anno1800/ANNO1800-13-WATER.md	9784	OPEN	(none)		WS §4 still open | EO
+docs/anno1800/ANNO1800-13-WATER.md	9942	OPEN	(none)		8 | foam channel authorship | open, keep shader arithmetic
+docs/anno1800/ANNO1800-13-WATER.md	10312	MISSING	(none)		omission baseline | `docs/audit/OMISSION-BASELINE-2026-11-24.json`: **302 islands / 61 codes**; 3 intentional new codes `CLAMP-exposure`, `DEF-WATER-COLOUR`, `NF-ATMOSPHERE`; 0 uncoded on 1800 (2 records on `celtic_island_3rdparty_trader_02`, Anno 117: `NF-OTHER x7`, `RO-OTHER x8`); 239 deltas; 144 missing = 117 | `gate1800inish-gates.ps1`, `gate1800\gate-omissions.ps1`, `post-gates.ps1`; all reports `gate1800\*.csv`
+docs/anno1800/ANNO1800-13-WATER.md	10447	NOT READ	(none)		River Path Minimum/Maximum | 536 each / 114 | not read | printed `RenderOmission water reader`
+docs/anno1800/ANNO1800-13-WATER.md	10448	NOT READ	(none)		River `PathColor` | 1 (`-14600374`) | not read | editor display colour per trunk lead, not verified
+docs/anno1800/ANNO1800-13-WATER.md	10455	NOT READ	(none)		Lake Min/Max | 6 each | not read | printed
+docs/anno1800/ANNO1800-13-WATER.md	10459	NOT READ	(none)		CoastLine `d` (float2, e.g. `0 -1`) | 2,968 | not read | printed
+docs/anno1800/ANNO1800-13-WATER.md	10460	NOT READ	(none)		CoastLine Min/Max, empty node | 369 each | not read / - | printed
+docs/anno1800/ANNO1800-13-WATER.md	10614	NOT IMPLEMENTED	(none)		B2 5-tap average | `water_ocean.fx:96-105` (`avgDist = 25`, `*0.2`) — NOT IMPLEMENTED then
+docs/anno1800/ANNO1800-13-WATER.md	10644	NOT READ	(none)		G4 `cSOIntensity` | `constants.fxh:102`; `141e67e0a MOV EAX,[RCX+0x7b4]`, `141e67e17 [RDI+0xe8]` — not read by water
+docs/anno1800/ANNO1800-13-WATER.md	10645	NOT READ	(none)		H intro | `cScreenReflect*` `constants.fxh:113-115`, `:304` not read by ocean; "Inland Water SSR" pass name `0x1451e3a20` (C16)
+docs/anno1800/ANNO1800-13-WATER.md	10648	MISSING	(none)	code	H3/H4 | `samplelevel(roughness)` missing; `water_ocean.fx:407-409` crop; reflection depth created `ReflectionPass.cs:100-104`
+docs/anno1800/ANNO1800-13-WATER.md	10659	NOT READ	(none)		K3 `cRealTimer` | `constants.fxh:82`, `[+0x3d8]`, `141e679b0`, `141e679b7` — not read
+docs/anno1800/ANNO1800-13-WATER.md	10660	DEAD	(none)		K4 0.04 clock | `constants_water.fxh:18`; `141daaff8 MULSS XMM9,[0x14550d520]`, `fract()` via `CALL 0x144c0af48`, `141dab14b [RDI+0x58]`; dead (map caustics commented out `functions_water.fxh:181`)
+docs/anno1800/ANNO1800-13-WATER.md	10723	DEAD	(none)		4 | caustics | A dead | `caustics.dds` 87,536 B 256² 9 mips DXT5; path `0x14520d420`, loaded `0x141ec353e`; reads commented out `functions_water.fxh:184-185`
+docs/anno1800/ANNO1800-13-WATER.md	11199	OPEN	(none)		IG gate 1: `moderate_s_05` lake not on screen, open | IG: lake wholly under ground (246/246), hidden in game too | `.ctt` height pages vs surface y 0.86 | 2026-11-25
+docs/anno1800/ANNO1800-13-WATER.md	11228	NOT READ	(none)		EC-T1. RD3D-TERRAIN §7: terrain never reads "the 64×64 × 2 × int16 water grid" | grid is world/2 per island (64×64 only on a 128 m island); GPU map is session-wide RGBA8 (A2.1 #9/#10). The "not read by terrain" half stands (E9) | A2.1 #9 captures + corpus decode | 2026-11-03 → 2026-11-13
+docs/anno1800/ANNO1800-13-WATER.md	11235	OPEN	(none)		reflection/sky face matrices `this+0x80..0xbc` values | OPEN (see A5.4) | not extracted in EI | EI §11.5
+docs/anno1800/ANNO1800-13-WATER.md	11236	NOT READ	(none)		T1 zero-clear by the engine | OPEN | not read | FR §6.2
+docs/anno1800/ANNO1800-13-WATER.md	11237	OPEN	(none)		radix `Dispatch(...)` call site; Ht/Dxy source order | OPEN | not located | FR §6.3, §6.5
+docs/anno1800/ANNO1800-13-WATER.md	11238	OPEN	(none)		`cLargeWaveDisplacementMap` / `cFFTLargeWavesStaging` aliasing | OPEN | source silent | FR §6.6
+docs/anno1800/ANNO1800-13-WATER.md	11239	OPEN	(none)		foam channel semantics | OPEN | `water_ocean.fx:654` only r/g/b/a | EI §11.8
+docs/anno1800/ANNO1800-13-WATER.md	11240	OPEN	(none)		engine record code resetting/damping the surf state | OPEN | `.xtext` unreadable (E3.4); RenderDoc dead (E3.9) | DW §31, §43; WR
+docs/anno1800/ANNO1800-13-WATER.md	11241	OPEN	(none)		surf steady-state amplitude vs engine | OPEN (needs one in-game coast screenshot or `RT_PHYSICAL_WAVES` capture) | no 1800 capture/RT dump on disk (RT 525/526/527 in `anno1800_frame100367` / `frame125265` recorded, dumps gone) | DW §19 #12, §30
+docs/anno1800/ANNO1800-13-WATER.md	11248	OPEN	(none)	code	Anno 117 SkinGuid branch | open (117 props) | `IslandAssetIndex.cs:198-208` | DW §46.3 (Anno 117)
+docs/anno1800/ANNO1800-13-WATER.md	11249	OPEN	(none)		coarse-clip line wall (terrain) | open if a frame ever exercises it | prototype reverted | DW §42.2
+docs/anno1800/ANNO1800-13-WATER.md	11250	NOT READ	(none)		Minimum/Maximum (3,123 paths), CoastLine `d` (2,968), `PathColor` (1), `TangentScale` (1,813) not read | printed every load; no consumer needs them | RA census | RA
+docs/anno1800/ANNO1800-13-WATER.md	11255	OPEN	(none)		Lake `WaterColor` schema entry | open (Formats scope) | - | RA
+docs/anno1800/ANNO1800-13-WATER.md	11261	OPEN	(none)		`cWaterInfoCoord` unit | OPEN | world units vs cells (B5) | XR §7.3
+docs/anno1800/ANNO1800-13-WATER.md	11263	OPEN	(none)		cascade list `FUN_141ec76d0` | OPEN | only consumer read | XR §7.5
+docs/anno1800/ANNO1800-13-WATER.md	11264	OPEN	(none)		per-patch `k` `[RDX+0xc]`, `[RDX+0x10]` | OPEN | RDX object unidentified | XR §7.6
+docs/anno1800/ANNO1800-13-WATER.md	11265	NOT READ	(none)		wave-height blur consumer | OPEN | surface does not read it | XR §7.7
+docs/anno1800/ANNO1800-13-WATER.md	11266	OPEN	(none)		`waves_small_xz_%02u.dds` writer vs runtime | OPEN | `0x1451f65e0` | XR §7.8
+docs/anno1800/ANNO1800-13-WATER.md	11267	OPEN	(none)		physical-wave producer (`cPhysWavesRT0/1`, manager `+0x14`) | OPEN | not traced | XR §7.9
+docs/anno1800/ANNO1800-13-WATER.md	11268	OPEN	(none)		perlin slot→bind edge | OPEN | path/load/bind each confirmed, link not traced | DW §9.1
+docs/anno1800/ANNO1800-13-WATER.md	11269	OPEN	(none)		Anno 117 `cTerrainSDF` producer | OPEN (Anno 117) | not traced | DW §9.2
+docs/anno1800/ANNO1800-13-WATER.md	11270	OPEN	(none)		spline→ribbon builder address | OPEN | flags proven only | DW §9.4
+docs/anno1800/ANNO1800-13-WATER.md	11271	OPEN	(none)		`settings+0xfc` / LOD clamp | OPEN | CONSTANTS-TRACE §5 item 3 | DW §9.5
+docs/anno1800/ANNO1800-13-WATER.md	11272	OPEN	(none)		writer of water manager `+0x13c..+0x178` | OPEN | encoding scan `0x141000000..0x142100000` | CT §5
+docs/anno1800/ANNO1800-13-WATER.md	11273	OPEN	(none)		`cWaterQuality`; `FUN_141ec76d0`, `settings + 0xfc`; variant per tier (192 variants); `cWaterFoamMap`/`cNoiseTex3D`/`cNoiseTex2`/`cWaterRippleBumpMap` files | OPEN | — | CT §5
+docs/anno1800/ANNO1800-13-WATER.md	11276	OPEN	(none)		poster of `0xa4`; `0x141e96c20` read | OPEN | 115-hit scan, post helper callers | WP §2
+docs/anno1800/ANNO1800-13-WATER.md	11277	OPEN	(none)		28/36-B blob stride vs 46-B declaration | OPEN | — | WP §2
+docs/anno1800/ANNO1800-13-WATER.md	11279	OPEN	(none)		effect factory `0x14160a920`; `.rdp` exe field order; `water_ocean.fx` name source | OPEN | — | AM §4
+docs/anno1800/ANNO1800-13-WATER.md	11280	OPEN	(none)		water decal pixel case (0 `prop_decal.fx` decals; 355 / 67 terrain decals); crest rejects sea-level decal (`cAlignOnWater`); omission baseline rebuild; `d3d12:538`/646 fix | OPEN | needs `Type=Decal` prop on sea | WS §4
+docs/anno1800/ANNO1800-13-WATER.md	11307	MISSING	VW		`cWindDirection` producer (weather state) for `InitWaveHeightMap` | missing (omission printed) | FP §5, FR §6.9; weather object A16 | VW
+docs/anno1800/ANNO1800-13-WATER.md	11309	MISSING	VW		surf state reset/damp in engine record code | missing (needs one in-game coast frame) | DW §31, WR | VW
+docs/anno1800/ANNO1800-13-WATER.md	11312	MISSING	VW		Anno 117 4-band ocean (`OceanBlend117` wired into render) | missing (parked) | DW §18.2 | VW
+docs/anno1800/ANNO1800-13-WATER.md	11315	MISSING	VW		non-`waterfall` configs with waterfall `.rdp` (45) | missing | RA §3 | VW
+docs/anno1800/ANNO1800-13-WATER.md	11317	OPEN	VW		`cWaterInfoCoord` unit (grid dim vs world extent) | OPEN | `141dab142` | VW
+docs/anno1800/ANNO1800-13-WATER.md	11318	OPEN	DS		perlin manager slot `+0x98` → bind `0x141d1bfbe` link | OPEN | DW §9.1 | DS
+docs/anno1800/ANNO1800-13-WATER.md	11319	MISSING	VW		writer of ambient → water manager `+0x13c` block | missing | CT §4b live check | VW
+docs/anno1800/ANNO1800-13-WATER.md	11320	MISSING	DS		weather ambient selection | missing | WP §1 NOT FOUND | DS
+docs/anno1800/ANNO1800-13-WATER.md	11321	MISSING	VW		inland water page-list filler | missing | WP §1b.4 | VW
 docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md	133	OPEN	(none)		`+0x150` / `+0x154` | glow pair = `pow(doc+0xc28, 2.2)` / `pow(doc+0xc2c, 2.2)` (doc fields OPEN) | `renderer.c:413042-413045`, `402039-402040`
 docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md	1283	OPEN	(none)	code	16 | capped light direction: viewer writes the uncapped vector into both (`AmbientSettings.cs:104`, `Frame.cs:171`, `ShippedPlants.cs:499-500`) | B | `constants.fxh:128` vs `:134`; producer `141e68220…141e6829c`; clamp `141e68262..141e6829c` OPEN
 docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md	1287	MISSING	(none)	code	20 | prop IBL rotation missing in `Prop.hlsl` (`PropConstantLayout.cs:10-28`, 56/56) | C | `functions_pbr_lighting.fxh:66`; `propCamPosition.w` holds a `GlowBrightness` copy
@@ -1285,7 +1286,7 @@ docs/evidence/ENGINE-FUNCTION-INVENTORY.md	852	MISSING	(none)		`.pdata` reconcil
 docs/evidence/ENGINE-FUNCTION-INVENTORY.md	1052	PARTIAL	(none)		`0x140ca0c90` | in-place sort over int32 elements | structure | compare-swap loops with a heap-style partial rebuild (`(result+1)>>3` index arithmetic); orders the int32 values in the range
 docs/evidence/EXE-DATA-CROSSREF-2026-11-12.md	68	MISSING	(none)		cluster flow map | built from the strips | `water_cluster_flow.fx`; `MAX_RIVER_FLOW_SPEED = 8.0` (`0x145207e0c`) | **missing**
 docs/evidence/INDEX.md	29	MISSING	(none)		[`Anno1800.exe.bndb` full coverage analysis: what the project has and what it is missing (2026-11-29)](ANNO1800-BNDB-COVERAGE-2026-11-29.md) | -
-docs/evidence/INDEX.md	78	MISSING	(none)		[Island dressing and water: what is missing, with the shipped source of each item](ISLAND-DRESSING-AND-WATER-GAPS-2026-11-12.md) | current
+docs/evidence/INDEX.md	79	MISSING	(none)		[Island dressing and water: what is missing, with the shipped source of each item](ISLAND-DRESSING-AND-WATER-GAPS-2026-11-12.md) | current
 docs/evidence/ISLAND-DRESSING-AND-WATER-GAPS-2026-11-12.md	91	MISSING	(none)		7 | turbulence/roughness | `:271-281` | **run 2026-11-12** (from the surf height; the flow map is still missing)
 docs/evidence/ISLAND-DRESSING-AND-WATER-GAPS-2026-11-12.md	94	MISSING	(none)		10 | planar reflection map | `:413-429` (`RT_REFLECTION_MAP_COLOR`) | **missing** (terrain only, not bound)
 docs/evidence/ISLAND-DRESSING-AND-WATER-GAPS-2026-11-12.md	104	MISSING	(none)		20 | blurred prop visibility | `:107-113` | **found 2026-11-13**: a real pass — `RTT_PROP_VISIBILITY_MAP_BLURRED` (RTT 20, `R8G8B8A8`, island WorldSize × WorldSize, one texel per terrain cell), `prop_visibility.fx` `psPropVisibilityBlur` (3×3 Gaussian, weights 0.05/0.11/0.22), channels R hide / G remove / B delete / A blocking, water samples `.a` (`docs/anno1800/water/ANNO1800-WATER.md` (old ENGINE-WATER-MISSING-PRODUCERS §1)) — **not yet ported**

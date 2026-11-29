@@ -799,6 +799,16 @@ from `0x141f082f1` (inside `FUN_141f07fc0`, the prop-cull setup) and `0x141ed6a5
 `FUN_141ed6720`, the model-cull setup). **CONFIRMED** for the existence and naming; the dispatch
 site was not decompiled (§12).
 
+**Deep scan 2026-11-28.** `FUN_141f07fc0` binds the four cull resources plus the constant block:
+`cInputObjects` (`0x14520e2a0`), `cInputDrawArgs` (`0x14520e2b0`), `cOutputObjects` (`0x14520e2c0`),
+`cDrawArgs` (`0x14520e330`) and `cbPropCull` (`0x145210518`). The input buffer is created in
+`0x141da0fde..0x141da1180`: count
+`trunc(10240*(1+0.15*vd²)*(0.5+0.01*pct)*(1+0.4/f²))`, doubled when `DIL != 0`, element stride
+**0x60** (96 B), name `PropGPUCull_Input` (`0x1451ffaf8`), handle at `[RSI+0xc0]`; a second buffer
+`2048*(1+0.15*vd²)` uses stride `0x10`. The prop renderer `FUN_141da1800` binds the culled instance
+data (`cPropGPUCulledInstanceData`, `0x1451ffb50`). The **dispatch site itself is still not located**
+(the setup function binds; the `Dispatch` call is behind the effect-pass vtable).
+
 The capture proves they feed the GPU draw:
 
 ```

@@ -10878,15 +10878,32 @@ on entry 1 vs `0xfefd`/`0x8000000` on entry 16). The three state-`0x23` methods 
 helpers** (`sub_144784b90` allocates a 0x210-byte object via `sub_144ab6a90`; `sub_1447843b0` copies/saves a 0xb0-backed
 buffer), not as the `A2` poster — the post stays in `FUN_144778040` case `0x23`.
 
-**Class hierarchy closed, constructor not.** RTTI gives `NJF ← SLM ← SLL` (`SLM`-for-`NJF` vtable `0x145109508`,
-`SLL`-for-`SLM` vtable `0x145109528`). The only reference to `0x145109528` in the image is `0x140bd0e9e`, inside
-`sub_140bd0da0` (`.pdata 0xbd0da0..0xbd0fc7`), and Ghidra decompiles it as a **stack-temporary thunk**
-(`*puStack_58 = &UNK_145109508; *puStack_58 = &UNK_145109528;`), not an object constructor. So the `SLL` instance that
-owns `[obj+8]` is built elsewhere; naming it stays open.
+**Class hierarchy closed, factory found (2026-11-29, Binary Ninja `view_1`).** RTTI gives `NJF ← SLM ← SLL`
+(`SLM`-for-`NJF` vtable `0x145109508`, `SLL`-for-`SLM` vtable `0x145109528`). **BN disassembly** of `sub_140bd0da0`
+(`0x228` bytes) shows the **state-worker factory**:
+
+```
+0x140bd0e62  mov ecx,0x40                  ; allocate 0x40-byte worker
+0x140bd0e67  call sub_1443d5968
+0x140bd0e90  mov [r15],rax   {.?AVSLM::`vftable'{for `.?AVNJF'}}
+0x140bd0e98  movups [r15+0x18],xmm0        ; four descriptor dwords
+0x140bd0ea4  mov [r15],rax   {.?AVSLL::`vftable'{for `.?AVSLM'}}   ; final vtable
+0x140bd0ea7  mov word [r15+0x30],bx
+0x140bd0eac  mov qword [r15+0x38],rdi
+0x140bd0f45 / 0x140bd0f77  call sub_1400dd790   ; run the worker
+```
+
+BN's **decompiler** returns only 15 lines for this function (it bails after the early-return path); the body above is
+read from BN's disassembly, which is complete. So `SLL` is a 0x40-byte state worker, built and executed per request —
+not the session object that owns `[obj+8]`.
+
+The single reference to `0x145109528` in the image is this factory's `mov [r15],rax` — an object under construction, not
+a stack-temporary thunk.
 
 **Status of the payload builder.** `[[obj+8]+0xc0]` slot `+0x20` is the poster called with `0xA2`/`0xA1`. Its
-implementation is not yet identified: it is not the `SLL` vtable path above, the state-`0x23` entry methods are loading
-helpers, and `[obj+8]` is not `CRenderInterface`. That is the one remaining unknown in this chain.
+implementation is not yet identified: the `SLL` path above is the state-worker factory, the state-`0x23` entry methods are
+loading helpers (`0x144784b90` allocates a 0x210-byte object, `0x1447843b0` saves/copies a 0xb0-backed buffer), and
+`[obj+8]` is not `CRenderInterface`. That is the one remaining unknown in this chain.
 
 **Why the first scan could not see it.** Every check below looks for a `CMessageQueue::begin` site (`[vtbl+0x30]`,
 `EDX = opcode`). This sender uses a **different interface slot** — `[[obj+8]+0xc0][+0x20](obj, opcode)` — so a begin-only

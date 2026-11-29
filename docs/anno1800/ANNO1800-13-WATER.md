@@ -237,7 +237,7 @@ Every water pass is registered by the engine, not the shader file. Pass-IO table
 - `<Water>` spans lines 75-92, closes at `:92`; `<WindStrength>` is its **sibling** at `:74`. Struct adjacency (`+0xb2c` next to `+0xb30`) does not prove `WindStrength` is a child of `<Water>` — element path **not proven**. Read `WaveAmplitude`..`WaterColorShallow` from `<Water>`, `WindStrength` from the ambient root.
 - `<Water>` element names are the engine's own table: contiguous ASCII in `.xtext` `0x1451e8c28 WaveAmplitude … 0x1451e8ce8 WaterColorDeep` (`WATER-CROSS-REFERENCE.md` §4.1).
 - **UNVERIFIED (2026-11-14):** absolute offsets `+0xb2c..+0xb6c`. Relative layout confirmed (parser `FUN_141c713b6`: +0 WaveAmplitude … +0x24 Deep, +0x30 Shallow); confirm the absolute base in `FUN_141c70b20`.
-- Other regions (values quoted elsewhere): caribic `WaveSize` 850, `cChoppyScale` 1.4 NW / 1.6 OW; `<CausticsIntensity>` 1.0 Moderate, 0.5 New World/Cape, 0.15 Arctic (AN §8). NS quotes `cWaveWindDamping` = **0.3** and amplitude `<WaveAmplitude>` 0.5 → 5e-9 (region not named in NS; differs from moderate_01's 0.5 damping / 0.25 amplitude — see A20.5).
+- Other regions (values quoted elsewhere): caribic `WaveSize` 850, `cChoppyScale` 1.4 NW / 1.6 OW; `<CausticsIntensity>` 1.0 Moderate, 0.5 New World/Enbesa, 0.15 Arctic (AN §8). NS quotes `cWaveWindDamping` = **0.3** and amplitude `<WaveAmplitude>` 0.5 → 5e-9 (region not named in NS; differs from moderate_01's 0.5 damping / 0.25 amplitude — see A20.5).
 
 #### A4.2 Where they land
 
@@ -1668,7 +1668,7 @@ The surface used to omit the refracted scene (deep colour × `refractionLerp`, n
 | refraction offset | `:479-487`: `positionTS + normal.xz * reflectionOffsetFactor * 0.4 * saturate(water.y - scene.y)`, fallback when shifted sample is in front | ported; fallback compares against this pixel's depth (≡ `refractionDepth < PositionPS.z`) |
 | absorption | `:517` `pow(1 - lightDepth, max(0.01, 2 - shallow*2) * <Absorption>)` | ported (was computed but unused) |
 | caustics | `:509-513` + `functions_water.fxh:104-167` | `Shaders/WaterCaustics.hlsl`, spliced at compile time (DXC gets one string, `#include` cannot resolve); `AssemblyDiff`-identical (CAUSTICS-PORT.md) |
-| strength | `cCausticsIntensity` = `<CausticsIntensity>` | read by `AmbientWater`/`WaterPlane`, uploaded as `waterPhysFlags.z`: 1.0 Moderate, 0.5 New World/Cape, 0.15 Arctic [O §10 (2026-11-13/14) still says `AmbientWater.cs` has no such member — conflict kept, A17] |
+| strength | `cCausticsIntensity` = `<CausticsIntensity>` | read by `AmbientWater`/`WaterPlane`, uploaded as `waterPhysFlags.z`: 1.0 Moderate, 0.5 New World/Enbesa, 0.15 Arctic [O §10 (2026-11-13/14) still says `AmbientWater.cs` has no such member — conflict kept, A17] |
 | composition | `waterColor = lerp(refractionColor*absorption + caustics, waterColor, refractionLerp)` then `lerp(·, reflection, fresnel*(0.6+0.4*shadow))` | same order; shore blend weight exactly `1 - transparency` |
 
 - `WaterPS`, `WaterVS`, `RiverPS` compile with `dxc -WX`, with and without MSAA substitutions. Frame at `--pitch 0.10 --distance 190` shows sandy seabed through turquoise water with sun dapple (previously flat blue).
@@ -3531,7 +3531,7 @@ Shipped lerps *from* refracted colour (`:505-521`).
 | refraction offset | `:479-487` + fallback | ported; fallback compares against this pixel's depth |
 | absorption | `:517` | ported (was computed but unused) |
 | caustics | `:509-513` + `functions_water.fxh:104-167` | `Shaders/WaterCaustics.hlsl`, spliced at compile time; `AssemblyDiff`-identical (B20) |
-| strength | `cCausticsIntensity` = region `<CausticsIntensity>` | `waterPhysFlags.z`: 1.0 Moderate, 0.5 New World/Cape, 0.15 Arctic |
+| strength | `cCausticsIntensity` = region `<CausticsIntensity>` | `waterPhysFlags.z`: 1.0 Moderate, 0.5 New World/Enbesa, 0.15 Arctic |
 | composition | `lerp(refractionColor*absorption + caustics, waterColor, refractionLerp)` then `lerp(·, reflection, fresnel*(0.6+0.4*shadow))` | same order |
 
 `WaterPS`, `WaterVS`, `RiverPS` compile with `dxc -WX`, with and without MSAA substitutions. Frame at
@@ -6640,7 +6640,13 @@ Game frame rate, measured (two Old World captures, same session): `moderate_worm
 
 #### D1.6 Cape Trelawney
 
-- No source names Cape Trelawney or maps a document/folder to it. NOT FOUND in these sources.
+- The `dlc01` pack (18 islands, all `moderate_*`) is the Cape pack: the shipped session map
+  `data/dlc01/sessions/maps/sunken_treasures/...` places it, and the island region key is
+  **Moderate**, ambient `Moderate_01_warm.xml` (§D1.7). "Cape Trelawney" is the player-facing name of
+  the Sunken Treasures region; the string itself is not in these documents, so the name is INFERRED
+  from the DLC folder and the Moderate region, but the folder mapping is shipped data. The earlier
+  "no source maps a document/folder to it" was wrong (corrected 2026-11-29 with the 301-island scan:
+  `dlc01/moderate` = 18 islands, region Moderate; `--list-islands` prints it).
 
 #### D1.7 Region unresolved
 
@@ -9018,10 +9024,16 @@ Further corrections from the same sweep (details in §E):
 |---|---|---|---|---|
 | `moderate_l_01` | Old World | 1.0 | (0.002, 0.018, 0.056) | — |
 | `colony01_l_01` | New World | **0.5** | (0.004, 0.038, 0.13) | `cWaterColorDeep` (0.0036972, 0.0384727, 0.1303519) and `cCausticsIntensity` **0.5** on 100367 |
-| `colony02_l_01` | Cape | 0.5 | (0.001, 0.019, 0.029) | — |
+| `colony02_l_01` | Enbesa (Region **Africa**, SessionSouthAmerica) | 0.5 | (0.001, 0.019, 0.029) | — |
 | `colony03_a01_01` | Arctic | 0.15 | (0.005, 0.017, 0.037) | — |
 
 Captured colour and intensity are reproduced from the shipped documents: the caustics strength is data-driven, not a viewer constant.
+
+**Corrected 2026-11-29 (headless runs):** the `colony02_l_01` row was labelled "Cape". Its shipped
+region is **Africa** (`SessionSouthAmerica`, ambient `Colony_02.xml`, caustics 0.5): Enbesa, not the
+Cape. The Cape is `moderate_c_01`, which resolves region **Moderate**, ambient `Moderate_01_warm.xml`,
+caustics **1.0** — so the old "0.5 New World/Cape" shorthand is now "0.5 New World/Enbesa" in §K.8,
+§K.X4 and §K.X7; the Cape belongs with Moderate (1.0). The 0.5 values in this table are unchanged.
 
 ### K.D1. Which profile a capture belongs to — by colour (former DATA.md §1.3)
 

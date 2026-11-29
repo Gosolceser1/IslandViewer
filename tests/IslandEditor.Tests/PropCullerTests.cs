@@ -14,7 +14,7 @@ public class PropCullerTests
 	private static readonly Vector3 Camera = Vector3.Zero;
 
 	private static PropCuller Culler(float viewDistance = 100f, float fade = 1f, float minPixels = 0f, bool enabled = true) =>
-		new(viewDistance, fade, minPixels, verticalFov: MathF.PI / 2f, viewportHeight: 1000, distanceCullsEnabled: enabled);
+		new(viewDistance, fade, minPixels, verticalFov: MathF.PI / 2f, distanceCullsEnabled: enabled);
 
 	[Fact]
 	public void A_prop_inside_the_view_distance_is_drawn()

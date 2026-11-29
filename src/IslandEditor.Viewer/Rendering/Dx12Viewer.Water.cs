@@ -243,7 +243,7 @@ public sealed partial class Dx12Viewer
 		_device.GetCopyableFootprints(description, 0, 1, 0, footprints, rowCounts, rowSizes, out ulong totalBytes);
 		ID3D12Resource upload = CreateTransferBuffer(totalBytes);
 		Span<byte> mapped = upload.Map<byte>(0, (int)totalBytes);
-		bool compressed = format is Format.BC6H_Sf16 or Format.BC6H_Uf16;
+		bool compressed = format is Format.BC6H_Sf16 or Format.BC6H_Uf16 or Format.BC3_UNorm;
 		int bytesPerRow = compressed ? Math.Max(1, (width + 3) / 4) * 16 : width * (format == Format.R8G8B8A8_UNorm ? 4 : 1);
 		int rows = compressed ? Math.Max(1, (height + 3) / 4) : height;
 		uint rowPitch = footprints[0].Footprint.RowPitch;
@@ -314,6 +314,23 @@ public sealed partial class Dx12Viewer
 			noise = PlaceholderVolume("cNoiseTex3D", "noise_3d.dds did not resolve", [0], Format.R8_UNorm, 1, 1, 1);
 		}
 
+		// Rain ripple bump: the engine opens data/graphics/effects/environment/rainsplash2_bump.dds
+		// (EngineWaterTextures.RippleBump, 0x141ec377a) for cWaterRippleBumpMap. It ships as a
+		// 256x256x16 DXT5 volume; ApplyRainRipples samples it only when cRainDensity > 0, but the
+		// binding is part of the ocean's global table whether it is read this frame or not.
+		ID3D12Resource? ripple = null;
+		byte[]? rippleBytes = EngineWaterTextures.Read(textureReader, EngineWaterTextures.RippleBump, out string ripplePath);
+		if (rippleBytes != null && RawDds.TryParse(rippleBytes, out RawDds? rippleDds) && rippleDds != null
+			&& rippleDds.Format == Format.BC3_UNorm && rippleDds.Depth > 1)
+		{
+			ripple = UploadWaveVolume(rippleBytes[rippleDds.Offsets[0]..], rippleDds.Format, rippleDds.Width, rippleDds.Height, rippleDds.Depth);
+			Console.WriteLine($"water    cWaterRippleBumpMap <- {ripplePath}  {rippleDds.Width}x{rippleDds.Height}x{rippleDds.Depth} {rippleDds.Format}  (global t16; rain only)");
+		}
+		else
+		{
+			Log.Omission("RO-WATER", "water.ripple", $"{ripplePath} did not resolve as a BC3 volume; cWaterRippleBumpMap is a null view and rain ripples are absent (functions_water.fxh:250-275)");
+		}
+
 		// Flow: the island's WaterFlow grid, 4 bytes per cell (functions_water.fxh:56-63).
 		ID3D12Resource? flowTexture;
 		if (flow != null && flow.Width > 0 && flow.Height > 0 && flow.Data.Length >= flow.Cells * 4)
@@ -334,9 +351,11 @@ public sealed partial class Dx12Viewer
 		_waterFoamTexture?.Dispose();
 		_waterFlowTexture?.Dispose();
 		_noiseVolume?.Dispose();
+		_rippleVolume?.Dispose();
 		_waterFoamTexture = foam;
 		_waterFlowTexture = flowTexture;
 		_noiseVolume = noise;
+		_rippleVolume = ripple;
 		_water?.WriteFoamSrvs(_srvHeap, foam, Format.BC7_UNorm, flowTexture, noise);
 	}
 
@@ -777,5 +796,6 @@ public sealed partial class Dx12Viewer
 			$"DIAG     river gates over {count:N0} flow texel(s): flow.a min {aMin:0.000} mean {aSum / count:0.000} max {aMax:0.000}; normal gate mean {gateSum / count:0.000} ({normalFull:N0} at full); WaterInfos.a > 0 on {infosHit:N0} (mean {paintSum / count:0.000}); foamIntensity before border boost mean {foamSum / count:0.000} (water_inland_water.fx:671, 692-696)"));
 	}
 }
+
 
 

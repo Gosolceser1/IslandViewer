@@ -34,6 +34,14 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private const float ShippedShadowAlphaRefDefault = 0.3f;
 
+	/// <summary>
+	/// data/shaders/fx/prop_terrain.fx:136-143: <c>cTerrainTexRepetition</c> declares
+	/// <c>default 4.0</c>; this is the shipped effect default the material inherits when it omits
+	/// <c>&lt;TerrainRepetition&gt;</c> (the loader reports the omission). Named so the value is not a
+	/// bare literal (ANNO1800-25 §1.1).
+	/// </summary>
+	private const float ShippedTerrainRepetitionDefault = 4f;
+
 	/// <summary>data/shaders/fx/prop_decal.fx: <c>int cAlignOnWater { min 0, max 2, default 2 }</c> (0=OFF, 1=Y, 2=XYZ) - the decal effect's own default.</summary>
 	private const float ShippedDecalAlignOnWaterDefault = 2f;
 
@@ -341,7 +349,7 @@ public sealed partial class Dx12Viewer
 				TripleIndex = triple,
 				// prop_terrain.fx:136-143: cTerrainTexRepetition, the effect's declared default 4.0
 				// when the material omits it (reported by the loader). 0 = terrain material off.
-				TerrainRepetition = terrainMaterial ? model.Material.TerrainRepetition ?? 4f : 0f,
+				TerrainRepetition = terrainMaterial ? model.Material.TerrainRepetition ?? ShippedTerrainRepetitionDefault : 0f,
 				// cNormalSkirtHeight feeds the grit skirt (functions_terrain.fxh:457-465) and the terrain
 				// normal blend (prop_terrain.fx:457-466, :493-506); Terrain effect only.
 				TerrainSkirtHeight = terrainProp ? model.Material.NormalSkirtHeight : 0f,
@@ -751,7 +759,7 @@ public sealed partial class Dx12Viewer
 			Log.Omission("RO-PROP-FADE", "props.fade.prepass",
 				"props    distance fade: data0.w carries only the LOD cross-fade (0x141d82d40, PropFadeState); the per-instance distance alpha of 0x141da6d90 (ANNO1800-11 §6.2) is not fed: its radius is min(cell², OV²/m) with the cluster cell size (0x141eba140) NOT FOUND numerically, and it has no else branch (an instance past R keeps its last alpha), so reproducing it needs the cluster hand-off the viewer does not match; the dither itself runs in the compiled NormalsDepth pre-pass (GetDistanceAlpha/cGrassViewDistance is dead code: its call sites prop_terrain_object.fxh:478-487 and :807-816 are commented out)");
 		}
-		var culler = new PropCuller(objectViewDistance, propFadeMultiplier, minimumObjectSizeInPixels, _camera.FieldOfView, _height, distanceCullsEnabled: !screenshot || ShippedDiag("cull"));
+		var culler = new PropCuller(objectViewDistance, propFadeMultiplier, minimumObjectSizeInPixels, _camera.FieldOfView, distanceCullsEnabled: !screenshot || ShippedDiag("cull"));
 		// The parser squares LODDistances into settings+0xd4..+0xe4 (0x141c72425..0x141c72469).
 		float[] squaredLodDistances = quality != null && tier < quality.LodDistances.Count
 			? quality.LodDistances[tier].Select(distance => distance * distance).ToArray()

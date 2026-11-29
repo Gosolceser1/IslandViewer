@@ -43,6 +43,7 @@ public static class IslandCatalog
 		int MapSizeY,
 		int ActiveGridX,
 		int ActiveGridY,
+		RectI ActiveMapRect,
 		int EditorFileVersion);
 
 	public sealed record Catalog(IReadOnlyList<Entry> Entries, int Unreadable, int WithoutContainer);
@@ -129,6 +130,32 @@ public static class IslandCatalog
 			byte[] mapSize = Content(document, "MapSize");
 			int mapSizeX = mapSize.Length >= 4 ? BinaryPrimitives.ReadInt32LittleEndian(mapSize) : 0;
 			int mapSizeY = mapSize.Length >= 8 ? BinaryPrimitives.ReadInt32LittleEndian(mapSize.AsSpan(4)) : 0;
+			// ActiveMapRect is the 16-byte root attribute engine-a7minfo-activemaprect.tsv decoded on
+			// 301/301 islands: x0, y0, x1, y1 in map cells (the interleaved order; the split order is
+			// invalid on 142). 252/301 islands are smaller than the map. The engine uses it as the
+			// playable/frame region; the viewer reads it here and does not frame with it yet (C15).
+			byte[] activeRect = Content(document, "ActiveMapRect");
+			RectI activeMapRect;
+			if (activeRect.Length >= 16)
+			{
+				activeMapRect = new RectI(
+					BinaryPrimitives.ReadInt32LittleEndian(activeRect),
+					BinaryPrimitives.ReadInt32LittleEndian(activeRect.AsSpan(4)),
+					BinaryPrimitives.ReadInt32LittleEndian(activeRect.AsSpan(8)),
+					BinaryPrimitives.ReadInt32LittleEndian(activeRect.AsSpan(12)));
+				if (activeMapRect.Left < 0 || activeMapRect.Top < 0
+					|| activeMapRect.Right > mapSizeX || activeMapRect.Bottom > mapSizeY
+					|| activeMapRect.Right <= activeMapRect.Left || activeMapRect.Bottom <= activeMapRect.Top)
+				{
+					Console.WriteLine($"NOT FOUND  {path}: ActiveMapRect {activeMapRect.Left} {activeMapRect.Top} {activeMapRect.Right} {activeMapRect.Bottom} is not inside MapSize {mapSizeX}x{mapSizeY}; the full map is the neutral rect");
+					activeMapRect = new RectI(0, 0, mapSizeX, mapSizeY);
+				}
+			}
+			else
+			{
+				Console.WriteLine($"NOT FOUND  {path}: ActiveMapRect is absent; the full MapSize is the neutral rect");
+				activeMapRect = new RectI(0, 0, mapSizeX, mapSizeY);
+			}
 			FileDbNode? grid = document.Nodes().FirstOrDefault(node => string.Equals(node.Path, "ActiveMapGrid", StringComparison.Ordinal));
 			int gridX = U32(grid?.Attribute("x"));
 			int gridY = U32(grid?.Attribute("y"));
@@ -158,6 +185,7 @@ public static class IslandCatalog
 				mapSizeY,
 				gridX,
 				gridY,
+				activeMapRect,
 				editorVersion));
 		}
 		return new Catalog(entries, unreadable, withoutContainer);
@@ -222,6 +250,9 @@ public static class IslandCatalog
 		FileDbDocument document = FileDbDocument.Read(source.Read(entry.InfoPath), profile.FileDb, entry.InfoPath);
 		byte[] mapSize = Content(document, "MapSize");
 		ReaderTrace.Field(entry.InfoPath, "MapSize", mapSize, $"{entry.MapSizeX} x {entry.MapSizeY} world unit(s)");
+		byte[] activeRect = Content(document, "ActiveMapRect");
+		ReaderTrace.Field(entry.InfoPath, "ActiveMapRect", activeRect,
+			$"{entry.ActiveMapRect.Left} {entry.ActiveMapRect.Top} {entry.ActiveMapRect.Right} {entry.ActiveMapRect.Bottom}");
 		FileDbNode? grid = document.Nodes().FirstOrDefault(node => string.Equals(node.Path, "ActiveMapGrid", StringComparison.Ordinal));
 		if (grid?.Attribute("x") is { } x)
 		{

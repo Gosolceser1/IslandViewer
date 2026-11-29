@@ -25,6 +25,7 @@ public sealed partial class PropScene
 		int MaterialIndexBound,
 		int DiffuseResolved,
 		int DiffuseMissing,
+		int DiffuseDisabled,
 		int TerrainMaterialResolved,
 		int TerrainPropNormalResolved,
 		int TerrainPropNormalMissing,
@@ -52,6 +53,7 @@ public sealed partial class PropScene
 		int materialIndexBound = 0;
 		int diffuseResolved = 0;
 		int diffuseMissing = 0;
+		int diffuseDisabled = 0;
 		int terrainMaterialResolved = 0;
 		int terrainPropNormalResolved = 0;
 		int terrainPropNormalMissing = 0;
@@ -76,6 +78,7 @@ public sealed partial class PropScene
 			materialIndexBound,
 			diffuseResolved,
 			diffuseMissing,
+			diffuseDisabled,
 			terrainMaterialResolved,
 			terrainPropNormalResolved,
 			terrainPropNormalMissing,
@@ -141,8 +144,12 @@ public sealed partial class PropScene
 					$"{descriptorPath}: mesh instance material index {materialIndex} but the descriptor declares {descriptor.Materials.Count} material(s); Materials[0] used");
 			}
 		}
-		string? diffuse = ResolveTexture(source, material.DiffusePath);
-		if (material.DiffusePath != null)
+		string? diffuse = material.DiffuseEnabled ? ResolveTexture(source, material.DiffusePath) : null;
+		if (!material.DiffuseEnabled)
+		{
+			diffuseDisabled++;
+		}
+		else if (material.DiffusePath != null)
 		{
 			if (diffuse != null) diffuseResolved++; else diffuseMissing++;
 		}
@@ -267,7 +274,7 @@ public sealed partial class PropScene
 			Mesh = mesh,
 			LevelMeshes = ReadLevelMeshes(source, descriptor.MeshFileName, level => ReferenceEquals(mesh, shippedMesh) ? level : NegateTangents(level)),
 			LevelPaths = LevelPathList(descriptor.MeshFileName),
-			Material = material,
+			Material = material.DiffuseEnabled ? material : material with { DiffuseColor = material.DiffuseColor * ObjectConfig.DiffuseDisabledValue },
 			DiffusePath = diffuse,
 			NormalPath = propNormal,
 			MetallicPath = propMetallic,

@@ -57,17 +57,25 @@ public static class DdsTexture
 		bool dx10 = (pixelFlags & 0x4) != 0 && fourCc == 0x30315844u; // "DX10"
 		int dataOffset = 128 + (dx10 ? 20 : 0);
 		string format;
+		uint dxgiFormat = 0;
 		if (dx10)
 		{
-			uint dxgi = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(128));
-			format = dxgi switch
+			dxgiFormat = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(128));
+			// The engine refuses every TYPELESS and SNORM variant (`0x141db9642`, ANNO1800-05 §6.2):
+			// only the typed UNORM/SRGB ids are accepted. Decoding a SNORM block as UNORM (the old
+			// 79/80/81 -> BC4 rule) reads a different image than the engine samples, so the signed and
+			// typeless ids are refused here too instead of being silently reinterpreted.
+			format = dxgiFormat switch
 			{
-				70 or 71 or 72 => "BC1",
-				73 or 74 or 75 => "BC2",
-				76 or 77 or 78 => "BC3",
-				79 or 80 or 81 => "BC4",
-				82 or 83 or 84 => "BC5",
-				_ => $"DXGI {dxgi}",
+				70 or 73 or 76 or 79 or 82 => "TYPELESS",
+				71 or 72 => "BC1",
+				74 or 75 => "BC2",
+				77 or 78 => "BC3",
+				80 => "BC4",
+				81 => "BC4_SNORM",
+				83 => "BC5",
+				84 => "BC5_SNORM",
+				_ => $"DXGI {dxgiFormat}",
 			};
 		}
 		else if ((pixelFlags & 0x4) != 0)
@@ -94,35 +102,61 @@ public static class DdsTexture
 		}
 
 		byte[] rgba = new byte[width * height * 4];
+		// A DDS can be a 2D array or a volume; DdsImage is one 2D surface, so only slice 0 is decoded.
+		// Two shipped files are affected (damage_interior_diff_0.dds array x2, rainsplash2_bump.dds
+		// 256x256x16); the reduction used to be silent, so it is reported here (ANNO1800-05 §6.2).
+		int declaredDepth = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(24));
+		int arraySize = dx10 && bytes.Length >= 148 ? BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(140)) : 1;
+		int slices = Math.Max(Math.Max(declaredDepth, 1), Math.Max(arraySize, 1));
+		if (slices > 1)
+		{
+			Log.Omission("RO-TEXTURE", "dds.slice", $"{width}x{height} {format}: {slices} slice(s)/array element(s); DdsTexture decodes slice 0 only");
+		}
+		bool decoded;
 		switch (format)
 		{
 			case "BC1":
-				DecodeBc1(bytes, dataOffset, width, height, rgba);
+				decoded = DecodeBc1(bytes, dataOffset, width, height, rgba);
 				break;
 			case "BC2":
-				DecodeBc2(bytes, dataOffset, width, height, rgba);
+				decoded = DecodeBc2(bytes, dataOffset, width, height, rgba);
 				break;
 			case "BC3":
-				DecodeBc3(bytes, dataOffset, width, height, rgba);
+				decoded = DecodeBc3(bytes, dataOffset, width, height, rgba);
 				break;
 			case "BC4":
-				DecodeBc4(bytes, dataOffset, width, height, rgba, twoChannel: false);
+				decoded = DecodeBc4(bytes, dataOffset, width, height, rgba, twoChannel: false);
 				break;
 			case "BC5":
-				DecodeBc4(bytes, dataOffset, width, height, rgba, twoChannel: true);
+				decoded = DecodeBc4(bytes, dataOffset, width, height, rgba, twoChannel: true);
 				break;
 			case "RGBA8":
 			case "RGB8":
-				DecodeUncompressed(bytes, dataOffset, width, height, rgba, format == "RGBA8" ? 4 : 3, rMask, gMask, bMask, aMask);
+				decoded = DecodeUncompressed(bytes, dataOffset, width, height, rgba, format == "RGBA8" ? 4 : 3, rMask, gMask, bMask, aMask);
 				break;
+			case "TYPELESS":
+			case "BC4_SNORM":
+			case "BC5_SNORM":
+				// The engine refuses these ids (`0x141db9642`); decoding them as UNORM would produce a
+				// different image from the one the engine samples (ANNO1800-05 §6.2).
+				error = $"dxgiFormat {dxgiFormat} is refused by the engine (typeless/signed BCn); not decoded";
+				return null;
 			default:
 				error = $"unsupported format {format}";
 				return null;
 		}
+		if (!decoded)
+		{
+			// A short file used to yield a partial image with the missing blocks left black and a
+			// success result. The engine's decoder stops at the declared level, so a file that cannot
+			// fill mip 0 is refused here rather than rendered as a truncated texture (ANNO1800-05 §5).
+			error = $"truncated {format}: the file ends before the last block/texel of mip 0";
+			return null;
+		}
 		return new DdsImage(width, height, rgba, format);
 	}
 
-	private static void DecodeBc1(byte[] bytes, int offset, int width, int height, byte[] rgba)
+	private static bool DecodeBc1(byte[] bytes, int offset, int width, int height, byte[] rgba)
 	{
 		// One 4-entry colour table per call, reused for every block. The previous form allocated a
 		// new (byte,byte,byte)[4] per 4x4 block: 16,384 allocations per 512^2 page, 8.5 M across the
@@ -134,19 +168,20 @@ public static class DdsTexture
 			{
 				if (offset + 8 > bytes.Length)
 				{
-					return;
+					return false;
 				}
 				ushort c0 = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(offset));
 				ushort c1 = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(offset + 2));
 				uint bits = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset + 4));
 				offset += 8;
-				FillColours(c0, c1, colors);
-				WriteBc1Block(bits, c0, c1, colors, bx, by, width, height, rgba);
+				FillColours(c0, c1, colors, fourColorAlways: false);
+				WriteBc1Block(bits, c0, c1, colors, bx, by, width, height, rgba, bc1Alpha: true);
 			}
 		}
+		return true;
 	}
 
-	private static void DecodeBc2(byte[] bytes, int offset, int width, int height, byte[] rgba)
+	private static bool DecodeBc2(byte[] bytes, int offset, int width, int height, byte[] rgba)
 	{
 		Span<(byte R, byte G, byte B)> colors = stackalloc (byte, byte, byte)[4];
 		for (int by = 0; by < height; by += 4)
@@ -155,14 +190,14 @@ public static class DdsTexture
 			{
 				if (offset + 16 > bytes.Length)
 				{
-					return;
+					return false;
 				}
 				ulong alphaBits = BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(offset));
 				ushort c0 = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(offset + 8));
 				ushort c1 = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(offset + 10));
 				uint bits = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset + 12));
-				FillColours(c0, c1, colors);
-				WriteBc1Block(bits, c0, c1, colors, bx, by, width, height, rgba);
+				FillColours(c0, c1, colors, fourColorAlways: true);
+				WriteBc1Block(bits, c0, c1, colors, bx, by, width, height, rgba, bc1Alpha: false);
 				for (int y = 0; y < 4; y++)
 				{
 					for (int x = 0; x < 4; x++)
@@ -180,9 +215,10 @@ public static class DdsTexture
 				offset += 16;
 			}
 		}
+		return true;
 	}
 
-	private static void DecodeBc3(byte[] bytes, int offset, int width, int height, byte[] rgba)
+	private static bool DecodeBc3(byte[] bytes, int offset, int width, int height, byte[] rgba)
 	{
 		Span<(byte R, byte G, byte B)> colors = stackalloc (byte, byte, byte)[4];
 		Span<byte> alphas = stackalloc byte[8];
@@ -192,14 +228,14 @@ public static class DdsTexture
 			{
 				if (offset + 16 > bytes.Length)
 				{
-					return;
+					return false;
 				}
 				DecodeAlphaBlock(bytes, offset, alphas);
 				ushort c0 = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(offset + 8));
 				ushort c1 = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(offset + 10));
 				uint bits = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset + 12));
-				FillColours(c0, c1, colors);
-				WriteBc1Block(bits, c0, c1, colors, bx, by, width, height, rgba);
+				FillColours(c0, c1, colors, fourColorAlways: true);
+				WriteBc1Block(bits, c0, c1, colors, bx, by, width, height, rgba, bc1Alpha: false);
 				for (int y = 0; y < 4; y++)
 				{
 					for (int x = 0; x < 4; x++)
@@ -217,9 +253,10 @@ public static class DdsTexture
 				offset += 16;
 			}
 		}
+		return true;
 	}
 
-	private static void DecodeBc4(byte[] bytes, int offset, int width, int height, byte[] rgba, bool twoChannel)
+	private static bool DecodeBc4(byte[] bytes, int offset, int width, int height, byte[] rgba, bool twoChannel)
 	{
 		int blockSize = twoChannel ? 16 : 8;
 		Span<byte> first = stackalloc byte[8];
@@ -230,7 +267,7 @@ public static class DdsTexture
 			{
 				if (offset + blockSize > bytes.Length)
 				{
-					return;
+					return false;
 				}
 				DecodeAlphaBlock(bytes, offset, first);
 				if (twoChannel)
@@ -265,6 +302,7 @@ public static class DdsTexture
 				offset += blockSize;
 			}
 		}
+		return true;
 	}
 
 	private static void DecodeAlphaBlock(byte[] bytes, int offset, Span<byte> values)
@@ -291,13 +329,17 @@ public static class DdsTexture
 		}
 	}
 
-	private static void FillColours(ushort c0, ushort c1, Span<(byte R, byte G, byte B)> colors)
+	private static void FillColours(ushort c0, ushort c1, Span<(byte R, byte G, byte B)> colors, bool fourColorAlways)
 	{
 		(byte r0, byte g0, byte b0) = Rgb565(c0);
 		(byte r1, byte g1, byte b1) = Rgb565(c1);
 		colors[0] = (r0, g0, b0);
 		colors[1] = (r1, g1, b1);
-		if (c0 > c1)
+		// BC2/BC3 colour blocks always use the four-colour table, even when c0 <= c1: only BC1 has the
+		// three-colour + transparent-black mode (DXT spec; the engine's BC2/BC3 cases decode the full
+		// table). Using the BC1 rule here made BC2/BC3 texels with c0 <= c1 read the half colour and
+		// transparent black instead of the 2/3 and 1/3 blends (ANNO1800-05 §6.2).
+		if (fourColorAlways || c0 > c1)
 		{
 			colors[2] = ((byte)((2 * r0 + r1) / 3), (byte)((2 * g0 + g1) / 3), (byte)((2 * b0 + b1) / 3));
 			colors[3] = ((byte)((r0 + 2 * r1) / 3), (byte)((g0 + 2 * g1) / 3), (byte)((b0 + 2 * b1) / 3));
@@ -309,7 +351,7 @@ public static class DdsTexture
 		}
 	}
 
-	private static void WriteBc1Block(uint bits, ushort c0, ushort c1, Span<(byte R, byte G, byte B)> colors, int bx, int by, int width, int height, byte[] rgba)
+	private static void WriteBc1Block(uint bits, ushort c0, ushort c1, Span<(byte R, byte G, byte B)> colors, int bx, int by, int width, int height, byte[] rgba, bool bc1Alpha)
 	{
 		for (int y = 0; y < 4; y++)
 		{
@@ -327,7 +369,8 @@ public static class DdsTexture
 				rgba[at] = r;
 				rgba[at + 1] = g;
 				rgba[at + 2] = b;
-				rgba[at + 3] = (c0 <= c1 && index == 3) ? (byte)0 : (byte)255;
+				// The transparent index-3 texel is a BC1-only rule; BC2/BC3 carry alpha in their own block.
+				rgba[at + 3] = bc1Alpha && c0 <= c1 && index == 3 ? (byte)0 : (byte)255;
 			}
 		}
 	}
@@ -340,7 +383,7 @@ public static class DdsTexture
 	// B8G8R8A8 the engine therefore samples red and blue exchanged, and for the 2 alpha-only 8-bpp
 	// files it reads alpha as red. This decoder keeps honouring the mask the file states;
 	// docs/anno1800/ANNO1800-05-TEXTURES-DDS-PNG.md §8 records the difference instead of reproducing the engine's swap.
-	private static void DecodeUncompressed(byte[] bytes, int offset, int width, int height, byte[] rgba, int bytesPerPixel, uint rMask, uint gMask, uint bMask, uint aMask)
+	private static bool DecodeUncompressed(byte[] bytes, int offset, int width, int height, byte[] rgba, int bytesPerPixel, uint rMask, uint gMask, uint bMask, uint aMask)
 	{
 		for (int y = 0; y < height; y++)
 		{
@@ -349,7 +392,7 @@ public static class DdsTexture
 				int at = offset + (y * width + x) * bytesPerPixel;
 				if (at + bytesPerPixel > bytes.Length)
 				{
-					return;
+					return false;
 				}
 				uint value = bytesPerPixel == 4
 					? BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(at))
@@ -361,6 +404,7 @@ public static class DdsTexture
 				rgba[o + 3] = aMask == 0 ? (byte)255 : Extract(value, aMask);
 			}
 		}
+		return true;
 	}
 
 	private static byte Extract(uint value, uint mask)
@@ -382,6 +426,9 @@ public static class DdsTexture
 		int r = (value >> 11) & 0x1F;
 		int g = (value >> 5) & 0x3F;
 		int b = value & 0x1F;
-		return ((byte)((r * 255 + 15) / 31), (byte)((g * 255 + 31) / 63), (byte)((b * 255 + 15) / 31));
+		// Hardware expands 5/6-bit endpoints by bit replication, not by a multiply-and-round:
+		// 5 bits -> (v << 3) | (v >> 2), 6 bits -> (v << 2) | (v >> 4). The old (v * 255 + 15) / 31
+		// form differed by up to 6 LSB from the hardware decode (ANNO1800-05 §5 item 2).
+		return ((byte)((r << 3) | (r >> 2)), (byte)((g << 2) | (g >> 4)), (byte)((b << 3) | (b >> 2)));
 	}
 }

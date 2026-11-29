@@ -638,6 +638,20 @@ public sealed partial class Dx12Viewer
 			}
 			ShippedSrv(Handle(start, increment, Srv(11)), _shippedHeightTexture ?? _propHeightTexture);
 			ShippedSrv(Handle(start, increment, Srv(12)), _tintTexture);
+			// t16 cWaterRippleBumpMap (constants.fxh:323, register t16): the engine opens
+			// data/graphics/effects/environment/rainsplash2_bump.dds at 0x141ec377a and the shipped
+			// applyRainRipples samples it only when cRainDensity > 0. The global table holds the shipped
+			// 256x256x16 BC3 volume; a 3D descriptor is required here, not a 2D null.
+			if (_rippleVolume != null)
+			{
+				_device.CreateSrvNoted(_rippleVolume, new ShaderResourceViewDescription
+				{
+					Format = Format.BC3_UNorm,
+					ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture3D,
+					Shader4ComponentMapping = ShaderComponentMapping.Default,
+					Texture3D = new Texture3DShaderResourceView { MostDetailedMip = 0, MipLevels = 1 },
+				}, Handle(start, increment, Srv(16)));
+			}
 			// t22 cOcclusionProbeTex, constants.fxh:331. Without a volume cLSAOFactor stays 0 and the shader does not sample it.
 			WriteOcclusionSrv(Handle(start, increment, Srv(22)));
 			if (_irradiance0 != null && !(terrain && ShippedDiag("noirr")))

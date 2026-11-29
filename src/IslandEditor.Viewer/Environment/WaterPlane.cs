@@ -1,4 +1,5 @@
 using System.Numerics;
+using IslandEditor.Sequence;
 
 namespace IslandEditor.Viewer;
 
@@ -26,4 +27,7 @@ public sealed record WaterPlane(
 	OceanFftConstants? Fft = null,
 	// Region <CausticsIntensity> (cbPerFrame cCausticsIntensity). Null when the document does not
 	// carry it: the caustics term then reports NOT FOUND instead of using a plausible number.
-	float? CausticsIntensity = null);
+	float? CausticsIntensity = null,
+	// The document record the plane was built from, so the inspector can print the authored values
+	// beside the engine's derived cbuffer values (<WaveAmplitude> 0.25 beside cWaveAmplitude 2.5e-9).
+	AmbientWater? Document = null);

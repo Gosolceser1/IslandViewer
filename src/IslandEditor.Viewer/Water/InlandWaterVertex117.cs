@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using Vortice.DXGI;
 using IslandEditor.Core.Games;
+using IslandEditor.Core.Logging;
 using IslandEditor.Sequence;
 
 namespace IslandEditor.Viewer;
@@ -132,6 +133,20 @@ public static class InlandWaterStrip117
 		if (knots.Count < 2)
 		{
 			return vertices;
+		}
+		int missingWidth = 0;
+		foreach (WaterKnot knot in knots)
+		{
+			if (knot.Width is null)
+			{
+				missingWidth++;
+			}
+		}
+		if (missingWidth > 0)
+		{
+			// Width is a shipped field on every 117 river knot; 0 is the neutral offset, not content, so
+			// the substitution is reported instead of silently squashing the ribbon (ANNO1800-25 §1.2).
+			Log.Omission("RO-WATER", "water.inland.117.width", $"{missingWidth} of {knots.Count} 117 river knot(s) have no Width; their strip offset is 0");
 		}
 		float u = 0f;
 		for (int k = 0; k < knots.Count; k++)

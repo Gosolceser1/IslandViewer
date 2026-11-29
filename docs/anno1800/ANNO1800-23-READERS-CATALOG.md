@@ -3438,6 +3438,22 @@ The 512-byte `DecalMapping` file (§49.4) is exactly 256 x 2 bytes, the same 16 
 that fills a block's 256-entry table from that file (and how the 8-neighbour mask selects the entry) is
 still **OPEN**; `UpdateVariationMap` `0x140c61a20` writes per-cell variation bits, not the mapping table.
 
+**What `BuildCursor` itself does (HLIL read 2026-11-29, INFERRED where the decompiler folds globals):**
+the list it walks is `map+0x28 + mode*0x40`, a per-mode 0x40-byte list header (mode 1/2/3 from
+`BuildStreets`), not the whole grid. Per list entry it computes `x = entry[2] % width`,
+`y = entry[2] / height`, reads the tile id from the block table, and when the tile differs from the
+previous entry allocates a 0x18 cursor node, dedupes it in a hash set keyed by
+`FNV1a(tile ^ 0xcbf29ce484222325, mode)` and links it into the list. `sub_140c5fa70` then applies the
+usage delta per street descriptor (`map+0x278`, stride 0x40): +1 for the entry's own id, -1 for the
+neighbour id. Both are cursor/usage passes; neither writes the per-node vertex buffer, so §49.10's
+missing writer is still the tile->vertex/UV step.
+
+The map-side **connection pass** is `sub_140c5f4d0` (**INFERRED**, 23 callers including `BuildStreets`
+twice and `BuildCursor`): for each cursor entry it scans the 3x3 neighbourhood (`|dx|,|dy| <= 1`),
+inserts the neighbouring cell indices into the set at `map+0x230` (`sub_140148770`), and keeps the
+entries whose street descriptor has `+0x34 & 2`. That is the closest thing found to the §49.4 job-S2
+"which cells are connected" rule; it still does not write `node+0x70`.
+
 ### 49.2 The ids on campaign_colony01_prosperity_01
 
 | StreetID | cells | asset (GUID, name) | cfg | DecalMapping | DecalVariation |
@@ -3494,6 +3510,33 @@ shipped binary counterpart**, so they cannot be decoded by regeneration; measure
 commented rows `#S` / `#C`. In `quay_new_var.txt` the `M` row's third number equals the count of ids that follow
 before the last two columns (2, 3, 4); in `streetdecal_var.txt` it is 1 with 4 ids following, so that reading does
 not hold across files. Column meanings: NOT FOUND (job S3 needs the exe reader).
+
+### 49.10 Draw buffer and segment group (2026-11-29)
+
+The per-bucket draw in `FUN_141dcbe40` ends in
+`(*(*r12 + 0xa8))(r12, 6 * seg[2], 6 * seg[1], baseVertex, 0)`, and for style 5 the factor is **8**
+instead of 6 (**CONFIRMED**, instructions at the tail of `0x141dcbe40`). So the node's vertex buffer is
+`node+0x70` (`+0x08` = size, low 16 bits; `+0x0c` = stride; the quotient `size / stride` is passed as
+the draw's fourth argument), and `seg[1]`/`seg[2]` are the first unit and the unit count of that
+segment inside it. One unit is **6 non-indexed vertices** (two triangles; 8 for style 5), consistent
+with one quad per street cell (**INFERRED**); that is the shape the missing builder must write as
+`StreetVertex` 36 B / `StreetTangentVertex` 24 B.
+
+The cell side of the same records (**INFERRED** layout): `FUN_141d0fa20(cell, segmentKey, index, ...)`
+walks `cell+0x78`, a vector of pointers to segment groups; it finds the 0x1c-byte record that belongs
+to `segmentKey`, erases it, and on a bounds change calls `FUN_141d0fc40(group, group, bounds)`, which
+recomputes the group bounds from 0x4c-byte segment records (centre +/- extents; `+0`, `+0xc`, `+0x14`,
+`+0x18`, `+0x30`...). Neither function writes vertices: the writer of `node+0x70` is still **NOT FOUND**,
+and that writer is the tile->vertex/UV step §49.5 is missing.
+
+**Resource slots (2026-11-29, store scan).** A Capstone scan of `0x141d00000..0x141dd0000` for
+constant-displacement writes found 298 hits in 154 functions. Around the street node they resolve to
+three roles, and none of them is the builder: `sub_141dcc3e0` **resets** the object (`memset(+0x70, 0,
+0x28)`, `+0x60/+0x68 = 1.0f`), `sub_141dc6880` **releases** the four resource handles at
+`+0x70/+0x78/+0x88/+0x90` (vtable `+0xe8`/`+0xf0`), and `sub_141d11b90`/`sub_141d10d40` maintain the
+neighbour bounds and bucket. `+0x70` is therefore a resource handle (vertex/index buffer or texture),
+not inline vertex data; the create/store site is not a constant-displacement `mov [reg+0x70]` in that
+window, so the next probe is the function that calls the resource create and stores its result.
 
 ## 50. Grass and prop distance fade — the pixel-shader path is dead code (2026-11-27, corrected)
 

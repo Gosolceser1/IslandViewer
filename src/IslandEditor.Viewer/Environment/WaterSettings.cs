@@ -21,17 +21,32 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public static class WaterSettings
 {
-	public static WaterPlane? Load(GameIsland island, IGameDataSource source, GameProfile profile, TerrainMesh mesh)
+	/// <param name="loaded">
+	/// The <c>&lt;Water&gt;</c> block the island loader already parsed into
+	/// <see cref="IslandAmbient.Water"/> (one read of the gamedata and the ambient document). Null
+	/// falls back to reading the island's own <c>gamedata.data</c> and ambient here; the values are
+	/// parsed by the same reader either way.
+	/// </param>
+	public static WaterPlane? Load(GameIsland island, IGameDataSource source, GameProfile profile, TerrainMesh mesh, AmbientWater? loaded = null)
 	{
-		string gamedataPath = island.BundlePath + "|gamedata.data";
-		if (!source.TryFind(gamedataPath, out _))
+		AmbientWater? ambient = loaded;
+		if (ambient == null)
 		{
-			Log.NotFound("NF-WATER", "water.gamedata", "gamedata.data (water colour); the water plane is not drawn");
+			string gamedataPath = island.BundlePath + "|gamedata.data";
+			if (!source.TryFind(gamedataPath, out _))
+			{
+				Log.NotFound("NF-WATER", "water.gamedata", "gamedata.data (water colour); the water plane is not drawn");
+				return null;
+			}
+			FileDbDocument gamedata = FileDbDocument.Read(source.Read(gamedataPath), profile.FileDb, gamedataPath);
+			ambient = AmbientWater.Read(source, profile, gamedata);
+		}
+		if (ambient == null)
+		{
+			Log.NotFound("NF-WATER", "water.ambient", "the island's gamedata.data could not be read into an ambient record; the water plane is not drawn");
 			return null;
 		}
-		FileDbDocument gamedata = FileDbDocument.Read(source.Read(gamedataPath), profile.FileDb, gamedataPath);
-		AmbientWater? ambient = AmbientWater.Read(source, profile, gamedata);
-		if (ambient?.Name == null)
+		if (ambient.Name == null)
 		{
 			Log.NotFound("NF-WATER", "water.ambient", "GlobalAmbientName in gamedata.data; the water plane is not drawn");
 			return null;
@@ -73,7 +88,8 @@ public static class WaterSettings
 			ambient.LightDepth ?? 0f,
 			ambient.Absorption ?? 0f,
 			fft,
-			ambient.CausticsIntensity);
+			ambient.CausticsIntensity,
+			ambient);
 
 		if (ambient.CausticsIntensity is null)
 		{

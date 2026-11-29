@@ -141,6 +141,9 @@ content-based nested detection). This section adds what the catalogue does not h
 
 ### 2.1 Reader functions
 
+Six of the seven rows are readers; the seventh (`FUN_14007fd40`) is the writer, resolved in §2.1a. Every
+instruction quoted below was re-read in `Anno1800.exe.bndb` on 2026-11-29 (evidence §2).
+
 | function | role | evidence | label |
 |---|---|---|---|
 | `Rda_ReadHeader` `0x140076d80` | reads the 0x318 = 792-byte header into `+0x98`, compares with `"Resource File V2.2"` (`0x145050360`) through `FUN_14004e8b0`, then cursor `+0x400 = *(u64*)(header+0x310)` (object field `+0x3a8`) | catalogue §2; `0x140076d95..0x140076e09` re-read from bytes (§2.7) | CONFIRMED |
@@ -149,17 +152,58 @@ content-based nested detection). This section adds what the catalogue does not h
 | `CArchive_ReadDirectory` `0x14007e480` | 0x230-byte entry records, nested-RDA recursion at `0x14007e8fb`, `PathTrie_Insert` per record | catalogue §2a | CONFIRMED |
 | `CArchive_Mount` `0x14007f5f0` / `CArchive_MountEx` `0x14007f870` | lazy "mount if unknown" / read one entry (§3.3, §3.6) | decompiles | CONFIRMED |
 | `CFileIO_Open` `0x1400757a0` → `FUN_14007ee90` → `FUN_1400758d0` → `FUN_14007c430` | open a member; `FUN_14007c430(path, flags)` is the raw `CreateFileW`-style open (`DAT_144ec94f0`), optionally file-mapped | decompiles | CONFIRMED path; none of these decompress |
-| `FUN_14007fd40` | third magic site (`0x140080124`); builds a stream (`FUN_140076290`), opens via `FUN_14007ee90` | direction disputed — §C row 5 | OPEN |
+| `FUN_14007fd40` `0x14007fd40` | **the RDA save arm, not an open path**: builds a stream (`FUN_140076290`), opens via `FUN_14007ee90`, and when the target is new/empty memsets 0x318 + `sprintf_s(header, 0x104, "%s", "Resource File V2.2")` + writes 0x318; then appends one block (entry via `FUN_140076a10`, 0x20 descriptor from `+0x3c0`), patches the previous `next`, and terminates the chain at EOF | `0x140080124 lea r9,[rel 0x145050360]` / `0x14008013b call sprintf_s` / `0x140080152 call [rax+0x10]` (write) / `0x140080247 call [rax+0x10]` (0x20 descriptor); caller logs `"WRITE (R): '"` — §2.1a | CONFIRMED (writer) |
 
 The magic `"Resource File"` occurs **once** in the 430 MB image: file offset `0x504F960` = VA `0x145050360` (the
 `.rdata` RVA differs from its file offset by `0xA00`). `"Resource File V3"` and `"Resource File V2.0"` occur
 **nowhere** (full-file byte scan). This build reads V2.2 only. **CONFIRMED (exhaustive byte scan).**
 
+### 2.1a The write arm — the row that was OPEN, resolved 2026-11-29 in `Anno1800.exe.bndb`
+
+Three older readings of `FUN_14007fd40` disagreed (header writer / open path / located but unread). Read at
+instruction level it is the **save arm of the same stream class**, and the caller proves the direction before
+any inference: `FUN_14007f3e0` logs `u"WRITE (R): '"` and then calls it (`0x14007f551`). The chain:
+
+| step | function | evidence (address + instruction) | effect |
+|---|---|---|---|
+| construct | `FUN_140076290` | `0x14007ff01 call sub_140076290` | the archive stream object (vtable `0x145050388`, §2.7) |
+| open target | `FUN_14007ee90` | `0x14007ff98 call sub_14007ee90`; `0x14007ffa5 test dword [rbp+0x8],0x10000000` — when that bit is set the function returns 0 **before** writing | open the path for output (the write branch is the `else`) |
+| new header | `FUN_14007fd40` | `0x14008013b call sub_14004bc80` (`sprintf_s`), args `rcx`=header buffer, `edx=0x104`, `r8d`=`"%s"` `0x14504e2f0`, `r9d`=`"Resource File V2.2"` `0x145050360` (`0x140080124 lea r9`) | stones the version string into a zeroed 0x318 header |
+| write header | `FUN_14007fd40` | `0x140080144 mov r8d,0x318` / `0x140080152 call [rax+0x10]` | writes 0x318 bytes through the vtable write slot |
+| block init | `FUN_1400766e0` | `0x1400766fb mov [rcx+0x3c0],r8d` (flags) / `0x140076702 mov [rcx+0x3c4],1` (entryCount = **1**) / `0x14007670c`+`0x140076717` csize = usize = `0x230` / `0x140076779 mov ecx,0x230` (one entry record) | one-entry block: descriptor fields live in the object at `+0x3c0`, exactly the reader's layout |
+| entry record | `FUN_140076a10` | `0x140076a6c call sub_140077f20` (`swprintf_s(entry, 0x104, L"%ls", path)`) / `0x140076a97 call sub_140080e20` then `0x140076aa3 mov [rcx+0x220],rax` / `0x140076b04 mov [rax+0x208],rcx` / `0x140076b12 mov [rax+0x210],rbp` / `0x140076b20 mov [rax+0x218],rbp` | fills path, mtime (`+0x220`), offset (`+0x208`), csize (`+0x210`), usize (`+0x218`) |
+| payload | `FUN_140076a10` | `0x140076ccd call sub_140166360` (deflate) / `0x140076d21 call sub_14006ba30` (XOR, seed `0x71c71c71`) / `0x140076c29`, `0x140076d3d` `call [rax+0x10]` | optional zlib/XOR then write the member bytes |
+| descriptor | `FUN_14007fd40` | `0x14008021d call [rax+0x10]` (8 B) / `0x14008022f`+`0x140080247 call [rax+0x10]` (0x20 B) / `0x140080296 call [rax+0x10]` (8 B) | patches the previous `next`, writes the 0x20 descriptor, then writes its own `next` = EOF |
+
+Write slot: vtable `+0x10` → `0x140074950` → `0x140074960`, which calls `WriteFile` on the handle at `+0x58`
+(`0x5e51516`) and logs `u"Error writing to %ls"`. That is the read slot `+0x18`'s counterpart, not a probe.
+
+**Flag mapping.** The writer splits its `arg5` word into `+0x48` (high 16 bits) and `+0x4c` (low 16)
+(`0x14007ff86 and eax,0xffff0000` / `0x14007ff91 mov [rbp+0xc],eax`), which is exactly the pair
+`CFileIO_Open` sets. Two bits reach the block descriptor: **`0x800000` (bit 23) → zlib** (`sub_14007fd40`
+ors block bit 0) and **`0x400000` (bit 22) → XOR** (`arg5 >> 0x15 & 2` is block bit 1). **`0x10000000`
+(bit 28)** makes the save return 0 before writing (`0x14007ffa5`). The remaining open-mode bits are consumed
+by `FUN_14007ee90`, not by the format.
+
+Consequences (both corrected in place below):
+
+- **§2.6 "no RDA writer" is false as written.** The exe ships a complete *single-block* writer. What it does
+  not ship is the *multi-entry* packer: `FUN_1400766e0` hard-codes `entryCount = 1`, while retail blocks hold
+  up to 4,848 entries, so retail packing stays external (RdaConsole / SDK tooling).
+- **The third magic reference is a write, not a read.** `0x140080124` loads the literal as the `%s`
+  argument of the header stamp; only `0x140076df8` (compare) and `0x14007e8fb` (`strncmp`) are reads.
+- Reachability: `FUN_14007f3e0` has **138** callers (BN `bn_function_callers`), among them
+  `sub_14009c9a0`, the `CInOutBinary::WriteToFile`-shaped blob writer (it opens with `0x14007ee90` and
+  writes with `0x5e51516` before the dispatcher). The capability is live plumbing, not dead code; whether
+  the shipping game writes `.rda` with it is a separate question and is not claimed.
+
 ### 2.2 Header (792 = 0x318 bytes) — verified on `data0.rda` (228,816,703 B)
 
 ```
 +0x000  char[0x104]  version string, NUL padded -> "Resource File V2.2"
-+0x104  ...          zero in data0.rda and in every island bundle examined (purpose OPEN)
++0x104  ...          reserved, not a field: 0x104 is the version string's capacity (the writer's
+                     sprintf_s bound, §2.1a) and the writer memsets the whole 0x318 and stores nothing
+                     but the version and +0x310. Zero in all 38 shipped .rda.
 +0x310  u64          offset of the FIRST block descriptor
 ```
 
@@ -171,7 +215,9 @@ uncompressedSize=560 (= 1 × 560), next=75367`. **CONFIRMED (bytes).**
 ### 2.3 Block descriptor (32 bytes) and the chain
 
 ```
-+0x00 u32 flags             bit0 = zlib, bit1 = XOR-obfuscated, bit2 = 16-byte prefix before data
++0x00 u32 flags             bit0 = zlib, bit1 = XOR-obfuscated, bit2 = resident block (16-byte
+                            sub-header at descriptor-0x10, second payload behind it), bit3 =
+                            tombstone (one entry whose offset/size/time are all zero — §2.3a)
 +0x04 u32 entryCount        (entries of 0x230 bytes); bounded <= 10,000,000 (0x989680) by 0x140076f26
 +0x08 u64 compressedSize    bounded <= 0xffffffff (0x140076f33)
 +0x10 u64 uncompressedSize  bounded <= 0xffffffff (0x140076f3c)
@@ -190,8 +236,29 @@ desc=0x0DA3771F flags=0 count=4848 csize=2714880  usize=2714880  next=0x0DA3773F
 `294*0x230 = 164,640`, `498*0x230 = 278,880`, `4848*0x230 = 2,714,880` (5,640 entries in all). Block 2 data starts
 at `0x0DA3771F - 0x296D00 = 0x0D79EA1F`; block 0 data at `0x09155E5F - 0x28320 = 0x0912DB3F` and holds the UTF-16
 path table (`d\0a\0t\0a\0/\0c\0o\0n\0f\0i\0g\0…`). **CONFIRMED (bytes + the field uses in `0x140076ea0`).**
-The block-flag space (zlib / XOR / prefix) is not the `file.db` entry-flag space of §3.6 (compressed / XOR /
-resident / deleted).
+The block-flag space (zlib / XOR / resident / tombstone) is not the `file.db` entry-flag space of §3.6
+(compressed / XOR / resident / deleted).
+
+### 2.3a Block flags over the whole population, and what bits 2 and 3 are (2026-11-29)
+
+Walk of all **38** shipped `maindata\*.rda` (header → descriptor chain → entry table; member payloads are not
+read): **612,148 blocks, 1,147,414 entry records, 0 deviations**. Flag histogram: `0` = 5,163 blocks,
+`4` = 4 blocks, `8` = 606,981 blocks.
+
+- **bit 2 (`4`) = resident block.** The 4 blocks are in `data8.rda` (10,458 entries). The 16-byte sub-header
+  sits at descriptor−0x10: `qword0` is both the distance back from the payload start and the byte count read
+  (`0x1400770a3 sub rbp,[rdi]`, `0x1400770be mov r8,[rdi]`), `qword8` is the size. The second payload is at
+  `payload_start − qword0` and the reader loads it into `+0x3f0` after the main table (`0x140077086`…`0x1400770c4`).
+  `RdaDirectory` models it as `RdaResidentBuffer`/`MemoryResident`.
+- **bit 3 (`8`) = tombstone.** Every bit-3 block holds exactly one entry whose `+0x208/+0x210/+0x218/+0x220`
+  are all zero while the path is intact — a deleted-path record. `data10.rda` is the clean
+  example: 51,889 records, 48,353 of them tombstones, leaving the **3,536** live files of §1. Of `data10`'s
+  48,353 tombstones, **1** still names a path live in `data0..data9`; the other 48,352 name paths that no
+  archive at or below `data9` holds. Bit 3 is `RdaBlockFlags.Deleted` in
+  `RdaDirectory.cs:89-106`; the engine inserts the record into the path trie like any other, so the zero
+  offset/size is what makes the deletion take effect at lookup.
+- **bit 1 (`2`) XOR and bit 0 (`1`) zlib: not set on any of the 612,148 `.rda` blocks** — every entry table
+  is stored raw. The reader's XOR/zlib branches are exercised on the `.a7m` bundles instead (§2.5).
 
 ### 2.4 Entry record (0x230 = 560 bytes)
 
@@ -200,9 +267,13 @@ resident / deleted).
 +0x208  u64           data offset (relative to the archive part base)
 +0x210  u64           compressed size
 +0x218  u64           uncompressed size
-+0x220  u64           modification time (unix seconds; e.g. 1526811513, 1563967118)
-+0x228  u32           zero in every entry inspected (OPEN)
-+0x22c  u32           zero in every entry inspected (OPEN)
++0x220  u64           modification time (unix seconds; e.g. 1526811513, 1563967118). The writer stores
+                     the source file's stat() time here (`0x140076a97 call sub_140080e20` →
+                     `0x140076aa3 mov [rcx+0x220],rax`), which proves the ordering.
++0x228  u32           reserved, always zero: the writer memsets the 0x230 record and stores only the
+                     path, +0x208, +0x210, +0x218 and +0x220; the reader loads none of it. Zero in all
+                     1,147,414 shipped records (38 archives).
++0x22c  u32           reserved, same evidence as +0x228.
 ```
 
 Entry 0 of `data0.rda` = `data/config/engine/ambientsettings/global/anno_7.xml`, `+0x208 = 792 (0x318)`,
@@ -220,7 +291,7 @@ on shipped data). **CONFIRMED.**
 | block (`flags & 1`) | zlib inflate | `Rda_LoadBlock` → `FUN_140093560` → `FUN_140166520` (0x1bf0-byte `z_stream`, `FUN_1401676c0` init, `FUN_140167a80` loop); strings `"bad zlib header"` `0x1452a2140`, `"zlib corrupt"` `0x1452a2160`, `"ZLib decompression Failed"` `0x144f66340` | CONFIRMED structure |
 | entry (`file.db` Flags & 1) | zlib via `FUN_1400935e0` (§3.6): requires header `78 01`, 1 MiB input chunks (`0x100000`), output callback `FUN_140093a90` | decompile | CONFIRMED structure |
 | block / entry Flags & 2 | in-place XOR of u16 words with MSVC `rand()` seeded `srand(0x71c71c71)` (= 1908874353) | `FUN_14006ba80`; `srand` `0x1443f7ad8`, `rand` `0x1443f7aac` = `state*0x343FD + 0x269EC3`, `(state >> 16) & 0x7FFF`, thread-local state | CONFIRMED code; 0 shipped records use it (§3.6) |
-| block `flags & 4` | 16 extra bytes read before the payload | `Rda_LoadBlock` second `read(…,0x10)` | CONFIRMED code |
+| block `flags & 4` | resident block: 16-byte sub-header at descriptor−0x10 `(delta, size)`, second payload at `payload_start − delta` | `0x140077086 lea rdi,[rbx+0x3e0]` / `0x140077099 call [rax+0x18]` (read 0x10) / `0x1400770a3 sub rbp,[rdi]` / `0x1400770c4 call [rax+0x18]` | CONFIRMED code; 4 blocks in `data8.rda` (§2.3a) |
 | after load | block handed to `FUN_140091830` (0x70-byte object, vtable `PTR__guard_check_icall_145050ad8`, `FUN_144416a40`/`FUN_144416a90`) | call position only | INFERRED memory-stream wrapper |
 | FileDB document itself | none — `file.db`, `.a7tinfo` stored raw; `gamedata.data` compression is the enclosing RDA entry | bytes | CONFIRMED |
 
@@ -231,12 +302,17 @@ same seed, multiplier, increment, shift and mask (`length / 2` words, odd last b
 seed per call); `RdaStoredBytes.Decode` decrypts then runs `ZLibStream` over the whole block with an exact-size check.
 Chunked vs single-pass inflate yields the same bytes. **CONFIRMED (code comparison).**
 
-### 2.6 No RDA writer in the exe
+### 2.6 The write arm exists; the multi-entry packer does not
 
-**CONFIRMED (exhaustive literal scan) / OPEN (SDK packer).** The magic literal has exactly three code references, all
-read paths (`0x140076df8`, `0x14007e8fb`, `0x140080124`); no function builds a 0x230-byte entry or a 32-byte
-descriptor on write. The rdsdk surface present: `rdsdk::CZipArchive::Save` `0x145053038`, `rdsdk::CZipArchive::Open`
-`0x145053110`, `rdsdk::CZipArchive::ExtractFile` `0x145053170`, `rdsdk::CInOutBinary::WriteToFile` `0x145050e68`,
+**CONFIRMED (BN, 2026-11-29) — this replaces the former "no RDA writer in the exe".** The magic literal has
+exactly three code references and one of them is a **write**: `0x140076df8` compares it (read),
+`0x14007e8fb` `strncmp`s a nested probe (read), and `0x140080124` loads it as the `%s` argument of the
+`sprintf_s` that stamps a fresh header (§2.1a). The exe therefore ships a complete **single-block** writer:
+0x318 header, one 0x230 entry record, payload (optional zlib/XOR), 32-byte descriptor, and the `next`
+chain patch. What it does **not** ship is the multi-entry packer: `FUN_1400766e0` hard-codes
+`entryCount = 1` (`0x140076702 mov [rcx+0x3c4],1`), while retail blocks hold up to 4,848 entries, so retail
+packing stays external (RdaConsole / SDK tooling). The rdsdk surface present: `rdsdk::CZipArchive::Save`
+`0x145053038`, `rdsdk::CZipArchive::Open` `0x145053110`, `rdsdk::CZipArchive::ExtractFile` `0x145053170`, `rdsdk::CInOutBinary::WriteToFile` `0x145050e68`,
 `rdsdk::CCryptUtils::SignResourceFile` `0x14504e0c0` (source `…\RDSdk\Collection\CryptUtils.cpp`, line `0x260`,
 inside `FUN_14006bae0`, the only function referencing `"Can't write to the resource file\n"` `0x14504e138`, at
 `0x14006bbbc`/`0x14006bbec`). Signing exists; packing is external (RdaConsole / SDK tooling). `CZipArchive::Open`
@@ -265,8 +341,8 @@ Call edges (E8 rel32): `0x140076d80` ← `0x14007e648` only (no E9 thunk; its RV
 `.pdata` entry, never as a u64); `0x14007e480` ← `0x14007ea7b` (self), `0x14007f6ad`, `0x14007fb5b`, `0x1400e10a6`;
 `0x140076ea0` ← `0x14007e65a`, `0x14007ebee`; `0x140076f80` ← `0x14007e674`; `0x140076620` ← `0x14007e5c8`;
 `0x140076a10` ← `0x1400801d9` (in `0x14007fd40`); ctor `0x140076290` ← `0x14007e4c1`, `0x14007f8e2`, `0x14007ff01`;
-`0x14007fd40` ← `0x14007f551` (in `0x14007f3e0`, a generic open/save with 137 callers, e.g. `0x1400813a0`,
-`0x14009c9a0`, `0x1400a7310`); `0x14006bae0` ← `0x140076429`, `0x14007666b`, `0x14007edf6`, `0x14007fa4f`;
+`0x14007fd40` ← `0x14007f551` (in `0x14007f3e0`, the save dispatcher — it logs `u"WRITE (R): '"` before the
+call — with **138** callers, e.g. `0x1400813a0`, `0x14009c9a0`, `0x1400a7310`); `0x14006bae0` ← `0x140076429`, `0x14007666b`, `0x14007edf6`, `0x14007fa4f`;
 `0x1400e0450` `rdgc::CGameClient::CheckFileIntegrity` ← `0x1400e02d8`, `0x1400e0e99`; `0x142046d20` ← 4
 (`0x140a69160`, `0x140a69a80`, `0x142047430`, `0x142048500`); `0x1400813a0` ← `0x1400e0e65`; `0x140080500` ← 39.
 
@@ -278,7 +354,7 @@ Stream class: ctor `0x140076290` stores vtable `0x145050388` (`0x1400762ab`), me
 |---|---|---|
 | `+0x00` | `0x1400763c0` | — |
 | `+0x08` | `0x140056210` | — |
-| `+0x10` | `0x140074950` | — |
+| `+0x10` | `0x140074950` | write(dst, size) → `0x140074960`: `WriteFile` on `+0x58`, logs `u"Error writing to %ls"`; proven by `0x140080152` (0x318) and `0x140080247` (0x20) |
 | `+0x18` | `0x140074c90` | read(dst, size) → bytes read (proven by `0x140076d95..0x140076da8`, size 0x318, and `0x140076ee2..0x140076eeb`, size 0x20); also the mod loader's `READ_GAME_FILE` (§3.10) |
 | `+0x20` | `0x140076680` | seek(pos, 0) |
 | `+0x28` | `0x1400766a0` | tell |
@@ -291,8 +367,11 @@ Read sequencer `0x14007e480` (entry#1710, 0xa0f): `0x14007e4c1` ctor → `0x1400
 state) → `0x14007e5c8` predicate → `0x14007e648` header → `0x14007e65a` first descriptor → `0x14007e674` directory
 tables (`0x140076f80`: `call [rax+0x28]` `0x140076fe7`, seek `0x140077016`, reads `0x140077029`/`0x140077099`, buffers
 `[rcx+0x3b8]`, `[rbx+0x3f0]`, `[rbx+0x3e0]`, `[rbx+0x410]`, then `0x1400770f2 call 0x140093560`) → nested probe
-`0x14007e8da..0x14007e909` (`cmp rbx,0x104`, `call 0x1443f7b00`) → `0x14007edf6` `SignResourceFile`. It reaches both
-read and sign primitives; the mode predicate was not traced — **direction not established** (per AGENTS.md wording).
+`0x14007e8bf mov r8d,0x104` / `0x14007e8eb cmp rbx,0x104` / `0x14007e909 call strncmp` (the older Ghidra
+`FUN_1443f7b00` is the CRT `strncmp`) → `0x14007edf6` `SignResourceFile`. Direction here **is the read side**:
+its callers are the mount paths (`0x14007f6ad`, `0x14007fb5b`, `0x1400e10a6`), and it begins with `Rda_ReadHeader`
+(`0x14007e648`), `Rda_NextBlock` (`0x14007e65a`) and `Rda_LoadBlock` (`0x14007e674`); the signing call at the end
+is the integrity check, not a write of archive content.
 
 Caller-side: `0x1400e0db0` (entry#3060, 0x521): `0x1400e0e65 call 0x1400813a0` (mount: ctor `0x140074790` at
 `0x1400813d2`, joins with `/`, vtable `+0x48`/`+0x18`, `call 0x14007f3e0` at `0x14008170f`) → `0x1400e0e99`
@@ -391,6 +470,16 @@ entry 'rd3d.data'     off=0x21c3 +210=11388 +218=270947 +220=0 +228=0
 `0x318` = end of header; `0x21c3` = `block1Header(0x21a3) + 0x20`; both payloads (`"gamedata.data"`, `"rd3d.data"`)
 start `78 01` and inflate to exactly `+0x218` bytes after `+0x210` consumed — `+0x210` stored, `+0x218` decompressed,
 two methods.
+
+**Re-verified on shipped members (2026-11-29).** Five `.a7m` members extracted from `data10.rda` and parsed as
+nested RDA V2.2: 10 blocks, 10 entries, **0 errors** (`tools\annore\rda_a7m_verify.py`). Worked example
+`campaign_moderate_enemy01_01.a7m` (3,047,304 B): descriptor 0 at `0x90900` (`flags=1 count=1 csize=44 usize=560
+next=0x2e7f68`) with its entry table at `0x908d4`; member `gamedata.data` at `0x318` (591,292 stored → 2,543,387,
+stored bytes `78 01`, ending exactly at the entry table); descriptor 1 at `0x2e7f68` (`csize=42 next=0x2e7f88` = EOF)
+with member `rd3d.data` at `0x90920` (2,455,070 → 8,403,390). Both entries have `+0x220 = 0` and
+`+0x228 = (0,0)`. The bundle form is therefore **[header][member data][entry table][descriptor]** per block, and the
+block's `csize` is the **entry table's** size — not the member's. That is the same single-entry shape the exe's
+writer emits (§2.1a).
 
 Trie value (0x38 B, §3.4): `+0x00` u32 archive index (into `CArchive+0x50`, 0x28-byte elements); `+0x08` payload
 offset; `+0x10` compressed size; `+0x18` uncompressed size (`uncompSize`); `+0x20` = `entry+0x220`, returned by
@@ -1190,7 +1279,13 @@ island FileDB value paths without a type, 56 have a C# reader (`LowPolyData.cs`,
 Writes `references.tsv`, `unresolved.tsv`, `loaded.tsv`, `seeds.tsv`. Rules: Exact; TextureMip0 (`FUN_141ec11f0`,
 `"%ls_%u.dds"` `0x14520d238`, index 0 from `FUN_141ebca50` `141ebd3c5 XOR R8D,R8D`); AssetGuid (`assets.xml`
 `Asset/Values/Standard/GUID` → `Values/Object/Variations/Item/Filename`, all variations); AssetNoGraphic; NotFound /
-GuidNotFound. Nested documents: `GameSessionManager/AreaManagerData/None/Data` (FileDB v1) opened when bytes carry a
+GuidNotFound; and since 2026-11-29 the two name-typed ambient loads `AmbientName`
+(`SessionSettings/GlobalAmbientName` → `AmbientLocalFile`, the document that carries the session's `<Water>` block)
+and `AmbientGlobal` (`<GlobalName>` → `AmbientGlobalFile`). All-island run after the rule: 301/301 `AmbientName`,
+301/301 `AmbientGlobal`, 149,503 files, 0 document errors; the one new NOT FOUND is the ambient's
+`TempVignettePath` (`data/graphics/effects/vignette/vignette_heat wave.psd`, named by 75 local docs, no
+`vignette_heat`/`effects/vignette` path in `file.db` — class 10, not water). Details:
+`ANNO1800-13-WATER.md` §E4.6, `docs/evidence/ANNO1800-WATER-LOADER-AMBIENT-2026-11-29.md`. Nested documents: `GameSessionManager/AreaManagerData/None/Data` (FileDB v1) opened when bytes carry a
 version sentinel or the sibling `ByteCount` equals the payload (`SizeField="ByteCount"`; test
 `NestedV1DocumentOpensOnlyWhenByteCountMatches`). Gates: 136/136 (`data/sessions/islands/`) 64,307 files, refs 71,407
 Exact, 83,245 TextureMip0, 110,512 AssetGuid, 5,334 AssetNoGraphic, 24 NotFound (12 names in 7 islands:
@@ -1211,6 +1306,8 @@ holds real GUIDs such as 120016). Caps 1,024 / 2,048 and the 16-byte nested mini
 |---|---|---|
 | `X.a7m` → `X.a7minfo` | `FUN_1411710e0` | yes |
 | `<folder>/_gamedata/<name>/gamemapimage.png` | `FUN_141177b00`, `"/_gamedata/"` `0x145150e20`, `"/gamemapimage.png"` `0x145150df8` | yes |
+| `SessionSettings/GlobalAmbientName` → `ambientsettings/local/<name>.xml` | `GamePathTable.AmbientLocalFile`; the ambient reader `FUN_141c70b20` reads the `<Water>` block (water doc §R1) | yes 2026-11-29 |
+| ambient `<GlobalName>` → `ambientsettings/global/<name>.xml` | `GamePathTable.AmbientGlobalFile`; 1800 only (the 117 table has no global folder) | yes 2026-11-29 |
 | `meshes/<level>/<x>x<y>.tmc` | `FUN_141ddc8f0`, `0x145201d38`; level `[RBX+0x14]` `141ddc966`, x `[RBX+0xc]` `141ddc96d`, y `[RBX+0x10]` `141ddc96a` | page rule §11.3 |
 | `mapimage.png`, `activemapimage.png` | no literal | NOT FOUND |
 
@@ -1444,7 +1541,7 @@ FileDB   0x1400982f0 ctor  0x14009c4b0 ReadFromFile(+MD5)  0x140099120 footer  0
 | 2 | AGENT-ARCHIVE: `file.db` footer `0x231e3ff8` = field table, `0x231e4050` = section table; `0x00657b96` and the `8` unexplained | `0x231e3ff8` = tag table (`ArchiveMap…`), `0x231e4050` = attribute table (`FileName…`); `0x00657b96` = node count 6,650,774 (walk reproduces it); `8` still OPEN | bytes of both tables + byte walk | 2026-11-06 → 2026-11-08 |
 | 3 | ENGINE-BOOT-ORDER §4.3: entry `+0x18` = ModificationTime, `+0x20` = UncompressedSize | `+0x18` = UncompressedSize; `+0x20` likely ModificationTime (INFERRED) | `0x14007f8c4`, `0x14007fa0c`, memcpy length, `0x14007f62a` | 2026-11-07 → 2026-11-08 |
 | 4 | MODLOADER: entry `+0x10` = data offset | `+0x08` Position, `+0x10` CompressedSize | `0x14007fa10` Seek(`+0x08`), `0x14007f8bc` | 2026-11-07 → 2026-11-08 |
-| 5 | ARCHIVE-PATH-CANDIDATES: `0x14007fd40` "known header writer" (memset 0x318 + magic); AGENT-ARCHIVE: open path + RDA probe; catalogue: located, not read | direction OPEN — writer-side evidence (`0x140076a10`, `0x14007f3e0`→`0x14007f551`) vs read-side probe; no RDA writer exists (§2.6) | none decisive | 2026-11-06 / 11-09 / 11-24 |
+| 5 | ARCHIVE-PATH-CANDIDATES: `0x14007fd40` "known header writer" (memset 0x318 + magic); AGENT-ARCHIVE: open path + RDA probe; catalogue: located, not read | **WRITER — the save arm**, not an open path: `0x140080124 lea r9,[rel 0x145050360]` feeds `sprintf_s(header, 0x104, "%s", …)` at `0x14008013b`, then `0x140080152 call [rax+0x10]` writes the 0x318 header; caller `0x14007f3e0` logs `u"WRITE (R): '"` before `0x14007f551 call`. A writer therefore does ship, so the old §2.6 "no RDA writer" was wrong; the *multi-entry* packer is still external (`0x140076702 mov [rcx+0x3c4],1`) | `FUN_140076a10` entry stores, `FUN_14007fd40` descriptor writes, caller log string — BN 2026-11-29 | 2026-11-06 / 11-09 / 11-24 → **resolved 2026-11-29** |
 | 6 | MAINDATA-CENSUS: dialect B "framing not yet decoded"; `.a7minfo`, `.bfg`, `.brp` as dialect A | dialect B decoded; `.a7minfo` / `.bfg` / `.brp` are dialect B (6/6 exact) | catalogue §9/§9.1 (2026-11-27) | 2026-11-26 → 2026-11-27 |
 | 7 | catalogue §1a: `0x140098b30` is the record parser every FileDB document goes through; its `short` read unexplained | dialect A (8-byte framing) is walked by `0x140098930`; `0x140098b30` is the dialect-B (u16 + varint) normaliser — INFERRED resolution of the catalogue's open note | READER-FILEDB §1.5 decompile; AGENT-ARCHIVE C.1/C.5; catalogue §9 | 2026-11-08 / 2026-11-27 |
 | 8 | READER-FILEDB/AGENT-ARCHIVE: dialect-A tables read by `0x14009c060` (u32 count); AGENT-ARCHIVE: dialect B table 1 by `0x14009bf10`, table 2 by `0x14009c060`; catalogue §9.1: `0x14009bf10` twice | `0x14009bf10` = varint-count table reader (catalogue §1b, decompiled); which function the −3 branch calls per table stays OPEN | catalogue decompile vs decompile excerpts | 2026-11-06 → 2026-11-27 |
@@ -1461,12 +1558,15 @@ FileDB   0x1400982f0 ctor  0x14009c4b0 ReadFromFile(+MD5)  0x140099120 footer  0
 | 19 | READER-INVENTORY: `.fxo` "deliberately not read" (§3) | `.fxo` read (`FxoDocument.cs`, `--fxo-audit`) | MAINDATA-MAP Level 3, §11.6 | 2026-11-07 → 2026-11-25 |
 | 20 | MODLOADER: loader `file.h` buffer `+0x80` | `+0x60` data, `+0x68` size in this build | `0x14007f2f8` args | 2026-11-07 |
 | 21 | READER-CONTAINER-AND-TINT §3.1: block flag bit 1 = "verify checksum after decompress" (`0x14006ba80(buf,size)`) | bit 1 = in-place u16 XOR with MSVC `rand()` seeded `0x71c71c71`; same callee `0x14006ba80` | `FUN_14006ba80` decompile + `srand`/`rand` `0x1443f7ad8`/`0x1443f7aac` (§2.5); 0 shipped blocks set it | READER-CONTAINER (undated) → 2026-11-07 |
-| 22 | READER-CONTAINER-AND-TINT §4: entry `+0x220` / `+0x228` u64 "0, meaning not established" | `+0x220` = modification time on `data0.rda` (e.g. 1526811513); 0 on all 5 `.a7m`; `+0x228` = two zero u32 (OPEN). Meaning of `+0x220` stays INFERRED from values | `data0.rda` entry 0 vs the 5 `.a7m` (§2.4, §2.8) | — |
+| 22 | READER-CONTAINER-AND-TINT §4: entry `+0x220` / `+0x228` u64 "0, meaning not established" | `+0x220` = **modification time** — the writer stores the source file's stat time there (`0x140076aa3`); 0 on all 5 `.a7m` because the packer left it 0. `+0x228` = two u32, **reserved and always zero** — the writer memsets the 0x230 record and stores neither, and 0 in all 1,147,414 shipped records | `FUN_140076a10`/`sub_1400766e0` (BN 2026-11-29) + the population walk (§2.4) | **resolved 2026-11-29** |
 | 23 | §2.3/§2.5: block `flags & 4` = "16 extra bytes before the payload" | a `0x10` sub-header whose first u32 is the size of a second (sub) payload stored before it | `0x14007709c MOV ECX,[RDI]`, `0x1400770a3 SUB RBP,[RDI]` (§2.8) | — |
 
 ## O. Open
 
-- RDA header `+0x104..+0x30F`; entry `+0x228`/`+0x22c`; direction of `0x14007e480`/`0x14007fd40` (mode flag not traced);
+- RDA: header `+0x104..+0x30F` (reserved, zero in all 38) and entry `+0x228`/`+0x22c` (reserved, zero in
+  1,147,414 records) are closed; `0x14007e480` is the read side and `0x14007fd40` the write side (§2.1a). Still
+  open: the open-mode bits of `arg5` other than `0x800000`/`0x400000`/`0x10000000`, and whether any game feature
+  writes `.rda` at runtime;
   `FUN_140092650` identity; zlib entry `FUN_1401667d0` (inflateBack vs inflateInit2_; error strings have no xref);
   whether `Flags & 1` entries ever have csize ≠ usize was not sampled (695 compressed exist); `bStack_2c` use inside the
   inflater; compressed+encrypted key restart per 1 MiB chunk (cannot affect shipped data).

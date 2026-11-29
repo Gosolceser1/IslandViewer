@@ -426,21 +426,37 @@ internal sealed class WaterPass : IDisposable
 	public void SetIslandFootprint(TerrainMesh terrain)
 	{
 		_footprint = new Vector4(0f, 0f, terrain.GridWorldX, terrain.GridWorldZ);
-		// The engine's dry-patch cull (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16:
-		// patches entirely over land are not drawn). The mask it needs is shipped with the island:
-		// GameSessionManager/WorldManager/Water, 1 bit per world unit, 1 = land. Without it every leaf
-		// of the cascade is drawn and the omission says why.
-		// The engine's "dry" predicate is NOT FOUND: #16 is a capture observation (patches over land are
-		// missing), not a read of the test. WorldManager/Water is the gameplay navigation mask, whose
-		// land bit also covers shallow, non-navigable sea, so culling by it removed wet patches over the
-		// shallow seabed (straight patch-edge cuts on campaign_colony01_prosperity_01). Off by default;
-		// ISLAND_WATER_DRYCULL=1 re-enables the mask test as a diagnostic only.
-		bool dryCullDiagnostic = ViewerSwitches.WaterDryCull;
-		if (!dryCullDiagnostic && _patches != null)
+		// The ocean cascade's dry-patch cull, in three arms:
+		// 1. default — the island's own terrain heights (WaterDryCells, a viewer rendering rule: the
+		//    engine's dry predicate is NOT FOUND, ANNO1800-WATER.md §A13.3 records only that patches
+		//    over land are absent in captures). A patch is drawn unless every 8 m cell it covers has
+		//    all of its height samples above the sea plane, so a partially wet patch is never cut.
+		// 2. ISLAND_WATER_DRY_OFF=1 — no cull (the A/B arm that proves the cull changes no visible pixel).
+		// 3. ISLAND_WATER_DRYCULL=1 — the diagnostic gameplay-mask arm: WorldManager/Water is the
+		//    navigation mask, whose land bit also covers shallow non-navigable sea, so it cuts wet
+		//    patches (straight patch-edge cuts on campaign_colony01_prosperity_01).
+		if (_patches == null)
+		{
+			return;
+		}
+		if (ViewerSwitches.WaterDryOff)
 		{
 			_patches.DryCull = null;
-			Log.Omission("RO-WATER-PATCH", "water.patch.drycull",
-				"the ocean quadtree's dry-patch cull is not applied: the engine's dry test is NOT FOUND (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #16 records only that patches over land are absent in captures), and the gameplay WorldManager/Water mask marks shallow non-navigable sea as land, so it culled wet patches; every leaf of the cascade is drawn (ISLAND_WATER_DRYCULL=1 re-enables the mask test as a diagnostic)");
+			Log.Omission("RO-WATER-PATCH", "water.patch.drycull.off",
+				"the ocean quadtree's dry-patch cull is disabled by ISLAND_WATER_DRY_OFF=1 (A/B arm): every leaf of the cascade is drawn");
+			return;
+		}
+		if (!ViewerSwitches.WaterDryCull)
+		{
+			if (WaterDryCells.Build(terrain, out string why) is { } dry)
+			{
+				_patches.DryCull = dry.IsDry;
+				Console.WriteLine($"water    dry-patch cull on (viewer rule): {dry.Describe()}; the engine's dry predicate is NOT FOUND, so the test is the island's own terrain height against the sea plane and a patch is drawn unless every cell it covers is dry");
+				return;
+			}
+			_patches.DryCull = null;
+			Log.Omission("RO-WATER-PATCH", "water.patch.drycull.height",
+				$"the ocean quadtree's dry-patch cull is not applied for this island: {why}, so there is no height to classify a patch against and every leaf of the cascade is drawn");
 			return;
 		}
 		if (terrain.WorldWater is { } mask && mask.Width > 0 && mask.Height > 0 && mask.Data.Length > 0
@@ -656,7 +672,8 @@ internal sealed class WaterPass : IDisposable
 		Vector3 cameraDirection,
 		double sceneSeconds,
 		ReadOnlySpan<float> scattering,
-		int frameIndex)
+		int frameIndex,
+		bool drawGeometry = true)
 	{
 		if (Pipeline == null || _patches == null)
 		{
@@ -676,7 +693,10 @@ internal sealed class WaterPass : IDisposable
 		commandList.OMSetStencilRef((uint)Stencil.OceanRef);
 		WriteCameraBlock(cameraConstants, frameIndex);
 		commandList.SetGraphicsRootConstantBufferView(0, _camera!.GPUVirtualAddress + (ulong)(FrameSlot(frameIndex) * CameraBlockBytes));
-		DrawPatches(commandList, cameraConstants, viewProjection, farPlane);
+		if (drawGeometry)
+		{
+			DrawPatches(commandList, cameraConstants, viewProjection, farPlane);
+		}
 	}
 
 	/// <summary>
@@ -769,6 +789,30 @@ internal sealed class WaterPass : IDisposable
 		_patches!.Update(_eye, farPlane);
 		_patchDraws = _patches.Record(commandList, _writePatch);
 		ReportPatches();
+	}
+
+	/// <summary>
+	/// The patch cascade for a caller that owns the root signature, PSO and per-patch constants:
+	/// rebuilds the visible list from the same eye/frustum the ported path uses, then hands every patch
+	/// to <paramref name="writePerCall"/> and draws it. Used by the shipped `WaterFFT_TriStrip`/
+	/// `TriList` surface, which shares this geometry but not the ported b2 block.
+	/// </summary>
+	internal int RecordPatchesShipped(ID3D12GraphicsCommandList commandList, Vector3 eye, Matrix4x4 viewProjection, float farPlane, Action<IReadOnlyList<OceanPatch>>? prepare, Action<ID3D12GraphicsCommandList, OceanPatch> writePerCall)
+	{
+		_eye = eye;
+		_viewProjection = viewProjection;
+		_farPlane = farPlane;
+		if (_patches == null)
+		{
+			return 0;
+		}
+		_patches.Update(_eye, farPlane);
+		// One map for the whole frame's per-call blocks: the visible list is known here, before Record
+		// draws. Mapping per patch cost ~331 Map/Unmap pairs per frame in the first shipped pass.
+		prepare?.Invoke(_patches.Patches);
+		_patchDraws = _patches.Record(commandList, writePerCall, shippedVertices: true);
+		ReportPatches();
+		return _patchDraws;
 	}
 
 	/// <summary>
@@ -1311,8 +1355,10 @@ internal sealed class WaterPass : IDisposable
 				// shader sees the identical block at the identical register, so Water.hlsl's Camera
 				// declaration and Dx12Viewer.BuildConstants are unchanged.
 				new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(0, 0), ShaderVisibility.All),
-				// t7: the scene depth (one descriptor from heap slot 7).
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 7, 0, 0)]), ShaderVisibility.Pixel),
+				// t7: the scene depth (one descriptor from heap slot 7). The descriptor table is
+				// re-pointed at the per-frame depth copy; DESCRIPTORS_VOLATILE lets the debug layer
+				// accept the handle while an earlier command list still references it.
+				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 7, 0, 0, DescriptorRangeFlags.DescriptorsVolatile)]), ShaderVisibility.Pixel),
 				// b1: water-only values.
 				new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(1, 0), ShaderVisibility.All),
 				// The table's descriptors are heap slots 162..180, declared at base register 40
@@ -1324,7 +1370,7 @@ internal sealed class WaterPass : IDisposable
 				// t40, t41/t42, t48, t51, t53 and the surf maps for the displacement; the pixel stage
 				// reads the same table. A Pixel-only table would make those reads undefined.
 				new RootParameter1(new RootDescriptorTable1([
-					new DescriptorRange1(DescriptorRangeType.ShaderResourceView, TableDescriptors, 40, 0, 0),
+					new DescriptorRange1(DescriptorRangeType.ShaderResourceView, TableDescriptors, 40, 0, 0, DescriptorRangeFlags.DescriptorsVolatile),
 					new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 2, 9, 0, ReflectionTableOffset, DescriptorRangeFlags.DescriptorsVolatile),
 				]), ShaderVisibility.All),
 				// b2: the surface patch's own transform, 16 dwords of root constants rewritten per
@@ -1536,3 +1582,4 @@ internal sealed class WaterPass : IDisposable
 		_waveY?.Dispose();
 	}
 }
+

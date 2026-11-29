@@ -49,11 +49,12 @@ process. Commands, projects and caveats are in `POWER.md` and in `AGENTS.md` §"
 | `win_mcp.py` | Talk to the Windows-MCP desktop server (streamable HTTP, default port 8001). | 1 docs, historical only |
 | `win_mcp_start.ps1` | Start the Windows-MCP desktop server that gives the agent eyes and hands. | 2 docs, historical only |
 
-### RDA / .a7m archive probes (9)
+### RDA / .a7m archive probes (11)
 
 | script | what it does (from its header) | cited by |
 |---|---|---|
 | `rda_a7m_nested.py` | Parse .a7m island bundles in place: they are RDA members whose contents are themselves an RDA. | 1 docs, historical only |
+| `rda_a7m_verify.py` | Extract shipped .a7m bundles from `*.rda` and validate them as nested RDA V2.2 (single-entry zlib blocks, entry tables before their descriptors). | 1 docs, **current**: `01-CONTAINERS-FILEDB.md` |
 | `rda_a7m_parse.py` | Parse .a7m island bundles properly. | 3 docs, **current**: `01-CONTAINER.md` |
 | `rda_bounds_check.py` | Cross-check the shipped .rda descriptors against the bounds enforced by rda_read_descriptor. | 1 docs, **current**: `01-CONTAINER.md` |
 | `rda_entry_dump.py` | Decode one 560-byte member record: UTF-16 path first, then the numeric fields after it. | 1 docs, historical only |
@@ -62,6 +63,7 @@ process. Commands, projects and caveats are in `POWER.md` and in `AGENTS.md` §"
 | `rda_members.py` | Enumerate .rda members using the recovered record layout and validate it against the file. | 1 docs, historical only |
 | `rda_members_flags.py` | Member enumeration with descriptor flags carried through. | 1 docs, **current**: `01-CONTAINER.md` |
 | `rda_members_full.py` | Full-population member enumeration + validation for Anno 117 .rda. | 1 docs, **current**: `01-CONTAINER.md` |
+| `rda_verify_layout.py` | Verify the decoded RDA V2.2 layout (header, descriptors, entries, tombstones, resident blocks) against a whole `maindata` population. | 1 docs, **current**: `01-CONTAINERS-FILEDB.md` |
 
 ### PE-file probes (no JVM) (5)
 
@@ -130,6 +132,7 @@ process. Commands, projects and caveats are in `POWER.md` and in `AGENTS.md` §"
 | `dump_batch.py` | Batch-dump the complete decompilation of a list of functions, with a manifest. | 1 docs, **current**: `BEZIERPATH.md` |
 | `dump_block.py` | Recover + decompile every function in an address block into one grepable file. | 1 docs, historical only |
 | `dump_full.py` | Dump a function's complete decompilation (paginated) to a file. | 1 docs, **current**: `BEZIERPATH.md` |
+| `bn_range_corpus.py` | Export Pseudo C / HLIL / MLIL / LLIL for every Binary Ninja function in an address range into one grep-able, resumable corpus file. | — (new 2026-11-29) |
 
 ### rdsdk naming passes (3)
 

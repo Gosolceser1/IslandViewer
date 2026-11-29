@@ -71,7 +71,7 @@ internal static partial class Program
 			string region = IslandRoleIndex.Region(entry);
 			string role = IslandRoleIndex.Text(entry);
 			string tags = (region.Length > 0 ? $"   [{region}]" : "") + (role.Length > 0 ? $"   [{role}]" : "");
-			Console.WriteLine($"  {entry.Name,-34} MapSize {entry.MapSizeX}x{entry.MapSizeY} WS  active grid {entry.ActiveGridX}x{entry.ActiveGridY}  editor v{entry.EditorFileVersion}  {entry.InfoPath}{tags}");
+			Console.WriteLine($"  {entry.Name,-34} MapSize {entry.MapSizeX}x{entry.MapSizeY} WS  active grid {entry.ActiveGridX}x{entry.ActiveGridY}  active rect {entry.ActiveMapRect.Left},{entry.ActiveMapRect.Top}..{entry.ActiveMapRect.Right},{entry.ActiveMapRect.Bottom}  editor v{entry.EditorFileVersion}  {entry.InfoPath}{tags}");
 		}
 		reader.Dispose();
 		return catalog.Unreadable == 0 && catalog.WithoutContainer == 0 ? 0 : 1;

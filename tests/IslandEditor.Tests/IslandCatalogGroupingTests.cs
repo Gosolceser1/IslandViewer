@@ -11,7 +11,7 @@ namespace IslandEditor.Tests;
 public class IslandCatalogGroupingTests
 {
 	private static IslandCatalog.Entry Entry(string name, string infoPath) =>
-		new(infoPath, infoPath.Replace(".a7minfo", ".a7m"), infoPath.Replace(".a7minfo", ".a7me"), name, 512, 512, 64, 64, 3);
+		new(infoPath, infoPath.Replace(".a7minfo", ".a7m"), infoPath.Replace(".a7minfo", ".a7me"), name, 512, 512, 64, 64, default, 3);
 
 	[Theory]
 	// The Arctic pack: colony03 islands are The Passage, not Cape Trelawney (the Cape's 18 islands

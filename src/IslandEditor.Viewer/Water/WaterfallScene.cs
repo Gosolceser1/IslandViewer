@@ -129,19 +129,24 @@ public sealed record WaterfallScene(
 			if (!effects.TryGetValue(effectKey, out List<PlacedParticle>? placed))
 			{
 				placed = source.TryFind(config, out _)
-					? PlacedParticleEffect.Read(source, config, skipped, effect =>
-					{
-						if (effect.Emitters.Count > 0 && reported.Add(effect.ConfigPath))
-						{
-							ReportUnread(effect);
-						}
-					}, objectState)
+					? PlacedParticleEffect.Read(source, config, skipped, onDocument: null, state: objectState)
 					: [];
 				effects[effectKey] = placed;
 			}
 			if (placed.Count == 0)
 			{
 				continue;
+			}
+			// Report a document's unread fields only when the waterfall pass can actually draw one of its
+			// emitters. A ship's smoke/wake is gated by the placement state (Conditions 32 on a static
+			// object), so its config is not a particle-stream source here and its MAIN/Models, MAIN/Sequences
+			// and physics fields are not "unread" by the object-config reader.
+			foreach (WaterfallEffect drawable in placed.Where(entry => entry.Gate == null).Select(entry => entry.Effect).DistinctBy(effect => effect.ConfigPath, StringComparer.OrdinalIgnoreCase))
+			{
+				if (reported.Add(drawable.ConfigPath))
+				{
+					ReportUnread(drawable);
+				}
 			}
 			placementsWithParticles++;
 			if (!TryPosition(placement.Position, out Vector3 position))

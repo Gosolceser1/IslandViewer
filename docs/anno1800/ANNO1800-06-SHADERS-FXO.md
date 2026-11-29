@@ -672,6 +672,37 @@ which copies 4 bytes from another object's `+0x440`; listing body is a 1-byte st
 values. Shipped combinations: `{}` 96, `{BAKE_NORMAL_MAP}` 96, `{BAKE_HEIGHT_MAP, BAKE_NORMAL_MAP}` 96 —
 **288/288 reproduce**; a height-only vector does not occur.
 
+#### LocalDefines producer 3 — a model material's parameters (CONFIRMED by data + the shipped declaration, 2026-11-28)
+
+Every family whose `LocalDefines` are not empty and are not terrain (`decal_pbr`, `model_pbr`, `model_water`, `model_glass`,
+`model_decal`, `model_cutout`, `prop_plant`, `cloth`, `model_lowpoly`, …) has its local vector built from the **material**
+the pass draws. The vector is the set of bare defines the material asks for, and "asks for" includes the value the
+**shipped schema declaration** gives a parameter the material does not name:
+
+```
+data/shaders/include/model_materials.fxh:191-197   define PARALLAX_MAPPING_ENABLED { …, default = true,  };
+                               :245-254   define cUseLocalEnvironmentBox   { …, default = true,  };
+                               :267-273   define GLOW_ENABLED             { …, default = true,  };
+```
+
+so a material that names neither `PARALLAX_MAPPING_ENABLED` nor `cUseLocalEnvironmentBox` still compiles with both defines.
+The shipped cache is the proof of the rule, not the declaration alone: the `decal_pbr` family ships **47 distinct local
+define sets** (`SequenceCore --fxo-family decal_pbr.fx`: 5,184 `.fxo`), and **all 39 sets that carry
+`cUseLocalEnvironmentBox` also carry `PARALLAX_MAPPING_ENABLED`** — the tags in the `.cfg` never imply that pairing
+(`mining_01_decal_03.cfg` names `cUseLocalEnvironmentBox=1` and no parallax tag; its derived set is shipped exactly).
+
+A define name the schema does not declare is off when absent; a value the material carries wins (`0`/empty = off). `type`,
+`name`, `desc`, `min`/`max` and the texture/`define = X` associations are not part of the vector.
+
+The same declaration gives the **constant** defaults, which is the other half of the rule: a parameter the material omits
+takes the schema's `default` (`cParallaxScale` 1.0 `:182-189`, `cWindRippleTiling` 0.2 `:325-333`, `cWindRippleSpeed` 1.0
+`:335-343`, `cWindRippleNormalIntensity` 0.2 `:345-353`, `cWindRippleMeshIntensity` 0.2 `:355-363`), then the compiled
+variant's RDEF default bytes if the effect compiler recorded an initializer; writing 0 was a viewer value, not a shipped one.
+
+Viewer: `Rendering/MaterialSchema.cs` (parser, `IsOn`, `ScalarDefaultOf`), `ShippedModelLocals` (define set) and
+`WriteModelWaterBlock` (constant block) in `Rendering/Dx12Viewer.ShippedModelWater.cs`, used by the decal/pbr/water/glass/
+cutout writers. This is the input the `decal_pbr` 96/5,184 and `model_pbr` 0 reproductions below were missing.
+
 #### Reproduction result
 
 | family | reproduced | how |

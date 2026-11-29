@@ -196,8 +196,9 @@ size 2724.
 **RDA reader.** `0x140076d80` `Rda_ReadHeader` reads **0x318 = 792** bytes, compares `Resource File V2.2`
 (`0x145050360`) — viewer `RdaDirectory` `HeaderSize = 792`, `FirstBlockOffsetPosition = 784`,
 `BlockHeaderSize = 32`, `EntrySize = 560`, `PathSize = 520`. `0x140076ea0` `Rda_NextBlock` (block header in
-the reader at `+0x3c0` flags, `+0x3c4` count, `+0x3c8` compressed, `+0x3cc` uncompressed, `+0x3d0`/`+0x3d8`
-next), `0x140076f80` `Rda_LoadBlock` (0x230-byte entries: path `+0x000` 520 B, `+0x208` offset, `+0x210`
+the reader at `+0x3c0` flags u32, `+0x3c4` count u32, `+0x3c8` compressed u64, `+0x3d0` uncompressed u64,
+`+0x3d8` next u64 — re-read 2026-11-29, `0x140076eee mov rax,[rbx+0x3d8]`), `0x140076f80` `Rda_LoadBlock`
+(0x230-byte entries: path `+0x000` 520 B, `+0x208` offset, `+0x210`
 compressed, `+0x218` uncompressed, `+0x220` time; shipped archives store uncompressed, `+0x210 == +0x218`,
 57,294 entries in `data0.rda`/`data1.rda`). `0x14007e480` parses a directory into resolved 0x38-byte
 entries (stores `0x14007e7de..0x14007e821`: `+0x00` index, `+0x08` Position = base + `[r14+0x208]`, `+0x10`

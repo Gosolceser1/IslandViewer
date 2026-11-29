@@ -28,6 +28,24 @@ public class PropDescriptorTests
 	}
 
 	[Fact]
+	public void Diffuse_is_on_when_DIFFUSE_ENABLED_is_absent_and_off_when_zero()
+	{
+		// The effect declares DIFFUSE_ENABLED default true; a shipped .prp that sets it to 0 must
+		// not sample the texture it still names (22 materials in the archive do this).
+		Assert.True(Read("<cModelDiffTex>diffuse.dds</>").Materials[0].DiffuseEnabled);
+		Assert.False(Read("<DIFFUSE_ENABLED>0</><cModelDiffTex>diffuse.dds</>").Materials[0].DiffuseEnabled);
+	}
+
+	[Fact]
+	public void Glossiness_factor_is_read_from_the_prp_and_absent_stays_null()
+	{
+		// 225 .prp materials carry cGlossinessFactor. The effect's declared default is 1.0; the loader
+		// must keep the authored value distinct from the default for PropGlossEncoding.
+		Assert.Null(Read("<DIFFUSE_ENABLED>1</>").Materials[0].GlossinessFactor);
+		Assert.Equal(0.5f, Read("<cGlossinessFactor>0.5</>").Materials[0].GlossinessFactor);
+	}
+
+	[Fact]
 	public void Model_normal_binds_cModelNormalTex_only()
 	{
 		PropMaterial material = Read(

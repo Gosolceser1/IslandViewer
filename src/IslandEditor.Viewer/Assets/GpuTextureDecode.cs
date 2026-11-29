@@ -100,6 +100,25 @@ public static class GpuTextureDecode
 		return image;
 	}
 
+	private static readonly HashSet<uint> SrgbReported = new();
+
+	/// <summary>
+	/// The decode target is <c>R8G8B8A8_UNORM</c>, so an <c>*_SRGB</c> source arrives in the shader as
+	/// linear bytes and the shader's <c>GammaToLinear</c> applies a second linearisation. The correct
+	/// upload path is not established (ANNO1800-05 §6.6 item 3 measured mean 0.0805 vs 0.2617 on
+	/// damage_interior_diff_0.dds); until then the conversion is reported instead of silent.
+	/// </summary>
+	private static void ReportSrgbDecode(uint dxgi, Format format)
+	{
+		lock (SrgbReported)
+		{
+			if (SrgbReported.Add(dxgi))
+			{
+				Log.Omission("RO-TEXTURE", "dds.srgb", $"dxgiFormat {dxgi} ({format}) is decoded into R8G8B8A8_UNORM; the shader's GammaToLinear then linearises the already-linear bytes a second time");
+			}
+		}
+	}
+
 	private static DdsImage? DecodeCore(byte[] dds, out string error)
 	{
 		error = "";
@@ -118,6 +137,15 @@ public static class GpuTextureDecode
 		}
 		uint dxgi = BinaryPrimitives.ReadUInt32LittleEndian(dds.AsSpan(128));
 		Format format = (Format)dxgi;
+		// The GPU decode returns one 2D surface. A volume or array is reduced to slice 0; the CPU
+		// decoder reports the same reduction as dds.slice, and this path used to hide it.
+		int depth = BinaryPrimitives.ReadInt32LittleEndian(dds.AsSpan(24));
+		int arraySize = BinaryPrimitives.ReadInt32LittleEndian(dds.AsSpan(140));
+		int slices = Math.Max(Math.Max(depth, 1), Math.Max(arraySize, 1));
+		if (slices > 1)
+		{
+			Log.Omission("RO-TEXTURE", "dds.slice.gpu", $"{width}x{height} {format}: {slices} slice(s)/array element(s); the GPU decode uploads slice 0 only");
+		}
 		int blockBytes = format switch
 		{
 			Format.BC1_UNorm or Format.BC1_UNorm_SRgb or Format.BC4_UNorm or Format.BC4_SNorm => 8,
@@ -130,6 +158,10 @@ public static class GpuTextureDecode
 		{
 			error = $"dxgiFormat {dxgi} is not a supported block format";
 			return null;
+		}
+		if (format is Format.BC1_UNorm_SRgb or Format.BC2_UNorm_SRgb or Format.BC3_UNorm_SRgb or Format.BC7_UNorm_SRgb)
+		{
+			ReportSrgbDecode(dxgi, format);
 		}
 		int blocksX = (width + 3) / 4;
 		int blocksY = (height + 3) / 4;

@@ -1,12 +1,18 @@
 # Engine architecture: performance work for both games
 
-Game: 1800        Topic: engine:
+Game: both        Topic: engine:
 Status: current
-Last verified: 2026-11-14 (measured this session)
+Last verified: 2026-11-28 (§6-§9 measured; §1-§4 measured 2026-11-14)
 Supersedes: -        Superseded by: -
 This document is the plan for turning the viewer from "draws everything" into an engine
 that holds a stable frame at island scale. It starts from measurements, not from a rewrite
 wish, and every item names the shipped or decompiled evidence it rests on.
+
+Read §6 before adding any feature: every new system (sequences, particles, sound, lights, cloth) must keep
+the viewer at game speed (~160 fps at 4K UltraHigh on this machine) and lands with a before/after row in §8.
+What the **engine** does for performance is knowledge in `docs/anno1800/ANNO1800-19-PERFORMANCE.md`; this
+document never repeats an engine finding, it points to it.
+
 
 ## 1. Measured baseline (this session, 3816x2000, props on, `ISLAND_FRAME_BENCH=120`)
 
@@ -68,3 +74,77 @@ Two engine implementations, one shared substrate.
 - No arbitrary caps, no "fast enough" quality drops, no hidden LOD bias.
 - Anything the source analysis has not recovered is printed as `RenderOmission`, not filled.
 - The population gates stay: 301 islands (1800) and 145 (117) must still load and render.
+
+## 6. Rules for every new feature (2026-11-28)
+
+1. **Measure before and after.** Every feature lands with the per-stage CPU table and per-pass GPU table
+   (§7) on a heavy island (`colony01_c_01`) before and after, several runs, min and median (the machine is
+   shared and noisy). No "it feels fast".
+2. **Do the engine's work at the engine's frequency.** Per frame only what the engine does per frame;
+   per load, per state change or per edit everything else. Static props never move: their world matrices
+   and cull spheres are built once (`Dx12Viewer.Props.cs` `PropWorld` / `PropCullSphere`).
+3. **Reject before you work.** Cull (frustum, distance, LOD, off-screen groups) before any per-object
+   animation, particle, sequence or sound work. The engine's own ladders and view distances decide, read
+   from data (`ANNO1800-19` §6).
+4. **Keep lists per kind.** Never walk all instances to find a few (the decal pass walked 162,186
+   instances for a handful of decals; now `ShippedDecalIndices`).
+5. **Never read mapped upload memory.** No `|=`, `+=` or reads on a mapped upload/readback pointer
+   inside per-item code. Build in normal memory, copy once. (Waterfall volume lines: 2.94 → 0.10 ms.)
+6. **No GPU waits in the frame loop.** No fence wait per item, no descriptor-table rewrite per frame.
+   Write descriptor tables once and rewrite only when the resource behind them changes (2 ms saved;
+   the same mistake caused the flat river). Transient uploads use a ring, like the engine's
+   `CDynamicResourcePool12` (`ANNO1800-19` §16.7).
+7. **Follow the game's quality gates.** Implement the engine's tier switches (ocean grid 32/64/128,
+   reflection off at Water 0, SSR only at Water 2, LOD floor per Object tier) instead of always running the
+   most expensive path (`ANNO1800-17` §3).
+8. **Few, big GPU submissions.** Instance by (mesh, material); one draw per object is a defect.
+9. **Thread only what profiles as heavy.** Measure, then cache, then parallelise. Parallel draw-list
+   recording was measured as useless at 299 draws per frame; the CPU cost was the per-object loop.
+10. **Diagnostics are off by default.** `--debug-device` costs ~30 ms per frame; never measure fps with
+    it on. Every diagnostic is opt-in and labelled (`AGENTS.md` → "Logging and diagnostics").
+11. **Compare like with like.** Compare against the game in the interactive window, frame cap off
+    (default, the engine has no limiter), V-Sync as in `engine.ini`. `ISLAND_FRAME_BENCH` waits on the
+    fence every frame and never presents: it measures CPU + GPU back to back, not presented fps.
+
+## 7. How to measure
+
+- **CPU stages:** every frame stage is timed with `FrameStats.Stage("name")`
+  (`src/IslandEditor.Rendering/FrameStats.cs`); nested stages report only their own time and the
+  untimed remainder is printed as `other` (0.01 ms on 2026-11-28). A new feature adds its own stage.
+- **GPU passes:** `src/IslandEditor.Rendering/GpuTimers.cs`, per pass.
+- **Benchmark:** `ISLAND_FRAME_BENCH=300`, headless, 3840x2400, no `--debug-device`, run through
+  `python -I tools\run_limited.py`, holding a GPU viewer slot lock (`AGENTS.md`). Read only your own run's
+  log (match the session id).
+- **Load time:** the run's `report.md` §2 "Load timeline" under
+  `%LOCALAPPDATA%\IslandEditor\log\runs\<session>\`; stages use `Log.Time("stage")`.
+- **Profiling inside a stage:** `dotnet-trace` over the benchmark frames; cumulative section timers
+  measured against a run without them.
+- **Proof that a speed change did not change the picture:** byte-identical screenshot (`cmp`) against
+  the baseline.
+
+## 8. Measured cost map (2026-11-28, `colony01_c_01`, 3840x2400, UltraHigh)
+
+| area | before | after | change | where |
+|---|---:|---:|---|---|
+| props per-instance loop (CPU) | 10.43 ms median | 7.92 ms | cached world matrices + cull spheres | `Dx12Viewer.Props.cs` |
+| waterfall volume lines (CPU) | 2.94 ms | 0.10 ms | no reads of mapped upload memory | `Dx12Viewer` waterfall volume lines |
+| decal walk (CPU) | 1.18 ms | 0.03 ms | cached decal index list | `ShippedDecalIndices` |
+| descriptor rewrites (CPU) | 6.2 ms | 4.4 ms | fixed table sets, no per-frame rewrite | inland/water-effects tables |
+| `--debug-device` | +~30 ms | — | validation runs only | §6 rule 10 |
+| ocean (GPU) | 5.5 ms | open | biggest GPU pass; compute-queue use by the engine still to capture | `ANNO1800-19` §16, capture pending |
+| opaque terrain / terrain reflection (GPU) | 2.7 / 2.1 ms | open | | |
+
+Interactive window after these: 132 fps on a waterfall view of `campaign_colony01_prologue`, 51–83 fps on
+`colony02_3rdparty10_01` (both UltraHigh, user-reported title bar).
+
+## 9. Open performance work (pick from the top)
+
+1. Props loop, remaining 5–8 ms: mesh array at load instead of a per-frame dictionary lookup; spatial
+   groups of static instances rejected before per-instance tests.
+2. Load time (~38 s on `colony02_3rdparty10_01`, single thread): profile and parallelise independent
+   stages; engine loads through its job pool (`ANNO1800-19` §2).
+3. Ocean GPU cost: capture whether the engine runs the ocean FFT / GPU prop cull on its compute queue
+   (`ANNO1800-19` §16; the engine creates DIRECT+COMPUTE+COPY queues and routes COMPUTE lists to queue 1).
+4. GPU prop culler (`PropGPUCull_Input`, `prop_culler.fx`) instead of the CPU cull.
+5. Each new system (sequences, particles, sound, lights, cloth) gets its own `FrameStats` stage and a
+   before/after row in §8 when it lands.

@@ -367,6 +367,33 @@ internal sealed class ShippedOceanFftChain : IDisposable
 	}
 
 	/// <summary>
+	/// Diagnostic <c>ISLAND_WATER_SHADER_PROBE=1</c>: the effect's techniques and the surface passes'
+	/// stage names / root ranges, so the shipped <c>vsWaterFFT</c>/<c>psWaterFFT</c> surface switch can
+	/// be checked against the viewer's port without a Ghidra/DXBC session.
+	/// </summary>
+	private static void DumpWaterTechniques(FxoDocument document, string effectName)
+	{
+		Console.WriteLine($"water shader probe: {effectName} has {document.Techniques.Count} technique(s): {string.Join(", ", document.Techniques.Select(t => t.Name))}");
+		foreach (FxoTechnique technique in document.Techniques.Where(t =>
+			t.Name.Contains("Water", StringComparison.OrdinalIgnoreCase) || t.Name.Contains("Ocean", StringComparison.OrdinalIgnoreCase)))
+		{
+			Console.WriteLine($"water shader probe: technique {technique.Name} topology {technique.Topology} root '{technique.RootSignatureName}' passes {technique.Passes.Count}");
+			if (technique.RootSignature != null)
+			{
+				Console.WriteLine($"water shader probe:   root attributes [{string.Join(", ", technique.RootSignature.Select(pair => $"{pair.Key}={pair.Value.Length}B"))}]");
+			}
+			foreach (FxoPass pass in technique.Passes)
+			{
+				Console.WriteLine($"water shader probe:   pass {pass.Name}: vs '{pass.VertexShader}' ps '{pass.PixelShader}' gs '{pass.GeometryShader}' cs '{pass.ComputeShader}' bindings [{string.Join(", ", pass.Bindings.Select(b => $"{b.Group}:{b.Name}"))}]");
+			}
+			foreach (FxoRootParameter parameter in technique.Parameters)
+			{
+				Console.WriteLine($"water shader probe:   root type {parameter.Type} visibility {parameter.Visibility} ranges {parameter.RangeCount}: {string.Join(", ", parameter.Ranges.Select(r => $"type {r.Type} base {r.BaseRegister} space {r.Space} count {r.Count}"))}");
+			}
+		}
+	}
+
+	/// <summary>
 	/// Builds the chain from the shipped effect variant. <paramref name="waveXZ"/> / <paramref name="waveY"/>
 	/// are the shipped <c>waves_small_*.dds</c> volumes <c>csOceanGradients</c> reads at t0/t1.
 	/// Returns null after printing which technique, register layout or resource is missing.
@@ -382,6 +409,10 @@ internal sealed class ShippedOceanFftChain : IDisposable
 	{
 		FxoDocument document = FxoDocument.Read(effectBytes, GameProfiles.Anno1800.FileDb, effectPath);
 		string effectName = Path.GetFileName(effectPath);
+		if (ViewerSwitches.WaterShaderProbe)
+		{
+			DumpWaterTechniques(document, effectName);
+		}
 		string[] computeTechniques =
 		[
 			"InitWaveHeightMap", "UpdateWaveSpectrumCS", "FftCS1", "FftCS2", "OceanFFTWrapUp",

@@ -34,9 +34,9 @@ public sealed class RdaDirectory
 	// Directory entry, 0x230 bytes: UTF-16 path in the first 520 bytes, then four u64 fields.
 	// Measured on maindata/data0.rda and maindata/data1.rda (57,294 entries): +520 = Position,
 	// +528 and +536 = the two sizes (equal on every shipped entry examined), +544 = modification
-	// time (Unix seconds, e.g. 1526811513). docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md §8 labels +0x218/+0x220 in
-	// the opposite order; the shipped bytes put the timestamp at +0x220, which is the mapping
-	// this reader uses. Field width is a format constant, not content.
+	// time (Unix seconds, e.g. 1526811513). The engine's writer stores the source file's stat()
+	// time at +0x220 (0x140076aa3), which proves the order; docs/anno1800/ANNO1800-01-CONTAINERS-FILEDB.md §2.4.
+	// Field width is a format constant, not content.
 	private const int EntrySize = 560;
 
 	private const int PathSize = 520;

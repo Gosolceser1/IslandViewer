@@ -183,7 +183,9 @@ public static partial class DebugLog
 			return;
 		}
 		string formatted = entry.Format();
-		_file?.WriteLine(formatted);
+		// The engine's own file sink appends one "\n"; StreamWriter.WriteLine would use the platform's
+		// "\r\n" and make a byte compare against an engine log fail on every line (ANNO1800-20 §6.1).
+		_file?.Write(formatted + "\n");
 		OutputDebugStringA(formatted + "\n");
 		try
 		{

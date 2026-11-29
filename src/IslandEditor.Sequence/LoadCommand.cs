@@ -168,7 +168,7 @@ internal static class LoadCommand
 		int failedDocs = 0;
 		for (int g = 0; g < groups.Count; g++)
 		{
-			GameLoader loader = new(reader, reader.Index, assetConfigs);
+			GameLoader loader = new(reader, reader.Index, assetConfigs, profile.Paths);
 			loader.Load(groups[g], workers);
 			int groupFailed = 0;
 			foreach ((string path, GameDocument doc) in loader.Loaded.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))

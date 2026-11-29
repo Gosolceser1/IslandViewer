@@ -258,7 +258,7 @@ internal sealed record Options
 					Dx12Viewer.OverlayInScreenshot = true;
 					break;
 				case "--fps-cap" when i + 1 < args.Length:
-					// Frame-rate cap: off | monitor | N fps (default monitor, viewer rule; Dx12Viewer.FrameCap.cs).
+					// Frame-rate cap: off | monitor | N fps (default off; a tool, not a viewer rule - the engine has no limiter; Dx12Viewer.FrameCap.cs).
 					Dx12Viewer.FpsCapAtStart = Dx12Viewer.ParseFpsCap(args[++i])
 						?? throw new ArgumentException($"--fps-cap expects off, monitor or a positive integer, got '{args[i]}'");
 					break;

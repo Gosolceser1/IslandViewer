@@ -57,8 +57,16 @@ internal readonly struct PropCuller
 	private readonly float _propFadeMultiplier;
 	private readonly float _minimumObjectSizeInPixels;
 	private readonly float _tanHalfFov;
-	private readonly float _halfViewportHeight;
+	private readonly float _referenceHalfHeight;
 	private readonly bool _distanceCullsEnabled;
+
+	/// <summary>
+	/// The engine's fixed reference half-height, <c>DAT_14550ded8</c> = 540.0 (bytes
+	/// <c>00 00 07 44</c>, renderer.c 85376-85378, docs/anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md §6.3/C9).
+	/// It is half of 1080 and does NOT scale with the back buffer; using viewportHeight/2 made the
+	/// screen-size cull resolution-dependent (at 720p it culled at 0.67x the engine's pixel size).
+	/// </summary>
+	private const float ShippedReferenceHalfHeight = 540.0f;
 
 	/// <param name="distanceCullsEnabled">
 	/// False for a headless screenshot: the whole-island fit distance can lie beyond ObjectViewDistance,
@@ -66,15 +74,15 @@ internal readonly struct PropCuller
 	/// frustum cull (viewer rule).
 	/// </param>
 	public PropCuller(float objectViewDistance, float propFadeMultiplier, float minimumObjectSizeInPixels,
-		float verticalFov, int viewportHeight, bool distanceCullsEnabled)
+		float verticalFov, bool distanceCullsEnabled)
 	{
 		_objectViewDistanceSquared = objectViewDistance * objectViewDistance;
 		_propFadeMultiplier = propFadeMultiplier;
 		_minimumObjectSizeInPixels = minimumObjectSizeInPixels;
-		// The engine uses its own camera's tan(fov/2) and half back-buffer height (DAT_14550d68c,
-		// DAT_14550ded8, renderer.c 85376-85378); this projection's equivalents are used here.
+		// The engine uses its own camera's tan(fov/2) (DAT_14550d68c) and the fixed 540.0 half-height;
+		// this projection's tan is used for the former, the shipped constant for the latter.
 		_tanHalfFov = MathF.Tan(verticalFov * 0.5f);
-		_halfViewportHeight = viewportHeight * 0.5f;
+		_referenceHalfHeight = ShippedReferenceHalfHeight;
 		_distanceCullsEnabled = distanceCullsEnabled;
 	}
 
@@ -141,7 +149,7 @@ internal readonly struct PropCuller
 		return category is NotAProp or TreesCategory or RocksCategory ? distanceSquared : distanceSquared * _propFadeMultiplier;
 	}
 
-	/// <summary>`extent * scale / (distance * tan(fov/2)) * halfHeight` (renderer.c 85370-85378).</summary>
+	/// <summary>`extent * scale / (distance * tan(fov/2)) * 540.0` (renderer.c 85370-85378).</summary>
 	private float ProjectedPixels(float worldSize, float distanceSquared) =>
-		worldSize / (MathF.Sqrt(distanceSquared) * _tanHalfFov) * _halfViewportHeight;
+		worldSize / (MathF.Sqrt(distanceSquared) * _tanHalfFov) * _referenceHalfHeight;
 }

@@ -912,8 +912,8 @@ Frame position: inside the water block, after the opaque pass (`Dx12Viewer.Frame
 
 | shipped technique | `:line` | kind | status in the viewer |
 |---|---|---:|---|
-| `WaterFFT_TriStrip` | `:1275` | render (surface) | **N-A** — viewer draws its own camera-centred quad with `Shaders/Water.hlsl` (`WaterPass.cs:9`) [FA; PG 2026-11-14 since ports a patch cascade, A10] |
-| `WaterFFT_TriList` | `:1289` | render (surface) | **N-A** — `CullMode = NONE` variant |
+| `WaterFFT_TriStrip` | `:1275` | render (surface) | **RUN (default since 2026-11-29)** — shipped `vsWaterFFT`/`psWaterFFT` from the selected variant, on the viewer's patch cascade (`Rendering/Dx12Viewer.ShippedOceanSurface.cs`); the `Water.hlsl` port is the `ISLAND_SHIPPED_OCEAN_SURFACE=0` A/B arm (A9.7) |
+| `WaterFFT_TriList` | `:1289` | render (surface) | **RUN (default since 2026-11-29)** — same pass, `CullMode = NONE` state |
 | `OceanGradients` | `:1303` | compute | **RUN** — dispatch 11 |
 | `OceanGradients2` | `:1311` | compute | **RUN** — dispatch 10 |
 | `OceanWaveHeightsDownsample` | `:1319` | render, `R16F` | **NOT RUN** — A9.4 |
@@ -949,7 +949,7 @@ Plus `generate_mips.fx` `GenerateMipsTex2D`: engine 5 per map per capture (15 to
 
 #### A9.6 Verdict
 
-- **No shipped kernel is missing; nothing ported.** All seven compute techniques compiled from shipped DXBC; six dispatched with the exe's constants; `FftCS2` built and unused (harmless). Not run: the three `OceanWaveHeights*` render passes + two surface techniques — surface replaced by the viewer's quad consuming t48/t49/t50; height chain has no shipped reader (CPU readback).
+- **No shipped kernel is missing; nothing ported.** All seven compute techniques compiled from shipped DXBC; six dispatched with the exe's constants; `FftCS2` built and unused (harmless). Not run: the three `OceanWaveHeights*` render passes (no shipped reader; CPU readback). The two surface techniques are now run (A9.7); `Water.hlsl` is the A/B arm only.
 - No `Shaders/OceanFft.hlsl` is written: a hand copy of kernels already running as shipped bytecode would be a lower-fidelity second implementation.
 
 | item | where | what it is |
@@ -961,6 +961,46 @@ Plus `generate_mips.fx` `GenerateMipsTex2D`: engine 5 per map per capture (15 to
 | dispatch cadence | `ShippedOceanFftChain.cs:827-830` | viewer rule: no re-dispatch for unchanged `cWaveTime`; bits identical |
 
 Everything else (target sizes, 516 pitch, 264,705-element H(0), three-block scratch, six-stage radix record, 256-byte CBV granularity, barriers to `PIXEL_SHADER_RESOURCE`) is the shipped one; evidence in the file's comments (`ShippedOceanFftChain.cs:30-183`, `:99-117`, `:392-405`, `:856-901`) and WATER-FFT-RESOURCES §3-§4, §8.
+
+#### A9.7 The shipped surface pass (2026-11-29)
+
+`Rendering/Dx12Viewer.ShippedOceanSurface.cs` runs the selected `water_ocean` variant's
+`WaterFFT_TriStrip`/`WaterFFT_TriList` (`vsWaterFFT`/`psWaterFFT`) on the viewer's patch cascade. The
+`Water.hlsl`/`WaterPatch.hlsl` port remains only as `ISLAND_SHIPPED_OCEAN_SURFACE=0` (A/B arm); the
+default is the shipped pass. What it took, each a documented deviation from the port:
+
+| item | shipped fact | why the port did not show it |
+|---|---|---|
+| root signature | the effect's own RDEF: p0 space-1 global table (CBV b0×8, SRV t0×28, UAV u0×1), p1 root CBV `cbOceanFFTPerCall`, p2 root CBV `cbPerContext`, p3 CBV b2×2 pixel, p4 SRV t0×13 pixel, p5 CBV b1×2 vertex, p6 SRV t0×8 vertex (surface doc §2.7) | the port has a hand-built 19-descriptor table at t40..t58 |
+| bindings | 34 SRVs including `cSkyRenderTarget`, `cCloudBoxSparse/Dense`, `cSkyBoxNight`, `cUnderwaterHeightMap`, `cPropBlurredVisibilityTex`, `cWaterRippleBumpMap`, `cShadowInformation`, `cBlueNoiseTex`, `cUndiscoveredMask` | the port binds ~19; the rest were the port's `RenderOmission`s |
+| per-call block | `cbOceanFFTPerCall` 160 B: `cMtxOceanLocal`@0, `cMtxOceanWorld`@64, `cUVBase`@128, `cPerlinMovement`@136, `cLocalEye`@144. The HLSL declares plain `float4x4` (column-major), so the row-major `Matrix4x4` is transposed on write; `cLocalEye` is `float3` (x, 0, z) | the port's b2 is 16 root-constant dwords carrying one combined row-major matrix |
+| vertex input | the shader reads `float2 PositionOS : SV_Position` — the grid's (x, z). The viewer now has a second 129×129 `R32G32_Float` buffer for it (`OceanPatchMesh._shippedVertices`, stride 8) | the port's `P3f` stream is (x, 0, z): feeding it to the shipped shader reads (x, 0) as the 2D grid and collapses every patch to z = 0 (the first test frame had no sea at all) |
+| blend | `sbWaterFFT` leaves `AlphaBlendEnable` unset; the engine binds the water blend (`One`, `Source1Color`, `One`, `Zero`, water_ocean.fx:689). The PSO override uses that pair | the port's `PipelineDescription` already sets it; the effect state block alone would draw the sea opaque |
+| state | `sbWaterFFT`/`sbWaterFFTNoCull` supply depth (LESS, write), stencil, cull (back / none); the shipped PSO applies them | the port uses one CullNone PSO for both |
+| tables | a dedicated 1024-slot heap; the space-1 global table is written every frame from `WriteShippedGlobalTables`, the local p3..p6 tables every frame from the water pass's current views. `cWaterRippleBumpMap` is the shipped 256×256×16 BC3 `rainsplash2_bump.dds` at global t16 (sampled only when rain is on); `cPropBlurredVisibilityTex` and `cUnderwaterHeightMap` stay null views and are reported; the shader then reads the same neutrals the port used | the port had no engine global table and no per-patch 160 B block |
+| sky cube | the engine's `cSkyRenderTarget` is built by the ocean setup on **every** island (the inland path only builds it when a river/lake exists; `CreateShippedSkyCube` now guards and the inland setup reuses it). The ocean heap owns its descriptor/mip tables when the ocean created it; the inland table allocator skips it. Rendered once per frame before the surface tables, so `psWaterFFT` samples this frame's cube | the port evaluated the scattering function and fake clouds instead; islands without rivers had no cube at all |
+
+Verification so far: the shipped pass creates the PSO for **96/96** DX12 variants (`vsWaterFFT`/`psWaterFFT`,
+`P2f` probe; 96/96 for `WaterFFT_TriList` too); a 960×540 frame on `campaign_moderate_pyrphorians01`
+draws 331 patches with 0 D3D12 validation errors (`--debug-device`), and the A/B port frame differs on
+80.0 % of pixels (>8/255, max 239) — the surface is no longer the same image. One frame per world size
+(64/128/192/256/320/384/768) all exit 0 and report the shipped pass; the all-island render gate is
+**301/301 exit 0, 0 failed, DX12 true, 0 D3D12 errors**, every log naming the shipped surface and the
+sky cube (one E_OUTOFMEMORY at three concurrent viewers was retried alone and passed). Tests 720/720.
+The no-river island `moderate_dst_01` now creates `cSkyRenderTarget` and draws 326 patches with 0
+D3D12 validation errors; before the sky-cube follow-up it bound a null view. `cWaterRippleBumpMap` is
+the shipped 256×256×16 BC3 volume (rain only). The per-call blocks are written with **one Map per
+frame** instead of one per patch (331 `Map`/`Unmap` pairs removed): 960×540 recorded CPU
+77.31 → **61.65 ms/frame**, 13.0 → **16.4 fps**, byte-identical SHA-256, tests 722/722 (A9.7
+evidence below). The remaining gaps are the already-named
+engine-generated maps, not the shader: `cPropBlurredVisibilityTex` (no producer),
+`cUnderwaterHeightMap` (builder dispatch NOT FOUND), no rain state (the shipped ripple volume is
+bound, but a dry frame reads no texel), and the seam index packing (`RO-OTHER`). Evidence:
+[ANNO1800-WATER-SHIPPED-SURFACE-2026-11-29](../evidence/ANNO1800-WATER-SHIPPED-SURFACE-2026-11-29.md),
+[ANNO1800-WATER-SHIPPED-SURFACE-SKY-2026-11-29](../evidence/ANNO1800-WATER-SHIPPED-SURFACE-SKY-2026-11-29.md),
+[ANNO1800-WATER-RIPPLE-VOLUME-2026-11-29](../evidence/ANNO1800-WATER-RIPPLE-VOLUME-2026-11-29.md),
+[ANNO1800-WATER-POPULATION-GATE-2026-11-29](../evidence/ANNO1800-WATER-POPULATION-GATE-2026-11-29.md),
+[ANNO1800-WATER-PER-CALL-UPLOAD-2026-11-29](../evidence/ANNO1800-WATER-PER-CALL-UPLOAD-2026-11-29.md).
 
 ---
 
@@ -1671,6 +1711,12 @@ The surface used to omit the refracted scene (deep colour × `refractionLerp`, n
 | strength | `cCausticsIntensity` = `<CausticsIntensity>` | read by `AmbientWater`/`WaterPlane`, uploaded as `waterPhysFlags.z`: 1.0 Moderate, 0.5 New World/Enbesa, 0.15 Arctic [O §10 (2026-11-13/14) still says `AmbientWater.cs` has no such member — conflict kept, A17] |
 | composition | `waterColor = lerp(refractionColor*absorption + caustics, waterColor, refractionLerp)` then `lerp(·, reflection, fresnel*(0.6+0.4*shadow))` | same order; shore blend weight exactly `1 - transparency` |
 
+- **`placeholder bound ... cColorBufferCopy` is an init-order line, not a live black refraction**
+  (2026-11-29): the ocean/pass tables are allocated once at init, before the first
+  `CopySceneColourForWater`; the per-frame table write (`PrepareShippedOceanTables` →
+  `WriteOceanTables` → `WriteInlandDescriptor` case `cColorBufferCopy`) follows the copy. A diagnostic
+  frame printed `copy=set view=set` at the draw. Do not read the omission as proof that the surface
+  samples the 1x1 fallback; the copy itself was never the missing piece.
 - `WaterPS`, `WaterVS`, `RiverPS` compile with `dxc -WX`, with and without MSAA substitutions. Frame at `--pitch 0.10 --distance 190` shows sandy seabed through turquoise water with sun dapple (previously flat blue).
 - Caustics magnitude: `ISLAND_WATER_CAUSTIC_VIEW=1` (grey `CausticIntensity`): water mean 0.04 (linear), peak 0.6, p95 0.08. `ISLAND_NO_WATER_CAUSTICS=1` A/B changes water mean by 0.02-0.06 of 255. Reason: 3x3 taps 0.25 m apart (`k * m`), sub-pixel at 190 m, so pow-600 lobes all hit or none. Near-field highlight; no constant changed. **Not verified:** close camera over the shelf vs the game's frame.
 
@@ -10356,7 +10402,7 @@ Data side only (`Rendering/`, `Passes/`, `Shaders/` unchanged); every count re-m
 | waterfall cfg/rdp | 6 cfg (19 PARTICLE emitters), 20 rdp (26 materials) | all but 3 | 3 transformer keys + MAIN keys, `MaxSH` | 1 + 2 silent skips | all |
 | ambient `<Water>` | 11 on 88 docs (+21 on 1 test doc) | 11 (+2 outside) | the 21 | 1 (vector component → 0) | yes |
 | engine water textures | 13 exe names | 13/13 | - | 0 | - |
-| loader | 886,720 refs | 0 water ref unresolved | ambient doc not reached | 0 | gap open |
+| loader | 890,213 refs | 0 water ref unresolved | **ambient reached: `AmbientName` 301, `AmbientGlobal` 301, 0 document errors** | 1 ambient texture named but not shipped (`TempVignettePath`) | resolved 2026-11-29 |
 
 #### E4.5 Island water objects and BezierPath (RA §1, §1b)
 
@@ -10429,7 +10475,7 @@ Ambient: reader `src/IslandEditor.Sequence/AmbientWater.cs`; 89 docs carry `<Wat
 
 Engine textures (`src/IslandEditor.Viewer/Water/EngineWaterTextures.cs`, rule named file else `<stem>_0.dds`, `EngineTextureName.Read`): `effects/water/waves_small_xz.dds` (12,583,060 B) bound; `waves_small_y.dds` bound; `caustics.dds` not bound (shaders never sample); `foam01.psd`→`foam01_0.dds` bound; `effects/noise/perlin_noise.dds` bound; `effects/environment/rainsplash2_bump.dds` not bound; `duckweed.psd`/`duckweed_norm.psd`→`*_0.dds` not bound (psLake gap); `algae.psd`/`algae_norm.psd` not bound; `particles_spray2.psd`→`particles_spray2_0.dds` not bound; `effects/noise/noise01.png`→`noise01_0.dds` bound (the `.png` does not ship); `noise_3d.dds` bound. 13/13 ship and resolve.
 
-Loader (`GameLoader.cs`, `SequenceCore --load`, 301 islands): waterfall `guid` → `assets.xml` → `.cfg` → `Config/Particles/Config/FileName` (1,753 exact), `.rdp` `TexturePath` (14), `MovieTexPath` (471, rule `TextureMip0`), `cWaterFlowTex` (34), `cWaterDetailNormTex` (34), `cWaterDetailTex` (28); 0 water refs unresolved (`unresolved.tsv` 25 rows, none water; `rocks_coast` are terrain props). Gap: the loader follows only `data/...` values; `SessionSettings/GlobalAmbientName` is a name, so 0 `ambientsettings` rows in `references.tsv`; `AmbientWater.Read` resolves it via `GamePathTable.AmbientLocalFile` (301/301).
+Loader (`GameLoader.cs`, `SequenceCore --load`, 301 islands): waterfall `guid` → `assets.xml` → `.cfg` → `Config/Particles/Config/FileName` (1,753 exact), `.rdp` `TexturePath` (14), `MovieTexPath` (471, rule `TextureMip0`), `cWaterFlowTex` (34), `cWaterDetailNormTex` (34), `cWaterDetailTex` (28); 0 water refs unresolved. **Fixed 2026-11-29:** the loader now follows the two name-typed ambient fields through `GamePathTable` — `GameSessionManager/SessionSettings/GlobalAmbientName` → `ambientsettings/local/<name>.xml` (`ReferenceRule.AmbientName`) and the local document's `<GlobalName>` → `ambientsettings/global/<name>.xml` (`ReferenceRule.AmbientGlobal`). The all-island run loads **301/301** local and **301/301** global ambient documents with 0 document errors (`references.tsv`: `AmbientName 301`, `AmbientGlobal 301`), so the `<Water>` block is in the loaded graph, not only read later by `AmbientWater.Read`. `IslandSceneLoader.ReadAmbient` now parses that block into `IslandAmbient.Water` with the same reader (`AmbientWater.Parse`), so the loader's scene carries the values field for field. The one new NOT FOUND is the ambient's `TempVignettePath` (`data/graphics/effects/vignette/vignette_heat wave.psd`, named by 75 local documents): the installation ships no `vignette_heat`/`effects/vignette` path (UTF-16 scan of `file.db`), the engine's vignette pass is unimplemented, and the field is not water — a class-10 absence, reported, not substituted. Evidence: [ANNO1800-WATER-LOADER-AMBIENT-2026-11-29](../evidence/ANNO1800-WATER-LOADER-AMBIENT-2026-11-29.md).
 
 #### E4.7 Waterfall cfg / rdp reader (RA §3)
 
@@ -10523,7 +10569,7 @@ Verdict counts 12 MATCHES / 15 DEVIATES / 25 NOT IMPLEMENTED / 10 NOT IN DATA (D
 (cbWater+cbOceanFFT once per frame) → pass 0x12 `0x141d1a1b0` → pass 8 reflection (`FUN_141ec3b70`, 3 mips, `water_reflection.fx` 10-tap) →
 renderer 0x0b slot 11 `FUN_141da2760` (sky cube) → pass 0x10 `0x141d1a460`→`0x141d1aa10` per patch, technique 0 then 1 → water effects `0x141d1ba30`.
 Viewer then (`Dx12Viewer.Frame.cs:592-608`): ocean-fft 11 dispatches, sky-pass, `DrawReflectionPass` (terrain, 1 mip), `WaterPass.Draw` quad, decal pass.
-`WaterPass.cs:133` printed that the surface is a hand port, not `psWaterFFT`/`vsWaterFFT`.
+`WaterPass.cs:133` printed that the surface is a hand port, not `psWaterFFT`/`vsWaterFFT`. **Resolved 2026-11-29:** the shipped surface is the default (A9.7); the port is the A/B arm only.
 
 #### E5.3 Per-row evidence lines (XR §2), only what D7.3 does not already hold
 
@@ -11175,7 +11221,7 @@ Source: `reference/testings/RD3D-TERRAIN.md` §7. Grid sizes and channel meaning
 | `LakeType` ships on 0 lakes → Lake vs Swamp technique | NOT FOUND | data census; viewer draws `LakeDefault` | RA, IG |
 | gamedata `Water`/`RiverGrid` bit grids | read, not consumed; engine consumer NOT FOUND | shader inputs checked | RA |
 | 45 non-`waterfall`-named configs with waterfall streams | not drawn by the waterfall pass | `--waterfalls` | RA |
-| loader does not reach the ambient document | open (needs path table in `GameLoader`) | `references.tsv` 0 ambient rows | RA |
+| loader does not reach the ambient document | **RESOLVED 2026-11-29** (`GameLoader.NamedReference`: `GlobalAmbientName` → local, `<GlobalName>` → global; `IslandSceneLoader` parses the block into `IslandAmbient.Water`) | 301/301 `AmbientName`, 301/301 `AmbientGlobal`, 0 document errors (all-island `--load`, `%TEMP%\water-load-all`); E4.6 | RA |
 | Lake `WaterColor` schema entry | open (Formats scope) | - | RA |
 | `cInlandWaterHeightOffset` runtime writer (river-level animation) | NOT FOUND | captures all 0 | IG |
 | `cScreenReflectResFactor` settings source | NOT FOUND | - | IG |
@@ -11229,13 +11275,13 @@ Source: `reference/testings/RD3D-TERRAIN.md` §7. Grid sizes and channel meaning
 | item | state | evidence | owner DS/VW |
 |---|---|---|---|
 | `cWindDirection` producer (weather state) for `InitWaveHeightMap` | missing (omission printed) | FP §5, FR §6.9; weather object A16 | VW |
-| engine H(0) clear before first dispatch | missing | FR §6.2 | VW |
+| engine H(0) clear before first dispatch | **HAVE** (2026-11-29) — `ShippedOceanFftChain.Record` transitions H(0) to `CopyDest`, copies `_zeroFill`, then dispatches `InitWaveHeightMap` (`ShippedOceanFftChain.cs:945-953`); the 117 arm uploads H(0)/Omega instead | FR §6.2 | VW |
 | surf state reset/damp in engine record code | missing (needs one in-game coast frame) | DW §31, WR | VW |
 | Anno 1800 water/ocean wave chain all-island gates 2026-11-24 | have (301/301, 7/7, baseline 302/61) | E3.10 | VW |
 | inland colourless-water default `0xFF0A5596` (`DEF-WATER-COLOUR`, 4 islands) | have | DW §44.2 | DS |
 | Anno 117 4-band ocean (`OceanBlend117` wired into render) | missing (parked) | DW §18.2 | VW |
 | Lake `LakeType` → technique mapping | NOT FOUND | 0 lakes store it; IG 6 NOT FOUND lines | VW |
-| loader graph reaches ambient document | missing | `references.tsv` 0 ambientsettings rows | DS |
+| loader graph reaches ambient document | have (2026-11-29): 301/301 local + global ambient, `<Water>` parsed into the scene | all-island `--load` `AmbientName 301` / `AmbientGlobal 301`; `IslandAmbient.Water` | DS |
 | non-`waterfall` configs with waterfall `.rdp` (45) | missing | RA §3 | VW |
 | `cWaterQuality` producer | NOT FOUND | XR §7.1 | VW |
 | `cWaterInfoCoord` unit (grid dim vs world extent) | OPEN | `141dab142` | VW |

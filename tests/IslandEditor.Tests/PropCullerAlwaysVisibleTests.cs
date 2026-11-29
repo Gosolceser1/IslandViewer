@@ -8,7 +8,7 @@ namespace IslandEditor.Tests;
 /// <summary>bAllowCull is the inverse of the .prp's AlwaysVisible in both callers of 0x141e50380.</summary>
 public class PropCullerAlwaysVisibleTests
 {
-	private static PropCuller Culler() => new(100f, 1f, 12f, 1f, 1000, distanceCullsEnabled: true);
+	private static PropCuller Culler() => new(100f, 1f, 12f, 1f, distanceCullsEnabled: true);
 
 	[Fact]
 	public void An_always_visible_prop_survives_both_culls()

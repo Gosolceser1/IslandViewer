@@ -694,7 +694,7 @@ Corroborated (same number, two methods):
 | C12 | FFT large + small waves, small 512×512 `XZ`/`Y`, local 2048×2048 | per-cascade FFT, `32×32` stages, indirect draw | agrees on split; 2048/512 not recorded locally |
 | C13 | SSAO quarter res, separable blur, async compute | compute chain | agrees |
 | C14 | World Machine base, construction/harbour areas, mining slots, vegetation in engine (S6) | `ConstructionArea` field, mining `.cfg`/`.rdm`, prop sets | agrees; strings differ |
-| C15 | pan324 `anno1800_seedfinder` reads `.a7minfo` `ActiveMapRect` as `x0, y0, x1, y1` | **301/301 decoded** (`engine-a7minfo-activemaprect.tsv`): interleaved valid on 301, split `x0,x1,z0,z1` invalid on 142; **252/301 (83.7%)** smaller than the map, 49 full; e.g. `moderate_battlesite_01` 256×256, rect `56 64 208 200` → 152×136 at (56,64) | order proven; the audit's `<4i x0,x1,z0,z1>` wrong; the viewer never reads it (declared on `IslandMetadata`/`IslandRootDefinition` only) |
+| C15 | pan324 `anno1800_seedfinder` reads `.a7minfo` `ActiveMapRect` as `x0, y0, x1, y1` | **301/301 decoded** (`engine-a7minfo-activemaprect.tsv`): interleaved valid on 301, split `x0,x1,z0,z1` invalid on 142; **252/301 (83.7%)** smaller than the map, 49 full; e.g. `moderate_battlesite_01` 256×256, rect `56 64 208 200` → 152×136 at (56,64) | order proven; the audit's `<4i x0,x1,z0,z1>` wrong; the viewer **reads** it (`IslandCatalog.Entry.ActiveMapRect`, printed by `--list-islands` and the session line since 2026-11-29); framing with it is still open |
 | C16 | sun relative to camera, shadows left→right, menu toggle (S9) | `RenderEngine.LightBoundToCamera = true`, `+0x38` default 1; `cLgtCamBoundActive`/`cLgtDirectionBound`; live azimuth rule (§7.2) | agrees; S9 gives the reason |
 
 1068 vs 763: ctor `0x13600000`/1.4f → 1068; live 200 MiB/1.55 → 763 (`LIVE-READ-2026-11-07.md:13-16`); the viewer
@@ -720,10 +720,13 @@ Priority leads (§5 of the source), in brief:
   in 163 files — glass (`cGlassReflectivity` 0.653 markethall / 0.800 pedestriancrossing) and `Terrain-Baked` decals
   (`cDiffuseOpacity 0.3`, `HEIGHT_MAP_ENABLED`, `NORMAL_ENABLED`, `ARCTIC_SHADING_ENABLED`, `ICE_SNOW_ENABLED`). DECAL
   nodes (2,570 files, 3,573 nodes): `Terrain` 3,497 id 1 via `decal_pbr.fx`; `Terrain-Baked` 67 id 2 into the bake
-  (`vsBakeDecal`/`psBakeDecal`); `Vehicle` 7; `Projected` 2. Unmapped ids `4` (16 files) and `5` (474) →
-  `GameObjectShaders.For` null → `UnknownShader` (490 files). Viewer `GameProfiles.cs:24-36` vs addon: 0 Cloth=Cloth;
+  (`vsBakeDecal`/`psBakeDecal`); `Vehicle` 7; `Projected` 2. Unmapped id `4` (16 files) →
+  `GameObjectShaders.For` null → `UnknownShader`; id `5` (474 files) is mapped to `Cutout` since
+  2026-11-29 (evidence: `quay_system_02_element_02_var_02.cfg`'s second MODEL is `<ShaderID>5`,
+  `<VertexFormat>P4h`, `CUT_OUT_WATER 1`, no texture keys, `ObjectConfig.cs:23-25`). Viewer
+  `GameProfiles.cs:24-36` vs addon: 0 Cloth=Cloth;
   1 Model vs **Decal** (viewer refuted: 3,463/3,503 id-1 use `P3f_N3f_G3f_T2f_T1f_T1f_T1f`); 2 Glass; 4 — / MineCutout;
-  5 — / Cutout; 6 TextureAtlas vs Destruct (viewer confirmed, `airship.cfg` `TEXTURE_ATLAS_ENABLED=1`); 7 Water/Liquid;
+  5 Cutout / Cutout (viewer mapped 2026-11-29); 6 TextureAtlas vs Destruct (viewer confirmed, `airship.cfg` `TEXTURE_ATLAS_ENABLED=1`); 7 Water/Liquid;
   8 Model/Default (5,627 files); 9 Flipbook; 14, 16, 17 Interface; 18 LowPoly/Mockup. `HARDCODE-CORE.md:71` calls the
   table "project decoding". Guide: `guides/clothes.md:91` id 0 cloth, `guides/rdm_animations.md:340` id 8 model.
   `(ShaderID, VertexFormat)` over **27,588** blocks, 36 pairs (`engine-cfg-shaderid-vertexformat.tsv`): 0 `P3f_N3b,T2f`
@@ -956,7 +959,9 @@ named-logger registry (§5 names), not channels or levels; `0x14504e9c0`/`0x1450
 `module::Class::Method`, `ModuleName` derived; `LogModule` (rd3d, rdsdk, rdgs, rdui, rdto, rdgc, rdnet) a filter only;
 never print file/line; the `Prefixes` attribution is viewer fiction — use a viewer namespace (`islev::CViewer::<Area>`)
 or engine names only where the viewer re-implements that function; drop the `UnattributedCount` fallback to
-`rd3d::CRenderInterface`. Write `line + "\n"`, not `WriteLine()`. Console = `OutputDebugStringA` (`DebugLog.cs:208,421`),
+`rd3d::CRenderInterface`. **Fixed 2026-11-29:** the file sink writes `line + "\n"`, not
+`WriteLine()` (`src\IslandEditor.Core\Logging\DebugLog.cs`); the `Source`/`Prefixes` attribution
+restructure above is still open. Console = `OutputDebugStringA` (`DebugLog.cs:208,421`),
 `TeeWriter` is a viewer convenience; `ModuleFilter` is viewer-side (engine uses the `+0x28`/`+0x30` masks). Level
 labels in C#: `"EMERGENCY"`, `"    ALERT"`, `" CRITICAL"`, `"    ERROR"`, `"  WARNING"`, `"   NOTICE"`, `"     INFO"`,
 `"    DEBUG"`.
@@ -1660,7 +1665,7 @@ island-audit-all.csv`, per-island `--dump-props`, `--screenshot <png> --size 64x
 |---|---|---|---|
 | exe constants loaded from bytes (ocean sim) | have (tool) / missing (C# loader) | `engine_constants.py` 48/48 (§3.1) | VW |
 | `ActiveMapRect` read + framing | missing | 252/301 smaller rect (§4 C15) | VW |
-| `ShaderID` map keyed on (id, vertex format); ids 4/5 | missing | 27,588 blocks (§4) | VW |
+| `ShaderID` map keyed on (id, vertex format); ids 4/5 | **PARTIAL** (2026-11-29): id 5 -> `Cutout` (evidence in `ObjectConfig.cs:23-25`; `GameObjectShadersTests`); id 4 (16 files) unmapped, vertex-format keying missing | 27,588 blocks (§4) | VW |
 | `WaveSize` labels `TerrainBuilder.Ambient.cs:155`/`:157` | defect | §4 two 800s | VW |
 | bake slice count from tier (budget × factor ÷ 425,984) | have (rule) | §7.3 | VW |
 | camera-bound sun (`0x141e44568`) | missing, blocked on live read | §7.2 | VW |

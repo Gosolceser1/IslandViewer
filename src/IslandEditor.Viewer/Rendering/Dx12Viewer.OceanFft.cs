@@ -70,7 +70,10 @@ public sealed partial class Dx12Viewer
 		// 1x1 R16G16B16A16_FLOAT, all lanes 0: no displacement, no gradient, no perlin. Left in
 		// NON_PIXEL|PIXEL because the surface's table is visible to every stage and the surf step reads
 		// t48..t50 from a compute table: a PIXEL_SHADER_RESOURCE-only fallback is d3d12:538.
-		_waterFftFallback = Placeholder2D("water-fft", "ocean FFT maps not produced; zero displacement/gradient", new byte[8], 1, 1, Format.R16G16B16A16_Float, false, 8, ResourceStates.AllShaderResource);
+		// Bound before the chain is built and overwritten by the chain's own maps on success. The reason
+		// says so: "not produced" was a false claim in the log after a successful build (the FFT slots
+		// showed the real maps while this line still read as a failure).
+		_waterFftFallback = Placeholder2D("water-fft", "neutral until the shipped ocean FFT chain is created (replaced on success; zero displacement/gradient only if the chain fails)", new byte[8], 1, 1, Format.R16G16B16A16_Float, false, 8, ResourceStates.AllShaderResource);
 		_water?.WriteSrv(_srvHeap, WaterPass.LargeWaveDisplacementSrvSlot, _waterFftFallback, Format.R16G16B16A16_Float, false);
 		_water?.WriteSrv(_srvHeap, WaterPass.LargeWaveGradientSrvSlot, _waterFftFallback, Format.R16G16B16A16_Float, false);
 		_water?.WriteSrv(_srvHeap, WaterPass.SmallWaveGradientSrvSlot, _waterFftFallback, Format.R16G16B16A16_Float, false);
@@ -189,6 +192,7 @@ public sealed partial class Dx12Viewer
 			}
 			effectPath = path;
 			effectBytes = source.Read(path);
+			StoreOceanSurfaceEffect(effectBytes, effectPath);
 			Console.WriteLine($"water    fft effect: {path} ({effectBytes.Length:N0} B, {family.Variants} variant(s) for this device)");
 			// The engine's mip generator is the separate generate_mips.fx effect.
 			string mipHash = Convert.ToHexString(MD5.HashData(source.Read("data/shaders/fx/generate_mips.fx")));
@@ -231,6 +235,10 @@ public sealed partial class Dx12Viewer
 				"water fft: the gradient maps are single-level (the shipped GenerateMipsTex2D could not be bound), so the wave normal is not filtered to the pixel footprint and distant water shimmers");
 		}
 		Console.WriteLine($"water    fft bound: cLargeWaveDisplacementMap t{48} (vsWaterFFT's t0), cLargeWaveGradientMap t{49} (psWaterFFT t4), cSmallWaveGradientMap t{50} (psWaterFFT t11), sampled with auto-mip");
+		using (Log.Time("init.ocean-surface"))
+		{
+			CreateShippedOceanSurface();
+		}
 	}
 
 	/// <summary>
@@ -259,6 +267,10 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 		Console.WriteLine($"frame    benchmark: {frames} frame(s) at {_width}x{_height} with the live scene clock (no capture, no present); the wave clock advances every frame, so a per-frame CPU stage is measured per frame");
+		if (FpsCap != 0)
+		{
+			Console.WriteLine($"viewer-tool frame.cap {FpsCapLabel()} ignored: the benchmark never presents and never paces, so this number is uncapped (the game has no frame-rate limiter)");
+		}
 		// The live clock is the point: a frozen one would make every frame after the first skip the
 		// 117 spectrum (OceanWaves117.Record returns false for a wave time already integrated).
 		_frozenSceneSeconds = null;

@@ -2020,10 +2020,11 @@ earlier "zero references" came from `ghidra_session.py` `_RIP_OPS` (`8d 8b 89 3b
 invisible to `refs` and `pe.scan_refs`. Scan used: generic disp32 over every byte of both executable
 sections, `int32_le(blob[i..i+4])` vs `target − (va + i + 4)`: 5 hits for `0x14550ded8`, 5 for
 `0x14550d68c`, 1 for `0x1451e3780` (`0x141c357b9`, positive control). So the engine test is
-`extent·scale / (dist·tan) · 540.0 < minPixels` — not resolution-dependent. The viewer multiplies by
-`viewportHeight/2` and its own `tan(FieldOfView/2)` (`PropCuller.cs:76-77,146`): the `tan` substitution is
-a defensible viewer rule; the half-height is a **deviation** (at 720p it culls at 360/540 = 0.67× the
-pixel size, ~1.5× more aggressively).
+`extent·scale / (dist·tan) · 540.0 < minPixels` — not resolution-dependent. **Fixed 2026-11-29:**
+`PropCuller` now uses the shipped `DAT_14550ded8` = 540.0 (`ShippedReferenceHalfHeight`) instead of
+`viewportHeight/2`; it still substitutes its own `tan(FieldOfView/2)` for `DAT_14550d68c`, which is a
+defensible viewer rule. Before the fix, 720p culled at 360/540 = 0.67× the engine's pixel size (~1.5×
+more aggressively).
 
 **Observed** (package `moderate_3rdparty06_01`, tier `UltraHigh`: `ObjectViewDistance 600`,
 `PropFadeDistanceMultiplier 20`, `MinimumObjectSizeInPixels 6`):

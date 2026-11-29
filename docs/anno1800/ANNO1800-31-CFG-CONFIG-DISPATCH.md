@@ -35,7 +35,7 @@ Supersedes: -        Superseded by: -
 | `0x141cc5e30` | `0x1451ee5d0` | `0x1407d3510 MOV EAX,0xb` | MAIN | RenderPropertyFlags, SimplygonFlags, Center.xyz, Extent.xyz, Radius, Mass, Drag, MeshCenter.xyz, MeshExtent.xyz, MeshRadius (second slot `0x1451ed9a8` returns 0) |
 | `0x141ca8e70` | `0x1451ee568` | `0x140842c20 MOV EAX,0xc` | MATERIAL | Name, ShaderID i, ShaderIndex i, VertexFormat s, NumBonesPerVertex (0x141c24310) |
 | `0x141c9f530` | `0x1451ef298` slot `+0x38` = `0x1451ef2d0` | `0x1407c6580 MOV EAX,0x7; RET` | DECAL | Type (4-name table `0x1451ef270`: Terrain, Vehicle, Projected, Terrain-Baked), Name, Extents.xyz, TexCoords.xyzw, OnStreets, FadeDuration, HasDetails, DetailMeshEmpty, DetailColorKey, DetailColorTolerance, DetailAlphaRef, DetailDensity, DetailScaleRange, DetailTemplateFileName; `Transformer` **not** read (see §3a) |
-| `0x141c8ba80` | `0x1451effd0` | `0x1407d36a0 MOV EAX,0xd` | ANIMATION | FileName f, LoopCount i, Scale r |
+| `0x141c8ba80` | `0x1451effd0` | `0x1407d36a0 MOV EAX,0xd` | ANIMATION | `+0x18` FileName f, `+0x38` LoopCount i, `+0x3c` Scale r (decompiled store targets; record vtable `0x1451effd0`, 4 slots) |
 | `0x141c95020` | `0x1451ef4e0` | `0x1407d4610 MOV EAX,0xe` | COLLISIONSHAPE | Name |
 | `0x141cba7b0` | `0x1451ee2d0` | `0x1407d4af0 MOV EAX,0xf` | PROP | FileName, Position.xyz, Rotation.xyzw, Scale.xyz, Flags i |
 | `0x141ca3cd0` | `0x1451eec78` | `0x1401ed2b0 MOV EAX,0x10` | LOD_TRANSFORM | Conditions, MinLODLevel i, IsDistanceDependent b |

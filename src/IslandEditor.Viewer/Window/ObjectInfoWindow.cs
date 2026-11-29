@@ -78,8 +78,8 @@ public static class ObjectInfoWindow
 	/// <summary>What the window asks the viewer to do; run on the frame thread (Dx12Viewer.DrainInspectorRequests).</summary>
 	public enum RequestAction { Select, Focus, Isolate, Extract }
 
-	/// <summary>One queued request: an instance index and, for Extract, the archive path.</summary>
-	public readonly record struct Request(RequestAction Action, int Instance, string? Path = null);
+	/// <summary>One queued request: an instance index and, for Extract, the archive path and its status sink.</summary>
+	public readonly record struct Request(RequestAction Action, int Instance, string? Path = null, Action<string>? Report = null);
 
 	/// <summary>Thread-safe hand-off from the window's STA thread to the viewer's frame loop.</summary>
 	public static System.Collections.Concurrent.ConcurrentQueue<Request> Requests { get; } = new();
@@ -176,7 +176,6 @@ public static class ObjectInfoWindow
 		Grid root = new() { Background = Surface, Margin = new Thickness(0) };
 		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 		root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
 		// Header: name left, model/instance counters right.
@@ -228,12 +227,25 @@ public static class ObjectInfoWindow
 			];
 			if (config is { Length: > 0 } && config != "(none)")
 			{
-				actions = [.. actions, ("open .cfg", new Request(RequestAction.Extract, picked, config), $"Extract {config} to %TEMP%\\IslandEditor\\inspect and show it")];
+				actions = [.. actions, ("open .cfg", new Request(RequestAction.Extract, picked, config), $"Extract {config} to %TEMP%\\IslandEditor\\inspect and open it")];
 			}
 			foreach ((string text, Request request, string tip) in actions.Reverse())
 			{
 				TextBlock link = ActionLink(text, tip);
-				link.MouseLeftButtonUp += (_, _) => Requests.Enqueue(request);
+				link.MouseLeftButtonUp += (_, _) =>
+				{
+					if (request.Action != RequestAction.Extract)
+					{
+						Requests.Enqueue(request);
+						return;
+					}
+					link.Text = "opening…";
+					Requests.Enqueue(request with
+					{
+						Report = status => link.Dispatcher.BeginInvoke(new Action(() =>
+							link.Text = status == "opened" ? "open .cfg ✓" : $"open .cfg — {status}")),
+					});
+				};
 				DockPanel.SetDock(link, Dock.Right);
 				header.Children.Add(link);
 			}
@@ -290,17 +302,19 @@ public static class ObjectInfoWindow
 			rows.Add(entry);
 		}
 		Flush();
-		scroll.Content = flow;
-
-		FrameworkElement status = BuildStatusCard(entries, checkRows);
-		Grid.SetRow(status, 1);
-		root.Children.Add(status);
+		// The status card can be as long as the object's warning list (the LOG section can add one row
+		// per shipped .cfg element). It belongs inside the scroll: outside it, a long list made the
+		// status row consume the whole window and left the section ScrollViewer at zero height.
+		StackPanel body = new();
+		body.Children.Add(BuildStatusCard(entries, checkRows));
+		body.Children.Add(flow);
+		scroll.Content = body;
 
 		FrameworkElement filter = BuildFilterBox(filterables, flow);
-		Grid.SetRow(filter, 2);
+		Grid.SetRow(filter, 1);
 		root.Children.Add(filter);
 
-		Grid.SetRow(scroll, 3);
+		Grid.SetRow(scroll, 2);
 		root.Children.Add(scroll);
 		return root;
 	}
@@ -313,12 +327,15 @@ public static class ObjectInfoWindow
 	{
 		List<InfoEntry> errors = entries.Where(entry => entry.Kind == InfoLineKind.Error).ToList();
 		List<InfoEntry> warnings = entries.Where(entry => entry.Kind == InfoLineKind.Warn).ToList();
+		List<InfoEntry> known = entries.Where(entry => entry.Kind == InfoLineKind.Note && entry.Stage == "known").ToList();
 		(Brush brush, string glyph, string title, string reason) = errors.Count > 0
 			? (Error, "✖", Plural(errors.Count, "error") + (warnings.Count > 0 ? ", " + Plural(warnings.Count, "warning") : string.Empty),
 				"the object is not fully readable or drawable")
 			: warnings.Count > 0
 				? (Warn, "⚠", Plural(warnings.Count, "warning"), "the object is drawn, but at least one resource is degraded or unused")
-				: (Ok, "✔", "all checked resources are reached", "every reader, decoder and resolver in the list delivered");
+				: known.Count > 0
+					? (Ok, "✔", "no delivery failure", $"{Plural(known.Count, "known limitation")} listed below (data-gated at this object state or not implemented)")
+					: (Ok, "✔", "all checked resources are reached", "every reader, decoder and resolver in the list delivered");
 
 		Border card = new()
 		{
@@ -327,7 +344,7 @@ public static class ObjectInfoWindow
 			BorderThickness = new Thickness(1),
 			CornerRadius = new CornerRadius(8),
 			Padding = new Thickness(14, 10, 14, 10),
-			Margin = new Thickness(20, 0, 20, 12),
+			Margin = new Thickness(0, 0, 0, 12),
 		};
 		DockPanel row = new() { LastChildFill = true };
 		TextBlock mark = new()
@@ -346,8 +363,29 @@ public static class ObjectInfoWindow
 		heading.Inlines.Add(new Run(title) { FontWeight = FontWeights.SemiBold, Foreground = brush });
 		heading.Inlines.Add(new Run("   " + reason) { Foreground = TextSecondary, FontSize = UiSize });
 		text.Children.Add(heading);
-		// Identical problems (same resource, stage and text) are one line with a count.
-		foreach (IGrouping<(InfoLineKind, string, string, string), InfoEntry> group in errors.Concat(warnings).GroupBy(entry => (entry.Kind, entry.Term, entry.Stage, entry.Value)))
+		if (known.Count > 0)
+		{
+			// A data-gated or unimplemented feature is not a delivery failure; keep it visible here so the
+			// neutral status never hides it, without counting it as a warning the object cannot clear.
+			string summary = string.Join(", ", known
+				.GroupBy(entry => entry.Term, StringComparer.Ordinal)
+				.OrderBy(group => group.Key, StringComparer.Ordinal)
+				.Select(group => $"{group.Key} \u00d7{group.Count()}"));
+			text.Children.Add(new TextBlock
+			{
+				Text = $"known limitations: {summary} — see ATTACHMENTS",
+				FontFamily = UiFont,
+				FontSize = UiSize,
+				Foreground = TextTertiary,
+				TextWrapping = TextWrapping.Wrap,
+				Margin = new Thickness(0, 4, 0, 0),
+			});
+		}
+		// Identical problems (same resource, stage and text) are one line with a count. The list can be
+		// long (one LOG line per shipped .cfg element), so the first few stay visible and the rest fold.
+		List<IGrouping<(InfoLineKind, string, string, string), InfoEntry>> problems =
+			errors.Concat(warnings).GroupBy(entry => (entry.Kind, entry.Term, entry.Stage, entry.Value)).ToList();
+		void AddProblem(StackPanel host, IGrouping<(InfoLineKind, string, string, string), InfoEntry> group)
 		{
 			InfoEntry problem = group.First();
 			int repeats = group.Count();
@@ -377,7 +415,21 @@ public static class ObjectInfoWindow
 					target.BringIntoView();
 				}
 			};
-			text.Children.Add(line);
+			host.Children.Add(line);
+		}
+		const int VisibleProblems = 6;
+		foreach (IGrouping<(InfoLineKind, string, string, string), InfoEntry> group in problems.Take(VisibleProblems))
+		{
+			AddProblem(text, group);
+		}
+		if (problems.Count > VisibleProblems)
+		{
+			StackPanel rest = new();
+			foreach (IGrouping<(InfoLineKind, string, string, string), InfoEntry> group in problems.Skip(VisibleProblems))
+			{
+				AddProblem(rest, group);
+			}
+			text.Children.Add(Fold($"show {problems.Count - VisibleProblems} more problem(s)", rest, false, out _, "Expand the rest of the status list"));
 		}
 		row.Children.Add(text);
 		card.Child = row;

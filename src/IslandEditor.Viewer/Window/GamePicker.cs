@@ -280,8 +280,92 @@ internal static class GamePicker
 	/// <summary>Opens one install's index, reads its shipped logo page and decodes it to a WPF bitmap.</summary>
 	private static class LogoLoader
 	{
+		/// <summary>
+		/// The decoded logo is cached under %LOCALAPPDATA%\IslandEditor\cache, keyed by the name, size and
+		/// write time of every file in the install's maindata folder. Opening the archive index and creating
+		/// the BC7 decoder device costs about 2 s per start; a game update changes the key, so the cache is
+		/// re-read from the install, never stale.
+		/// </summary>
 		public static (BitmapSource? Bitmap, string? Path, string? Error) Read(GameInstall install, GameProfile profile)
 		{
+			string cacheFile = System.IO.Path.Combine(
+				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IslandEditor", "cache", $"logo-{profile.Id}.bin");
+			string key = InstallKey(install.ArchiveFolder);
+			if (TryReadCache(cacheFile, key) is { } cached)
+			{
+				return cached;
+			}
+			(BitmapSource? bitmap, string? path, string? error) = ReadFromInstall(install, profile, out byte[]? bgra);
+			if (bitmap != null && bgra != null && path != null)
+			{
+				WriteCache(cacheFile, key, path, bitmap.PixelWidth, bitmap.PixelHeight, bgra);
+			}
+			return (bitmap, path, error);
+		}
+
+		private static string InstallKey(string folder)
+		{
+			System.Text.StringBuilder text = new();
+			foreach (FileInfo file in new DirectoryInfo(folder).EnumerateFiles().OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
+			{
+				text.Append(file.Name).Append('|').Append(file.Length).Append('|').Append(file.LastWriteTimeUtc.Ticks).Append('\n');
+			}
+			return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text.ToString())));
+		}
+
+		private static (BitmapSource?, string?, string?)? TryReadCache(string file, string key)
+		{
+			try
+			{
+				if (!File.Exists(file))
+				{
+					return null;
+				}
+				using BinaryReader reader = new(File.OpenRead(file));
+				if (reader.ReadString() != key)
+				{
+					return null;
+				}
+				string path = reader.ReadString();
+				int width = reader.ReadInt32();
+				int height = reader.ReadInt32();
+				byte[] bgra = reader.ReadBytes(width * height * 4);
+				if (bgra.Length != width * height * 4)
+				{
+					return null;
+				}
+				BitmapSource bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, bgra, width * 4);
+				bitmap.Freeze();
+				return (bitmap, path + " (cached decode)", null);
+			}
+			catch (Exception error) when (error is IOException or EndOfStreamException or UnauthorizedAccessException)
+			{
+				Console.WriteLine($"branding  logo cache {file} unreadable ({error.Message}); reading the install");
+				return null;
+			}
+		}
+
+		private static void WriteCache(string file, string key, string path, int width, int height, byte[] bgra)
+		{
+			try
+			{
+				Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
+				using BinaryWriter writer = new(File.Create(file));
+				writer.Write(key);
+				writer.Write(path);
+				writer.Write(width);
+				writer.Write(height);
+				writer.Write(bgra);
+			}
+			catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+			{
+				Console.WriteLine($"branding  logo cache {file} not written ({error.Message})");
+			}
+		}
+
+		private static (BitmapSource? Bitmap, string? Path, string? Error) ReadFromInstall(GameInstall install, GameProfile profile, out byte[]? bgraOut)
+		{
+			bgraOut = null;
 			using GameFileDatabase database = GameFileDatabase.Open(install.ArchiveFolder);
 			RdaFileSystem index = RdaFileSystem.FromFileDatabase(database);
 			using RdaFileSystemReader reader = index.OpenReader();
@@ -316,6 +400,7 @@ internal static class GamePicker
 				}
 				BitmapSource bitmap = BitmapSource.Create(decoded.Width, decoded.Height, 96, 96, PixelFormats.Bgra32, null, bgra, decoded.Width * 4);
 				bitmap.Freeze();
+				bgraOut = bgra;
 				return (bitmap, candidate, null);
 			}
 			return (null, null, $"none of the {GameBranding.LogoPaths(profile.Id).Count} shipped logo page(s) could be read: {string.Join("; ", tried)}");

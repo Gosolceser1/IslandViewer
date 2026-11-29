@@ -937,10 +937,12 @@ public sealed partial class Dx12Viewer
 			{
 				_commandList.ResourceBarrierTransition(waterShadowMap, ResourceStates.PixelShaderResource, bothStages);
 			}
+			float[] waterCamera = BuildConstants(aspect, _water.DeepColour);
+			bool shippedOcean = ShippedOceanActive;
 			_water.Draw(
 				_commandList,
 				_srvHeap,
-				BuildConstants(aspect, _water.DeepColour),
+				waterCamera,
 				viewProjection,
 				_width,
 				_height,
@@ -949,7 +951,48 @@ public sealed partial class Dx12Viewer
 				_camera.Forward,
 				SceneSeconds,
 				_scattering,
-				_frameIndex);
+				_frameIndex,
+				drawGeometry: !shippedOcean);
+			if (shippedOcean)
+			{
+				if (!DrawShippedOceanSurface(aspect, viewProjection, rtv, dsv))
+				{
+					// The shipped pass stood down after the prep call; draw the port so the frame still has a sea.
+					_water.Draw(
+						_commandList,
+						_srvHeap,
+						waterCamera,
+						viewProjection,
+						_width,
+						_height,
+						_camera.FarPlane,
+						_cLgtDirection,
+						_camera.Forward,
+						SceneSeconds,
+						_scattering,
+						_frameIndex);
+				}
+				else
+				{
+					// DrawRivers shares the port's root signature and PSOs and does not bind it itself;
+					// the shipped surface left its own root bound, so restore the water pass root/table
+					// (no geometry) before the river draws.
+					_water.Draw(
+						_commandList,
+						_srvHeap,
+						waterCamera,
+						viewProjection,
+						_width,
+						_height,
+						_camera.FarPlane,
+						_cLgtDirection,
+						_camera.Forward,
+						SceneSeconds,
+						_scattering,
+						_frameIndex,
+						drawGeometry: false);
+				}
+			}
 			// The river ribbons share the ocean's constants and the depth copy; only the PSO, the stencil
 			// reference and the input assembler change. Its two passes (clear the ocean's depth where the
 			// water bit is set, then the ribbon) are issued inside.
@@ -1309,6 +1352,7 @@ public sealed partial class Dx12Viewer
 		return $"DX12  {_width}x{_height}  non-clear {nonBackground:N0}/{_width * _height:N0} ({fraction:P1})  {stopwatch.ElapsedMilliseconds} ms";
 	}
 }
+
 
 
 

@@ -56,6 +56,7 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource? _decalInstances;
 	private ShippedTextureCache? _decalTextures;
 	private readonly Dictionary<string, ShippedModelVariant1800> _decalVariants = new(StringComparer.OrdinalIgnoreCase);
+	private readonly HashSet<string> _decalDeclaredFormats = new(StringComparer.Ordinal);
 	private readonly HashSet<string> _decalUnbound = new(StringComparer.Ordinal);
 	private readonly HashSet<string> _decalRootSrvReported = new(StringComparer.Ordinal);
 	private int _decalBatchesPerFrame;
@@ -85,38 +86,42 @@ public sealed partial class Dx12Viewer
 		{
 			IReadOnlyDictionary<string, string> fields = model.DecalMaterial!.DecalFields!;
 			string? reason = null;
-			if (!fields.TryGetValue("VertexFormat", out string? format) || !string.Equals(format, DecalVertexFormat, StringComparison.Ordinal))
+			// The material's <VertexFormat> describes the .rdm mesh the decal was authored on, not the vertex the
+			// engine builds for it: FUN_141e6a490 generates the P3f_N3f_G3f_T2f_T1f_T1f_T1f grid (DecalVertices
+			// below) and the pipeline's input layout is that same DecalVertexFormat, whatever the material says.
+			// Refusing on the string kept 39 of 139 Terrain DECAL parts on the generic prop path (200-island gate
+			// logs, 2026-11-28) for a format the draw never reads; each distinct declared value is reported once.
+			if (fields.TryGetValue("VertexFormat", out string? declaredFormat)
+				&& !string.Equals(declaredFormat, DecalVertexFormat, StringComparison.Ordinal)
+				&& _decalDeclaredFormats.Add(declaredFormat))
 			{
-				reason = $"<VertexFormat> {format ?? "absent"} is not the decal grid's {DecalVertexFormat}";
+				Log.Info("decal.vertexformat", $"shipped  decal_pbr: material <VertexFormat> {declaredFormat} is not the generated decal grid's {DecalVertexFormat}; the grid is built by FUN_141e6a490 and the pass binds the {DecalVertexFormat} input layout, so the declared mesh format neither selects nor blocks the draw");
+			}
+			HashSet<string> locals = ShippedModelLocals(source, DecalEffectPath, family, fields);
+			string? path = family.Find(locals);
+			if (path == null)
+			{
+				reason = $"no shipped variant for [{string.Join(' ', locals.Order(StringComparer.Ordinal))}]";
 			}
 			else
 			{
-				HashSet<string> locals = ShippedModelLocals(family, fields);
-				string? path = family.Find(locals);
-				if (path == null)
+				try
 				{
-					reason = $"no shipped variant for [{string.Join(' ', locals.Order(StringComparer.Ordinal))}]";
+					ShippedModelVariant1800? variant = DecalVariant(source, path);
+					if (variant == null)
+					{
+						reason = $"the compiled {DecalTechniqueName} pass declares no {DecalStateBlock} state block";
+					}
+					else
+					{
+						drawn.Add((model, mesh, variant));
+						RecordShaderChoice(mesh, new ShaderChoice("decal_pbr", "decal_pbr.fx", path, variant.Technique.Name, locals.Order(StringComparer.Ordinal).ToList(), null));
+					}
 				}
-				else
+				catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidDataException or InvalidOperationException or KeyNotFoundException or ArgumentException)
 				{
-					try
-					{
-						ShippedModelVariant1800? variant = DecalVariant(source, path);
-						if (variant == null)
-						{
-							reason = $"the compiled {DecalTechniqueName} pass declares no {DecalStateBlock} state block";
-						}
-						else
-						{
-							drawn.Add((model, mesh, variant));
-							RecordShaderChoice(mesh, new ShaderChoice("decal_pbr", "decal_pbr.fx", path, variant.Technique.Name, locals.Order(StringComparer.Ordinal).ToList(), null));
-						}
-					}
-					catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidDataException or InvalidOperationException or KeyNotFoundException or ArgumentException)
-					{
-						reason = $"pipeline creation failed for {Path.GetFileName(path)}: {exception.GetType().Name}: {exception.Message}";
-						DrainValidation();
-					}
+					reason = $"pipeline creation failed for {Path.GetFileName(path)}: {exception.GetType().Name}: {exception.Message}";
+					DrainValidation();
 				}
 			}
 			if (reason != null)
@@ -170,7 +175,7 @@ public sealed partial class Dx12Viewer
 						{
 							if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 							{
-								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten);
+								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten, MaterialSchemaFor(source, DecalEffectPath));
 								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ShippedModelBlockBytes), ShippedModelBlockBytes), handle);
 								nextBlock++;
 							}
@@ -205,7 +210,7 @@ public sealed partial class Dx12Viewer
 		_decalMaterials.Unmap(0, null);
 		foreach (string name in unwritten)
 		{
-			Log.NotFound("NF-DECAL", "decal.constant:" + name, $"decal_pbr: material constant {name} is declared by the compiled variant but at least one Terrain DECAL material of this scene does not carry the field; it stays 0 there (the .fx annotation default is the editor's, not applied)", "Warning");
+			Log.NotFound("NF-DECAL", "decal.constant:" + name, $"decal_pbr: material constant {name} is declared by the compiled variant but at least one Terrain DECAL material of this scene does not carry the field; neither that material nor the compiled variant's RDEF default table carries a value, so it stays 0", "Warning");
 		}
 
 		HashSet<int> decalModels = [.. _propMeshByModel.Where(pair => pair.Value.ShippedDecal != null).Select(pair => pair.Key)];

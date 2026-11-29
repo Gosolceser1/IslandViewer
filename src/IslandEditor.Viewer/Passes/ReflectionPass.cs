@@ -145,6 +145,14 @@ internal sealed class ReflectionPass : IDisposable
 	/// <summary>Creates (or recreates) the three targets and their views, and reports the size and memory.</summary>
 	public void CreateTargets(int width, int height)
 	{
+		// A minimized window reports a 1x1 (or 2x2) client area; a 3-mip target cannot exist there
+		// (d3d12:722). Keep the previous targets until the window has a size that can carry the
+		// engine's 3 mips; the next resize recreates them.
+		if (width < MipCount || height < MipCount)
+		{
+			Console.WriteLine($"reflection targets: skipped {width}x{height}; the engine target has {MipCount} mips, so a window smaller than {MipCount}x{MipCount} keeps the previous reflection targets");
+			return;
+		}
 		DisposeTargets();
 		Width = width;
 		Height = height;

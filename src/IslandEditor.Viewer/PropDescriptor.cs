@@ -264,6 +264,7 @@ public sealed class PropDescriptor
 			ModelNormalEnabled = material.Text("NORMAL_ENABLED") == "1",
 			ModelNormalPath = material.Text("cModelNormalTex"),
 			MetallicEnabled = material.Text("METALLIC_TEX_ENABLED") == "1",
+			DiffuseEnabled = material.Text("DIFFUSE_ENABLED") != "0",
 			ShadowAlphaRef = Float(material, "cShadowAlphaRef"),
 			TerrainDiffusePath = material.Text("cPropTerrainDiffuseTex"),
 			TerrainNormalPath = material.Text("cPropTerrainNormalTex"),
@@ -272,6 +273,7 @@ public sealed class PropDescriptor
 			AdaptToTerrainNormal = material.Text("cAdaptToTerrainNormal") == "1",
 			NormalSkirtHeight = Float(material, "cNormalSkirtHeight") ?? ShippedNormalSkirtHeightDefault,
 			UseTerrainGrit = material.Text("cUseTerrainGrit") != "0",
+			GlossinessFactor = Float(material, "cGlossinessFactor"),
 			Opacity = Float(material, "cOpacity"),
 			AlignOnWater = Float(material, "cAlignOnWater"),
 			DepthBias = Float(material, "cDepthBias"),
@@ -436,6 +438,15 @@ public sealed record PropMaterial(
 	/// absent = off.
 	/// </summary>
 	public bool MetallicEnabled { get; init; }
+
+	/// <summary>
+	/// <c>DIFFUSE_ENABLED</c> (<c>model_common.fxh:323-367</c>, declared default true). When 0 the
+	/// effect ignores <c>cModelDiffTex</c> and multiplies <c>cDiffuseColor</c> by the constant 0.5
+	/// (<c>model_materials.fxh:39</c>’s sibling rule in <c>model_common.fxh</c>). The `.cfg` reader
+	/// has always carried it; the `.prp` loader used to infer it from “a texture path exists”, which
+	/// sampled the forbidden texture on the 22 shipped `.prp` materials that set it to 0.
+	/// </summary>
+	public bool DiffuseEnabled { get; init; } = true;
 
 	/// <summary>
 	/// <c>WATER_CUTOUT_ENABLED</c> (<c>model_materials.fxh:208-216</c>): the mesh must not be covered by

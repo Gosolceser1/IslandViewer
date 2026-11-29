@@ -85,16 +85,16 @@ public sealed partial class RdmMesh
 	/// payload), meta+0x18 skeletonIndex 0 (not -1) and an I-semantic (bone index) descriptor
 	/// with count 1, i.e. one bone index per vertex.
 	/// </summary>
-	private static void RecordSkinned(string path)
+	private static void RecordSkinned(string path, int skeletonIndex)
 	{
-		// The pre-split reader also read meta+0x18 skeletonIndex, the skin block header and a W/I
-		// descriptor summary here, but never printed or stored them (no side effect), so they are not read.
+		// meta+0x18 skeletonIndex is read into RdmMesh.SkeletonIndex (2026-11-29); the skin block header
+		// and the W/I descriptor summary are still not stored (no side effect).
 		lock (SkipLock)
 		{
 			if (ReportedSkinned.Add(path))
 			{
 				SkinnedMeshes++;
-				SkinnedExample ??= path;
+				SkinnedExample ??= $"{path} (skeletonIndex {skeletonIndex})";
 			}
 		}
 	}

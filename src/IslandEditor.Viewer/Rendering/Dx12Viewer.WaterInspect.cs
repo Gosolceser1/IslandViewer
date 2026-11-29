@@ -569,6 +569,14 @@ public sealed partial class Dx12Viewer
 			entries.Add(InfoEntry.Field("source", plane.Source));
 			entries.Add(InfoEntry.Field("Color (deep)", V(plane.Color)));
 			entries.Add(InfoEntry.Field("Shallow", V(plane.Shallow)));
+			if (plane.Document is { } authoredColour)
+			{
+				// The two rows above are the engine's linear values (pow(sRGB, 2.2), 0x141dab15d); these
+				// are the document's triples verbatim, so a linearised number cannot read as a bad read.
+				entries.Add(InfoEntry.Field("<WaterColorDeep>", authoredColour.Deep is { } deepRgb ? V(deepRgb) : "NOT FOUND"));
+				entries.Add(InfoEntry.Field("<WaterColorShallow>", authoredColour.Shallow is { } shallowRgb ? V(shallowRgb) : "NOT FOUND"));
+				entries.Add(Note("colour decode", "the Color (deep)/Shallow rows above are the engine's linear values, pow(authored sRGB, 2.2) (0x141dab15d); these rows are the document's triples verbatim"));
+			}
 			entries.Add(InfoEntry.Field("ViewDepth", N(plane.ViewDepth)));
 			entries.Add(InfoEntry.Field("LightDepth", N(plane.LightDepth)));
 			entries.Add(InfoEntry.Field("Absorption", N(plane.Absorption)));
@@ -607,19 +615,39 @@ public sealed partial class Dx12Viewer
 		{
 			entries.Add(Warn("constants", "NOT FOUND: the ambient block carries no FFT constants", "reader"));
 		}
+		if (_waterPlane?.Document is { } authored)
+		{
+			// The block above is the engine's cbuffer: <WaveAmplitude> x 1e-8, <WaveSeed> x 10,
+			// <WaveSize> -> cWaveWindSpeed, <WaveChoppiness> -> cChoppyScale, <WindDamping> ->
+			// cWaveWindDamping. Printing the authored values beside them keeps a scaled number
+			// (2.5E-09, seed 130) from reading as a reader error when the document says 0.25 / 13.
+			entries.Add(Note("authored <Water>", "the document values the derived FFT block above was built from; the exe's own scales are <WaveAmplitude> x 1e-8, <WaveSeed> x 10, <WaveSize> -> cWaveWindSpeed, <WaveChoppiness> -> cChoppyScale, <WindDamping> -> cWaveWindDamping"));
+			entries.Add(InfoEntry.Field("<WaveAmplitude>", authored.WaveAmplitude is { } amplitude ? N(amplitude) : "NOT FOUND"));
+			entries.Add(InfoEntry.Field("<WaveSize>", authored.WaveSize is { } wind ? N(wind) : "NOT FOUND"));
+			entries.Add(InfoEntry.Field("<WaveChoppiness>", authored.WaveChoppiness is { } choppy ? N(choppy) : "NOT FOUND"));
+			entries.Add(InfoEntry.Field("<WindDamping>", authored.WindDamping is { } damping ? N(damping) : "NOT FOUND"));
+			entries.Add(InfoEntry.Field("<WaveSeed>", authored.WaveSeed is { } seed ? N(seed) : "NOT FOUND"));
+		}
 		entries.Add(_oceanFft != null
 			? Ok("chain", $"shipped ocean FFT chain, {_oceanFft.Dispatches} dispatch(es) last frame, mip chain {_oceanFft.HasMipChain}; cWaveTime {N((float)(SceneSeconds * OceanFftConstants.WaveTimeScale))}", "pass")
 			: Warn("chain", "the shipped ocean FFT chain was not created", "pass"));
 		if (_water != null)
 		{
+			// The same reciprocal the shipped-water callers supply (Dx12Viewer.ShippedTerrainDraw.cs:321-325
+			// and ShippedInlandWater.cs:1172): 1/span of the island's water-info block. Printing 0 here
+			// made the block row look like a reader failure when the draws were using the real value.
+			Vector4 infoFootprint = _water.Footprint;
+			Vector2 infoReciprocal = infoFootprint.Z > infoFootprint.X && infoFootprint.W > infoFootprint.Y
+				? new Vector2(1f / (infoFootprint.Z - infoFootprint.X), 1f / (infoFootprint.W - infoFootprint.Y))
+				: Vector2.Zero;
 			List<string> blocks = [];
-			_water.WriteShippedWaterBlocks((buffer, name, values) => blocks.Add($"{buffer}.{name} = {string.Join(", ", values.Select(N))}"), SceneSeconds, Vector2.Zero);
+			_water.WriteShippedWaterBlocks((buffer, name, values) => blocks.Add($"{buffer}.{name} = {string.Join(", ", values.Select(N))}"), SceneSeconds, infoReciprocal);
 			foreach (string line in blocks)
 			{
 				int eq = line.IndexOf(" = ", StringComparison.Ordinal);
 				entries.Add(InfoEntry.Field(line[..eq], line[(eq + 3)..]));
 			}
-			entries.Add(Note("blocks", "the cbOceanFFT/cbWater values WaterPass.WriteShippedWaterBlocks writes for the shipped water draws (cWaterInfoCoord shown as 0: the caller supplies it)"));
+			entries.Add(Note("blocks", $"the cbOceanFFT/cbWater values WaterPass.WriteShippedWaterBlocks writes for the shipped water draws; cWaterInfoCoord is 1/span of the island footprint ({N(infoReciprocal.X)}, {N(infoReciprocal.Y)}), the value the shipped-water callers supply"));
 		}
 
 		AppendWaterInfos(entries, hit.Point);

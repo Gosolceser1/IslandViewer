@@ -59,6 +59,13 @@ public sealed partial class RdmMesh
 	public required bool HasUv { get; init; }
 
 	/// <summary>
+	/// <c>meta+0x18</c> skeletonIndex: <c>-1</c> when the record carries no skeleton, <c>0</c> when it
+	/// does (19,122 / 2,328 shipped records; ANNO1800-04 §4.2, <c>chunk-18.c:138094</c>). Stored rather
+	/// than dropped; the skin block is still decoded as bind pose only.
+	/// </summary>
+	public int SkeletonIndex { get; init; }
+
+	/// <summary>
 	/// The material index of the <b>first</b> mesh instance (<c>meshInfo+0x08</c>). The engine
 	/// copies three dwords per <c>0xC</c> element into <c>meta+0x60</c> and
 	/// <c>rd3d::CLowPolyData::Add</c> @ <c>0x141cd9050</c> reads that vector, so the index is part
@@ -253,6 +260,12 @@ public sealed partial class RdmMesh
 		{
 			ReportMergedRecords(path, merged, metaCount);
 		}
+		if (skinPayload != 0)
+		{
+			// The skin payload is decoded as bind pose; report it once per path so a skinned mesh is not
+			// silently drawn as static (RecordSkinned had no caller before 2026-11-29).
+			RecordSkinned(path, first!.SkeletonIndex);
+		}
 		return new RdmMesh
 		{
 			Format = first!.Format,
@@ -266,12 +279,13 @@ public sealed partial class RdmMesh
 			MaterialIndex = first.MaterialIndex,
 			Instances = allInstances,
 			HasUv = first.HasUv,
+			SkeletonIndex = first.SkeletonIndex,
 			DeclaredSubMeshes = metaCount,
 		};
 	}
 
 	/// <summary>One decoded meta record.</summary>
-	private sealed record RecordPart(string Format, string ModelName, Vector3 BoundsMin, Vector3 BoundsMax, RdmVertex[] Vertices, byte[] Raw, int RawStride, uint[] Indices, List<RdmMeshInstance> Instances, int MaterialIndex, bool HasUv);
+	private sealed record RecordPart(string Format, string ModelName, Vector3 BoundsMin, Vector3 BoundsMax, RdmVertex[] Vertices, byte[] Raw, int RawStride, uint[] Indices, List<RdmMeshInstance> Instances, int MaterialIndex, int SkeletonIndex, bool HasUv);
 
 	private static RecordPart? ReadRecord(byte[] data, string path, int meta, out string error, out string kind)
 	{
@@ -283,6 +297,8 @@ public sealed partial class RdmMesh
 		int vertexPayload = (int)U32(data, meta + MetaVertices);
 		int indexPayload = (int)U32(data, meta + MetaIndices);
 		int meshInfoPayload = (int)U32(data, meta + MetaMeshInfo);
+		// meta+0x18 skeletonIndex: -1 on 19,122 shipped records, 0 on 2,328 (ANNO1800-04 §4.2, chunk-18.c:138094).
+		int skeletonIndex = (int)U32(data, meta + MetaSkeletonIndex);
 		(int vertexCount, int vertexStride) = Block(data, vertexPayload);
 		(int indexCount, int indexStride) = Block(data, indexPayload);
 		(int meshInfoCount, int meshInfoStride) = Block(data, meshInfoPayload);
@@ -332,6 +348,21 @@ public sealed partial class RdmMesh
 			kind = "vertex-decode";
 			return null;
 		}
+		// R7 (ANNO1800-12 §14.2): an index at or past the vertex count is a corrupt mesh, not a
+		// drawable one. The check holds on all 21,450 shipped .rdm; a mod that breaks it is reported
+		// instead of producing an out-of-range index buffer.
+		uint maxIndex = 0;
+		foreach (uint index in indices)
+		{
+			if (index > maxIndex)
+			{
+				maxIndex = index;
+			}
+		}
+		if (maxIndex >= (uint)vertices.Length)
+		{
+			Console.WriteLine($"RenderOmission  {path}: index {maxIndex} >= vertex count {vertices.Length}; the index buffer references vertices the mesh does not carry");
+		}
 		return new RecordPart(
 			FormatName(descriptors),
 			ReadString(data, modelNamePayload),
@@ -343,6 +374,7 @@ public sealed partial class RdmMesh
 			indices,
 			instances,
 			materialIndex,
+			skeletonIndex,
 			hasUv);
 	}
 

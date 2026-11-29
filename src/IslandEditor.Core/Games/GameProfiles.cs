@@ -33,6 +33,10 @@ public static partial class GameProfiles
 		[0] = ObjectShaderFamily.Cloth,
 		[1] = ObjectShaderFamily.Model,
 		[2] = ObjectShaderFamily.Glass,
+		// ShaderID 5 is the cutout volume: quay_system_02_element_02_var_02.cfg holds a second MODEL
+		// with <ShaderID>5, <VertexFormat>P4h, CUT_OUT_WATER 1 and no texture keys
+		// (src/IslandEditor.Viewer/ObjectConfig.cs:23-25). The addon's Cutout name agrees.
+		[5] = ObjectShaderFamily.Cutout,
 		[6] = ObjectShaderFamily.TextureAtlas,
 		[7] = ObjectShaderFamily.Water,
 		[8] = ObjectShaderFamily.Model,

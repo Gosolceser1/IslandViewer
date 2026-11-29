@@ -48,6 +48,7 @@ public sealed partial class RdmMesh
 	private const int MetaVertices = 0x0C;
 	private const int MetaIndices = 0x10;
 	private const int MetaMeshInfo = 0x14;
+	private const int MetaSkeletonIndex = 0x18;
 	private const int MetaBoundsMin = 0x1C;
 	private const int MetaBoundsMax = 0x28;
 

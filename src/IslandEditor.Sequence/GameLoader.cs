@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text;
+using IslandEditor.Core.Games;
 using IslandEditor.Formats.Archive;
 
 namespace IslandEditor.Sequence;
@@ -32,6 +33,22 @@ internal enum ReferenceRule
 	AssetNoGraphic,
 	/// <summary>An object GUID that no shipped asset record carries.</summary>
 	GuidNotFound,
+	/// <summary>
+	/// A field whose value is an ambient <b>name</b>, not a path: <c>GlobalAmbientName</c> in the
+	/// island's gamedata (<c>GameSessionManager/SessionSettings/GlobalAmbientName</c>) is
+	/// <c>Moderate_01</c>, which the engine turns into
+	/// <c>data/config/engine/ambientsettings/local/Moderate_01.xml</c> through the profile's path table
+	/// (<see cref="GamePathTable.AmbientLocalFile"/>; the same resolution <see cref="IslandSceneLoader"/>
+	/// and <see cref="AmbientSettings"/> use). A value-shape test cannot see this load, so the field is
+	/// typed here; the file's own <c>data/...</c> references are then followed by the generic rule.
+	/// </summary>
+	AmbientName,
+	/// <summary>
+	/// The <c>&lt;GlobalName&gt;</c> inside a local ambient document, a name the engine maps to
+	/// <c>data/config/engine/ambientsettings/global/&lt;name&gt;.xml</c>
+	/// (<see cref="GamePathTable.AmbientGlobalFile"/>).
+	/// </summary>
+	AmbientGlobal,
 	/// <summary>
 	/// A material texture whose enable flag is absent or 0. <c>FUN_141cd6000(material, texture, flag)</c>
 	/// returns an empty name in that case, but only on the path of <c>FUN_141cd5d10</c>; that path is not
@@ -86,11 +103,19 @@ internal sealed class GameLoader
 
 	private readonly IReadOnlyDictionary<string, string[]>? _assetConfigs;
 
-	public GameLoader(MaindataReader reader, RdaFileSystem index, IReadOnlyDictionary<string, string[]>? assetConfigs = null)
+	/// <summary>
+	/// The profile's path table, for the fields whose value is a game <b>name</b> and not a path
+	/// (<c>GlobalAmbientName</c> → <c>ambientsettings/local/&lt;name&gt;.xml</c>). Null when the caller
+	/// has no path table: those references are then simply not followed, as before.
+	/// </summary>
+	private readonly GamePathTable? _paths;
+
+	public GameLoader(MaindataReader reader, RdaFileSystem index, IReadOnlyDictionary<string, string[]>? assetConfigs = null, GamePathTable? paths = null)
 	{
 		_reader = reader;
 		_index = index;
 		_assetConfigs = assetConfigs;
+		_paths = paths;
 	}
 
 	/// <summary>
@@ -302,6 +327,11 @@ internal sealed class GameLoader
 					continue;
 				}
 				string named = Normalize(value);
+				if (NamedReference(doc, node, named) is { } namedReference)
+				{
+					yield return namedReference;
+					continue;
+				}
 				if (!LooksLikeDataPath(named))
 				{
 					if (NamesShippedExtension(named))
@@ -314,6 +344,52 @@ internal sealed class GameLoader
 				yield return new GameReference(doc.SourcePath, node.Path, named, resolved, rule);
 			}
 		}
+	}
+
+	/// <summary>
+	/// A reference whose field holds a game <b>name</b> the engine resolves through the profile's path
+	/// table, so the value-shape test (<c>data/...</c>) cannot see it. Two typed fields:
+	/// <list type="bullet">
+	/// <item><c>GameSessionManager/SessionSettings/GlobalAmbientName</c> (island gamedata) →
+	/// <c>data/config/engine/ambientsettings/local/&lt;name&gt;.xml</c>; this is the document that
+	/// carries the session's <c>&lt;Water&gt;</c> block, so without this the loader's graph never reaches
+	/// the water data the island names (docs/anno1800/ANNO1800-13-WATER.md: the open
+	/// "loader does not reach the ambient document" row);</item>
+	/// <item><c>&lt;GlobalName&gt;</c> inside an ambient document →
+	/// <c>data/config/engine/ambientsettings/global/&lt;name&gt;.xml</c> when the profile has a global
+	/// folder (Anno 1800; the 117 table has none, so the field is not a load there).</item>
+	/// </list>
+	/// Returns null for every other node, leaving the generic path rule to handle it.
+	/// </summary>
+	private GameReference? NamedReference(GameDocument doc, GameNode node, string value)
+	{
+		if (_paths == null || value.Length == 0)
+		{
+			return null;
+		}
+		string? target;
+		ReferenceRule rule;
+		if (string.Equals(node.Name, "GlobalAmbientName", StringComparison.Ordinal))
+		{
+			target = _paths.GamePath(_paths.AmbientLocalFile(value));
+			rule = ReferenceRule.AmbientName;
+		}
+		else if (string.Equals(node.Name, "GlobalName", StringComparison.Ordinal)
+			&& doc.SourcePath.Contains("/ambientsettings/", StringComparison.OrdinalIgnoreCase))
+		{
+			if (_paths.AmbientGlobalFile(value) is not { } global)
+			{
+				return null;
+			}
+			target = _paths.GamePath(global);
+			rule = ReferenceRule.AmbientGlobal;
+		}
+		else
+		{
+			return null;
+		}
+		(string? resolved, _) = Resolve(target);
+		return new GameReference(doc.SourcePath, node.Path, target, resolved, resolved == null ? ReferenceRule.NotFound : rule);
 	}
 
 	/// <summary>

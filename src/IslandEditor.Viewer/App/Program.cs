@@ -16,7 +16,7 @@ internal static partial class Program
 	private const int AttachParentProcess = -1;
 
 	/// <summary>Flags of a run with nobody at the screen: it never opens a log window or a chooser.</summary>
-	private static readonly string[] BatchFlags = ["--screenshot", "--dump-props", "--dump-lut", "--dump-tint", "--dump-height-pages", "--list-islands", "--probe", "--stream-shots", "--stream-walk"];
+	private static readonly string[] BatchFlags = ["--screenshot", "--dump-props", "--dump-lut", "--dump-tint", "--dump-height-pages", "--list-islands", "--probe", "--stream-shots", "--stream-walk", "--animation-audit"];
 
 	[DllImport("kernel32.dll")]
 	private static extern bool AttachConsole(int processId);
@@ -65,6 +65,25 @@ internal static partial class Program
 			}
 			string folder = args.Length > 1 ? args[1] : GameFolderFromEnvironment();
 			return CfgAudit.Run(folder, args.Length > 2 ? args[2] : null);
+		}
+		if (args.Length > 0 && string.Equals(args[0], "--animation-audit", StringComparison.OrdinalIgnoreCase))
+		{
+			// A WinExe has no console of its own: print into the terminal that started it.
+			if (!Console.IsOutputRedirected && AttachConsole(AttachParentProcess))
+			{
+				Console.SetOut(new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true });
+			}
+			string folder = args.Length > 1 ? args[1] : GameFolderFromEnvironment();
+			return AnimationClipAudit.Run(folder, args.Length > 2 ? args[2] : null);
+		}
+		if (args.Length >= 4 && string.Equals(args[0], "--pose-audit", StringComparison.OrdinalIgnoreCase))
+		{
+			// A WinExe has no console of its own: print into the terminal that started it.
+			if (!Console.IsOutputRedirected && AttachConsole(AttachParentProcess))
+			{
+				Console.SetOut(new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true });
+			}
+			return PoseAudit.Run(args[1], args[2], args[3]);
 		}
 		if (args.Length > 0 && string.Equals(args[0], "--veg-inventory", StringComparison.OrdinalIgnoreCase))
 		{

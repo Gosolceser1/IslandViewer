@@ -1214,7 +1214,10 @@ drawn 6.2× too large); neither path knew which entries an object shows.
 | `PROPCONTAINER` has its own ORIENTATION_TRANSFORM | `3rd_party_10_firebowl_fire_daynight.cfg`: pos (-0.0498, 0.01, 0.1056), `Scale 0.160295`; 7,917 placed containers non-identity on 45 islands (2,154 scaled) |
 
 Data: `SequenceCore --placement-fields` 93,195 placements, 303 field paths; `Mesh/Conditions` on 29,124 placements (117
-islands), always `134217728`. INFERRED: `ctx+0x30` = running sequence; `ctx+0x34` = `object+0xac` (`0x141c7493d`).
+islands), always `134217728`. INFERRED: `ctx+0x30` = running sequence; `ctx+0x34` = `object+0xac` (`0x141c7493d`;
+2026-11-28: `141c7493d MOV EAX,[RBX+0xac]` → `141c74951 MOV dword ptr [RSP+0x30],EAX` → `141c7495f CALL [0x146294468]`
+proves the object mask is passed as an argument into the per-object job, so only the `ctx+0x34` store inside that job
+is still to locate).
 NOT FOUND: later gameplay condition-bit producers (`0x140ad76c0`/`0x140ad7b60`, four call sites), `BONELINK_TRANSFORM`
 pose, one-shot `.rdp` trigger, `DAYNIGHT_TRANSFORM` effect.
 

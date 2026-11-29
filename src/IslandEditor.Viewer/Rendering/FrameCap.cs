@@ -10,9 +10,11 @@ namespace IslandEditor.Viewer;
 /// at 160 fps runs the surf about 2.7x faster than the game at 60.
 ///
 /// <para>
-/// Default: the monitor refresh rate. This is a <b>viewer rule</b>. The engine has no frame-rate-limit
-/// setting in <c>docs/anno1800/**</c>; its only pacing is <c>VSYNC</c> (Present interval 1), i.e. one
-/// frame per display refresh. The refresh rate is read from the window's monitor
+/// Default: off. This is a <b>tool</b>, not a viewer rule: the engine has no frame-rate-limit setting
+/// (its only pacing is <c>Present(SyncInterval = settings+0x70)</c>, 0 or 1 — ANNO1800-19 C17), so the
+/// default path must be uncapped. The cap exists to reproduce the game's present cadence on a faster
+/// display and to hold a fixed cadence while inspecting; it must never be on in a frame-rate
+/// measurement. The monitor refresh rate is read from the window's monitor
 /// (<c>EnumDisplaySettingsW</c>), never typed. The cap waits on a high-resolution waitable timer; it
 /// never spins.
 /// </para>
@@ -25,12 +27,12 @@ internal sealed class FrameCap : IDisposable
 	/// <summary>The Rendering &gt; Frame rate cap choices: 0 = off, N fps, or <see cref="Monitor"/>.</summary>
 	public static readonly int[] Choices = [0, 30, 60, 120, Monitor];
 
-	/// <summary>Set by <c>--fps-cap off|monitor|N</c>; null keeps the default (monitor, viewer rule).</summary>
+	/// <summary>Set by <c>--fps-cap off|monitor|N</c>; null keeps the default (off: the engine has no frame-rate limit, only its VSYNC row).</summary>
 	internal static int? AtStart;
 
 	private readonly Func<nint> _hwnd;
 	private readonly Action<string> _toast;
-	private int _cap = AtStart ?? Monitor;
+	private int _cap = AtStart ?? 0;
 	private nint _capTimer;
 	private long _capDeadlineTicks;
 	private double _capLogStart = -1.0;
@@ -98,8 +100,12 @@ internal sealed class FrameCap : IDisposable
 
 	public void LogDefault()
 	{
-		string source = AtStart is { } ? "--fps-cap" : "viewer rule: monitor refresh, the pacing of the engine's VSYNC 1 (Present interval 1); no engine frame-rate limit in docs/anno1800";
-		Console.WriteLine($"frame-cap {Label()} ({source}); high-resolution waitable timer, no busy-wait");
+		if (AtStart is not null)
+		{
+			Console.WriteLine($"viewer-tool frame.cap {Label()} (--fps-cap; the game has no frame-rate limiter, ANNO1800-19 C17; off in every fps/gate run)");
+			return;
+		}
+		Console.WriteLine("frame-cap off (engine rule: no frame-rate limit in CRenderEngine BeginFrame/EndFrame (ANNO1800-19 §3.3/§8.3); pacing comes only from the engine.ini VSYNC row); high-resolution waitable timer, no busy-wait");
 	}
 
 	/// <summary>Counts surf steps: the pass flips its ping-pong parity once per step it records.</summary>
@@ -181,7 +187,7 @@ internal sealed class FrameCap : IDisposable
 		double span = t - _capLogStart;
 		if (span >= 1.0)
 		{
-			Console.WriteLine($"frame-cap cap {Label()}: {_capLogFrames / span:0.0} fps, surf {_surfSteps / span:0.0} steps/s over {span:0.00} s");
+			Console.WriteLine($"viewer-tool frame.cap {Label()}: {_capLogFrames / span:0.0} fps, surf {_surfSteps / span:0.0} steps/s over {span:0.00} s");
 			_capLogStart = t;
 			_capLogFrames = 0;
 			_surfSteps = 0;

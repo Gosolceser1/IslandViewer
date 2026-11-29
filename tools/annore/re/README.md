@@ -96,6 +96,22 @@ The extraction is a Ghidra pass documented in `ENGINE-PYTHON-BRIDGE.md`. The shi
 cross-check is `tools\annore\shipped\ScriptGrep` (C#), which reads the `.py` files through the
 archive reader and compares the references with `engine-python-api.tsv`.
 
+## Static scans by address window
+
+`exe_store_scan.py` is the read-only `stores` tool the Binary Ninja MCP does not offer. It decodes a
+window with Capstone and lists every write to `[reg+disp]` (store mnemonic, bytes, `.pdata` function
+and engine name), so a field writer can be found without decompiling a whole window by hand:
+
+```
+python -I tools\annore\re\exe_store_scan.py "<game>\Bin\Win64\Anno1800.exe" ^
+    --start 0x141d00000 --end 0x141dd0000 --disp 0x70,0x68,0x78 --out stores.tsv
+```
+
+Stack-relative stores are filtered (`--include-stack` keeps them), RIP-relative stores are always
+dropped (globals are not object fields), and the decoder resynchronises one byte across data/padding
+so one bad byte does not end the window early. `capstone` is imported from
+`%TEMP%\opencode\pydeps` or `%LOCALAPPDATA%\IslandEditor\pydeps` when it is not installed globally.
+
 ## Conventions
 
 - Every published number is recomputed from the binary or the shipped archive; no value is typed

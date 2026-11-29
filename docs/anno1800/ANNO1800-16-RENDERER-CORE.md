@@ -3134,7 +3134,7 @@ cell, so these source spans are carried in escaped form — `conjugate(q)/|q|²`
 | item | state | evidence | owner |
 |---|---|---|---|
 | `ExecuteIndirect` call site for shadow-cull args | missing (NOT FOUND) | §9.2, O-1 | DS |
-| `RTT_SHADOW` depth-only `RF_D32FS8` in viewer | have in exe, viewer to adopt | §7.1, C-10 | VW |
+| `RTT_SHADOW` depth-only `RF_D32FS8` in viewer | **HAVE** (2026-11-28) — `ShadowPass.MapFormat = D32_Float_S8X24_UInt`, the typeless parent for the DSV/SRV pair | §7.1, C-10 | VW |
 | terrain residency 80 MiB packed budget + LOD-aware eviction | have in exe, viewer missing | §9.1 | VW |
-| Z pre-pass / reflections / SSAO passes | missing in viewer | §5.3 | VW |
+| Z pre-pass / SSAO passes | missing in viewer; the **reflection pass exists** (`Passes/ReflectionPass.cs`, GPU marks `reflection-terrain` / `reflection-blur`) and is not part of this row any more (2026-11-29) | §5.3 | VW |
 | `CRenderEngine` vtable identity | open | O-15 | DS |

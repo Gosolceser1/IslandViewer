@@ -181,6 +181,7 @@ internal static partial class Program
 		Console.WriteLine(
 			$"island   {session.Island.Name}  {session.Island.Meshes.Count} mesh page(s)  {session.Island.Heights.Count} height page(s)  " +
 			$".a7minfo MapSize {session.CatalogEntry.MapSizeX}x{session.CatalogEntry.MapSizeY} WS  active grid {session.CatalogEntry.ActiveGridX}x{session.CatalogEntry.ActiveGridY}  " +
+			$"active rect {session.CatalogEntry.ActiveMapRect.Left},{session.CatalogEntry.ActiveMapRect.Top}..{session.CatalogEntry.ActiveMapRect.Right},{session.CatalogEntry.ActiveMapRect.Bottom}  " +
 			$"editor v{session.CatalogEntry.EditorFileVersion}  container {session.CatalogEntry.ContainerPath}");
 
 		if (options.DumpProps)
@@ -535,7 +536,7 @@ internal static partial class Program
 		}
 		// The water surface the engine draws for this island: the ambient document's <Water> block.
 		// --no-water removes the pass entirely (and the frame must then equal the previous build).
-		WaterPlane? water = options.NoWater ? null : WaterSettings.Load(session.Island, session.Source, session.Profile, terrain);
+		WaterPlane? water = options.NoWater ? null : WaterSettings.Load(session.Island, session.Source, session.Profile, terrain, islandScene.Ambient.Water);
 		// The placed water splines (rivers/lakes/coastlines) are still drawn by no pass: the surface
 		// pass covers the sea only. Keep the omission that was added for them.
 		// What the path-keyed decode cache saved; a viewer measurement, so it is reported every run.
@@ -572,7 +573,9 @@ internal static partial class Program
 	/// (<c>ObjectSceneBuilder</c> adds them with <c>AdaptTerrainHeight: true</c> and the
 	/// <c>Grass</c> layer). The <c>.prp</c> file names are the same ones the material set's
 	/// <c>ObjectFileName</c> entries point at; the instance transform is
-	/// <c>R_yaw * T(X, 0, Z)</c> with <c>yaw = -2*pi*RotationByte/256</c>.
+	/// <c>R_yaw * T(X, 0, Z)</c> with <c>yaw = -2*pi*RotationByte/255</c>: the engine's
+	/// <c>GroundObjectYawRadians</c> divides by the float literal <c>255.0f</c>
+	/// (<c>0x141ddf610</c>, <c>0x14550de68</c>), not by 256 (ANNO1800-09 §7.3 row 10).
 	/// </summary>
 	private static IslandScene AddGroundObjects(IslandScene scene, TerrainMesh terrain)
 	{
@@ -599,7 +602,7 @@ internal static partial class Program
 				files.Add(ground.FileName);
 				addedFiles++;
 			}
-			float yaw = -2f * MathF.PI * Math.Clamp(ground.RotationByte, 0f, 255f) / 256f;
+			float yaw = -2f * MathF.PI * Math.Clamp(ground.RotationByte, 0f, 255f) / 255f;
 			// The record's <Coverages> array is one byte per instance (0..255, TerrainBuilder.MeshPages.cs:220-241):
 			// the engine's per-instance grass coverage. It becomes the instance alpha the plant
 			// shaders test/dither against (QueueShippedPlant reads instance.Color.W as that alpha).

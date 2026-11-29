@@ -4,6 +4,11 @@ Game: both        Topic: audit
 Status: current
 Last verified: 2026-11-12 (mtime)
 Supersedes: -        Superseded by: -
+> **Snapshot warning (2026-11-29):** the headline table in §0 is the 2026-11-12 measurement. Several
+> rows have since been delivered (shipped FFT chain, `prop_generate`, `LowPolyData` cluster geometry,
+> the compiled terrain/decal/model paths). Read
+> `docs/evidence/ANNO1800-BNDB-COVERAGE-2026-11-29.md` §3–§4 for the current gap list before quoting
+> this table.
 **Method: End-to-End Native Data-to-Rendering Pipeline Tracing.**
 
 A resource being in an archive, extracted, or even parsed is not evidence that it renders.

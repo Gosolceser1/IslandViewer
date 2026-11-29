@@ -174,6 +174,15 @@ internal sealed class OceanPatchMesh : IDisposable
 
 	private readonly ID3D12Device _device;
 	private readonly ID3D12Resource _vertices;
+
+	/// <summary>
+	/// The same 129x129 grid as <see cref="_vertices"/>, but as the engine's <c>float2 PositionOS</c>
+	/// (x, z) — the input signature <c>vsWaterFFT</c> declares. The ported vertex shader reads a
+	/// <c>float3</c> and builds (x, 0, z); the shipped shader reads the first two floats as its 2D grid.
+	/// </summary>
+	private readonly ID3D12Resource _shippedVertices;
+
+	private const uint ShippedVertexStride = 8;
 	private readonly Dictionary<int, IndexRange> _indexSets = new();
 
 	/// <summary>The quadtree's leaves. Rebuilt only when the eye crosses a root cell (see <see cref="Update"/>).</summary>
@@ -247,6 +256,15 @@ internal sealed class OceanPatchMesh : IDisposable
 		Span<Vector3> destination = _vertices.Map<Vector3>(0, vertices.Length);
 		vertices.AsSpan().CopyTo(destination);
 		_vertices.Unmap(0);
+		Vector2[] shipped = new Vector2[vertices.Length];
+		for (int i = 0; i < vertices.Length; i++)
+		{
+			shipped[i] = new Vector2(vertices[i].X, vertices[i].Z);
+		}
+		_shippedVertices = GpuUpload.CreateBuffer(device, (ulong)shipped.Length * ShippedVertexStride);
+		Span<Vector2> shippedDestination = _shippedVertices.Map<Vector2>(0, shipped.Length);
+		shipped.AsSpan().CopyTo(shippedDestination);
+		_shippedVertices.Unmap(0);
 
 		// Both sets the engine's two techniques need exist before the first frame: the full grid and
 		// the all-sides-dropped stitch. Any other mask is built on first use.
@@ -305,13 +323,15 @@ internal sealed class OceanPatchMesh : IDisposable
 	/// issued.
 	/// </para>
 	/// </summary>
-	public int Record(ID3D12GraphicsCommandList commandList, Action<ID3D12GraphicsCommandList, OceanPatch>? writePerCall = null)
+	public int Record(ID3D12GraphicsCommandList commandList, Action<ID3D12GraphicsCommandList, OceanPatch>? writePerCall = null, bool shippedVertices = false)
 	{
 		if (_visible.Count == 0)
 		{
 			return 0;
 		}
-		commandList.IASetVertexBuffers(0, new VertexBufferView(_vertices.GPUVirtualAddress, VertexCount * VertexStride, VertexStride));
+		ID3D12Resource vertexBuffer = shippedVertices ? _shippedVertices : _vertices;
+		uint stride = shippedVertices ? ShippedVertexStride : VertexStride;
+		commandList.IASetVertexBuffers(0, new VertexBufferView(vertexBuffer.GPUVirtualAddress, VertexCount * stride, stride));
 		commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		int boundMask = -1;
 		uint boundCount = 0;
@@ -757,6 +777,7 @@ internal sealed class OceanPatchMesh : IDisposable
 	public void Dispose()
 	{
 		_vertices.Dispose();
+		_shippedVertices.Dispose();
 		foreach (IndexRange range in _indexSets.Values)
 		{
 			range.Buffer.Dispose();
@@ -830,3 +851,4 @@ internal readonly record struct OceanPatch(float CentreX, float CentreZ, float S
 	/// </summary>
 	public Vector2 LocalEye(Vector3 eye) => new((eye.X - CentreX) / Scale, (eye.Z - CentreZ) / Scale);
 }
+

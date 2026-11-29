@@ -208,7 +208,7 @@ one mesh. Swap spec `0x145f2e360` = 6 pointers, `i32`, `f32×3`, `f32×3`, `u32�
 | `vertices` | +0x0C | 21,450 | `meta+0x44` vertexCount; `RdmMesh.cs:204` | `param_3[3]` (`:4877-4887`), count from `payload-8` (`chunk-18.c:138072-138082`) |
 | `indices` | +0x10 | 21,450 | `meta+0x48` indexCount; `RdmMesh.cs:205` | `param_3[4]` (`:4888-4898`), `chunk-18.c:138083-138093` |
 | `meshInfo` | +0x14 | 21,450 | `meta+0x60` (three dwords per element); `RdmMesh.cs:206` | `param_3[5]` (`:5007`), `chunk-18.c:138202-138254` |
-| `skeletonIndex` i32 | +0x18 | `-1` on 19,122, `0` on 2,328 | **not read** (`Reporting.cs:90-91` says it used to be) | `chunk-18.c:138094` → mesh `+0x78`; default `-1` at `chunk-18.c:139882` (`FUN_144288e80`), written back `chunk-18.c:138309` |
+| `skeletonIndex` i32 | +0x18 | `-1` on 19,122, `0` on 2,328 | **HAVE** (2026-11-29): read into `RdmMesh.SkeletonIndex` (`MetaSkeletonIndex`, first record's value); no skeleton evaluation consumes it yet | `chunk-18.c:138094` → mesh `+0x78`; default `-1` at `chunk-18.c:139882` (`FUN_144288e80`), written back `chunk-18.c:138309` |
 | `boundsMin` f32×3 | +0x1C | 21,450 (7 degenerate) | `RdmMesh.cs:262` | `chunk-18.c:138095-138098` → mesh `+0x7C/+0x80/+0x84` |
 | `boundsMax` f32×3 | +0x28 | 21,450 | `RdmMesh.cs:263` | → `+0x88/+0x8C/+0x90` |
 | 10 × u32 | +0x34…+0x5B | **all zero** | not read | a 68-byte record would end at `+0x43` |
@@ -479,13 +479,267 @@ spec at `0x145f2e410` (pairs `(9,1)`, `(4,6)`, …; refs `0x144287c2c`, `0x14428
 §8.8 had the 84 B joint stride as "per earlier notes, not established" and the skin swap spec `0x145f2e410` covering
 only 28 of 32 bytes; §C row 6.)
 
-**Feature status (2026-11-28).** The `ANIMATION_TRANSFORM` rotation has **no CPU integrator**: slot 18 of
-the class vtable (`0x1451f0498` → `FUN_141c889c0`) builds the 32-byte block from the instance fields
-(`Rotation` xyz, `RotationSpeed` at `+0x2c`), and `FUN_141d89360` submits it through `FUN_141e68d40`/
-`FUN_141dfbd70`; the rotation over time is the shader's. The viewer's `RenderOmission` for rotating parts is
-therefore **correct**, and the remaining lookup is the exact GPU technique/vertex shader (not a missing CPU
-rule). To deliver it, the viewer must implement the shader rotation from the same data fields; the block and
-its submission are mapped.
+### 7.4a `.rdm` animation clip file (2026-11-28, CONFIRMED on the shipped bytes and on the engine's reader)
+
+The clips a `.cfg` lists under `<Animations>` are RDM files with `meta=0` and a `metaAnim` payload; the
+mesh reader rejects them as non-geometry. `src/IslandEditor.Viewer/Assets/RdmAnimation.cs` reads the
+shape, and both halves are established two ways:
+
+| field | offset | meaning | engine evidence |
+|---|---|---|---|
+| metaAnim record | `+0x00` | model-name block | `FUN_144283150` first `string` read (`0x144283150`, reached from `ParseRdm 0x144287560` root `+0x10`, cap `0x40`) |
+| | `+0x04` | track block | the vector at record `+0x20`, read by `FUN_1442837a0` (cap `0x18`) |
+| | `+0x08` | **duration in milliseconds** | stored at runtime `+0x38`; the sampler `0x142398f80` reads `(float)*(int*)(+0x38)` as the wrap period and passes `time * 0.001` to `0x142399210` |
+| | `+0x0C` | **authoring frame rate** (15 on every measured clip) | stored at runtime `+0x3C`; key times are multiples of 1/15 s |
+| track record | `+0x00` | bone name block | `FUN_1442837a0` |
+| | `+0x04` | key block | same |
+| key record | `+0x00` | quaternion `xyzw` | `0x142399210` reads it, negates `w`, and nlerps with hemisphere correction (`0x141420b10`) |
+| | `+0x10` | translation `xyz` | `0x142399210` lerps it |
+| | `+0x1C` | time in seconds | `0x142399210` binary-searches it, so a block must be sorted |
+
+Measured over five shipped clips: `fishing_boat_walk_01.rdm` (2,380 B) 15 tracks / duration 12,000 /
+15 fps / last key 12.0 s; `heavy_10_module_work01.rdm` 2 / 10,000 / 15 / 10.0; `railway_01_walk01.rdm`
+8 / 1,000 / 15 / 1.0; `airships_walk01.rdm` 5 / 3,333 / 15 / 3.333; `stand_normal_01.rdm` (resident
+biped) **32 tracks** with 15 at `+0x0C`. The track count therefore comes from the track block, never
+from `+0x0C`; a reader that trusts `+0x0C` as a count rejects the biped clip.
+
+**Population (2026-11-28, all 23,790 `.rdm`, `IslandViewer --animation-audit`): 2,338 clips read,
+2,476 object records (42 clips carry more than one), 59,853 tracks, 10,110,186 keys, 0 rejects.** The
+last key time equals the `+0x08` duration within two authored frames on **2,476/2,476** records, which
+settles that field. The frame rate is **not** a constant: 15 fps on 2,029 records, 30 on 408, and a tail
+of 1/4/5/8/10/18/20/25/40/45/60/78/100. A **null model-name pointer is legal**
+(`workshop_01_work_01.rdm` names only its tracks; the engine's readers skip a pointer below 9), and 34
+object records repeat a track name — the reader keeps both, and which one the sampler uses is open.
+Evidence: `docs/evidence/ANNO1800-ANIMATION-CLIPS-2026-11-28.md`.
+
+The reader validates every block and never invents a pose; the tests build a synthetic clip, read 32
+tracks at 15 fps, read three objects, read a null model name, and reject a mesh clip, a bad version and
+unsorted keys. **The pose composition is not settled** — see §7.4b. Wiring the sampled pose into
+`cModelMatrixBuffer` is still open (ledger row `skinned animation`).
+
+**The config side (2026-11-28).** `ObjectConfig` now carries a MODEL's `<Animations>` list
+(`ObjectModel.Animations`, fields `FileName`/`LoopCount`/`Scale`, serializer `0x141c8ba80`), which it
+previously dropped. The population census (`IslandViewer --animation-audit`): **1,818 of 7,889 configs
+carry animations; 5,998 MODELs name 37,042 clip entries, 37,038 resolve and 4 do not** (all four under
+`test_data/graphics/dummy/carsten/…`, dev assets absent from retail); **37,032 of the 37,038 are on a
+mesh with a skin block**, 6 on a rigid mesh. So playback is a skeletal problem for 99.98 % of the
+authored clips, not a rigid-transform one. Evidence:
+`docs/evidence/ANNO1800-ANIMATION-CFG-CENSUS-2026-11-28.md`.
+
+### 7.4b The pose convention — **RESOLVED 2026-11-28**, from an independent decoder
+
+`lukts30/rdm4` (MIT, a working `.rdm` ⇄ glTF converter with animation support) states the convention in
+code: `add_skin` computes the joint's runtime translation as **−R(q)·t** with the rotation **as stored**,
+`put_joint_nodes` treats the stored joint as a **global** bind (`bind = T(−R(q)t)·R(q)`, inverse = its
+inverse, local = `inv(parent_bind)·child_bind`), and `put_rdm_anim` writes each frame as the joint's
+**local** transform with the quaternion's **w negated**. Implemented in
+`src/IslandEditor.Viewer/Assets/RdmPose.cs` and checked with `IslandViewer --pose-audit`:
+
+| mesh + clip | joints | first frame palette | verdict |
+|---|---|---:|---|
+| `fishing_boat_lod0` + `fishing_boat_walk_01` | 15/15 | mean **0.00°**, max 0.03° | exact |
+| `heavy_10_module_drill_lod0` + `heavy_10_module_work01` | 2/2 | **0.00°** | exact |
+| resident biped + `stand_normal_01` (shared clip) | 31/31 | mean 99.92° | the clip's root frame is identity, the mesh's is ±90° |
+
+The earlier reading here (`rest = inverse(T(t)·R(q))`, i.e. `q⁻¹`, `−(q⁻¹·t)`) agrees with the new one on
+Y-only rigs — that is why the y chain matched in §4 — and differs on X/Z, which produced the "mirrored
+joints" conclusion (now understood as the wrong rotation direction, not a reflection). The biped row is a
+**clip/mesh pairing** issue (the shared clip's root frame), not a pose-math one; it needs the engine's
+animation binding (`GUID`/`SkeletonID`/`BoneID` on the ANIMATION record), not a correction to the pose.
+Evidence: `docs/evidence/ANNO1800-RDM-POSE-CONVENTION-2026-11-28.md`.
+
+Still open: `RdmSkeleton.RestPose` (BONELINK placement) **migrated to this convention** (rotation as stored,
+translation `−R(q)·t`; the class doc and §4 corrected). No resolved BONELINK placement was found on the
+sampled islands to A/B the visual (every BONELINK line there is "ModelID 0 names no MODEL"), so the
+migration is justified by the pose-audit evidence, not by its own frame diff — that A/B is the follow-up.
+`RdmPose` also drives the playback palettes (§7.4d), which is frame-diff proven.
+
+**Engine-side composition (2026-11-28, CONFIRMED, `FUN_142399ea0`).** The engine does **not** drop the clip
+root, replace it with the bind, or apply a fixed correction. For each joint it builds the local 3×4 from the
+sampled quaternion/translation and multiplies by the parent's composed matrix; when the joint's parent
+(`link+0x3c`) is `-1` the parent is `param_4`, the caller's matrix (`142399ea0` lines 155–181, the
+`CMP ... -1` arm); otherwise it is the parent joint's already-composed matrix (the other arm, lines 183–208).
+With accumulated weight 0 every joint receives `param_4` unchanged (lines 61–87). So the clip root is the
+root joint's local, exactly like any other bone. Two callers differ only in `param_4`: `FUN_14239c340`
+passes the **identity** `0x145e64e90` (`14239c57c LEA R9,[0x145e64e90]`) and then measures the posed bounds;
+the render path `FUN_141cac500` passes its own `param_2` (prologue `141cac50a MOV [RSP+0x10],RDX`, saved
+argument homes; read back at `141cac6a7 MOV R9,[RSP+0x88]`), and its caller `FUN_141cabde0` sets that
+argument with `141cac31d LEA RDX,[RSP+0x50]` before `141cac325 CALL 0x141cac500` — a matrix it builds in
+its own frame. What that matrix is (object world, or object × root bind) is the next step. The ±90° biped
+offset therefore cannot be a root "correction" in this function: it must come from the post-multiply (the
+stored inverse bind) or from that caller matrix.
+
+### 7.4d Playback in the viewer (2026-11-28, frame diff)
+
+`ShippedModelAnimation` resolves a placed MODEL part's first playable clip from the config that authored
+it, keeps only a pairing whose first frame reproduces the bind (≤ 2°, the §7.4b check), and
+`Dx12Viewer.ShippedModelPbr` writes `palette[bone] · world` per bone instead of the instance matrix.
+`ISLAND_MODEL_ANIM=0` is the A/B arm (rest pose). On `moderate_3rdparty06_01`, 5 of 14 skinned parts play:
+the kontor's 0.3 s idle, a fishing rod (8.4 s), the harbour crane's 23.3 s work cycle and two fishing
+boats (12 s); the nine biped parts are refused because every resident clip is 126–180° from the bind at
+its first frame (the shared clip's root frame). Frame diff at a fixed scene time, animation on vs off:
+**112 of 921,600 pixels differ (0.012 %), max delta 153, one small object's bbox** — the rest of the frame
+is pixel-identical. Not applied: `LoopCount`/`Scale`, clip blending, root motion. Evidence:
+`docs/evidence/ANNO1800-ANIMATION-PLAYBACK-2026-11-28.md`.
+
+Across six islands, one per world-size class, playback runs wherever a skinned part is placed, with 0–5
+animated parts each (`moderate_3rdparty06_01` 5/14, `colony03_3rdparty09_01` 1/5, `moderate_c_01` 1/4, the
+other three place none). The authored population is dominated by the biped family, which stays refused: a
+root-frame correction (`R(root_bind)·frame`) cuts its palette deviation from 99.9° to 34.7° but leaves the
+mesh stretched in depth, because the shared clips were authored on a rig (`pionier03_LOD2`) that does not
+ship. The source skeleton the retarget needs is not in the installation; the engine resolves it at bind
+time (`0x141dbd170`). Evidence: `docs/evidence/ANNO1800-ANIMATION-PLAYBACK-SAMPLE-2026-11-28.md`.
+
+The sampler is fully decoded: `0x142399210` returns the local TRS of one bone, and `FUN_142399ea0`
+composes those locals down the parent chain from the file's skeleton (`skin` block, §7.4) into a 3×4
+row-vector matrix, with the object matrix as the root's parent. The **space** the clip's locals are in
+is what remains open. Measured:
+
+- For a flat rig, the clip's local equals the mesh's rest pose exactly: `heavy_10_module_drill_lod0`
+  (`SKN_drill` `+0x0C` inverse-bind translation −1.3596 → rest +1.3596; clip key 0 translation
+  +1.3593). Anchoring the clip's root to the skeleton's root (`T = clipRoot⁻¹ · bindRoot`) and using
+  `palette = invBind · pose` reproduces the bind pose **bit-exactly** (mean vertex displacement 0.0,
+  all 104 vertices) at t = 0.
+- For a hierarchical rig the same rule is close but not right: `residence_colony_02_tier_01_normal_m_01`
+  + `stand_normal_01` gives height 0.656 (mesh 0.635) and width 0.632 (mesh 0.641), but depth 0.947
+  (mesh 0.115): the arms swing in the wrong plane. The biped's bind-local and clip-local rotations agree
+  within 0–7° on the spine and legs, 20–28° on neck/clavicle, 55° on the upper arms (an idle pose, not
+  the bind), so the locals are the right *values* and the composition/frame is what differs.
+- The fishing boat (`fishing_boat_lod0` + `fishing_boat_walk_01`) keeps x and y bounds exactly and
+  moves only z (mast sway), consistent with the flat-rig rule.
+
+So the drill/airship/railway class animates correctly today (validated in §7.4b), and the resident
+biped's remaining error is its clip's root frame, not the pose math: the shared clip's root rotation is
+identity where the mesh's root is ±90°, and the config names that shared clip. Resolving which root frame
+the engine binds it with needs the ANIMATION record's `GUID`/`SkeletonID`/`BoneID` (the reader
+`0x141dbd170`), not another pose convention.
+
+**Falsified pose conventions (2026-11-28, measured on `biped_lod2` + `stand_normal_01`).** Every variant
+below was scored by the palette's rotation angle on the spine chain at t = 0, which must be ≈ 0 for a
+pose whose spine is at its bind:
+
+| variant | spine / pelvis palette rotation | verdict |
+|---|---|---|
+| clip locals conjugated, composed `L·parent`, root anchored to the bind root, `palette = invBind·pose` | 176° / 180° | close on height and width (0.656 vs 0.635; 0.632 vs 0.641), wrong in depth (0.947 vs 0.115) |
+| the same without the conjugate (`q` instead of `q̄`) | 176° / 180° | the angle is unchanged: the residue is a frame, not a sign |
+| clip local treated as a delta on the bind local (`pose = bindLocal·clipLocal`) | 120° | worse |
+| rotations taken as absolute model-space, positions parent-relative | 173–180° | worse |
+| the same four in standard column-vector math (`bind_local = inv(bind_parent)·bind_child`) | identical angles | not a transposed-convention artefact |
+
+**What the residue was (superseded by §7.4b).** With the wrong rest convention the per-bone comparison
+needed a different subset of negated quaternion components on each bone, and it looked like a per-bone
+axis frame. It was not: the rest transform's rotation direction was inverted (q⁻¹ where the file means
+q), which turns every X/Z component around while leaving Y-only rigs intact. Once the rest is
+`T(−R(q)t)·R(q)`, the two validated pairs give an identity palette at the first frame with no per-bone
+sign at all — so the "axis frame the file does not state" reading is withdrawn.
+
+The conversion that resolved it is not in the engine code at all: it is stated by the independent
+`lukts30/rdm4` converter, and §7.4b records it with the two shipped-pair checks. The engine-side search
+(`ParseRdm 0x144287560`'s skin arm, `FUN_144284320`, the 0x58-byte links, the two corpus dumps) is kept
+only as a record of what was tried before that source was found; none of it is needed any more for the
+pose convention.
+
+
+### 7.4c Pose-composition evidence (2026-11-28, SUPERSEDED by §7.4b)
+
+The table below is the measurement that made the old convention look impossible; it is kept as history
+because it is the evidence the resolved rule had to explain. With `rest = T(−R(q)t)·R(q)` every row is
+consistent — the "1.436 m" deltas were the inverted rest, and the boat's first frame now reproduces the
+mesh exactly (mean vertex displacement 0.0000).
+
+`RdmSkeleton.RestPose` cannot produce a local rest transform for every boat joint. The 84-byte
+joint record carries `translation`, `quaternion`, `parent`, and two float3 points near the bind
+position; it has **no full inverse-bind matrix and no reflection basis**. Measured on
+`fishing_boat_lod0.rdm` against `fishing_boat_walk_01.rdm` key 0:
+
+| joint | rest-local from inverse bind | clip key 0 | delta |
+|---|---|---|---|
+| `skn_mast` | t `(-0.845, 0.157, -0.017)` | same | 0 |
+| `skn_mast_pivot` | t `(1.220, 0.153, -0.756)` | t `(0, 0.153, 0)` | **1.436 m** |
+| `skn_mast_angle` | q `(0.131, 0, 0.081, 0.988)` | q `(0, 0, -0.154, -0.988)` | 0.133 m |
+| `net_bone00` | t `(-0.059, -0.064, 1.238)` | t `(0.663, -0.116, 0)` | **1.435 m** |
+
+The shipped shader confirms the palette is full bone-to-world matrices
+(`model_base.fxh:243-257,306-396`); `FUN_142399ea0` fills every matrix with `param_4` when the
+animation weight is 0, which is why the viewer's rest pose (`w` for every bone) is correct. The
+animated accumulator path needs the engine's full inverse-bind/skin-matrix producer, which is not in
+the 84-byte record; a quaternion-only delta would put the pivot/net bones on the wrong side.
+
+### 7.4e The ANIMATION binding record (2026-11-28, CONFIRMED fields)
+
+The record the earlier notes called a runtime descriptor is a **document record**, read field-by-field by
+`FUN_141dbd170`: `StartTime` int at `+0x08` (`0x1450df3b0`), `EndTime` int at `+0x0c` (`0x14510ba68`),
+`GUID` int at `+0x10` (`0x1450580ec`), `Looped` bool at `+0x14` (`0x1451127e8`), `ModelID` int at `+0x18`
+(`0x1451e9fb8`), `SkeletonID` int at `+0x1c` (`0x1451e9fd8`) and a child element `BillboardVB`
+(`0x1451e9fcc`); a further `BoneID` string sits at `0x1451e9fd4` but is not read by this function. This is
+the `SEQUENCE` track element that schedules a clip on a model (the `ANIMATION` ConfigType itself carries
+only `FileName`/`LoopCount`/`Scale`).
+
+Implication for the biped impasse: the clip→model binding is **explicit in the data** (`ModelID`), so the
+shared resident clip is declared compatible with that mesh by the shipped document itself. The 90° residual
+is therefore in *this viewer's pose reconstruction for hierarchical rigs*, not a wrong clip/mesh pairing —
+and since the same reconstruction reproduces flat rigs exactly (boat, drill), the difference is in the
+parent-chain handling that flat rigs do not exercise. What would settle it is the engine's own palette for
+a hierarchical rig: `FUN_142399ea0` composes `M3 * parent` from the sampled locals with **no inverse bind
+in the loop**, which no reconstructed convention has yet reproduced together with §7.4b's flat-rig result.
+
+### 7.4f The resident bipeds play (2026-11-28) — the gate, not the pose
+
+The palette order was never the problem: `pose · inverse(rest)` (the shipped order, already what the
+viewer's `Matrix4x4` path computes) puts the resident biped at **0.14 × 0.63 × 0.23 m** inside its
+0.64 × 0.635 × 0.115 m mesh, while `inverse(rest) · pose` stretches it to 1.5 × 0.7 × 1.6 m. Both give
+the **same rotation angle**, so the old "≤ 2° from the bind" gate was measuring the pose — an idle is
+legitimately ~100° from the T-pose bind — and refused every biped. `ShippedModelAnimation` now compares
+the largest joint displacement with the mesh's own stored bounding-box diagonal (viewer rule, printed);
+on `moderate_3rdparty06_01` **13 of 14 skinned parts play** (residents idle, workers working, a bag
+carrier, a child's balloon, the crane, the boats), and the animation on/off frame diff grows from 1,632
+to **1,940 px** over the settlement. The flat pairs are unchanged (0.0°). Evidence:
+`docs/evidence/ANNO1800-PALETTE-ORDER-BIPED-2026-11-28.md`.
+
+### 7.4g `ANIMATION_TRANSFORM` fields are transferred as a property block (2026-11-28)
+
+`FUN_141e0d200` is the transfer that makes the transform's fields available as properties, not the
+applier: it tests `(**(code **)(*param_1 + 0x48))(param_1, param_2 + 0x10, 100)` and, when the object has
+property id **100**, fetches the target with slot `+0x38` and copies the source block `param_2 + 0x18 …
++0x44` into it — the same `+0x20 … +0x44` fields the reader `0x14f9141c0` parses (`Rotation` `+0x20`,
+`RotationSpeed` `+0x2c`, `Oscillation` `+0x30`, `SpringEnabled` `+0x34`, `Spring*` `+0x38/+0x3c/+0x40`,
+`Alignment` `+0x44`). The copy's offset shift (`+0x30 → +0x2c` in the destination) says the receiving
+block has a different layout from the config record. The consumer that turns those properties into a
+rotating matrix is still unlocated; the property id (100) and the two slots (`+0x38`, `+0x48`) are the
+handles for the next search — vtable slot `+0x48` callers with a constant 100.
+
+Call sites of the transfer (byte scan, `callers 0x141e0d200`): `FUN_141da2e10`, `FUN_141da2ef0`,
+`FUN_141d57320` and `FUN_141e670d0`. `FUN_141d57320` is a per-object scene update — it gates on global
+flags (`0x1462bc5e8+0x4c`, `0x1462d7748+0x310`), calls `FUN_141e678a0`, `FUN_141da2ef0`,
+`FUN_141eb8a70`, then walks the object vector at `param_1+0x378 … +0x380` calling slot `+0x10` per
+element. The transfer is inside one of those three calls; the article that reads a `+0x2c` property and
+integrate it is the remaining step.
+
+Checked 2026-11-28 and **ruled out as the integrator**: `FUN_141eb8a70` (263 lines) and `FUN_141da2ef0`
+(178 lines) contain no read of `+0x2c`/`+0x30`/`+0x38` on any object — their `+0x38` hits are list-node
+loads and a global flag. So the transfer's `param_2` in those paths is another object type, and the
+transform's consumer is not in the scene-update vector walk; the next search must start from the class's
+own vtable slots (`0x141c88430`, `0x141c8e4e0`) or from the property block `+0x2c` readers in `0x141e*`.
+
+### 7.4h `ANIMATION_TRANSFORM` is submitted to the GPU (2026-11-28) — no CPU integrator exists
+
+Slot 18 of the class vtable (`0x1451f0498` → `FUN_141c889c0`) is the consumer. It builds a 32-byte
+per-instance block and submits a draw:
+
+```
+uStack_48 = *(u64*)(param_1+0x10)      uStack_38 = *(u64*)(param_1+0x20)   // Rotation.x, .y
+uStack_40 = *(u64*)(param_1+0x18)      uStack_30 = *(u32*)(param_1+0x28)   // Rotation.z
+uStack_2c = *(u32*)(param_1+0x2c)      uStack_28 = uStack_24 = uStack_2c  // RotationSpeed, twice
+uStack_20 = 4 packed bytes from (*(param_1+8)+0x38) & 0xe:
+            2 -> (0.3, 0.3), 4 -> 1.0, 8 -> 1.0, else 0
+FUN_141d89360(uVar2, &uStackX_8, &uStack_48)
+```
+
+So the transform's fields travel to a **draw** and the rotation over time is the shader's; the CPU never
+integrates `RotationSpeed`. This is why the four corpus ranges and eight candidate functions contained no
+integrator — they could not. The remaining step is to identify the technique `FUN_141d89360` binds and
+read its vertex shader's use of the speed slot, then reproduce it in the viewer's own shader path (the viewer owns shader code; the values stay data). The submission copies the block into the engine object and resolves the draw's technique from `puVar5+0x34 & 0x1ff` through `FUN_141e68d40(id, mask, 0, 0)`, then submits with `FUN_141dfbd70(param_2, puVar5+8)` — so the pipelinedraw is `FUN_141dfbd70` and the technique is a 9-bit index, the next lookup to resolve. `FUN_141c889c0` has no direct callers — slot 18 is vtable-dispatched, and its submission `FUN_141d89360` is also called by the frame-thread message-queue drain `FUN_141c45f30` (141c46070 / 141c460da), so the transform is posted as a render message like the rest of the `rd3d::CMessageQueue` traffic (ANNO1800-08). Until then the viewer's `RenderOmission` for rotating
+parts is the correct state.
 
 ### 7.5 Bone matrix evaluation (`FUN_142399ea0`)
 
@@ -942,8 +1196,10 @@ repository.
 | `.rdm` multi-`meta` sub-meshes (3,911 meshes, 120 reachable files) | missing (as of 2026-11-10) | §4.2, F1 | VW |
 | `.rdm` descriptor `interpretation` / second `C` | missing | §4.3, F2 | VW |
 | packed-vector rule from the prop VS input declaration | OPEN | §4.5 | DS |
-| `.rdm` skin / `W` / `I` / `skeletonIndex` | missing (skinning); joints read for BONELINK (dispatch §4) | §4.1, §7.4 | VW |
+| `.rdm` skin / `W` / `I` / `skeletonIndex` | **PARTIAL** (2026-11-29) — `skeletonIndex` is read into `RdmMesh.SkeletonIndex`; a non-zero skin payload now prints the bind-pose omission (85 mesh(es) on `moderate_3rdparty06_01`, example `3rd_party_06_kontor_01_lod0.rdm (skeletonIndex 0)`); no skeleton evaluation or animation playback follows | §4.1, §7.4 | VW |
 | `exportInfo` `.rmp` profile classifier | missing | §4.1 | VW |
 | skinned animation (palette `cModelMatrixBuffer`, CPU-evaluated) | **DELIVERED** (2026-11-28) — `RdmAnimation.cs` 2,338/2,338 clips, `RdmPose` palettes; engine path `0x142399210` | §7.5–§7.6 | VW |
 | cloth CPU simulation | missing (RO-CLOTH) | §8 | VW |
 | `LowPolyData` shipped atlas tiles uploaded directly | missing (`RO-CLUSTER-ATLAS`) | §9.2 | VW |
+
+

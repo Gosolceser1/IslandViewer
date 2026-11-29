@@ -491,14 +491,16 @@ public static class ObjectInspector
 			checks.Add(new("document", "reader", InfoLineKind.Ok, model.DescriptorPath));
 		}
 
-		checks.Add(model.DiffusePath != null
-			? new("diffuse", "resolver", fileExists?.Invoke(model.DiffusePath) == false ? InfoLineKind.Error : InfoLineKind.Ok,
-				fileExists?.Invoke(model.DiffusePath) == false
-					? $"{model.DiffusePath} is named but the data source does not hold it"
-					: model.DiffusePath)
-			: model.Material.DiffusePath != null
-				? new("diffuse", "resolver", InfoLineKind.Error, $"the material names {model.Material.DiffusePath} but no shipped .dds has that stem, so the surface keeps the flat constant")
-				: new("diffuse", "reader", InfoLineKind.Warn, "the material declares no diffuse key, so the surface keeps the flat constant"));
+		checks.Add(model.Material.DiffuseEnabled
+			? model.DiffusePath != null
+				? new("diffuse", "resolver", fileExists?.Invoke(model.DiffusePath) == false ? InfoLineKind.Error : InfoLineKind.Ok,
+					fileExists?.Invoke(model.DiffusePath) == false
+						? $"{model.DiffusePath} is named but the data source does not hold it"
+						: model.DiffusePath)
+				: model.Material.DiffusePath != null
+					? new("diffuse", "resolver", InfoLineKind.Error, $"the material names {model.Material.DiffusePath} but no shipped .dds has that stem, so the surface keeps the flat constant")
+					: new("diffuse", "reader", InfoLineKind.Warn, "the material declares no diffuse key, so the surface keeps the flat constant")
+			: new("diffuse", "bind", InfoLineKind.Ok, "DIFFUSE_ENABLED=0: the model shader uses its (0.5,0.5,0.5,1) constant and samples no texture"));
 
 		string? normalPath = model.Material.NormalPath;
 		bool normalDds = normalPath != null && normalPath.EndsWith(".dds", StringComparison.OrdinalIgnoreCase);

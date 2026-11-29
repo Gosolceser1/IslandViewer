@@ -803,7 +803,11 @@ public static class IslandSceneLoader
 		{
 			file = null;
 		}
-		return new IslandAmbient(name, file);
+		// Parse the document the name resolved to, with the water pass's one reader, so the loaded
+		// scene carries the <Water> block field for field instead of only the file path. A document
+		// with no <Water> block yields a record whose fields are null, never a default.
+		AmbientWater? water = file == null ? null : AmbientWater.Parse(name, file, Encoding.UTF8.GetString(source.Read(file)));
+		return new IslandAmbient(name, file, water);
 	}
 
 	private static IslandVegetationPropSet ReadVegetation(IGameDataSource source, GamePathTable paths, FileDbDocument gamedata)

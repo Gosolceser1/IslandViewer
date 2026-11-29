@@ -3,7 +3,7 @@
 Game: 1800        Topic: engine
 Status: current
 Sources: exe (Anno1800.exe, image base 0x140000000), captures (RenderDoc JSONL), shipped files
-Last verified: 2026-11-14 (newest source date; second merge 2026-11-27)
+Last verified: 2026-11-28 (O9–O11 and C17 closed; second merge 2026-11-27)
 Supersedes: audit/ENGINE-PERFORMANCE-2026-11-13.md ; audit/ENGINE-PERFORMANCE-WHERE.md ; audit/ENGINE-PERFORMANCE-DECOMPILED.md ;        Superseded by: -
             anno1800/engine/ANNO1800-ENGINE-MEMORY-PERFORMANCE.md ; anno1800/engine/ENGINE-PRIORITY.md ;
             audit/PERF-GAMEPLAY-2026-11-14.md (Anno 1800 parts; its Anno 117 parts are summarised in §18.5)
@@ -149,6 +149,66 @@ The frame is **bit-identical** (same PNG bytes, 0 differing pixels at
 `--pitch 0.25 --distance 25 --target 314,8,404`), which is the acceptance condition for a kernel
 rewrite. 459/459 tests, 0 warnings. This is a 2× on load with no structural change; everything in §13
 is still required for the memory and for the remaining time.
+
+### 1.4 The frame budget at 4K Ultra (measured 2026-11-28, CONFIRMED)
+
+The gate is the user's: **4K (3840×2160) at the `UltraHigh` preset, mean frame rate ≥ 100 fps**. The
+reference is the game itself on the same machine, 160 fps at the same size and preset.
+
+Command (one live-clock frame benchmark after the screenshot, `ISLAND_FRAME_BENCH`; `tools/annore/re/perf-run.ps1`
+holds the `gpu-viewer-slot-*` lock and prints the same lines):
+
+```
+IslandViewer --game 1800 colony03_a01_01 --screenshot out.png --size 3840x2160 --warmup 120 --quality UltraHigh
+             (ISLAND_FRAME_BENCH=300)
+```
+
+| run | size | preset | MSAA | mean fps | interval | GPU | water-ocean |
+|---|---|---|---:|---:|---:|---:|---:|
+| busiest island | 1280×720 | UltraHigh | 2x | 289.9 | 3.4 ms | 2.55 ms | 1.66 ms |
+| busiest island | 1920×1080 | UltraHigh | 2x | 230.2 | 4.3 ms | 3.35 ms | 2.20 ms |
+| busiest island | 3840×2160 | UltraHigh | 2x (the preset's Anti-Aliasing 1) | **140.8** | 7.1 ms | 6.18 ms | 3.86 ms |
+| same, A/B | 3840×2160 | UltraHigh | Off | **166.8** | 6.0 ms | 5.05 ms | 3.05 ms |
+| same, A/B (diagnostic mask cull) | 3840×2160 | UltraHigh | 2x | 138.6–146.5 | 7.2 ms | 5.45–5.89 ms | 3.25 ms |
+
+All rows are the same measurement (`ISLAND_FRAME_BENCH=300` after 120 warm-up frames on the live scene
+clock). An earlier row pair used the `--warmup` window instead and is superseded by
+`docs/evidence/ANNO1800-PERF-RESOLUTION-CURVE-2026-11-28.md`.
+
+`colony03_a01_01` is the §13.4 island (2,007 props). The live-clock GPU timeline at 4K Ultra decomposes
+as: **water-ocean 3.84** + opaque-terrain 0.58 + water-spectrum 0.44 + reflection-terrain 0.33 +
+water-prepare 0.32 + opaque-props 0.18 + post-bloom 0.14 + msaa-resolve 0.10 + eye-adaptation 0.09 +
+reflection-blur 0.05 + sky 0.04 + the rest ≤ 0.02 = 6.15 ms; geometry 221 draws/frame (69 instanced),
+4,006 instances, 392,054 triangles.
+
+Three facts follow, and they are what a further optimization must attack:
+
+- **The frame is GPU-bound and one pass owns it.** `water-ocean` (`_water.Draw`, the shipped
+  `psWaterFFT`/`vsWaterFFT` surface) is 62 % of the 4K frame. Terrain is 9 %, props 3 %, the whole
+  post chain 3 %. The same pass is 1.66 of 2.55 ms at 1280×720 and 2.20 of 3.35 at 1920×1080, so it is
+  the limiting pass at every size (`docs/evidence/ANNO1800-PERF-RESOLUTION-CURVE-2026-11-28.md`).
+- **MSAA 2x costs 1.1 ms at 4K** (6.15 → 5.05 ms; water 3.84 → 3.05), i.e. the preset's own
+  Anti-Aliasing row is 18 % of the frame. Without it the viewer reaches 166.8 fps, the game's 160.
+- **The dry-patch cull is safe but small.** The ocean cascade now skips a patch when every 8 m cell it
+  covers is above the sea plane, from the island's own heights with a one-cell guard band
+  (`Water/WaterDryCells.cs`). At 1920×1080 it culls 37 of 358 patches and the frame is **bit-identical**
+  (0 of 2,073,600 pixels differ); at 4K the water span falls 3.84 → 3.71 ms and the frame rate is inside
+  the run noise. The diagnostic nav-mask arm culls more (water 3.25 ms) but cuts wet patches over
+  shallow sea. Evidence: `docs/evidence/ANNO1800-WATER-DRYCULL-2026-11-28.md`.
+- **The shipped surface uploads its 331 per-call blocks with one Map per frame.** The first
+  implementation mapped/unmapped the 4 MiB buffer once per patch; `RecordPatchesShipped` now builds
+  the visible list first, writes every 256-byte slot in one pass, then draws. At 960×540 recorded CPU
+  is 77.31 → **61.65 ms/frame** (13.0 → **16.4 fps**) with a byte-identical frame; at 4K the frame is
+  GPU-bound, so `water-ocean` stays 3.84 ms. Evidence:
+  `docs/evidence/ANNO1800-WATER-PER-CALL-UPLOAD-2026-11-29.md`.
+
+Viewer draw count (closes the §12 row): 221 draws/frame at 4K, 194 at 720p, against the engine's
+2,269–3,186 across all its passes — so instancing already closed the per-instance draw gap; the
+remaining difference is per-pixel work in the water pass.
+
+The gate is `pwsh tools/annore/re/perf-gate.ps1` (defaults: `colony03_a01_01`, 4K, UltraHigh, 300
+benchmark frames, 100 fps); it exits 1 below the target. The evidence file with every run is
+`docs/evidence/ANNO1800-PERF-4K-ULTRA-2026-11-28.md`.
 
 ---
 
@@ -514,15 +574,19 @@ The present call is:
 141c41622  CALL qword ptr [RAX + 0xb0]            ; device->vtable[0x16] = Present(this, 0, 0, !loading)
 ```
 `CRenderEngine_EndFrame 0x141c412f0`. The wrapper is called with `EDX=0` (the SyncInterval argument)
-and `R8D=0`; this is the engine's **own** wrapper slot, not the DXGI call, so the SyncInterval actually
-handed to DXGI is still **UNKNOWN**. **Correction 2026-11-28:** `CRenderInterface::ApplyFrameParams
+and `R8D=0`; this is the engine's **own** wrapper slot, not the DXGI call. The DXGI `Present` is issued
+by `FUN_141d453d0` (`CDevice3D12` vtable slot 6, the only caller of the swapchain's `Present`), which
+reads the value from the graphics settings:
+`141d45422 MOV RAX,[0x1462bc5e8]` / `141d45429 MOV EDX,[RAX+0x70]` / `141d4542c CALL R9` =
+`IDXGISwapChain::Present(SyncInterval = settings+0x70, PresentFlags = 0)`; `FUN_141c35770`
+(`ApplyAndClamp`) clamps it to **0 or 1**. **CONFIRMED** (`ANNO1800-18-CAMERA-WINDOW-INPUT.md` §4.3,
+`ANNO1800-17-GRAPHICS-SETTINGS.md` §3.9.6; C17). **Correction 2026-11-28:** `CRenderInterface::ApplyFrameParams
 0x141c42600` is **not** the frame-params collector. Decompilation shows it copies a 0x40-byte
 **quality record**, calls `FUN_141c35770` (writes quality fields `+0x4c..+0x7c` and flags `+0x1b0`) and
 `FUN_141d0dd30` (device quality); it contains no viewport/VSync/frame parameters. The earlier
-attribution is withdrawn. The `engine.ini` `VSync`/`SetVSync` pair
-(`docs/anno1800/engine/ENGINE-GRAPHICS-SETTINGS.md:41`) is still the only pacing-related configuration;
-where it reaches the swap chain is **NOT FOUND**, and no engine frame limiter or adaptive quality exists
-(§8.3).
+attribution is withdrawn. The `engine.ini` V-Sync option is the configuration behind that field
+(`ANNO1800-17-GRAPHICS-SETTINGS.md` §3.9.6/§5.5); it reaches the swap chain at `141d45429`. No engine
+frame limiter or adaptive quality exists (§8.3).
 
 **There is no frame cap in the code examined**: nothing in `BeginFrame`/`EndFrame` sleeps or
 blocks on a timer. The only time-related waits are the job-system condition variables of §2.6.
@@ -1330,9 +1394,9 @@ The honest summary: **the engine measures and reports; it does not auto-tune.** 
 from keeping per-frame work small (§3.7, §5, §6), not from scaling down when it is slow.
 
 `Present` is issued **every frame**, unconditionally: `CRenderEngine_EndFrame` calls the device's
-present wrapper at `0x141c41622` with `EDX=0`/`R8D=0` and no surrounding gate. The actual DXGI
-`SyncInterval` is behind that wrapper and remains **UNKNOWN**; `0x141c42600` is the **quality applier**,
-not `ApplyFrameParams` (§3.3 correction).
+present wrapper at `0x141c41622` with `EDX=0`/`R8D=0` and no surrounding gate. The DXGI call inside the
+wrapper passes `SyncInterval = settings+0x70` (0 or 1) at `141d45429` (C17), so pacing is the V-Sync
+setting alone; `0x141c42600` is the **quality applier**, not `ApplyFrameParams` (§3.3 correction).
 
 ---
 
@@ -1371,7 +1435,7 @@ address listed.
 | **frame thread** | slot 6, worker 0 | `0x1400c929a CMP R15D,0x6` | the frame thread **is** a job worker; there is no separate load thread |
 | **frame structure** | `FUN_141c42170` | `0x141c42170` | pass-list executor: `ctx+0x10..+0x18`, `pass->vtable[0x248]` binds, `+0x28` executes |
 | | `FUN_141c45f30` | `0x141c45f30` | drains the per-thread `rd3d::CMessageQueue` buffers and dispatches through jump table `0x141c53648` |
-| | present | `0x141c41622 CALL [RAX+0xb0]` | issued every frame (`RDX=0, R8=0`; the SyncInterval actually reaching DXGI is UNKNOWN) |
+| | present | `0x141c41622 CALL [RAX+0xb0]` | issued every frame (`RDX=0, R8=0`); the DXGI present `FUN_141d453d0` passes `SyncInterval = settings+0x70` (0/1, `141d45429`; C17) |
 | **streaming / residency** | `FUN_14f9937f0` | `0x14f9937f0` | page-cache completion + eviction; **budget `0x14f993842 CMP dword ptr [RDI+0x24],0x5000000`** = 80 MiB, counted over **compressed page payload** |
 | | `FUN_141dcfb40` | `0x141dcfb40` | `.ctt` height-page request; sets `param_1+0xd8 = tick + 2` (one page per two ticks) |
 | | `FUN_141dde030` | `0x141dde030` | mesh-page request; `cache+0x3088 < 3` (three pages in flight) |
@@ -1846,13 +1910,13 @@ resolved). Rule 7/8: an absence claim states the scan.
 |---|---|---|
 | the **class name** of the job pool and the job manager | UNKNOWN | `ghidra.ps1 find task/job/worker/ThreadPool`, `grep` over `strings.tsv` (110,261 strings), `funcs` name search. Neither object has a log string; the pool block `0x1400c8000…0x1400d3000` is unnamed. The names used here (`pool`, `manager`, `job`) are descriptive only. |
 | what each **job slot is for** (which subsystem owns slot 1…7) | **RESOLVED** (2026-11-13) | `ghidra.ps1 ptrstr 0x145052ff0 10` reads the slot-name array itself: `0 Base`, `1 Background`, `2 UI`, `3 Game`, `4 Network`, `5 AdditionalGame`, **`6 Render`**, `7 AdditionalRender` — and the ninth slot is not a pointer, so the array is exactly 8 entries. This confirms slot 6 = the frame thread (§2.2b) by name as well as by the `CMP R15D,0x6` at `0x1400c929a`. |
-| whether `Present` is called with a **non-zero SyncInterval** | UNKNOWN | `0x141c41620 XOR EDX,EDX` / `0x141c4161d XOR R8D,R8D` at the engine's own present slot; the DXGI `Present` call itself is behind `[device_vtbl+0xb0]` and the swap-chain creation site was not decompiled. |
+| whether `Present` is called with a **non-zero SyncInterval** | **RESOLVED 2026-11-28** (C17) | The engine's own wrapper call passes `EDX=0` (`0x141c41620 XOR EDX,EDX`), but the DXGI present `FUN_141d453d0` (vtable slot 6, the only caller of the swapchain's `Present`) reads `settings+0x70`: `141d45422 MOV RAX,[0x1462bc5e8]` / `141d45429 MOV EDX,[RAX+0x70]` / `141d4542c CALL R9`, flags 0. `ApplyAndClamp FUN_141c35770` clamps it to 0/1. Evidence: `ANNO1800-18` §4.3, `ANNO1800-17` §3.9.6. |
 | the **producer of the wait-for-GPU counter** (`stats+0x6e200/8`) | UNKNOWN | Decompiled `FUN_141eb3db0` (the consumer) only. Whether the value comes from a `D3D12` timestamp query or from a fence-wait accumulator is not settled. |
 | an **occlusion / hi-Z** pass | not found | `grep` for `hiZ`/`HiZ`/`occlusioncull` over `strings.tsv`; the only `Z_REDUCTION*` defines are the SDSM shadow partition reduction (`SHADER-DEFINE-TABLE.md:190-192`). Absence claim limited to the string inventory and the pass list in `ENGINE-PASS-INVENTORY.md`. |
 | the **dispatch site** of `prop_culler.fx` / `model_culler.fx` | UNKNOWN | Only the setup functions were located (`FUN_141f07fc0` for `cbPropCull` at `0x141f082f1`, `FUN_141ed6720` for `cbModelCull` at `0x141ed6a51`). The `Dispatch` + `ExecuteIndirect` pair was not decompiled; the capture proves they run (146/190 indirect draws), not where they are issued. |
 | **`island+0xac` / `+0xb0`** | **HAVE (2026-11-28)** | `+0xac` = cell size, `+0xb0` = unit scale (`+0xa4/+0xa8` cells, `+0xb4` divisor); producer `CTerrainIsland::Init 0x141dd5f60` copies descriptor qwords at `0x141dd5f8d`/`0x141dd5f98`; consumer `0x141ddcd00`. Serializer has no store. |
 | `SelectTerrainLodByDistance`'s **fourth argument** and `settings+0xb8` | **CORRECTED 2026-11-28** | The terrain caller passes FLT_MAX (`141da6e6d`/`141da7024`/`141da7036`), but the prop caller `FUN_141d82d40` loads `[RDI+0x24]` (`141d82e03`) and only its quay branch forces FLT_MAX (`141d82e28 CMP EDX,4` / `141d82e2d MOVSS XMM3,[0x14550e03c]`) before `141d82e54 CALL 0x141e50380`. `instance+0x24` is initialised to FLT_MAX at `141da7090`; a finite writer is not established (7 FLT_MAX immediate stores in range; non-immediate `MOVSS` writers unclassified). The cull is **not dead on the prop path**; the viewer keeps its screen-size cull (quay exempt). `settings+0xb8` is `MinimumObjectSizeInPixels` (`ANNO1800-07` §4.5). |
-| the viewer's **actual per-frame draw count** | not measured | Deliberately not run: a render gate needs the game install and takes minutes per island, and it is not needed to establish the structural difference. The engine side is measured (§3.7); the viewer side is read from the code (`Dx12Viewer.Props.cs:1230`). |
+| the viewer's **actual per-frame draw count** | **measured 2026-11-28** (§1.4) | 221 draws/frame (69 instanced), 4,006 instances, 392,054 triangles at 4K Ultra on `colony03_a01_01`; 194 draws at 1280×720. The per-instance draw gap is already closed by instancing; the remaining 4K cost is GPU per-pixel work in `water-ocean` (3.84 of 6.15 ms). |
 | whether `0x5000000` is **adjustable** | INFERRED no | It appears only as the immediate at `0x14f993842`; no config read was found feeding `cache+0x24`'s limit (`ENGINE-STREAMING.md` UNKNOWN 8, unchanged). |
 
 Two rows of `§4.4` are open in the same sense and live in §6.4: the **runtime writer of the effective
@@ -2805,8 +2869,8 @@ The engine does not take the first adapter: it **enumerates and micro-benchmarks
   selection key.
 - **Viewer status:** `EngineAdapter.cs` uses the first adapter Windows lists. That is identical on a
   single-GPU machine, but on a machine with integrated graphics it can pick the slower adapter.
-  Copying the engine means running the same timed operation per eligible adapter and choosing the
-  minimum — not a memory-size score.
+  Copying the engine means running the same four timed operations per eligible adapter and choosing
+  the minimum — not a memory-size score.
 
 ---
 
@@ -3236,6 +3300,7 @@ Carried from `audit/ENGINE-PERFORMANCE-2026-11-13.md` header and `audit/ENGINE-P
 | **C14** | PERF-GAMEPLAY "G10" = `SelectTerrainLodByDistance` 4th argument | §11 G10 = `CMessageQueue` submit slot `0x141c366e0` — two different gaps share a label | label clash only; both gaps keep their content (§11 G10 still open, §18.2 closed) | 2026-11-13 / 2026-11-14 |
 | **C15** | PRIORITY §8 (rule `FUN_141e50380`, selector `0x141E503AA`: first `i` with `dist² < d[i]²`, `5` = not drawn): live `LODDistances` tier = `30/60/100/200/600`, `viewDistance 750` (= `UltraHigh` of `enginesettings/default.xml`); compiled defaults `20/60/140/200/400` | §6.4(d): the running session reads `30/60/100/200/1000` with `PropFadeDistanceMultiplier 20` | **not decided** — two live reads of different sessions/tiers; both kept. §6.4 (2026-11-13, instruction-audited) is the body value; PRIORITY's read is carried here only | 2026-11-06 vs 2026-11-13 |
 | **C16** | PRIORITY §8: "no copy found in `.text`" of the XML table into the tier | the copy exists (live tier = XML values); the static gap is "almost certainly in `.text1`" (INFERRED) — still the `tiers[i] → settings+0x90` NOT FOUND of §6.4(e) | live memory read (source §8) | 2026-11-06 |
+| **C17** | §3.3/§8.3/§9.2/§12: the `SyncInterval` reaching DXGI is UNKNOWN | `Present(SyncInterval = settings+0x70, PresentFlags = 0)` at `141d45429`, clamped by `ApplyAndClamp FUN_141c35770` to 0 or 1; no frame-latency waitable (`Flags = 0x2`, not `0x4`) | `ANNO1800-18` §4.3 instruction line (`141d45422`/`141d45429`/`141d4542c`); `ANNO1800-17` §3.9.6 | 2026-11-28 |
 
 ## O. Open (second merge; §11 and §12 keep the earlier rows)
 

@@ -45,6 +45,9 @@ public sealed partial class Dx12Viewer
 	private Dictionary<(char, string, uint, uint), string>? _skyMipNames;
 	private ID3D12Resource? _skyMipConstants;
 	private readonly Dictionary<(int Face, int Mip, int Parameter), int> _skyMipTables = [];
+	/// <summary>The heap the sky mip tables live in; the ocean heap when no inland pass exists.</summary>
+	private ID3D12DescriptorHeap? _skyMipHeap;
+	private int _skyCubeRenderedFrame = -1;
 
 	/// <summary>The six faces in D3D order +X, -X, +Y, -Y, +Z, -Z, as row-vector matrices (x, y, 1) -> face direction.</summary>
 	private static readonly Matrix4x4[] SkyCubeFaceMatrices =
@@ -59,6 +62,12 @@ public sealed partial class Dx12Viewer
 
 	private void CreateShippedSkyCube(ArchiveGameDataSource source, Dictionary<string, DxbcShader.ConstantBuffer> buffers)
 	{
+		if (_skyCube != null || _skyCubePass != null)
+		{
+			// The ocean surface creates the engine's cSkyRenderTarget even on islands without rivers;
+			// the inland setup later reuses it instead of building a second cube.
+			return;
+		}
 		(FxoDocument Document, FxoEffectFile Effect, string Path)? sky = LoadVariantPreferringNoLocals(source, "sky", globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		(FxoDocument Document, FxoEffectFile Effect, string Path)? mips = LoadVariantPreferringNoLocals(source, "generate_mips", globals => globals.Contains("DIRECTX12="));
 		if (sky == null || mips == null)
@@ -122,15 +131,25 @@ public sealed partial class Dx12Viewer
 
 	private string _skyCubeMipsDescribed = "";
 
-	/// <summary>The mip tables, written once into the inland heap after the inland tables.</summary>
-	private void AllocateSkyMipTables()
+	/// <summary>
+	/// The mip tables, written once after the inland tables or (when the ocean creates the sky cube on
+	/// an island without rivers) after the ocean tables in the ocean heap.
+	/// </summary>
+	private int AllocateSkyMipTables(ID3D12DescriptorHeap? heap = null, int cursorStart = -1)
 	{
 		if (_skyMipTechnique == null || _skyCube == null)
 		{
-			return;
+			return cursorStart;
 		}
+		ID3D12DescriptorHeap? useHeap = heap ?? _inlandHeap;
+		if (useHeap == null)
+		{
+			return cursorStart;
+		}
+		int cursor = cursorStart >= 0 ? cursorStart : _inlandSlotCursor;
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-		CpuDescriptorHandle start = _inlandHeap!.GetCPUDescriptorHandleForHeapStart();
+		CpuDescriptorHandle start = useHeap.GetCPUDescriptorHandleForHeapStart();
+		_skyMipHeap = useHeap;
 		_skyMipTables.Clear();
 		for (int face = 0; face < 6; face++)
 		{
@@ -143,14 +162,14 @@ public sealed partial class Dx12Viewer
 					{
 						continue;
 					}
-					int first = _inlandSlotCursor;
+					int first = cursor;
 					foreach (FxoDescriptorRange range in parameter.Ranges)
 					{
 						for (uint i = 0; i < range.Count; i++)
 						{
 							string kind = RangeClass(range.Type);
 							string? name = NameFor(_skyMipNames!, 0, kind, range.Space, range.BaseRegister + i);
-							CpuDescriptorHandle handle = Handle(start, increment, _inlandSlotCursor++);
+							CpuDescriptorHandle handle = Handle(start, increment, cursor++);
 							// cMipGenTexArraySrc is read as a typed UAV in DX12 (generate_mips.fx:14-17); both are one slice, one mip.
 							int sliceMip = name switch { "cMipGenTexArraySrc" => mip - 1, "cMipGenTexArrayDst" => mip, _ => -1 };
 							if (sliceMip >= 0 && kind == "uav")
@@ -181,18 +200,37 @@ public sealed partial class Dx12Viewer
 				}
 			}
 		}
+		if (cursorStart < 0)
+		{
+			_inlandSlotCursor = cursor;
+		}
+		return cursor;
 	}
 
 	/// <summary>Draws the six faces and builds their mips; leaves the cube readable by every stage.</summary>
-	private void RenderShippedSkyCube()
+	private void RenderShippedSkyCube(ID3D12DescriptorHeap? heap = null)
 	{
-		if (_skyCubePass == null || _skyCube == null)
+		if (_skyCubePass == null || _skyCube == null || _skyCubeRenderedFrame == _frameIndex)
 		{
 			return;
 		}
+		ID3D12DescriptorHeap? useHeap = heap ?? _inlandHeap;
+		if (useHeap == null)
+		{
+			return;
+		}
+		_skyCubeRenderedFrame = _frameIndex;
+		_commandList.SetDescriptorHeaps(useHeap);
 		if (_skyMipTables.Count == 0)
 		{
-			AllocateSkyMipTables();
+			if (ReferenceEquals(useHeap, _oceanHeap))
+			{
+				_oceanSlotCursor = AllocateSkyMipTables(useHeap, _oceanSlotCursor);
+			}
+			else
+			{
+				AllocateSkyMipTables(useHeap);
+			}
 		}
 		ResourceStates readable = ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource;
 		_commandList.ResourceBarrierTransition(_skyCube, readable, ResourceStates.RenderTarget);
@@ -206,12 +244,12 @@ public sealed partial class Dx12Viewer
 		for (int face = 0; face < 6; face++)
 		{
 			_commandList.OMSetRenderTargets(Handle(_skyCubeRtvHeap!.GetCPUDescriptorHandleForHeapStart(), rtvIncrement, face), null);
-			BindInlandRoot(_skyCubePass, _frameIndex, 0, -1, 0, "cbSkyCube", _skyCubeFaces!.GPUVirtualAddress + (ulong)(face * 256));
+			BindInlandRoot(_skyCubePass, _frameIndex, 0, -1, 0, "cbSkyCube", _skyCubeFaces!.GPUVirtualAddress + (ulong)(face * 256), useHeap);
 			_commandList.DrawInstanced(4, 1, 0, 0);
 		}
 		_commandList.ResourceBarrierTransition(_skyCube, ResourceStates.RenderTarget, ResourceStates.UnorderedAccess);
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-		GpuDescriptorHandle gpu = _inlandHeap!.GetGPUDescriptorHandleForHeapStart();
+		GpuDescriptorHandle gpu = (_skyMipHeap ?? useHeap).GetGPUDescriptorHandleForHeapStart();
 		_commandList.SetComputeRootSignature(_skyMipRoot);
 		_commandList.SetPipelineState(_skyMipPipeline!);
 		for (int mip = 1; mip < SkyCubeMips; mip++)
@@ -272,3 +310,5 @@ public sealed partial class Dx12Viewer
 		_skyMipConstants?.Dispose();
 	}
 }
+
+

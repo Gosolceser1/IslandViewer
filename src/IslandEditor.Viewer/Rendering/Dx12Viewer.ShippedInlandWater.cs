@@ -118,9 +118,12 @@ public sealed partial class Dx12Viewer
 	private void AllocateAllInlandTables()
 	{
 		_inlandSlotCursor = _inlandTableStart;
-		_skyMipTables.Clear(); // re-created after the inland tables by the next sky cube render
+		if (_oceanHeap == null)
+		{
+			_skyMipTables.Clear(); // re-created after the inland tables by the next sky cube render
+		}
 		_ssrCopyTable = -1; // re-created after the inland tables by the next SSR copy
-		foreach (InlandPass? pass in new[] { _inlandClearDepth, _inlandRiver, _inlandLake, _inlandFlowRaster, _skyCubePass, _ssrStrip, _ssrList, _ssrBlurX, _ssrBlurY }.Concat(WaterEffectsPasses()))
+		foreach (InlandPass? pass in new[] { _inlandClearDepth, _inlandRiver, _inlandLake, _inlandFlowRaster, _skyCubePass, _ssrStrip, _ssrList, _ssrBlurX, _ssrBlurY }.Where(pass => pass != _skyCubePass || _oceanHeap == null).Concat(WaterEffectsPasses()))
 		{
 			if (pass != null)
 			{
@@ -282,12 +285,21 @@ public sealed partial class Dx12Viewer
 		return (FxoDocument.Read(bytes, GameProfiles.Anno1800.FileDb, path), FxoEffect.Read(bytes), path);
 	}
 
-	private InlandPass CreateInlandPass(FxoDocument document, FxoEffectFile effect, string techniqueName, int passIndex, Format[] targets, Format depth, int samples, Dictionary<string, DxbcShader.ConstantBuffer> buffers, string vertexFormat = "P3f_T4b_T4b_T4b_T2f_T3f_T1u")
+	private InlandPass CreateInlandPass(FxoDocument document, FxoEffectFile effect, string techniqueName, int passIndex, Format[] targets, Format depth, int samples, Dictionary<string, DxbcShader.ConstantBuffer> buffers, string vertexFormat = "P3f_T4b_T4b_T4b_T2f_T3f_T1u", RenderTargetBlendDescription? targetBlend = null)
 	{
 		FxoTechnique technique = document.Techniques.First(item => item.Name == techniqueName);
 		FxoPass pass = technique.Passes[passIndex];
 		ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
 		GraphicsPipelineStateDescription description = ShippedPipelines.Pipeline(document, effect, pass, 0, root, ShippedPipelines.InputLayout(vertexFormat), targets, depth, samples);
+		if (targetBlend is { } blend)
+		{
+			// The ocean's dual-source blend is the pass's, not the effect state block's: sbWaterFFT leaves
+			// AlphaBlendEnable unassigned and the engine binds the water blend at draw time
+			// (water_ocean.fx:689; the port's WaterPass.PipelineDescription uses the same pair).
+			BlendDescription blendState = description.BlendState;
+			blendState.RenderTarget[0] = blend;
+			description.BlendState = blendState;
+		}
 		ID3D12PipelineState pipeline = _device.CreateGraphicsPipelineState(description);
 		ShippedPipelines.PipelineState state = ShippedPipelines.ApplyStates(document.RenderStates[pass.StateBlocks[0]]);
 		Dictionary<(char, string, uint, uint), string> names = [];
@@ -804,6 +816,30 @@ public sealed partial class Dx12Viewer
 			case "cSmallWaveGradientMap":
 				Recreate(WaterPass.SmallWaveGradientSrvSlot);
 				return;
+			case "cLargeWaveDisplacementMap":
+				Recreate(WaterPass.LargeWaveDisplacementSrvSlot);
+				return;
+			case "cLargeWaveGradientMap":
+				Recreate(WaterPass.LargeWaveGradientSrvSlot);
+				return;
+			case "cSmallWaveDisplacementMapXZ":
+				Recreate(WaterPass.WaveXZSrvSlot);
+				return;
+			case "cSmallWaveDisplacementMapY":
+				Recreate(WaterPass.WaveYSrvSlot);
+				return;
+			case "cWaterFlowMap":
+				Recreate(WaterPass.FlowSrvSlot);
+				return;
+			case "cPerlinNoiseTex":
+				Recreate(WaterPass.PerlinSrvSlot);
+				return;
+			case "cReflectionColorMap":
+				Recreate(WaterPass.ReflectionColorSrvSlot);
+				return;
+			case "cReflectionDepthMap":
+				Recreate(WaterPass.ReflectionDepthSrvSlot);
+				return;
 			case "cNoiseTex3D":
 				Recreate(WaterPass.NoiseSrvSlot);
 				return;
@@ -1019,10 +1055,15 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>Binds the global table, every root CBV and every table of <paramref name="pass"/>.</summary>
-	private void BindInlandRoot(InlandPass pass, int frame, int cluster, int objectIndex, ulong clusterFlowAddress = 0, string? extraName = null, ulong extraAddress = 0)
+	private void BindInlandRoot(InlandPass pass, int frame, int cluster, int objectIndex, ulong clusterFlowAddress = 0, string? extraName = null, ulong extraAddress = 0, ID3D12DescriptorHeap? descriptorHeap = null)
 	{
+		ID3D12DescriptorHeap? useHeap = descriptorHeap ?? _inlandHeap;
+		if (useHeap == null)
+		{
+			return;
+		}
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-		GpuDescriptorHandle heap = _inlandHeap!.GetGPUDescriptorHandleForHeapStart();
+		GpuDescriptorHandle heap = useHeap.GetGPUDescriptorHandleForHeapStart();
 		for (int p = 0; p < pass.Technique.Parameters.Count; p++)
 		{
 			FxoRootParameter parameter = pass.Technique.Parameters[p];
@@ -1321,3 +1362,4 @@ public sealed partial class Dx12Viewer
 		}
 	}
 }
+

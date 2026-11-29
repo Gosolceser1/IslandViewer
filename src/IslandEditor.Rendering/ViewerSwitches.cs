@@ -44,6 +44,8 @@ internal static class ViewerSwitches
 		new("ISLAND_WATER_SURF_NO_COAST", false, Kind.Diagnostic, "drops the coast and beach spawn"),
 		new("ISLAND_WATER_SURF_NO_CONTACT", false, Kind.Diagnostic, "drops the object-contact spawn"),
 		new("ISLAND_WATER_FFT_READBACK", false, Kind.Diagnostic, "copies every FFT chain intermediate to a readback buffer"),
+	new("ISLAND_WATER_SHADER_PROBE", false, Kind.Diagnostic, "prints the shipped water_ocean surface techniques, passes and RDEF bindings"),
+	new("ISLAND_SHIPPED_OCEAN_SURFACE", true, Kind.Feature, "draws the shipped water_ocean.fx WaterFFT_TriStrip/TriList passes instead of the Water.hlsl port (0 = A/B arm)"),
 		new("ISLAND_WATER_NO_DISPLACEMENT", false, Kind.Diagnostic, "binds the neutral displacement map"),
 		new("ISLAND_WATER_NO_GRADIENTS", false, Kind.Diagnostic, "binds the neutral gradient maps"),
 		new("ISLAND_WATER_117_NO_SMALL", false, Kind.Diagnostic, "does not bind the small-wave gradient block (117)"),
@@ -175,6 +177,12 @@ internal static class ViewerSwitches
 	public static bool WaterSurfThrottle => One("ISLAND_WATER_SURF_THROTTLE");
 
 	public static bool WaterFftReadback => One("ISLAND_WATER_FFT_READBACK");
+
+	/// <summary>Diagnostic <c>ISLAND_WATER_SHADER_PROBE=1</c>: print the shipped <c>water_ocean</c> surface techniques and RDEF bindings.</summary>
+	public static bool WaterShaderProbe => One("ISLAND_WATER_SHADER_PROBE");
+
+	/// <summary>Default on: draw the shipped <c>WaterFFT_TriStrip</c>/<c>WaterFFT_TriList</c> passes instead of the <c>Water.hlsl</c> port. Set 0 for the A/B arm.</summary>
+	public static bool ShippedOceanSurface => !string.Equals(Text("ISLAND_SHIPPED_OCEAN_SURFACE"), "0", StringComparison.Ordinal);
 
 	public static bool WaterNoDisplacement => One("ISLAND_WATER_NO_DISPLACEMENT");
 

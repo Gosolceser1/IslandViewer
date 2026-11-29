@@ -12,7 +12,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>The Rendering &gt; Frame rate cap choices: 0 = off, N fps, or <see cref="FpsCapMonitor"/>.</summary>
 	public static readonly int[] FpsCapChoices = FrameCap.Choices;
 
-	/// <summary>Set by <c>--fps-cap off|monitor|N</c>; null keeps the default (monitor, viewer rule).</summary>
+	/// <summary>Set by <c>--fps-cap off|monitor|N</c>; null keeps the default (off, as the engine).</summary>
 	internal static int? FpsCapAtStart
 	{
 		get => FrameCap.AtStart;

@@ -82,7 +82,7 @@ NOTE keep the neutral value although the shipped annotation default differs.
 |---|---|---|---|
 | `src/IslandEditor.Viewer/Passes/WaterPass.cs:804` | 16 (`_fft?.TexelLengthX2 ?? 16f`) | handled (fixed) | **fixed**: now `?? 0f` at `WaterPass.cs:873` and `:522` |
 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs:258` | 0.3 (`ShadowAlphaRef`) | handled (c) `prop_plant.fx:134-140` | **fixed (c)**: `ShippedShadowAlphaRefDefault = 0.3f` (`Dx12Viewer.Props.cs:29`, used at :287) |
-| `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs:279` | 4 (`TerrainRepetition`) | handled (c) `prop_terrain.fx` default 4 | **still a bare literal** `?? 4f` at `Dx12Viewer.Props.cs:309` (value cited in the source audit, constant not named) |
+| `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs:279` | 4 (`TerrainRepetition`) | handled (c) `prop_terrain.fx` default 4 | **fixed 2026-11-29**: named `ShippedTerrainRepetitionDefault = 4f` (`Dx12Viewer.Props.cs`, cited to `prop_terrain.fx:136-143`), used at the call site |
 | `src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPlants.cs:132` | 2 (shader quality) | handled: viewer setting | unchanged |
 | `src/IslandEditor.Viewer/Water/RiverMesh.cs:273` | 3 (`spline.RenderFlags ?? 3`) | (c) exe default, handled by coordinator | unchanged at `RiverMesh.cs:275`; also `Dx12Viewer.ShippedInlandWater.cs:368` (comment cites `FUN_140da6080` / `FUN_14105e000`); `InlandWaterConstants117.cs:85` uses a named `DefaultRenderFlags` |
 | `src/IslandEditor.Viewer/Window/Win32Window.cs:38` | 100 (window X) | handled: viewer setting | unchanged |
@@ -221,7 +221,7 @@ Distilled 2026-11-27 from the source digest (column rules: note above §1).
 | **`tools\annore\ghidra.ps1:63`** | tools\annore\ghidra.ps1:63 | open |  |
 | correctly overridable by `ANNO_PROJECT_ROOT` / `--root`, and `ghidra.ps1:61-62` derives th… | ghidra.ps1:61-62 | open | `$PSScriptRoot` |
 | **3.2 `--raw` is silently ignored on a cache hit** | | | |
-| **`tools\annore\ghidra_session.py:323-327`** | tools\annore\ghidra_session.py:323-327 | open |  |
+| **`tools\annore\ghidra_session.py:323-327`** | tools\annore\ghidra_session.py:323-327 | fixed 2026-11-29 — the cache key is `(entry, eliminate_unreachable)`, so `--raw` no longer returns the default entry's result; `timeout` is still not part of the key |  |
 | The cache key is the entry point alone. It does not include `eliminate_unreachable` or `ti… | ghidra_cli.py:95-97 | open | `timeout`; `use_cache`; `True` |
 | same session returns the **first** result and reports it as if `--raw` had been applied. T… |  | open | `.text1`; `use_cache=False` |
 | **3.3 Silent output swallowing in the headless fallback** | | | |
@@ -1653,7 +1653,7 @@ case, lookup table. These listings contain no engine facts beyond code literals;
 
 - Poster of render opcode `0x8f` — NOT FOUND (scans in §3); INFERRED in `.text1`.
 - `cUpscaleMipBias`, `cLgtDirection` producer, `.rdm` normal divisor, `positionY_OS` producer, shadow format — open (§3, §4).
-- `TerrainRepetition ?? 4f` still a bare literal (§1.1); river knot `Width ?? 0f` unreported (§1.2).
+- `TerrainRepetition` was named 2026-11-29 (`ShippedTerrainRepetitionDefault`); river knot `Width ?? 0f` remains unreported (§1.2).
 - All §2 tool findings: no fix recorded, except the `VisualTest.ps1` rows (file gone, §C).
 
 ## N. Not carried
@@ -1676,8 +1676,8 @@ table cell unescaped; carried here verbatim (sources: `HARDCODE-SEQUENCE.md`, `P
 
 | item | state | evidence | owner |
 |---|---|---|---|
-| viewer typed fallbacks (`?? <number>`) | 1 open (`TerrainRepetition ?? 4f`) | §1.1 re-grep 2026-11-27 | VW |
-| river knot Width absent → 0 without report | missing | §1.2 | VW |
-| tools: `--raw` cache-key bug (`ghidra_session.py:323-327`) | missing fix | §2 | DS |
+| viewer typed fallbacks (`?? <number>`) | 0 open (`TerrainRepetition` named `ShippedTerrainRepetitionDefault`, 2026-11-29) | §1.1 re-grep 2026-11-29 | VW |
+| river knot Width absent → 0 without report | **fixed 2026-11-29** — the 117 builder prints `RO-WATER water.inland.117.width` (`InlandWaterVertex117.cs`); the 1800 builders filter `Width is >0` and count `SkippedNoWidth` (`RiverMesh.cs:315-323`, `RiverFlowMap.cs:338-345`), so their `?? 0f` is unreachable | §1.2 | VW |
+| tools: `--raw` cache-key bug (`ghidra_session.py:323-327`) | fixed 2026-11-29 (key includes `eliminate_unreachable`; `timeout` not keyed) | §2 | DS |
 | VisualTest.ps1 hand PNG decoder + invented thresholds | resolved by removal (file not in tree 2026-11-27) | §2, §C | VW |
 | `0x8f` TERRAIN_SET_NODE_DATA poster | NOT FOUND | §3 | DS |

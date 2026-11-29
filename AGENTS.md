@@ -344,6 +344,20 @@ Examples of this failure, recorded so they are not repeated:
 - a cliff mask of `saturate((slope − 0.15) · 5)`;
 - a hand-written PNG decoder when the engine links stb_image.
 
+### No viewer rule stands in for engine behaviour
+
+The target is **1:1 with the game engine**: the same shader, the same data field, the same instruction.
+Every behaviour is one of two things, never a third: the **engine's own** (a shipped shader, a shipped
+data field, or an exe address plus the instruction that proves it), or **`NOT FOUND`**, printed as a
+`RenderOmission` with the engine's neutral default (0 / 1 / identity). A hand-written shader, an
+invented threshold, a guessed timing or a "looks right" constant is not a third option; it is a
+divergence from the engine and therefore a defect.
+
+A viewer-side convenience may exist only as a **tool**: the windows, the inspector, the log panel, the
+game picker, headless screenshots, the frame-rate cap. A tool is not a rule: it does not change the
+frame, it is off on the default path, it is logged as `viewer-tool <name>` when active, and fps gates
+refuse it. Anything else is replaced by the engine's behaviour or removed.
+
 ## One GPU job at a time — the machine is shared
 
 The 24 GB card is shared by both Anno projects (this checkout and `anno-editor-trunk`) and the user.
@@ -371,6 +385,13 @@ lock:
 Both sessions use the same helper, `<anno-editor-trunk>\tools\capture\gpu-lock.ps1`
 (`Invoke-WithGpuLock -Owner ... -What ... -Script { ... }`); this project's capture passes run under
 it. The other project's rule: `docs/tooling/CAPTURE.md` §"Sharing the GPU".
+
+## Performance — read before adding any feature
+
+Every new feature must keep the viewer at game speed. The rules, how to measure, the measured cost map and
+the open performance work are in **`docs/process/ENGINE-ARCHITECTURE.md`** §6-§9; what the engine
+itself does for performance is `docs/anno1800/ANNO1800-19-PERFORMANCE.md`. A feature lands with a
+before/after stage table; add its row to that document's cost map.
 
 ## Do not modify depended-on tools
 

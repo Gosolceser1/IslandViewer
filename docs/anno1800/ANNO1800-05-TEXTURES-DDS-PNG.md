@@ -898,8 +898,15 @@ no `DdsReader.dll` / `IslandEditor.Dds.dll` in the viewer output. The viewer has
 | block upload, **shipped mips** | `src/IslandEditor.Viewer/Assets/RawDds.cs` | DX10 70–84, 94–99; legacy `DXT1/2/3/4/5`, `ATI1/2`, `BC4U/BC5U` |
 | bespoke cube / LUT uploads | `Dx12Viewer.Textures.cs` (`TryParseIrradianceCube`, `TryParseBrdf`), `Passes/SkyCubeDds.cs` | fourCC 113, DX10 10/34/96; `DXT5` cube |
 
-The same bytes get different answers per path — e.g. `BC4_SNORM` signed in `RawDds.cs:42`, unsigned in
-`DdsTexture.cs:106-107`.
+The paths diverge only on ids the engine refuses: `RawDds` types BC4_SNORM/BC5_SNORM (81/84) as their
+signed DXGI formats for the upload, while the CPU `DdsTexture` path now **refuses** them with the
+engine's own rule (`0x141db9642`, 2026-11-29) instead of decoding them unsigned.
+
+**BC2/BC3 colour blocks (fixed 2026-11-29):** DXT3/DXT5 blocks always carry the four-colour table; only
+BC1 has the three-colour + transparent-black mode when `c0 <= c1`. `DdsTexture` used the BC1 rule for
+every format, so a BC2/BC3 block with `c0 <= c1` produced the half colour and transparent black at
+index 3 instead of the 2/3 and 1/3 blends with the block's own alpha. `FillColours`/`WriteBc1Block` now
+take the mode (`DdsTextureFormatTests` covers BC1 3-colour and BC3 4-colour).
 
 Earlier (2026-11-07, `DDS-INVENTORY`) mapping of shipped format → viewer path, with the audit's corrections in §C:
 `DXT1/DXT5/BC4U/ATI1/ATI2/BC5U` → CPU (`src/IslandEditor.Viewer/Assets/DdsTexture.cs:60-108`); DX10 BC1–BC5 (DXGI
@@ -926,7 +933,7 @@ is `sky.fx` scattering (`Dx12Viewer.cs:809-857`); DX10 R8G8_UNORM SMAA `areas.dd
 | DXT5 | `…/trees/moderate/maps/tree_moderate_01_diff_4.dds` | `32x32 BC3` | CPU, mip 0 only |
 | uncompressed 32 bpp | `effects/damage/damage_interior_wall_diff_4.dds` | `8x8 RGBA8` | CPU, masks honoured |
 | 32 bpp BGR masks | `effects/environment/rainsplash.dds` | `64x64 RGBA8` | **mask order, not engine order** (`DdsTexture.cs:327-334`) |
-| BC7_UNORM_SRGB array ×2 | `effects/damage/damage_interior_diff_0.dds` | `128x128 BC7_UNorm_SRgb` | **slice 1 silently dropped**, sRGB linearised |
+| BC7_UNORM_SRGB array ×2 | `effects/damage/damage_interior_diff_0.dds` | `128x128 BC7_UNorm_SRgb` | **slice 1 dropped, now reported** (`RO-TEXTURE dds.slice` CPU / `dds.slice.gpu` GPU, 2026-11-29); sRGB linearised |
 | R8G8B8A8_UNORM array ×2 | `effects/damage/damage_interior_diff_2.dds` | `NOT FOUND … dxgiFormat 28 is not a supported block format` | refused, loud |
 | R16G16_FLOAT | `effects/brdf/prefiltered_environment_brdf.dds` | `… dxgiFormat 34 …` | refused here; `TryParseBrdf` (`Dx12Viewer.Textures.cs:211-266`) uploads it |
 | R8G8_UNORM | `effects/smaa/areas.dds` | `… dxgiFormat 49 …` | refused, loud |
@@ -935,7 +942,7 @@ is `sky.fx` scattering (`Dx12Viewer.cs:809-857`); DX10 R8G8_UNORM SMAA `areas.dd
 | 8 bpp volume | `effects/noise/noise_3d.dds` | `… no DX10 header` | refused, loud |
 | D3DFORMAT 113 cube | `effects/sky/anno_panorama_diffuse.dds` | `… no DX10 header` | refused; ambient cube path handles it (`Dx12Viewer.Textures.cs:391-454`) |
 | D3DFORMAT 116 cube | `…/daytimes/panorama_arctic_noon.dds` | `… no DX10 header` | refused (unused) |
-| DXT5 volume | `effects/environment/rainsplash2_bump.dds` | `cpu=ok` 256×256 | **slice 0 only, silently** |
+| DXT5 volume | `effects/environment/rainsplash2_bump.dds` | `cpu=ok` 256×256 | **slice 0 only, now reported** (`RO-TEXTURE dds.slice`, 2026-11-29) |
 
 Support matrix (code):
 
@@ -944,8 +951,8 @@ Support matrix (code):
 | BC1 (DXT1 / 71,72,70) | `0x21`/`0x22`; 70 refused | yes (`:76`, `:63`) | yes (8 B) | yes (`:38`,`:52`) | 72,220 |
 | BC2 (DXT3 / 74,75,73) | accept; 73 refused | yes (`:77`) | yes (16 B) | yes | 0 |
 | BC3 (DXT5 / 77,78,76) | accept; 76 refused | yes (`:78`) | yes | yes | 79 |
-| BC4 (81/80/79, `BC4U`,`ATI1`) | 80 only | **unsigned only** (`:106`) | 80, 81 | 80 + 81 (`:41-42`) | 423 |
-| BC5 (84/83/82, `BC5U`,`ATI2`) | 83 only | unsigned only (`:109`) | 83 | 83 + 84 | 0 |
+| BC4 (81/80/79, `BC4U`,`ATI1`) | 80 only | 80; 79/81 refused (2026-11-29) | 80, 81 | 80 + 81 (`:41-42`) | 423 |
+| BC5 (84/83/82, `BC5U`,`ATI2`) | 83 only | 83; 82/84 refused (2026-11-29) | 83 | 83 + 84 | 0 |
 | BC6H (95/96/94) | 95/96 | **no** | **no** — no BC6H in `blockBytes` (`:116-123`), error `:126` | yes (`:45-46`) | 2 (25 MB) |
 | BC7 (98/99/97) | 98/99 | **no** | yes | yes | 87,596 |
 | RGBA/BGRA/BGRX 8-bit (28/87/88, legacy 32/24) | accept | by masks (`:86-91`, `:335-356`) | no | no | 26 |
@@ -955,9 +962,10 @@ Support matrix (code):
 | R32_FLOAT, R32_UINT, D16/D24/D32, R11G11B10F, R10G10B10A2, B5G6R5, R24_X8 | **accept** | no | no | no | 0 |
 | typeless (39/44/48/53/60/70/73/76/79/82/90/92/94/97) | **refuse** (`0x141db9642`) | BC1–BC5 typeless accepted | BC1/BC4/BC7 typeless accepted | BC1–BC7 typeless accepted (`:38-47`) | 0 |
 
-Two silent conversions, nowhere logged: `DdsTexture.cs:61-69` collapses DXGI 70–84 onto BC1…BC5 UNORM (81 `BC4_SNORM` /
-84 `BC5_SNORM` decoded unsigned); `RawDds.cs:35-49` maps TYPELESS 79, 82, 94, 97 onto concrete formats although the engine
-refuses them — 0 shipped files, reachable by a mod.
+One silent conversion is now loud: `DdsTexture.cs` refuses the TYPELESS ids 70/73/76/79/82 and the
+SNORM ids 81/84 with the engine's rule (`0x141db9642`, 2026-11-29); before, DXGI 70–84 collapsed onto
+BC1…BC5 UNORM and 81/84 decoded unsigned. `RawDds.cs:35-49` still maps TYPELESS 79, 82, 94, 97 onto
+concrete formats although the engine refuses them — 0 shipped files, reachable by a mod.
 
 ### 6.3 Reader (`src/IslandEditor.Dds`) vs engine, and the code changes of 2026-11-08
 
@@ -1055,8 +1063,9 @@ tests `0x200`; all 19 shipped cubes carry `0xFE00`.
 ### 6.6 Where the decoder produces a plausible-looking wrong result
 
 1. **BC2/BC3 colour blocks with `c0 <= c1` (latent).** `DdsTexture.FillColours` (`:286-302`) takes the 3-colour +
-   transparent-black branch; `DecodeBc2`/`DecodeBc3` (`:100-101`, `:183-200`) reuse it, but BC2/BC3 always use 4
-   colours. `tools/projects/DdsDecodeCompare --synth`, 8×8: `synth BC2 c0>c1/c0<c1, idx2+idx3 diff 32/64 ( 50.0 %) channels >1: 64
+   transparent-black branch; `DecodeBc2`/`DecodeBc3` (`:100-101`, `:183-200`) used to reuse it, but BC2/BC3 always use 4
+   colours. **Fixed 2026-11-29:** `FillColours`/`WriteBc1Block` take the mode, so BC2/BC3 always decode the four-colour
+   table and the transparent index-3 rule is BC1-only (`DdsTextureFormatTests`). The audit numbers below are the before state. `tools/projects/DdsDecodeCompare --synth`, 8×8: `synth BC2 c0>c1/c0<c1, idx2+idx3 diff 32/64 ( 50.0 %) channels >1: 64
    max 170`; BC3 same; BC1 `diff 0/64` (its 3-colour mode is correct). Index-3 texels become `(0,0,0)` instead of `(c0 +
    2·c1)/3`. Reach over all 79 BC3/BC2 files (`--bc3audit`, 1,360,128 mip-0 colour blocks): `c0 <= c1` 247,017 (18.16 %),
    of those using index 2/3: 0 → 0 texels affected.
@@ -1064,18 +1073,22 @@ tests `0x200`; all 19 shipped cubes carry `0xFE00`.
    the same payload): BC1 max 6, worst pages 44–62 % texels differing; BC3 max 6, 55–95 %; BC4 max 3 (R; G/B replicate by
    design). A second BC1 decoder (bit-replication, rounded 1/3 and 2/3) still differs by up to 5 LSB, so the cause is
    INFERRED (`DdsTexture.Rgb565` `:372-378` multiply-and-round, `FillColours` truncates; hardware interpolates finer);
-   measurement CONFIRMED. ≤ 2.4 % per channel; quality, not a wrong-format decode.
+   measurement CONFIRMED. ≤ 2.4 % per channel; quality, not a wrong-format decode. **2026-11-29:** `Rgb565` now expands
+   5/6-bit endpoints by hardware bit replication (`DdsTextureFormatTests.Bc1EndpointsUseHardwareBitReplication`);
+   `FillColours` still truncates the 1/3 and 2/3 blends, so a residual difference remains and has not been re-measured.
 3. **sRGB linearised twice — 2 files.** `GpuTextureDecode.cs:114-115` builds the view from the file's DXGI (incl.
    `*_SRGB`) into an `R8G8B8A8_UNORM` target (`:252`) → bytes are linear. `damage_interior_diff_0.dds` as 99 vs 98: `mean
    (0.0805)` vs `(0.2617)`, ratio 0.3075. Shaders apply `GammaToLinear` (`functions.fxh:107-109`, quoted in
    `SkyShader.cs:91-92`) → 0.0805 → ~0.004. The sampled run decoded no file under `data/graphics/effects/damage/` (0 of
    208 decode events); "not reached on one island" is not "unreachable". `RawDds` decides the opposite (uploads as
-   `BC7_UNorm`, `:47`, comment `:34`); neither logs it.
-4. **Silent slice reduction** — §6.5: one face / slice 0 / depth 0, indistinguishable from a 2D page.
-5. **Short input → partial image reported as success.** Early returns leave zeros: `DdsTexture.cs:133-136` (BC1),
-   `:154-157` (BC2), `:191-194` (BC3), `:229-232` (BC4/BC5), `:342-345` (uncompressed); `Decode` reports success
-   (`:120`); `RawDds` keeps only complete levels (`:69-72`); `UploadCube`/`Upload2D` skip rows (`Textures.cs:367`,
-   `:174`). No shipped file triggers it (§1.2).
+   `BC7_UNorm`, `:47`, comment `:34`). **2026-11-29:** the decode now prints `RO-TEXTURE dds.srgb` per
+   `*_SRGB` dxgi id instead of staying silent; the correct upload path itself is still open.
+4. **Silent slice reduction** — fixed 2026-11-29: `DdsTexture` prints `RO-TEXTURE dds.slice` when the
+   header declares an array or a volume and only slice 0 is decoded (§6.5).
+5. **Short input → partial image reported as success** — fixed 2026-11-29: the block decoders return
+   false at the first short block and `Decode` refuses the file with `truncated <format>: the file ends
+   before the last block/texel of mip 0` instead of returning a black-padded image.
+   (`RawDds` keeps only complete levels; `UploadCube`/`Upload2D` skip rows.) No shipped file triggers it.
 6. **Uncompressed 32-bpp mask order** — deliberate divergence, 5 files (§6.3).
 
 ### 6.7 Ranked fix list (audit 2026-11-10; file:line = where to change)

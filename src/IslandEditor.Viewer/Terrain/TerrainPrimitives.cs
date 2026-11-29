@@ -60,6 +60,7 @@ public sealed class TerrainChunk
 
 /// <summary>
 /// One <c>.tmc</c> <c>GroundObjects</c> instance: the shipped <c>.prp</c> it draws, its world XZ,
-/// its yaw byte (0..255, mapped to <c>-2*pi*value/256</c> by the engine) and its coverage byte.
+/// its yaw byte (0..255, mapped to <c>-2*pi*value/255</c> by the engine: <c>GroundObjectYawRadians</c>
+/// divides by <c>255.0f</c> at <c>0x141ddf610</c>, not by 256) and its coverage byte.
 /// </summary>
 public readonly record struct GroundObjectPlacement(int? Id, string FileName, float X, float Z, float RotationByte, float Coverage);

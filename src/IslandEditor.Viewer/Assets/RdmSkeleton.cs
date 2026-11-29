@@ -11,20 +11,25 @@ namespace IslandEditor.Viewer;
 /// <c>+0x20</c> int32 parent (−1 = root). The engine's runtime link record carries the same translation /
 /// quaternion / parent triple (<c>RD3D-ANIMATION.md</c> §2.3).
 ///
-/// <para><b>A joint is its inverse bind pose</b> (model space → bone space), measured two ways: the resident biped's
-/// chain Pelvis 0.327 → Spine 0.362 → Spine1 0.439 → Neck 0.529 → Head 0.552 → HeadNub 0.652 only becomes a figure
-/// inside its mesh bounds (height 0 … 0.642) when inverted, and the airship's rotors (identity rotation, t.y = −1.58)
-/// lie inside the hull bounds (y −0.877 … 5.617) only at −t. The bone's rest pose in model space is therefore
-/// <c>rotation = q⁻¹, position = −(q⁻¹ · t)</c>; no parent chain is applied because each record is already absolute.</para>
+/// <para><b>A joint's rest pose</b> (model space, bone → model) is <c>T(−R(q)·t)·R(q)</c>: the stored
+/// quaternion is the rotation <b>as-is</b> and the stored translation is <b>rotated by it and negated</b>.
+/// That is the convention the independent <c>rdm4</c> converter implements and the two shipped pairs
+/// reproduce exactly (<c>ANNO1800-04-RDM-MESH-SKELETON.md</c> §7.4b, <c>RdmPose</c>). The older reading
+/// here (`q⁻¹`, `−(q⁻¹·t)`) agreed on Y-only rigs — which is why the biped's y chain matched — and was
+/// wrong on X/Z.</para>
 ///
-/// <para>A joint authored mirrored (a reflection the quaternion cannot carry) inverts to the wrong side; the caller
-/// rejects a rest position outside the mesh's own bounds instead of drawing it there.</para>
+/// <para>The parent index is not applied to the rest pose (each record is already absolute, which rdm4
+/// states and its glTF exporter converts to locals). The caller rejects a rest position outside the
+/// mesh's own bounds instead of drawing it there.</para>
 /// </summary>
 public sealed class RdmSkeleton
 {
 	public readonly record struct Joint(string Name, Vector3 Translation, Quaternion Rotation, int Parent);
 
 	public required IReadOnlyList<IReadOnlyList<Joint>> Skeletons { get; init; }
+
+	/// <summary>The first skeleton's joints, the one a single-skeleton mesh draws with.</summary>
+	public IReadOnlyList<Joint> Joints => Skeletons.Count > 0 ? Skeletons[0] : [];
 
 	/// <summary>The first mesh record's <c>boundsMin</c>/<c>boundsMax</c> (meta <c>+0x1C</c>/<c>+0x28</c>, RdmMesh.Layout.cs).</summary>
 	public required Vector3 BoundsMin { get; init; }
@@ -94,8 +99,14 @@ public sealed class RdmSkeleton
 	}
 
 	/// <summary>
-	/// The bone's rest pose in the mesh's model space (the inverse of its stored inverse bind pose), or null with the
-	/// reason: no such skeleton/bone, or a rest position outside the mesh bounds (a mirrored joint).
+	/// The bone's rest pose in the mesh's model space, or null with the reason: no such skeleton/bone, or a
+	/// rest position outside the mesh bounds.
+	///
+	/// <para>This is the convention §7.4b of <c>docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md</c> resolved
+	/// from the independent <c>rdm4</c> converter and checked against two shipped pairs: the stored
+	/// quaternion is the rotation <b>as-is</b> and the stored translation is <b>rotated by it and
+	/// negated</b> — <c>rest = T(−R(q)·t)·R(q)</c>. The previous reading (invert the whole transform)
+	/// agrees on Y-only rigs and differs on X/Z.</para>
 	/// </summary>
 	public (Vector3 Position, Quaternion Rotation)? RestPose(int skeleton, int bone, out string error)
 	{
@@ -106,12 +117,12 @@ public sealed class RdmSkeleton
 			return null;
 		}
 		Joint joint = Skeletons[skeleton][bone];
-		Quaternion rotation = Quaternion.Conjugate(Quaternion.Normalize(joint.Rotation));
+		Quaternion rotation = Quaternion.Normalize(joint.Rotation);
 		Vector3 position = -Vector3.Transform(joint.Translation, rotation);
 		if (position.X < BoundsMin.X || position.Y < BoundsMin.Y || position.Z < BoundsMin.Z
 			|| position.X > BoundsMax.X || position.Y > BoundsMax.Y || position.Z > BoundsMax.Z)
 		{
-			error = $"joint '{joint.Name}' rest position ({position.X:0.###}, {position.Y:0.###}, {position.Z:0.###}) is outside the mesh bounds ({BoundsMin.X:0.###}, {BoundsMin.Y:0.###}, {BoundsMin.Z:0.###})..({BoundsMax.X:0.###}, {BoundsMax.Y:0.###}, {BoundsMax.Z:0.###}); a mirrored joint's reflection is not in its quaternion";
+			error = $"joint '{joint.Name}' rest position ({position.X:0.###}, {position.Y:0.###}, {position.Z:0.###}) is outside the mesh bounds ({BoundsMin.X:0.###}, {BoundsMin.Y:0.###}, {BoundsMin.Z:0.###})..({BoundsMax.X:0.###}, {BoundsMax.Y:0.###}, {BoundsMax.Z:0.###}); the joint is authored outside the mesh frame";
 			return null;
 		}
 		return (position, rotation);

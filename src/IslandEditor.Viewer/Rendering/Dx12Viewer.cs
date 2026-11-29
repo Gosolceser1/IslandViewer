@@ -429,6 +429,9 @@ public sealed partial class Dx12Viewer : IDisposable
 	private ID3D12Resource? _waterFlowTexture;
 	private ID3D12Resource? _noiseVolume;
 
+	/// <summary><c>cWaterRippleBumpMap</c> (global t16): the shipped 256x256x16 BC3 rain-splash volume, sampled only when rain is on.</summary>
+	private ID3D12Resource? _rippleVolume;
+
 	/// <summary>1x1 R32_Float shadow fallback for the water's t46 when no shadow map exists.</summary>
 	private ID3D12Resource? _shadowFallback;
 
@@ -1799,6 +1802,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		_waterFoamTexture?.Dispose();
 		_waterFlowTexture?.Dispose();
 		_noiseVolume?.Dispose();
+		_rippleVolume?.Dispose();
 		_shadowFallback?.Dispose();
 		_oceanFft?.Dispose();
 		// The 117 path's maps, staging buffer and its fan-out threads (Rendering/OceanWaves117.cs).
@@ -1831,4 +1835,5 @@ public sealed partial class Dx12Viewer : IDisposable
 		FrameStats.Report("exit");
 	}
 }
+
 

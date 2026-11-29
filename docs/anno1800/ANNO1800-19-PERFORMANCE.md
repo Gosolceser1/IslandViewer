@@ -806,8 +806,11 @@ site was not decompiled (§12).
 `trunc(10240*(1+0.15*vd²)*(0.5+0.01*pct)*(1+0.4/f²))`, doubled when `DIL != 0`, element stride
 **0x60** (96 B), name `PropGPUCull_Input` (`0x1451ffaf8`), handle at `[RSI+0xc0]`; a second buffer
 `2048*(1+0.15*vd²)` uses stride `0x10`. The prop renderer `FUN_141da1800` binds the culled instance
-data (`cPropGPUCulledInstanceData`, `0x1451ffb50`). The **dispatch site itself is still not located**
-(the setup function binds; the `Dispatch` call is behind the effect-pass vtable).
+data (`cPropGPUCulledInstanceData`, `0x1451ffb50`). The cull **pass vtable is `0x1451fc0d0`**:
+`[4] FUN_141da04c0` (pass setup), `[6] FUN_141da0540` (loads `prop_culler.fx` into `+0xb8`),
+`[7] FUN_141da0750` (release path), `[12] FUN_141da0910` (submits through `FUN_1400ca070` /
+`FUN_141cecd10`), and `[14] FUN_141da0ad0` (binds the output resource at `+0xe0`). The exact
+`Dispatch` instruction is still not singled out; those three functions are the remaining link.
 
 The capture proves they feed the GPU draw:
 

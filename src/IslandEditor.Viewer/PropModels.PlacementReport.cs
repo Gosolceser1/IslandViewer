@@ -59,7 +59,16 @@ public sealed partial class PropScene
 		{
 		int placementNotDrawableCount = placementNotDrawable.Distinct(StringComparer.Ordinal).Count();
 		int placementMissingCount = placementMissing.Concat(placementMissingFiles).Distinct(StringComparer.Ordinal).Count();
-		Console.WriteLine($"placement {placementInstances.Count:N0} resolved instance(s) -> {placementModels:N0} GPU mesh(es), {placementDrawn:N0} draw instance(s), {placementNotDrawableCount:N0} non-drawable placement(s), {placementMissingCount:N0} named-file(s) not shipped, {placementUnresolved.Distinct(StringComparer.Ordinal).Count():N0} placement unresolved reference(s), {scene.PropUnresolved.Count:N0} prop resource(s) NOT FOUND (printed below)");
+		// A shipped .cfg can name a texture under the game's own test_data/ dev tree (e.g.
+		// data/eoy21/.../mining_01_coal_heap_big.cfg -> test_data/graphics/dummy/carsten/...psd).
+		// That is a dev placeholder path, not a session asset: it is classified as RO-DEV-PLACEHOLDER
+		// instead of counting as an unresolved reference (AGENTS.md's allowed dev/test placeholder).
+		static bool IsDevPlaceholder(string line) =>
+			line.StartsWith("test_data/", StringComparison.OrdinalIgnoreCase)
+			|| line.Contains("/dummy/", StringComparison.OrdinalIgnoreCase);
+		List<string> devPlaceholders = [.. placementUnresolved.Where(IsDevPlaceholder).Distinct(StringComparer.Ordinal)];
+		List<string> unresolvedRefs = [.. placementUnresolved.Where(line => !IsDevPlaceholder(line)).Distinct(StringComparer.Ordinal)];
+		Console.WriteLine($"placement {placementInstances.Count:N0} resolved instance(s) -> {placementModels:N0} GPU mesh(es), {placementDrawn:N0} draw instance(s), {placementNotDrawableCount:N0} non-drawable placement(s), {placementMissingCount:N0} named-file(s) not shipped, {unresolvedRefs.Count:N0} placement unresolved reference(s), {scene.PropUnresolved.Count:N0} prop resource(s) NOT FOUND (printed below)");
 		if (placementMissingCount > 0)
 		{
 			Console.WriteLine($"RenderOmission  placement named-file not shipped: {placementMissingCount} path(s) named by the shipped .cfg/.prp documents are not in this data source (a stale path or an unshipped LOD); the engine's LOD-sibling rule is not recovered (docs/anno1800/island/PROP-MODELS.md open question 7), so no other file is substituted and those models are not drawn");
@@ -161,9 +170,14 @@ public sealed partial class PropScene
 					$"water: {visualWaterfalls} placed waterfall effect object(s) resolve to the shipped effect documents (data/graphics/effects/water/waterfall_*.cfg with .rdp particle streams); the waterfall pass (Passes/WaterfallPass.cs) draws them - see water.waterfalls.draw for the emitter/stream count; {audioWaterfallSpots} audio spot(s) are sound-only and covered by RO-AUDIO");
 			}
 		}
-		foreach (string line in placementUnresolved.Distinct(StringComparer.Ordinal))
+		foreach (string line in unresolvedRefs)
 		{
 			Console.WriteLine($"NOT FOUND  placement {line}");
+		}
+		if (devPlaceholders.Count > 0)
+		{
+			Log.Omission("RO-DEV-PLACEHOLDER", "placement.dev-placeholder",
+				$"placement: {devPlaceholders.Count} reference(s) name a texture under the shipped test_data/ dev tree (a dev placeholder path, not a session asset); no texture is substituted and the material keeps its neutral value: {string.Join("; ", devPlaceholders)}");
 		}
 		}
 	}

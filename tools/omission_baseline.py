@@ -21,6 +21,10 @@ import os
 import sys
 
 RUNS = os.path.join(os.environ.get("LOCALAPPDATA", ""), "IslandEditor", "log", "runs")
+# RunRetention archives each pruned run's summary.json here (the run folder's trace.tsv is tens of MB,
+# the summary is a few KB). A 300-island gate has more runs than the retention window, so without this
+# archive a population baseline could never be built.
+SUMMARIES = os.path.join(os.environ.get("LOCALAPPDATA", ""), "IslandEditor", "log", "summaries")
 
 
 def parse_finished(value):
@@ -39,25 +43,37 @@ def parse_finished(value):
 
 
 def collect(since):
-    """Newest summary per island: {island: {"codes": {...}, "session": str, "finished": str, "lint": [...]}}."""
+    """Newest summary per island: {island: {"codes": {...}, "session": str, "finished": str, "lint": [...]}}.
+
+    Reads both live run folders (`runs/<session>/summary.json`) and the retention archive
+    (`summaries/<session>.json`), so a population gate larger than the retention window is still
+    fully representable.
+    """
     since_time = parse_finished(since) if since else dt.datetime.min
     best = {}
-    for session in os.listdir(RUNS) if os.path.isdir(RUNS) else []:
-        path = os.path.join(RUNS, session, "summary.json")
-        if not os.path.isfile(path):
-            continue
+
+    def offer(path, session):
         try:
             with open(path, encoding="utf-8") as f:
                 s = json.load(f)
         except (OSError, json.JSONDecodeError):
-            continue
+            return
         island = s.get("island") or ""
         finished = s.get("finished") or ""
         if not island or parse_finished(finished) < since_time:
-            continue
+            return
         if island not in best or parse_finished(finished) > parse_finished(best[island]["finished"]):
             best[island] = {"codes": s.get("codes") or {}, "session": session, "finished": finished,
                             "lint": s.get("lint") or [], "result": s.get("result")}
+
+    for session in os.listdir(RUNS) if os.path.isdir(RUNS) else []:
+        path = os.path.join(RUNS, session, "summary.json")
+        if os.path.isfile(path):
+            offer(path, session)
+    for name in os.listdir(SUMMARIES) if os.path.isdir(SUMMARIES) else []:
+        path = os.path.join(SUMMARIES, name)
+        if os.path.isfile(path) and name.endswith(".json"):
+            offer(path, name[:-5])
     return best
 
 

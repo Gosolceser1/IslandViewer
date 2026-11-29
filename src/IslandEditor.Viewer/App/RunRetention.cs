@@ -50,10 +50,27 @@ public static class RunRetention
 		long removed = 0;
 		long megabytes = 0;
 		int failed = 0;
+		int archived = 0;
+		// A population gate is hundreds of runs, and the omission baseline needs one summary.json per
+		// island. The run folder itself is expensive (trace.tsv ~80 MB) and must be pruned, but the
+		// summary is a few KB: archive it under log/summaries before the folder goes. If the copy fails
+		// the folder is left alone (counted in failed) so the summary is never lost silently.
+		string summaries = Path.Combine(Path.GetDirectoryName(root)!, "summaries");
 		for (int i = KeepRuns; i < runs.Length; i++)
 		{
 			try
 			{
+				FileInfo summary = new(Path.Combine(runs[i].FullName, "summary.json"));
+				if (summary.Exists)
+				{
+					Directory.CreateDirectory(summaries);
+					string target = Path.Combine(summaries, runs[i].Name + ".json");
+					if (!File.Exists(target))
+					{
+						summary.CopyTo(target);
+						archived++;
+					}
+				}
 				long size = 0;
 				foreach (FileInfo file in runs[i].EnumerateFiles("*", SearchOption.AllDirectories))
 				{
@@ -72,9 +89,10 @@ public static class RunRetention
 		{
 			Console.WriteLine(
 				$"log      run retention: kept the newest {KeepRuns} of {runs.Length} run folders, removed {removed} ({megabytes / (1024.0 * 1024.0):0.0} MB freed)"
+				+ (archived > 0 ? $", archived {archived} summary.json" : string.Empty)
 				+ (failed > 0 ? $", {failed} could not be deleted" : string.Empty)
-				+ " (each run's trace.tsv records every asset operation and reaches ~80 MB)");
-			Log.Info("log.retention", $"run retention: kept {KeepRuns}, removed {removed} folder(s), {megabytes / (1024.0 * 1024.0):0.0} MB freed, {failed} failed");
+				+ " (each run's trace.tsv records every asset operation and reaches ~80 MB; summaries are kept for the omission baseline)");
+			Log.Info("log.retention", $"run retention: kept {KeepRuns}, removed {removed} folder(s), {megabytes / (1024.0 * 1024.0):0.0} MB freed, {archived} summarie(s) archived, {failed} failed");
 		}
 	}
 }

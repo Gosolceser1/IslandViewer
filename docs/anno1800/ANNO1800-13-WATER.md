@@ -10818,6 +10818,42 @@ The same case first posts **`0x22`** through a different interface (`[obj+8]+0x3
 interface flag `[+0x60] & 8`, the version check `[obj] >= 0x304 && [obj] != 0x10000`, and `[obj+0x598] == 1`. So the
 water init is a **state-driven pump in the session load**: set-desc, then chunks-update.
 
+**The handler is a session-state machine.** `FUN_144778040` switches on `[obj+0x5c] - 0x13` (0..0x17 → states
+`0x13..0x2a`, jump table `0x144783b0`) and returns 0/2/3 to its caller. Cases read from the decompile:
+
+| state | action |
+|---:|---|
+| `0x13`, `0x15`, `0x24`, `0x2a` | `FUN_14476a960(obj)` must return 1, else return 3 |
+| `0x16` | return 2 when the interface flag `[+0x60] & 8` is set |
+| `0x19` | `[obj+0x22c] == 3` gate, then a shared block (`code_r0x1447782da`) |
+| `0x1a` | shares the `code_r0x1447782e0` tail with `0x21` |
+| `0x21` | calls the import thunk `data_144ec9988` (target `0x5e51d3e`) with 0 |
+| **`0x23`** | **the water pair: `0xA2` then `0xA1`** (above), after the `0x22` post |
+| shared tail | `[obj+0x28] = 1`, return 2 |
+
+**How the handler is reached — registration found (2026-11-29).** It is not a virtual method and has no `E8` caller; the
+single 4-byte RVA occurrence (`0x4778040`) is at `0x159cfd568`, i.e. the **`.pdata` entry**, not a dispatch table. The
+address is instead **loaded as a value** once: `0x14476aa26 LEA RBP,[0x144778040]` inside **`sub_14476a9e0`**
+(`.pdata 0x476a9e0..0x476adec`), which builds the state table on the stack. Every state contributes a **variant pair**
+chosen by the same flag (`TEST EAX,EAX` / `CMOVZ`):
+
+| state slot | default variant | alternative |
+|---|---|---|
+| `R15` | `0x144777c60` | `0x144788100` |
+| `RBP` | **`0x144778040`** | `0x144788440` |
+| `RSI` | `0x144778de0` | `0x1447887b0` |
+
+The table is handed to the engine's **`sll` state system** — the source path string `..\sll\state\state.c` is loaded at
+`0x14476ad57` (`data_144f34210`), and the same function calls the state registrar with the stack block
+(`0x14476aa6a MOV dword [rsp],0x780`). So the `0xA2` sender is a state handler of the sll state machine, installed with a
+normal/alternative variant — consistent with a load path that has two engine configurations.
+
+**What remains for the payload path.** The object at `[obj+8]` is injected: `+0x30` and `+0xc0` are the two posting
+interfaces (opcodes `0x22` and `0xA2`/`0xA1`), `+0x60` the flag byte, `+0x0` a version checked against `0x304` and
+`0x10000`. It is **not** `DAT_1462d6d58` (`rd3d::CRenderInterface`), whose `+0xb0/+0xb8/+0xc0` are per-thread counters
+(`ANNO1800-08` §4.1/§5). Naming that object is the remaining step; the sender, its state, and its registration are now
+all located.
+
 **Why the first scan could not see it.** Every check below looks for a `CMessageQueue::begin` site (`[vtbl+0x30]`,
 `EDX = opcode`). This sender uses a **different interface slot** — `[[obj+8]+0xc0][+0x20](obj, opcode)` — so a begin-only
 scan is blind to it by construction. The negatives below stand for that method, not for the message:

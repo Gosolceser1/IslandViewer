@@ -540,6 +540,8 @@ public sealed partial class Dx12Viewer
 				DrawProps(viewProjection, frustum, screenshot);
 				// ShaderID 8 MODEL parts queued by DrawProps, on the compiled model_pbr ModelDefault/sbModel.
 				DrawShippedModelPbr(aspect, viewProjection, rtv, dsv);
+				// ShaderID 0 CLOTH parts, compiled cloth.fx Default technique at their rest pose (RO-CLOTH: simulation absent).
+				DrawShippedCloth(aspect, viewProjection, rtv, dsv);
 			}
 			_gpu.Mark(GpuMark.OpaqueProps);
 			return true;

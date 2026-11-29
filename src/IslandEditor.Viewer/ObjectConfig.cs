@@ -1004,6 +1004,11 @@ public sealed class ObjectConfig
 			ModelWaterFields = Integer(material, "ShaderID") is ModelWaterShaderId or ModelGlassShaderId or ModelPbrShaderId
 				?material.Children.Where(child => child.Children.Count == 0).GroupBy(child => child.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Value.Trim(), StringComparer.Ordinal)
 				: null,
+			// ShaderID 0 = cloth.fx (catalogue §14): the compiled cloth pass selects its variant from these fields
+			// and writes cbMaterialCloth by RDEF name; absent fields take the effect's schema defaults.
+			ClothFields = Integer(material, "ShaderID") == 0
+				? material.Children.Where(child => child.Children.Count == 0).GroupBy(child => child.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Value.Trim(), StringComparer.Ordinal)
+				: null,
 			ModelWater = material.Child("Common [ModelWater]") == null ? null : new ModelWaterMaterial(
 				Float(material, "cFlowNormalIntensity") ?? 0f,
 				Float(material, "cWaterTexScale") ?? 1f,
@@ -1250,6 +1255,9 @@ public sealed record ObjectMaterial(
 
 	/// <summary>Every scalar field of a <c>ShaderID 7</c> (<c>model_water.fx</c>) or <c>ShaderID 2</c> (<c>model_glass.fx</c> on a MODEL) material by shipped name; null for other shaders.</summary>
 	public IReadOnlyDictionary<string, string>? ModelWaterFields { get; init; }
+
+	/// <summary>Every scalar field of a <c>ShaderID 0</c> (<c>cloth.fx</c>) material by shipped name; null otherwise.</summary>
+	public IReadOnlyDictionary<string, string>? ClothFields { get; init; }
 
 	/// <summary>Every scalar field of a <c>.cfg</c> <c>DECAL</c> <c>Type Terrain</c> material by shipped name (<c>decal_pbr.fx</c>); null otherwise.</summary>
 	public IReadOnlyDictionary<string, string>? DecalFields { get; init; }

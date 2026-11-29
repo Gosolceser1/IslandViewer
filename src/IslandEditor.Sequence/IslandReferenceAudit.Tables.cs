@@ -207,7 +207,7 @@ public static partial class IslandReferenceAudit
 		["prp|cPropNormalTex"] =
 			"resolved only for Type=Terrain or Plant with NORMAL_MAP_ENABLED (PropModels.cs); never bound through the model decode",
 		["cfg|CLOTH/FileName"] =
-			"counted and reported as a RenderOmission; cloth simulation not implemented (PlacementGraphic.cs:116-121)",
+			"drawn by the compiled cloth pass at its rest shape; the cloth simulation is the reported RenderOmission (Dx12Viewer.ShippedCloth)",
 		["cfg|anim/.rdm"] =
 			"animation clips are named in UndeclaredMeshPaths and never drawn (ObjectConfig.cs:74-81)",
 		["cfg|cSeparateAOTex"] =

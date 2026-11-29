@@ -1047,6 +1047,12 @@ public sealed class PropModel
 	public ObjectMaterial? ModelPbrMaterial { get; init; }
 
 	/// <summary>
+	/// A ShaderID 0 (<c>cloth.fx</c>) MODEL/CLOTH part's material; drawn by the compiled cloth pass at the
+	/// mesh's authored rest shape (the simulation is not advanced, reported as <c>RO-CLOTH</c>).
+	/// </summary>
+	public ObjectMaterial? ClothMaterial { get; init; }
+
+	/// <summary>
 	/// The <c>.cfg</c> <c>DECAL Type Terrain</c> material with its fields by name: the part draws with the compiled
 	/// <c>decal_pbr</c> variant (Rendering/Dx12Viewer.ShippedDecals.cs). Null otherwise.
 	/// </summary>

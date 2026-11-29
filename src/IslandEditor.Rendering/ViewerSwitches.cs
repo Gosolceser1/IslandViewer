@@ -73,6 +73,7 @@ internal static class ViewerSwitches
 		new("ISLAND_SHIPPED_INLAND", true, Kind.Feature, "draws inland water through the shipped effect"),
 		new("ISLAND_SHIPPED_INLAND_SSR", true, Kind.Feature, "screen-space reflections on the shipped inland water"),
 		new("ISLAND_SHIPPED_MODELPBR", true, Kind.Feature, "draws model_pbr props through the shipped effect"),
+		new("ISLAND_SHIPPED_CLOTH", true, Kind.Feature, "draws .cfg CLOTH parts through the compiled cloth.fx Default technique at their rest pose"),
 		new("ISLAND_SHIPPED_PLANTS", true, Kind.Feature, "draws plants through the shipped effect"),
 		new("ISLAND_SHIPPED_GRASS", true, Kind.Feature, "draws grass through the shipped effect"),
 		new("ISLAND_SHIPPED_TERRAIN", false, Kind.Feature, "draws terrain with the shipped TerrainDefault pass"),
@@ -283,6 +284,8 @@ internal static class ViewerSwitches
 	public static bool ShippedInlandSsr => NotZero("ISLAND_SHIPPED_INLAND_SSR");
 
 	public static bool ShippedModelPbr => NotZero("ISLAND_SHIPPED_MODELPBR");
+
+	public static bool ShippedCloth => NotZero("ISLAND_SHIPPED_CLOTH");
 
 	public static bool ShippedPlants => NotZero("ISLAND_SHIPPED_PLANTS");
 

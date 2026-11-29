@@ -485,6 +485,7 @@ public sealed partial class PropScene
 							ModelWaterMaterial = part.DecalGrid == null && material.ShaderId == ObjectConfig.ModelWaterShaderId && material.ModelWaterFields != null ? material : null,
 							ModelGlassMaterial = part.DecalGrid == null && part.Type.Length == 0 && material.ShaderId == ObjectConfig.ModelGlassShaderId && material.ModelWaterFields != null ? material : null,
 							ModelPbrMaterial = part.DecalGrid == null && part.Type.Length == 0 && material.ShaderId == ObjectConfig.ModelPbrShaderId && material.ModelWaterFields != null ? material : null,
+							ClothMaterial = part.DecalGrid == null && material.ShaderId == 0 && material.ClothFields != null ? material : null,
 							GlossFactorDisabled = material.ShaderId is ModelPbrShaderId or ModelDecalShaderId or ModelIconShaderId,
 							TerrainAdaption = terrainAdaption,
 						});

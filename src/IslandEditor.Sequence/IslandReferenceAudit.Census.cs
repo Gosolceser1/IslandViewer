@@ -47,7 +47,7 @@ public static partial class IslandReferenceAudit
 			if (family == "cfg" && field.Contains("/Clothes/", StringComparison.OrdinalIgnoreCase))
 			{
 				kind = null;
-				reason = "cloth mesh: counted and reported as a RenderOmission, never drawn (PlacementGraphic.cs:116-121)";
+				reason = "cloth mesh: drawn at rest by the compiled cloth pass (Dx12Viewer.ShippedCloth); the simulation is the RenderOmission";
 				return false;
 			}
 			if (family == "cfg" && field.Contains("/Animations/", StringComparison.OrdinalIgnoreCase))

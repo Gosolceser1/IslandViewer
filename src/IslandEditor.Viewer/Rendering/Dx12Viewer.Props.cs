@@ -374,6 +374,7 @@ public sealed partial class Dx12Viewer
 			CreateShippedModelWater(props, textureResource, normalResource);
 			CreateShippedModelGlass(props, textureResource, normalResource);
 			CreateShippedModelPbr(props, textureResource, normalResource);
+		CreateShippedCloth(props, textureResource, normalResource);
 			CreateShippedDecals(props, textureResource, normalResource);
 			CreateCutoutVolumes(props);
 			// Grass is a different shipped effect (prop_grass, not prop_plant), with its own family,
@@ -878,6 +879,12 @@ public sealed partial class Dx12Viewer
 				continue;
 			}
 			if (!decalPass && mesh.ModelGlass != null && QueueShippedModelGlass(mesh, instance, fade.Level))
+			{
+				drawn++;
+				continue;
+			}
+			// ShaderID 0 CLOTH parts draw in the compiled cloth pass after the models (Dx12Viewer.ShippedCloth.cs).
+			if (!decalPass && mesh.ShippedCloth != null)
 			{
 				drawn++;
 				continue;

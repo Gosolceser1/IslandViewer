@@ -212,8 +212,8 @@ public sealed class PlacementGraphic
 		}
 		if (config.ClothCount > 0)
 		{
-			// CLOTH names a .rdm and is drawn at its authored rest shape; the simulation and the cloth shader are absent.
-			Console.WriteLine($"RenderOmission  placement cloth: {path} has {config.ClothCount} CLOTH node(s), drawn at their rest shape with the model shader; the cloth simulation and shipped cloth shader are not implemented");
+			// CLOTH names a .rdm; the compiled cloth.fx Default pass draws it at its authored rest shape (Dx12Viewer.ShippedCloth).
+			Console.WriteLine($"RenderOmission  placement cloth: {path} has {config.ClothCount} CLOTH node(s), drawn by the compiled cloth pass at their rest pose; the cloth simulation (wind, gravity, collision) is not advanced");
 		}
 		if (config.NonDrawableType != null
 			&& config.Models.Count == 0
@@ -352,7 +352,7 @@ public sealed class PlacementGraphic
 			material.DiffuseColor,
 			// A .prp material without a diffuse key has nothing to sample; binding the white 1x1 default
 			// leaves cDiffuseColor as the albedo, which is what the prop path already does.
-			DiffuseEnabled: material.DiffusePath != null,
+			DiffuseEnabled: material.DiffuseEnabled,
 			NormalEnabled: isModelFamily ? material.ModelNormalEnabled : isPlant && material.NormalMapEnabled,
 			MetallicEnabled: isModelFamily && material.MetallicEnabled && material.MetallicPath != null,
 			material.AlphaRef,

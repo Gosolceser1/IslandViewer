@@ -767,6 +767,9 @@ public sealed partial class Dx12Viewer : IDisposable
 		public bool FromPropDocument { get; init; }
 		/// <summary>The MATERIAL's <c>WATER_CUTOUT_ENABLED</c>: the fallback PSO writes the ocean cut-out stencil.</summary>
 		public bool WaterCutout { get; init; }
+		/// <summary>The compiled cloth.fx Default pass of this ShaderID 0 part (Rendering/Dx12Viewer.ShippedCloth.cs).</summary>
+		public ShippedModelMesh1800? ShippedCloth { get; set; }
+
 		/// <summary>The shipped coarser levels by level (slot 0 is the mesh's own buffers); null with no ladder.</summary>
 		public PropLevelBuffers?[]? Levels { get; init; }
 
@@ -1733,6 +1736,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		DisposeShippedModelWater();
 		DisposeShippedModelGlass();
 		DisposeShippedModelPbr();
+		DisposeShippedCloth();
 		DisposeShippedDecals();
 		DisposeCutoutVolumes();
 		DisposeShippedTerrainBake();

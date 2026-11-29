@@ -87,8 +87,8 @@ public static class ObjectConfigInspector
 			string label = node.Child("Name")?.Value is { Length: > 0 } named ? named : node.Child("FileName")?.Value ?? string.Empty;
 			(InfoLineKind kind, string state) = isParticle
 				? Particle(node, played.GetValueOrDefault(index))
-				: Attachment(type, node, cfgPath, parsed.Config);
-			attachmentLines.Add(new InfoEntry(kind, type.ToLowerInvariant(), label.Length > 0 ? $"{label}: {state}" : state, "reader"));
+				: Attachment(type, node, cfgPath, parsed.Config, read);
+			attachmentLines.Add(new InfoEntry(kind, type.ToLowerInvariant(), label.Length > 0 ? $"{label}: {state}" : state, kind == InfoLineKind.Note ? "known" : "reader"));
 		}
 		result.AddRange(Fold(attachmentLines));
 		if (attachments == 0)
@@ -176,7 +176,7 @@ public static class ObjectConfigInspector
 			.ToArray();
 		string bits = list.Length == 0 ? "no transformer" : string.Join(", ", list.Select(t => $"{t.Type} Conditions {t.Field("Conditions") ?? "(absent)"}"));
 		return ParticleGate.Of(list, playing, drawable: false, ParticleGate.ObjectState.Placed) is { } held
-			? (InfoLineKind.Warn, $"held by the state gate at {ParticleGate.ObjectState.Placed}: {held}")
+			? (InfoLineKind.Note, $"held by the state gate at {ParticleGate.ObjectState.Placed}: {held}; the engine also leaves it off at this object state")
 			: (InfoLineKind.Ok, $"emitted by the particle pass at {ParticleGate.ObjectState.Placed} ({bits})");
 	}
 
@@ -227,12 +227,29 @@ public static class ObjectConfigInspector
 	}
 
 	/// <summary>Draw state of one non-geometry config, from what ObjectConfig and the placement load record.</summary>
-	private static (InfoLineKind, string) Attachment(string type, PropNode node, string path, ObjectConfig? config)
+	private static (InfoLineKind, string) Attachment(string type, PropNode node, string path, ObjectConfig? config, Func<string, byte[]?> read)
 	{
 		switch (type)
 		{
 			case "CLOTH":
-				return (InfoLineKind.Warn, "drawn like a MODEL (ObjectModel.IsCloth); the cloth simulation is not implemented (RenderOmission)");
+				return (InfoLineKind.Note, "drawn by the compiled cloth.fx pass at its rest shape (ObjectModel.IsCloth, Dx12Viewer.ShippedCloth); the cloth simulation is a known viewer limitation (RenderOmission)");
+			case "ANIMATION":
+				string clipPath = (node.Child("FileName")?.Value ?? string.Empty).Replace('\\', '/').Trim();
+				if (clipPath.Length == 0)
+				{
+					return (InfoLineKind.Warn, "animation clip has no FileName; the cfg cannot resolve it");
+				}
+				byte[]? clipBytes = read(clipPath);
+				if (clipBytes == null)
+				{
+					return (InfoLineKind.Warn, $"animation clip {clipPath} is not in the data source");
+				}
+				RdmAnimation? clip = RdmAnimation.Read(clipBytes, clipPath, out string clipError);
+				return clip == null
+					? (InfoLineKind.Warn, $"animation clip {clipPath} is not decodable: {clipError}")
+					: (InfoLineKind.Note, $"animation clip read: {clip.Objects.Count} object(s), {clip.Joints.Count} track(s) on the first, {clip.Duration:0.###} s at {clip.FramesPerSecond} fps, {clip.Objects[0].KeyCount} key(s); pose composition is blocked on the missing full inverse-bind matrix (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md section 7.4b), so the model is drawn in its rest pose");
+			case "SEQUENCE":
+				return (InfoLineKind.Note, "sequence state machine: it selects animation/particle state but is not a drawable surface; the viewer does not run the track timeline (known limitation)");
 			case "DECAL":
 				string decalType = node.Child("Type")?.Value ?? ObjectInspector.Missing;
 				return decalType == "Terrain" && config?.Decals.Count > 0

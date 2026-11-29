@@ -10796,7 +10796,7 @@ Read on `ghproj_anim` (`Anno1800.exe` sha256 `c323fd6b…a1e7`). Replaces the on
 
 So the message is `{desc14, set5, flag}` — 14 floats, not the 12 §A20 #20 records — and the flag selects which of two adjacent five-dword wave sets is overwritten. The 14 floats are the block the sim constructor `FUN_141d157b0` also writes (`0x141d157f2..0x141d15868`: patch, `1/256`, choppy, Perlin size/speed/amplitude/gradient/octave, §E6.1); set A is the constructor's `{0.33, 250, 1, 1000, 0}` and set B its `{0.35, 900, 0.3, 1000, 13}` (`sim+0x38` / `sim+0x4c`, §E6.1 table indices 14-18 / 19-23). The 360 countdown is armed when `desc[0]`/`desc[2]` change (only those two of the 14 are compared) or when a set-A value changes; a set-B-only change marks dirty without arming it.
 
-**Sender: FOUND (2026-11-29, Ghidra on the analysed exe) — and it does not use `begin`.** `FUN_144778040` is a
+**Sender: FOUND (2026-11-29, BN `view_1`) — and it does not use `begin`.** `FUN_144778040` is a
 session-state handler: it switches on `[obj+0x5c]` (states `0x13..0x2a`, jump table `0x144783b0`) and in **case `0x23`**
 posts the two water messages back-to-back:
 
@@ -10841,7 +10841,12 @@ chosen by the same flag (`TEST EAX,EAX` / `CMOVZ`):
 |---|---|---|
 | `R15` | `0x144777c60` | `0x144788100` |
 | `RBP` | **`0x144778040`** | `0x144788440` |
-| `RSI` | `0x144778de0` | `0x1447887b0` |
+| `R14` | `0x144778410` | `0x1447887b0` |
+| `RSI` | `0x144778de0` | `0x144789440` |
+
+(BN disassembly of `sub_14476a9e0`: `0x14476aa16 lea r15,[sub_144777c60]`, `0x14476aa26 lea rbp,[sub_144778040]`,
+`0x14476aa31 lea r14,[sub_144778410]`, `0x14476aa43 lea rsi,[sub_144778de0]`, with the four `cmove` alternatives
+`sub_144788100` / `sub_144788440` / `sub_1447887b0` / `sub_144789440`.)
 
 The table is handed to the engine's **`sll` state system** — the source path string `..\sll\state\state.c` is loaded at
 `0x14476ad57` (`data_144f34210`), and the same function calls the state registrar with the stack block
@@ -10931,25 +10936,32 @@ state-0x23 post above (`FUN_144778040` case `0x23`). The transition machinery is
 
 **Where the five values come from (round 2, same day).** `manager+0x140` is not a loose field block: the constructor `FUN_141ec2320` (which stores the global at `141ec2423`) builds a descriptor sub-object there (`141ec2399 ADD RCX,0x140` / `141ec23a0 CALL 0x141c6ea30`). That initialiser writes the defaults:
 
-**Class identity (2026-11-29).** The manager is no longer unnamed: `sub_141ec2320` writes the base vtables and then
-`.?AVZJE::\`vftable'` into `[manager+0]` (`141ec232c`/`141ec2336`/`141ec2340` `LEA RAX,[…vftable]` + `MOV [RCX],RAX`),
-with a secondary vtable at `[manager+8]`. Ghidra decompiles the same writes as `*param_1 = &UNK_1452067c8; param_1[1] =
-&UNK_145206710`, i.e. **class `AVZJE` (multiple inheritance)**. The descriptor initialiser call is confirmed at
-`141ec23a0 → 0x141c6ea30` (entry `SUB RSP,0x18`), so the defaults path is fully accounted for; only the ambient → manager
-copy remains open.
+**Class identity (2026-11-29, BN).** `sub_141ec2320` writes the vtable sequence; BN decompiles it as:
 
-Caller census of the shared initialiser `0x141c6ea30` (`ghidra.ps1 callers`, byte scan): four hits, of which **two are
-real** — `141ec23a0` (the manager constructor, `RCX = manager+0x140`) and `14f9070d9` (the `.text1` ambient apply,
-`RCX = ambient+0xb30`). The other two (`141c6fb10`, `141c3e226`) fall on misaligned bytes — linear disassembly at those
-offsets decodes as garbage (`ADC [RAX-0x75],CL`, `POP RSP`) and they are **not** counted as callers. So the initialiser
-has exactly the two descriptor users already known; it does not perform the manager copy either.
+```
+*arg1 = &.?AVZJS::`vftable';
+*arg1 = &.?AVBADM::`vftable'{for `.?AVZJS'};
+arg1[1] = &.?AVBADM::`vftable'{for `.?AVZJE'};
+data_1462bc748 = arg1;
+```
+
+So the manager is **class `BADM`** (bases `ZJS` and `ZJE`), and the global at `0x1462bc748` receives the object. An earlier
+note read the class as `AVZJE` from a vtable cross-reference list; BN's decompile of the constructor is authoritative and
+the class is `BADM`. The descriptor initialiser call is `141ec23a0 → 0x141c6ea30`.
+
+Caller census of the shared initialiser `0x141c6ea30` (**BN `callers`, real xrefs, not a byte scan**): exactly **two** —
+`0x141ec23a0` in `sub_141ec2320` (the manager constructor, `RCX = manager+0x140`) and `0x14f9070d9` in `sub_14f906fc0`
+(the ambient apply, `RCX = ambient+0xb30`). An earlier byte scan reported four hits; the other two (`141c6fb10`,
+`141c3e226`) land on misaligned bytes and are **not** callers. So the initialiser has exactly the two descriptor users
+already known; it does not perform the manager copy either.
 
 **Do we even expect a copy? (2026-11-29).** The evidence now points to **no**: the manager descriptor is initialised
 from the constructor's literals (`0.5, 1.0, 850, 0.3, 13, 12, 10, 3.5, 1`), no function that names the manager writes
 `+0x140` (34 decompiled), the shared initialiser only writes `manager+0x140` at construction and `ambient+0xb30` in the
-ambient apply, and the per-frame path only **reads** `manager+0x140` (comparator in `FUN_141ec4e80`) and copies
-`manager→sim` (`0x141d17630`). The ambient descriptor therefore stays with the ambient object and feeds the scattering
-blocks; nothing observed copies it into the water manager.
+ambient apply, and the per-frame path's candidate access (`FUN_141ec4e80`) is **unconfirmed in BN**: its `[rbp+0x140]`
+store is a frame local, and the "comparator" reading came from a Ghidra decompile. What is solid is `manager→sim`:
+`0x141d17630` copies `manager+0x140..+0x150` into the sim. The ambient descriptor therefore stays with the ambient object
+and feeds the scattering blocks.
 
 A displacement-level scan for other `+0xb30` users was attempted and **discarded**: 111 byte hits in 69 functions, but
 instruction-aligned spot checks decode as garbage (`AND EAX,[RAX]`, `IRETD`) — the hits are disp32-shaped bytes inside
@@ -10974,8 +10986,12 @@ The **copy** `ambient+0xb30 → manager+0x140` is not in the readable code: the 
 
 - RIP-relative scan for the manager global: **66 references in 34 functions**; all 34 decompiled (`bn_function_decompile`) — **no store into `+0x140..+0x16c`** in any of them.
 - Byte-level store scan for vector stores into that offset (`0F 11`/`0F 29` with `mod = 10` and `disp32 = 0x140`, any register): **102 sites** in `.text`/`.text1`, **none inside those 34 functions**.
-- Ghidra sees the tail that Binary Ninja splits (`0x141ec525d` is inside `FUN_141ec4e80` in Ghidra, but BN has no function covering that address). Its decompile shows the descriptor used as a **comparator**, not a destination:
-  `(manager->0x140 != live->0x4c) || (live->0x4c = src->0x140)` — the manager field is read for change detection and the write goes to a live/local struct.
+- **BN covers the whole tail** (`at 0x141ec525d` → `sub_141ec4e80 (0x141ec4e80..0x141ec5347)`); the earlier
+  `function_not_found` was the MCP's exact-start requirement, not missing analysis. The `movups [rbp+0x140]` at
+  `0x141ec525d` is a **frame local**, not the manager: the prologue sets `lea rbp,[rax-0x798]`, and BN names the target
+  `var_658_1`. BN's decompile (173 lines) contains no `arg1+0x140` or `0x1462bc748` access. The "comparator" reading
+  (`manager->0x140 != live->0x4c`) came from a Ghidra decompile and is therefore **not confirmed in BN** — treat it as
+  unverified until re-read in BN.
 - The global is a **pointer**: `0x141ec2400` decompiles to `puRam00000001462bc748 = param_1`, so `manager+0x140` means `(*0x1462bc748)+0x140`, not a field of the static.
 
 So the arrow is still open, but bounded: the copy into `manager+0x140` is not in any function that names the manager, and within those functions the field is only ever compared. Tooling note: for this function the Ghidra decompiler covers the region BN splits — use it when the BN function ends early.

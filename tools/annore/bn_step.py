@@ -160,28 +160,44 @@ def main(argv):
         return 0
 
     if op == "at":
-        # Resolve the function that contains an address, using bn_function_list queries
-        # (the MCP function tools require exact function starts).
+        # Resolve the function that contains an address. bn_function_list is address-sorted and
+        # paged, and the function tools require exact starts, so binary-search the list: this
+        # works for named and unnamed functions alike.
         if len(argv) < 2:
             print("usage: bn_step.py at <address>")
             return 1
         want = int(argv[1], 16)
-        digits = "%x" % want
-        for n in (10, 9, 8, 7, 6, 5):
-            prefix = digits[:n]
-            text = mcp.call("bn_function_list", {"query": "sub_" + prefix, "limit": 500})
+
+        first = mcp.call("bn_function_list", {"limit": 1, "offset": 0})
+        total = 0
+        for line in first.splitlines():
+            if line.startswith("total:"):
+                total = int(line.split(":", 1)[1])
+        if not total:
+            print("function list unavailable", file=sys.stderr)
+            return 2
+
+        lo, hi = 0, total - 1
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            text = mcp.call("bn_function_list", {"limit": 1, "offset": mid})
+            got = None
             for line in text.splitlines():
-                if not line.startswith("| 0x"):
-                    continue
-                cells = [c.strip() for c in line.strip("|").split("|")]
-                try:
-                    lo, hi = int(cells[4], 16), int(cells[5], 16)
-                except (IndexError, ValueError):
-                    continue
-                if lo <= want <= hi:
-                    print("%s (%s..%s) %s" % (cells[2], cells[4], cells[5], cells[6]))
-                    return 0
-        print("no function contains 0x%x (searched name prefixes of 5..10 hex digits)" % want)
+                if line.startswith("| 0x"):
+                    cells = [c.strip() for c in line.strip("|").split("|")]
+                    got = (int(cells[4], 16), int(cells[5], 16), cells[2], cells[4], cells[5], cells[6])
+                    break
+            if not got:
+                break
+            start, end, name, los, his, sig = got
+            if want < start:
+                hi = mid - 1
+            elif want > end:
+                lo = mid + 1
+            else:
+                print("%s (%s..%s) %s" % (name, los, his, sig))
+                return 0
+        print("no function contains 0x%x (%d functions searched by address)" % (want, total))
         return 1
 
     if op not in OPS:

@@ -603,3 +603,21 @@ address	label	confidence	evidence	doc
 0x140c67540	grid cell subtype == 9 test	structure	same cell lookup, tests [[id<<6]+0x278+0x22] == 9	ENGINE-FUNCTION-INVENTORY §14.62
 0x141105770	field selector by mode	structure	selects the compared field by arg2 (0 -> +0x44, 2 -> +0x18) on two objects and compares them	ENGINE-FUNCTION-INVENTORY §14.62
 0x141d30960	record writer gated by state 0xe/0xf	structure	when ([+0x28]-0xe) <= 1, writes arg3..arg6 into bytes +8/+9/+0xa/+0xb of the record at [+0x48]	ENGINE-FUNCTION-INVENTORY §14.62
+0x141d2f220	guarded multi-field access with vector count	structure	null-guards [+0x38], [+0x58] and the [+0x60..+0x68) count before reading the first element of the vector	ENGINE-FUNCTION-INVENTORY §14.63
+0x140c67200	grid cell packed-word bit 0 test	structure	same cell lookup as the other 0x140c67 family members, testing bit 0 (& 1) of the packed word	ENGINE-FUNCTION-INVENTORY §14.63
+0x14149ff80	removes an 8-stride record (backward shift)	structure	shifts the 8-byte records after arg2+8 backward by one slot	ENGINE-FUNCTION-INVENTORY §14.63
+0x140a821d0	bucket-chain lookup by int key	structure	bucket = ((mask & arg3) << 4) + [+0x18], then walks the chain comparing *arg2 with [node+0x10]	ENGINE-FUNCTION-INVENTORY §14.63
+0x140f642a0	counts int32 occurrences in an array	structure	counts matches of arg2 over the int32 vector [+0x30..+0x38), clamped to arg3 entries	ENGINE-FUNCTION-INVENTORY §14.63
+0x141c9bdf0	clamped ratio against the ambient object	structure	computes ([*0x4d60 + 0x34] - arg2) / arg3 and clamps it into [0, 1]	ENGINE-FUNCTION-INVENTORY §14.63
+0x141fc8930	counter update by mode with clamp	structure	mode 0 sets [+0x18], mode 1 adds, mode 2 adds [+0x10]+arg2; clamps the result into [0, [+0x10]]	ENGINE-FUNCTION-INVENTORY §14.63
+0x140b06310	counts non-matching 0xc-stride records	structure	counts the records in [+0x18..+0x20) (0xc stride) whose [0] differs from the global at 0x72	ENGINE-FUNCTION-INVENTORY §14.63
+0x1402ef6c0	indexed 0x38 record accessor (returning +0x28)	structure	magic 0x4924924924924925 divides the span by 0x38; returns record[+0x28] when record[+0x10] is set (sibling of 0x1402ef870)	ENGINE-FUNCTION-INVENTORY §14.63
+0x141046d80	predicate scanning two 0x68-stride ranges	structure	true when [+0x28] > 0 or either 0x68-stride range contains an element with a zero [+0x4e]	ENGINE-FUNCTION-INVENTORY §14.63
+0x140a6cb90	ordered-map lower-bound returning node+0x20	structure	descends the map at [+0x410] by the key at node+0x1c and returns &node[4] (=+0x20)	ENGINE-FUNCTION-INVENTORY §14.63
+0x14110b000	ring-buffer write with count tracking	structure	writes *arg2 at arg1[4], advances by 4, wraps to *arg1 when the cursor reaches arg1[1], and tracks the count at arg1[5]	ENGINE-FUNCTION-INVENTORY §14.63
+0x1400d4fa0	FNV-1a 64 over a range (2-byte words)	confirmed	initial value -0x340d631b7bdddcdb (= 0xcbf29ce484222325) and (hash ^ word) * 0x100000001b3 over 2-byte words	ENGINE-FUNCTION-INVENTORY §14.63
+0x141176270	sum of flags over a pointer vector	structure	returns [+0x58], plus [+0x5c] when any element has [+0x11] set	ENGINE-FUNCTION-INVENTORY §14.63
+0x140e4bb20	index lookup in a 0x38-stride vector	structure	walks [+0x58..+0x60) step 0x38 for the record whose [+0x10] == arg2, returning -1 when absent	ENGINE-FUNCTION-INVENTORY §14.63
+0x1400d62c0	bracket detection after two chars	structure	skips two int16 and tests the &8/&0x10 flags against 0x28/0x7b, sibling of 0x140150b10	ENGINE-FUNCTION-INVENTORY §14.63
+0x1413b6b20	conditional record copy with validity flag	structure	copies the fields and sets arg1[5] only when the source has it, else zeroes the flag	ENGINE-FUNCTION-INVENTORY §14.63
+0x140e4bad0	indexed 0x38 record accessor (sibling)	structure	magic 0x4924924924924925 divides the span by 0x38; indexes arg2*0x38	ENGINE-FUNCTION-INVENTORY §14.63

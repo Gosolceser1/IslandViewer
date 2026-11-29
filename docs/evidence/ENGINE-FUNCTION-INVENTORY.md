@@ -1603,6 +1603,32 @@ Ledger **394 → 376**.
 The four `0x140c67…` rows are one family — identical cell lookup, different bit of the packed word — and the two
 `confirmed` rows are pinned by their constants (size thresholds, ASCII `f`/`n`/`r`). Ledger **376 → 358**.
 
+### 14.63 Continued — three batches, 18 rows (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x141d2f220` | guarded multi-field access with vector count | structure |
+| `0x140c67200` | grid cell packed-word **bit 0** test | structure |
+| `0x14149ff80` | removes an 8-stride record (backward shift) | structure |
+| `0x140a821d0` | bucket-chain lookup by int key | structure |
+| `0x140f642a0` | counts int32 occurrences in an array | structure |
+| `0x141c9bdf0` | clamped ratio against the ambient object (`0x4d60+0x34`) | structure |
+| `0x141fc8930` | counter update by mode with clamp | structure |
+| `0x140b06310` | counts non-matching 0xc-stride records | structure |
+| `0x1402ef6c0` | indexed 0x38 record accessor (returning `+0x28`) | structure |
+| `0x141046d80` | predicate scanning two 0x68-stride ranges | structure |
+| `0x140a6cb90` | ordered-map lower-bound returning `node+0x20` | structure |
+| `0x14110b000` | ring-buffer write with count tracking | structure |
+| `0x1400d4fa0` | **FNV-1a 64 over a range** (2-byte words) | **confirmed** |
+| `0x141176270` | sum of flags over a pointer vector | structure |
+| `0x140e4bb20` | index lookup in a 0x38-stride vector | structure |
+| `0x1400d62c0` | bracket detection after two chars | structure |
+| `0x1413b6b20` | conditional record copy with validity flag | structure |
+| `0x140e4bad0` | indexed 0x38 record accessor (sibling) | structure |
+
+Another FNV instance is the notable row: initial value `-0x340d631b7bdddcdb` is `0xcbf29ce484222325` as a signed
+constant, so it is the same 64-bit variant as §14.28/§14.35. Ledger **358 → 340**.
+
 ## Appendix — generator source
 
 ```python

@@ -441,3 +441,9 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x140e3b610	sums [node[5]+0xe] across all tree nodes	structurewalks the MSVC map (_Isnil +0x19) accumulating the byte at [[node+0x28]+0xe]	ENGINE-FUNCTION-INVENTORY §14.42
 0x140da1ac0	binary search over 0x24-stride entries returning a float	structuremagic 0xe38e38e38e38e39 derives the count; halves the array and returns a float per matching entry	ENGINE-FUNCTION-INVENTORY §14.42
 0x140da1b70	binary search over 0x24-stride entries returning a float (variant)	structuresame search and magic as 0x140da1ac0 with a different post-match branch	ENGINE-FUNCTION-INVENTORY §14.42
+0x140ae0de0	ordered-map membership test by composite key (+0x1c/+0x22)	structureRB-tree descent with the key (([+0x22]<<16 | node[4]) <<32 | [+0x1c]) and a lower/upper bound check returning 1 on hit	ENGINE-FUNCTION-INVENTORY §14.43
+0x140e6aa60	copies 0x40-stride records	structurecopies 0x40-byte records from arg1+0x10 forward until arg2	ENGINE-FUNCTION-INVENTORY §14.43
+0x140c2c620	ordered-map lower-bound by composite key (+0x24/+0x26)	structureRB-tree descent with the key (([+0x26]<<16 | [+0x24]) <<32 | node[4]) returning the lower-bound node	ENGINE-FUNCTION-INVENTORY §14.43
+0x14142f460	binary search over 0x208-stride entries by char key	structuremagic 0xfc0fc0fc0fc0fc1 derives the count; halves the 0x208-stride array comparing a char with arg2	ENGINE-FUNCTION-INVENTORY §14.43
+0x140d8b4d0	initialises records to 0 / -1.0f	structurewrites 0 and 0xbf800000 (-1.0f) into successive records in a counted loop	ENGINE-FUNCTION-INVENTORY §14.43
+0x140e43670	stores TLS/global timestamp at +0x98	structurewhen arg2 is set, picks the TLS clock or global 0x78+0x64 and stores it at [arg1+0x98]	ENGINE-FUNCTION-INVENTORY §14.43

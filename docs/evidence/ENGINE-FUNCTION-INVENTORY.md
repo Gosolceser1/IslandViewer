@@ -1256,6 +1256,21 @@ Ledger **544 → 538**.
 
 Ledger **538 → 532**.
 
+### 14.43 Round 21 — six more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x140ae0de0` | ordered-map membership test by composite key (`+0x1c`/`+0x22`) | structure | RB-tree descent with `(([+0x22]<<16 \| node[4]) <<32 \| [+0x1c])` plus a bound check returning 1 on hit |
+| `0x140e6aa60` | copies 0x40-stride records | structure | copies 0x40-byte records from `arg1+0x10` forward until `arg2` |
+| `0x140c2c620` | ordered-map lower-bound by composite key (`+0x24`/`+0x26`) | structure | RB-tree descent with `(([+0x26]<<16 \| [+0x24]) <<32 \| node[4])`, returning the lower-bound node |
+| `0x14142f460` | binary search over 0x208-stride entries by char key | structure | magic `0xfc0fc0fc0fc0fc1` derives the count |
+| `0x140d8b4d0` | initialises records to 0 / `-1.0f` | structure | writes 0 and `0xbf800000` in a counted loop |
+| `0x140e43670` | stores TLS/global timestamp at `+0x98` | structure | TLS clock or global `0x78+0x64`, gated by `arg2` |
+
+The composite-key family is now **five members** spanning hash maps and trees with three different field-offset
+triples (`+0x10/+0x14/+0x16`, `+0x1c/+0x22`, `+0x24/+0x26`) — consistent with one template instantiated for several key
+types, though only the packing is proven. Ledger **532 → 526**.
+
 ## Appendix — generator source
 
 ```python

@@ -950,6 +950,22 @@ The 51 trivial rows were closed immediately as **confirmed default overrides** �
 itself, and no purpose is invented for them. Ledger **904 → 853**. The 853 rows with bodies carry a snippet for
 triage; that is the reading queue for the next rounds.
 
+### 14.25 Identical-body groups — 99 default overrides closed (2026-11-28)
+
+`tools/annore/bn_body_groups.py` decompiles every ledger row, normalises the body (hex addresses → `0xN`,
+whitespace collapsed) and hashes it. The 853 rows give **693 distinct bodies**, and **198 rows sit in groups of more
+than one**. Identical normalised bodies mean the same code modulo addresses — that is evidence; a shared first
+statement would not be.
+
+| representative | group | body | label |
+|---|---:|---|---|
+| `0x140351fc0` | 53 | `int64_t result = 0; result = 0; return result;` | default override returning zero |
+| `0x1403f25a0` | 26 | `return nullptr;` | default override returning nullptr |
+| `0x1403f2580` | 20 | `int512_t result; result = {0}; return result;` | default override returning a zeroed 512-bit value |
+
+All 99 members were closed as `confirmed` default overrides; each row cites its representative and the body hash.
+Ledger **853 → 754**. The remaining groups (2–8 members each) are the next candidates.
+
 ## Appendix — generator source
 
 ```python

@@ -435,3 +435,9 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x1410ef9e0	binary search over 0x20-stride entries	structurehalving search over [arg1+0x78..+0x80) with 0x20-stride entries (i*8 int32) comparing with arg2	ENGINE-FUNCTION-INVENTORY §14.41
 0x140da1330	binary search over 0x24-stride entries	structuremagic 0xe38e38e38e38e39 derives the element count; indexes i*0x12 int32 and takes the arg3 flag into account	ENGINE-FUNCTION-INVENTORY §14.41
 0x140df3d00	timestamp fallback (TLS time or global+0x64)	structurewhen [+0x1e8] and its [+8] are set with [+0x1f0] < 1 and [+0x168] > 0, returns the TLS clock or global 0x78 + 0x64	ENGINE-FUNCTION-INVENTORY §14.41
+0x144033c00	state transition with 0xffffffff sentinel	structureguards on [arg1+0x28] and its [+0x60], treats 0xffffffff as unset and (value & 0xfffffffd) as flag group, then sets *arg3 to 1	ENGINE-FUNCTION-INVENTORY §14.42
+0x141a50350	int32 to float coordinate conversion (+0.5)	structureconverts both int32 arguments to float, adds 0.5f and transforms them through the object at [+0xb8] ([+0x10]/[+0x18])	ENGINE-FUNCTION-INVENTORY §14.42
+0x14106c4d0	copies a transform block into a snapshot	structurecopies [rcx+0x94/+0xa4/+0xb4/+0xbc] into [rcx+0x10/+0x20/+0x30/+0x38] and repeats the pattern for the second half	ENGINE-FUNCTION-INVENTORY §14.42
+0x140e3b610	sums [node[5]+0xe] across all tree nodes	structurewalks the MSVC map (_Isnil +0x19) accumulating the byte at [[node+0x28]+0xe]	ENGINE-FUNCTION-INVENTORY §14.42
+0x140da1ac0	binary search over 0x24-stride entries returning a float	structuremagic 0xe38e38e38e38e39 derives the count; halves the array and returns a float per matching entry	ENGINE-FUNCTION-INVENTORY §14.42
+0x140da1b70	binary search over 0x24-stride entries returning a float (variant)	structuresame search and magic as 0x140da1ac0 with a different post-match branch	ENGINE-FUNCTION-INVENTORY §14.42

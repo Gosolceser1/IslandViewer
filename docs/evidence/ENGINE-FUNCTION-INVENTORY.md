@@ -1243,6 +1243,19 @@ Ledger **550 → 544**.
 
 Ledger **544 → 538**.
 
+### 14.42 Round 20 — six more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x144033c00` | state transition with `0xffffffff` sentinel | structure | guards `[arg1+0x28]`/`[+0x60]`; treats `0xffffffff` as unset and `(value & 0xfffffffd)` as a flag group, then sets `*arg3 = 1` |
+| `0x141a50350` | int32 → float coordinate conversion (+0.5) | structure | converts both int32 args to float, adds `0.5f`, transforms through the object at `[+0xb8]` (`[+0x10]`/`[+0x18]`) |
+| `0x14106c4d0` | copies a transform block into a snapshot | structure | copies `[+0x94/+0xa4/+0xb4/+0xbc]` into `[+0x10/+0x20/+0x30/+0x38]`, repeated for the second half |
+| `0x140e3b610` | sums `[node[5]+0xe]` across all tree nodes | structure | walks the MSVC map (`_Isnil +0x19`) accumulating that byte |
+| `0x140da1ac0` | binary search over 0x24-stride entries returning a float | structure | magic `0xe38e38e38e38e39` derives the count |
+| `0x140da1b70` | binary search over 0x24-stride entries returning a float (variant) | structure | same search and magic as `0x140da1ac0`, different post-match branch |
+
+Ledger **538 → 532**.
+
 ## Appendix — generator source
 
 ```python

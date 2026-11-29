@@ -93,3 +93,9 @@ dist
 external
 workspace
 
+
+# Regenerated function censuses (large; see docs/evidence/ENGINE-FUNCTION-INVENTORY.md section 13)
+docs/generated/anno1800-functions-bn.tsv
+docs/generated/anno1800-functions-gap.tsv
+docs/generated/anno1800-functions-gap-bn-suspect.tsv
+docs/generated/anno1800-functions-gap-pdata-only.tsv

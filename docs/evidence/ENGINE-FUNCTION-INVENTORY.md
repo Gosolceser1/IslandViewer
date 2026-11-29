@@ -388,6 +388,58 @@ reader (`rd3d::CTerrainIsland::SerializeBinary`). The inventory finds it by addr
 from the log strings, and gives it size 5,075 and 2 direct
 callers without being told any of that.
 
+## 13. Binary Ninja cross-check (2026-11-28) — BN covers the whole table
+
+The `.pdata` inventory answers "what does the exception table declare", not "what functions exist": leaf
+functions and thunks need no unwind entry. A fully analysed Binary Ninja database of the same image
+(`bn_binary_view_triage`: 349,785 functions, 443,421 symbols, analysis idle, MCP at `127.0.0.1:24642`) was
+exported and joined against the table:
+
+| | count |
+|---|---:|
+| BN functions | 349,785 |
+| BN functions with a sane extent (≤ 64 KiB; the largest real body is 55,876 B) | 348,353 |
+| BN functions whose extent is a detection artifact (> 64 KiB) | 1,432 |
+| `.pdata` entries | 279,568 |
+| `.pdata` entries covered by a BN function | **279,568 (100%)** |
+| `.pdata` entries with no BN function at all | **0** |
+| BN functions with no `.pdata` entry inside (additions) | 135,310 |
+
+The 135,310 additions by kind: 118,839 leaf/1-block, 9,961 thunks, 6,417 multi-block, 93 exported. The
+6,417 multi-block ones (3,924 with more than 3 basic blocks) are the only class that can be undocumented
+engine logic — `docs/generated/anno1800-functions-gap.tsv`, largest first:
+
+```
+0x144a38a80  sub_144a38b81  bb=44   size=6513  .text
+0x140321d50  sub_140321d50  bb=486  size=6413  .text
+0x144a0de70  sub_144a0eb80  bb=290  size=4801  .text
+0x14247adc0  sub_14247adc0  bb=661  size=4784  .text
+0x14039916a  sub_14039916a  bb=59   size=4245  .text
+```
+
+Artifacts (regenerated, not tracked; the first two are ~46 MB together):
+
+| file | rows | note |
+|---|---:|---|
+| `docs/generated/anno1800-functions-bn.tsv` | 349,785 | every BN function: address, name, extent, blocks, definition |
+| `docs/generated/anno1800-functions-gap.tsv` | 135,310 | BN functions with no `.pdata` entry inside |
+| `docs/generated/anno1800-functions-gap-bn-suspect.tsv` | 1,432 | BN extents over 64 KiB (BN defect; the function exists) |
+| `docs/generated/anno1800-functions-gap-pdata-only.tsv` | 0 | must stay empty; a row would be an engine function BN lacks |
+
+```bat
+python -I tools\annore\bn_export_functions.py      :: 350 MCP pages -> the BN TSV
+python -I tools\annore\bn_reconcile_functions.py   :: join, classify, write the gap files
+```
+
+**Method limits.** BN's `highestAddress` is a detection extent, not a size (1,432 are absurd — one is 369 MB),
+so containment is tested only against sane extents, a function start covers itself, and an entry inside a
+suspect extent counts as covered (the function exists; only its extent is wrong). The join is by address, so it
+says nothing about whether a body is correct — for that the decompiler is used per function.
+
+**Consequence for the project.** `engine-functions.tsv` stays the address/size authority for `.pdata`-declared
+functions (its `size` is the unwind extent). BN supersedes it for *completeness*: nothing in the exception table
+is missing from BN, and the gap files are the work list for engine code that no `.pdata` row describes.
+
 ## Appendix — generator source
 
 ```python

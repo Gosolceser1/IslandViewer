@@ -829,9 +829,10 @@ output. **CONFIRMED** (measured from the replay dumps, §3.7).
 ```
 141cd8bc3  MOVSS XMM0,[0x14550d794]     ; 0.7f
 141cd8bcb  COMISS XMM0,XMM1
-141cd8bce  JA 0x141cd8c26               ; extent product < 0.7 -> do not add the mesh
+141cd8bce  JA 0x141cd8c26               ; extent product < 0.7 -> skip only the CLowPolyData::Add loop
 ```
 `0x141cd8a30` (`ENGINE-STREAMING.md` §2.4).
+The 0.7 test keeps a small object out of the low-poly/distance-cluster data; the prop mesh is **still created** (`141cd8c26 MOV SIL,1`).
 
 - **The per-instance prop/terrain cull expression** (the multiplier, the type branch, the radius and
   the `min()`) is §6.4 — it is the same cull, examined at instruction level under LOD.
@@ -935,16 +936,15 @@ if (level < 5 && isProp && param_4 < settings[0xb8]) level = 5;     // third arg
 domain by the writer: `FUN_141c72190` stores `LODi²` at `+0xd4…+0xe4` from `LODi` at
 `+0xc0…+0xd0` (`0x141c72429`, `0x141c72439`, `0x141c72449`, `0x141c72459`, `0x141c72469` — see
 `docs/audit/CORRECTIONS-2026-11-13.md` §2). The loop therefore includes **LOD0**, and the
-`10000.0` literal is **10,000 m²**, i.e. a 100 m band — not 10,000 m. **Resolved 2026-11-28:** the
-fourth argument is a **cull threshold**, and **both callers pass `FLT_MAX`**:
-`AssignTerrainInstanceLodLevels 0x141da7036` passes the literal `0x7f7fffff`, and the prop caller
-`0x141d82e54` loads `0x14550e03c` = `0x7f7fffff` into XMM3. The compare
-`param_4 < settings+0xb8` can therefore never be true, so the **last cull is dead** on both paths;
-only the five-entry squared ladder and the 100 m fade remain. `settings+0xb8` is
-**`MinimumObjectSizeInPixels`** (`ANNO1800-07` §4.5, serializer `FUN_141c72190`), the object's
-screen-size threshold; because both callers pass `FLT_MAX`, the minimum-object-size cull is
-**dead** — matching the ledger's "`MinimumObjectSizeInPixels` cull — NOT NEEDED (dead in shipped
-callers)".
+`10000.0` literal is **10,000 m²**, i.e. a 100 m band — not 10,000 m. **Corrected 2026-11-28 at instruction level.** `AssignTerrainInstanceLodLevels` passes FLT_MAX
+(`141da6e6d`/`141da7024`/`141da7036`), but the prop caller `FUN_141d82d40` passes `[RDI+0x24]`
+(`141d82e03 MOVSS XMM3,[RDI+0x24]`); only the quay branch (`141d82e15 MOV EDX,[RBX+0x1c]`,
+`141d82e28 CMP EDX,4`, `141d82e2d MOVSS XMM3,[0x14550e03c]`) forces FLT_MAX before
+`141d82e54 CALL 0x141e50380`. `instance+0x24` is set to FLT_MAX at `141da7090` when the instance gets
+a level; a finite writer is **not established** (7 FLT_MAX immediate stores in
+`0x141d00000..0x141f00000`; non-immediate `MOVSS [reg+0x24]` writers unclassified). The
+`MinimumObjectSizeInPixels` cull is therefore **not dead on the prop path**; the viewer keeps its
+screen-size cull (quay exempt). The finite `instance+0x24` producer is UNKNOWN.
 
 **LOD floor and override (2026-11-28).** `settings+0x80` is the **LOD-level floor** (tier values
 `2/1/0/0/0`; 0 = full detail, 2 = two levels coarser; consumer `0x141cc204d`/`0x141cc2057`
@@ -954,12 +954,16 @@ render-thread drain writes it at `0x141c465be`, `0x141c40f13` also writes it, an
 `CReleaseEngine_EndFrame` resets it. `SelectTerrainLodByDistance` returns the override when it is
 `>= 0`, otherwise clamps the ladder result to the floor; this island has `+0x84 = -1` (no override).
 
-**Prop distance factors (2026-11-28).** `settings+0x88` is the per-tier **Object percent**
-(`50/60/70/85/100`) and `settings+0x8c` its factor (`3.0/2.5/1.8/1.4/1.0`). The prop path
-`0x141da0fde..0x141da107a` computes `powf(ViewDistanceTier, 2.0) * 0.15 + 1.0`, then
-`ObjectPercent * 0.01`, then the factor; the resulting distance scale is consumed with
-`settings+0x9c` (`ObjectViewDistance²`) and `+0xbc` (`PropFadeDistanceMultiplier`). Values and table:
-`ANNO1800-17` §4.2.
+**Prop cull buffer capacity (2026-11-28, corrected).** `settings+0x88` (Object percent) and its
+factor `+0x8c` do **not** scale a distance. The code `0x141da0fde..0x141da107a` computes
+`count = trunc(10240 * (1 + 0.15*vd²) * (0.5 + 0.01*pct) * (1 + 0.4/f²))`, doubles it when `DIL != 0`,
+multiplies by the **96-byte** element stride (`141da10a7 MOV dword [RBP-0x5d],0x60`;
+`141da10ae` `LEA`/`SHL 5`), and creates the buffer named **`PropGPUCull_Input`**
+(`141da1100 MOVUPS XMM0,[0x1451ffaf8]`; `141da117e CALL [device vtable+0xa8]`;
+`141da1180 MOV [RSI+0xc0],RAX`). A second buffer, `2048 * (1 + 0.15*vd²)`, uses stride `0x10`
+(`141da107f`/`141da1088`, `141da11da`). Nothing in the range reads `settings+0x9c` or `+0xbc`; the
+viewer correctly applies no such factor to its cull. The values come from the **Object option**
+(exe constants), not the ViewDistance tier or XML.
 
 The per-cell instance level is written by `AssignTerrainInstanceLodLevels 0x141da6d90`, which also
 computes the fade (`docs/anno1800/engine/ENGINE-TERRAIN-SCENE-GRAPH.md` §2 states the same three
@@ -1833,8 +1837,8 @@ resolved). Rule 7/8: an absence claim states the scan.
 | the **producer of the wait-for-GPU counter** (`stats+0x6e200/8`) | UNKNOWN | Decompiled `FUN_141eb3db0` (the consumer) only. Whether the value comes from a `D3D12` timestamp query or from a fence-wait accumulator is not settled. |
 | an **occlusion / hi-Z** pass | not found | `grep` for `hiZ`/`HiZ`/`occlusioncull` over `strings.tsv`; the only `Z_REDUCTION*` defines are the SDSM shadow partition reduction (`SHADER-DEFINE-TABLE.md:190-192`). Absence claim limited to the string inventory and the pass list in `ENGINE-PASS-INVENTORY.md`. |
 | the **dispatch site** of `prop_culler.fx` / `model_culler.fx` | UNKNOWN | Only the setup functions were located (`FUN_141f07fc0` for `cbPropCull` at `0x141f082f1`, `FUN_141ed6720` for `cbModelCull` at `0x141ed6a51`). The `Dispatch` + `ExecuteIndirect` pair was not decompiled; the capture proves they run (146/190 indirect draws), not where they are issued. |
-| **`island+0xac` / `+0xb0`** (the LOD resolution and scale inputs) | UNKNOWN | Carried over from `docs/anno1800/engine/ENGINE-STREAMING.md` UNKNOWN 2; no shipped element name could be tied to the two fields. |
-| `SelectTerrainLodByDistance`'s **fourth argument** and `settings+0xb8` | **RESOLVED / DEAD CULL (2026-11-28)** | `0x141e50380` compares the caller's float `param_4` against `settings+0xb8` for its last cull. Both call sites pass **`FLT_MAX`**: `AssignTerrainInstanceLodLevels` at `0x141da7036` uses `0x7f7fffff`, and the prop caller `0x141d82e54` loads `0x14550e03c` (`0x7f7fffff`) into XMM3. The compare can never fire, so the cull is dormant; `settings+0xb8` is **`MinimumObjectSizeInPixels`** (`ANNO1800-07` §4.5), unused as a gate. `param_4` is *not* the distance — the distance is `param_3`. |
+| **`island+0xac` / `+0xb0`** | **HAVE (2026-11-28)** | `+0xac` = cell size, `+0xb0` = unit scale (`+0xa4/+0xa8` cells, `+0xb4` divisor); producer `CTerrainIsland::Init 0x141dd5f60` copies descriptor qwords at `0x141dd5f8d`/`0x141dd5f98`; consumer `0x141ddcd00`. Serializer has no store. |
+| `SelectTerrainLodByDistance`'s **fourth argument** and `settings+0xb8` | **CORRECTED 2026-11-28** | The terrain caller passes FLT_MAX (`141da6e6d`/`141da7024`/`141da7036`), but the prop caller `FUN_141d82d40` loads `[RDI+0x24]` (`141d82e03`) and only its quay branch forces FLT_MAX (`141d82e28 CMP EDX,4` / `141d82e2d MOVSS XMM3,[0x14550e03c]`) before `141d82e54 CALL 0x141e50380`. `instance+0x24` is initialised to FLT_MAX at `141da7090`; a finite writer is not established (7 FLT_MAX immediate stores in range; non-immediate `MOVSS` writers unclassified). The cull is **not dead on the prop path**; the viewer keeps its screen-size cull (quay exempt). `settings+0xb8` is `MinimumObjectSizeInPixels` (`ANNO1800-07` §4.5). |
 | the viewer's **actual per-frame draw count** | not measured | Deliberately not run: a render gate needs the game install and takes minutes per island, and it is not needed to establish the structural difference. The engine side is measured (§3.7); the viewer side is read from the code (`Dx12Viewer.Props.cs:1230`). |
 | whether `0x5000000` is **adjustable** | INFERRED no | It appears only as the immediate at `0x14f993842`; no config read was found feeding `cache+0x24`'s limit (`ENGINE-STREAMING.md` UNKNOWN 8, unchanged). |
 

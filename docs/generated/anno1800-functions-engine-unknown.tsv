@@ -880,10 +880,7 @@ address	name	size	basicBlocks	window	module
 0x141e9e8f0	sub_141e9e8f0	13	2	0x141e90000	Components/RenderEngine
 0x141eba6d0	sub_141eba6d0	76	3	0x141eb0000	Components/RenderEngine
 0x141ebad00	sub_141ebad00	25	4	0x141eb0000	Components/RenderEngine
-0x141ecd1f0	sub_141ecd1f0	475	46	0x141ec0000	Components/RenderEngine
 0x141ed35c0	sub_141ed35c0	86	5	0x141ed0000	Components/RenderEngine
-0x141ed51f0	sub_141ed51f0	156	5	0x141ed0000	Components/RenderEngine
-0x141f06d90	sub_141f06d90	187	5	0x141f00000	Components/RenderEngine
 0x141f06e50	sub_141f06e50	24	3	0x141f00000	Components/RenderEngine
 0x141f078b0	sub_141f078b0	108	5	0x141f00000	Components/RenderEngine
 0x141f63fd0	sub_141f63fd0	9	2	0x141f60000	Components/RDBloomberg

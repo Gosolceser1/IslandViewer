@@ -737,6 +737,16 @@ the dimensions stored beside the span. Recorded as `structure` — the grid arit
 (terrain page grid, `docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md`, versus another 2D container) is INFERRED
 from the level codes 3/4/5 and the offset neighbourhood. Ledger 945 → 942.
 
+### 14.12 Round 12 — three more rows closed (2026-11-28)
+
+| function | label | evidence |
+|---|---|---|
+| `0x141f06d90` | float4 × indexed 16-byte entry | entry `[+0x258 + idx*16]`, idx `[+0x268]` when `< count [+0x260]` else `arg2 % count`; multiplies `arg3[0..3]` component-wise by the entry |
+| `0x141ed51f0` | multi-container reset | clears `+0x1288`, memsets `+0x1290..+0x12b0` (0x20), clears `+0x12e8`; re-seats the stride-0x24 span `+0x12f0..+0x12f8` and the stride-0x10 span `+0x1308..+0x1310`; tail-calls `sub_141f09e30(arg1+0x1320)` |
+| `0x141ecd1f0` | typed buffer comparison by element count | switch on count: 1 compares one u32, 2/3 compare 2/3 u32, 4 compares floats with ordered `FCMP_UO`; returns 1 on equality |
+
+All three `structure`. Ledger 942 → 939.
+
 ## Appendix — generator source
 
 ```python

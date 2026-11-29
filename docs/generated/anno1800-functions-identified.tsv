@@ -16,3 +16,6 @@ address	label	confidence	evidence	doc
 0x141d09710	bulk copy of 16-byte elements	structure	copies arg2[0..arg3) to arg1: 1/2/3-element special cases, then 4x16 B per loop iteration	ENGINE-FUNCTION-INVENTORY §14.10
 0x141d062b0	three-key sort ascending	structureorders arg1/arg2/arg3 by 32-bit key, tiebreak on key&0x7fffffff (absolute value)	ENGINE-FUNCTION-INVENTORY §14.10
 0x141d12120	3D bounds accumulator	structurexpands min at [arg2+0x54/+0x58/+0x5c] from arg3 and max at [+0x64/+0x68/+0x6c] from arg4; returns 1 if any component changed	ENGINE-FUNCTION-INVENTORY §14.10
+0x141d33630	page-grid cell lookup (mode stride)	structureow-major lookup: stride from [arg1+0x58] or [arg1+0x5c] by [arg1+0x64] (3/4); bounds ([arg1+0xd0]-[arg1+0xc8])>>3; cell = [arg1+0xc8 + (y*stride+x)*8]; 0xff row falls back to [arg1+0xf8]	ENGINE-FUNCTION-INVENTORY §14.11
+0x141d35bc0	page-grid cell lookup (dims at +0xb0/+0xb2)	structureindex = row*stride + col with stride [arg1+0xb2] (level 3/5) or [arg1+0xb0] (level 4); bounds ([arg1+0x110]-[arg1+0x108])>>3; cell = [arg1+0x108 + idx*8]	ENGINE-FUNCTION-INVENTORY §14.11
+0x141d3adb0	page-grid cell visit + visitor dispatch	structuresame grid index into [arg2+0x108..+0x110]; on a non-null cell [arg1+0x1c0]++ and tail-jump *(**(arg1+0x1a8)+0x180) with the column cleared	ENGINE-FUNCTION-INVENTORY §14.11

@@ -724,6 +724,19 @@ The first two are shapes an inlined STL instantiation would also produce (`std::
 they are recorded as structure, and whether the body is engine code or an inlined standard algorithm is not
 proven. Ledger 948 → 945.
 
+### 14.11 Round 11 — three page-grid accessors (2026-11-28)
+
+| function | label | evidence |
+|---|---|---|
+| `0x141d33630` | page-grid cell lookup (mode stride) | row-major: stride from `[+0x58]`/`[+0x5c]` selected by `[+0x64]` (3/4); bounds `([+0xd0]-[+0xc8])>>3`; cell `[+0xc8 + (y*stride+x)*8]`; row `0xff` falls back to `[+0xf8]` |
+| `0x141d35bc0` | page-grid cell lookup (dims `+0xb0/+0xb2`) | `row*stride + col`, stride `[+0xb2]` (levels 3/5) or `[+0xb0]` (level 4); bounds `([+0x110]-[+0x108])>>3`; cell `[+0x108 + idx*8]` |
+| `0x141d3adb0` | page-grid cell visit + visitor dispatch | same grid index into `[arg2+0x108..+0x110]`; on a non-null cell `[arg1+0x1c0]++` and tail-jump `*(**(arg1+0x1a8)+0x180)` |
+
+The three share one structure: an array of 8-byte cell pointers indexed row-major with a level-dependent stride,
+the dimensions stored beside the span. Recorded as `structure` — the grid arithmetic is proven, the owner
+(terrain page grid, `docs/anno1800/ANNO1800-09-TERRAIN-PAGES-MESH.md`, versus another 2D container) is INFERRED
+from the level codes 3/4/5 and the offset neighbourhood. Ledger 945 → 942.
+
 ## Appendix — generator source
 
 ```python

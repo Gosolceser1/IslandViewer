@@ -48,6 +48,34 @@ public static class IslandCatalog
 	public sealed record Catalog(IReadOnlyList<Entry> Entries, int Unreadable, int WithoutContainer);
 
 	/// <summary>
+	/// The shipped data folder and session that group an island in the island list: the first path
+	/// component under <c>data</c> (the pack - <c>dlc03</c>, <c>eoy21</c>, ...; <c>data</c> itself when
+	/// the path is <c>data/sessions/...</c>) plus the island name's own prefix (<c>colony03</c>,
+	/// <c>moderate</c>, <c>campaign</c>, ...). The island's parent folder is always <c>pool</c> and is
+	/// not a group, which is what the picker and File &gt; Open Island used to show for every island.
+	/// </summary>
+	public static string GroupOf(Entry entry) => GroupOf(entry.InfoPath, entry.Name);
+
+	/// <inheritdoc cref="GroupOf(Entry)"/>
+	public static string GroupOf(string infoPath, string name)
+	{
+		string[] parts = infoPath.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+		string pack = "data";
+		for (int i = 0; i + 1 < parts.Length; i++)
+		{
+			if (string.Equals(parts[i], "data", StringComparison.OrdinalIgnoreCase)
+				&& !string.Equals(parts[i + 1], "sessions", StringComparison.OrdinalIgnoreCase))
+			{
+				pack = parts[i + 1];
+				break;
+			}
+		}
+		int cut = name.IndexOf('_', StringComparison.Ordinal);
+		string session = cut > 0 ? name[..cut] : name;
+		return pack + "/" + session;
+	}
+
+	/// <summary>
 	/// Reads the island record of every island container, in the order the index lists them (the shipped
 	/// order - no name sort, no size sort). The containers are found by content
 	/// (<see cref="IslandContainers"/>), and each record's name follows the engine's own rule:

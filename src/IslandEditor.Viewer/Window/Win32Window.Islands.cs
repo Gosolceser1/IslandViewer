@@ -17,12 +17,8 @@ public static partial class Win32Window
 		_currentIsland = current;
 	}
 
-	/// <summary>The folder that groups an island in the shipped data: the parent of its own folder.</summary>
-	private static string IslandGroup(IslandEditor.Sequence.IslandCatalog.Entry entry)
-	{
-		string[] parts = entry.InfoPath.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
-		return parts.Length >= 3 ? parts[^3] : "other";
-	}
+	/// <summary>The shipped data folder and session that group an island (the same rule the picker uses).</summary>
+	private static string IslandGroup(IslandEditor.Sequence.IslandCatalog.Entry entry) => IslandEditor.Sequence.IslandCatalog.GroupOf(entry);
 
 	/// <summary>
 	/// File &gt; Open Island: every shipped island, grouped by its data folder; a group with more than

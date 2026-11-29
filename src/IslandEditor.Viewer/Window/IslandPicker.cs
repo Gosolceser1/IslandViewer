@@ -37,12 +37,8 @@ internal static class IslandPicker
 	/// <summary>One table row: the catalog entry plus the columns derived from it.</summary>
 	private sealed record Row(IslandCatalog.Entry Entry, string Name, string Folder, string Size, string Grid, int SizeX);
 
-	/// <summary>The data folder that groups an island: the parent of its own folder (same rule as File &gt; Open Island).</summary>
-	private static string Folder(IslandCatalog.Entry entry)
-	{
-		string[] parts = entry.InfoPath.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
-		return parts.Length >= 3 ? parts[^3] : "other";
-	}
+	/// <summary>The shipped data folder and session that group an island (same rule as File &gt; Open Island).</summary>
+	private static string Folder(IslandCatalog.Entry entry) => IslandCatalog.GroupOf(entry);
 
 	private static SolidColorBrush Brush(int rgb) => new(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
 
@@ -65,7 +61,7 @@ internal static class IslandPicker
 
 		// Filters are the distinct values in the catalog, never a typed list.
 		const string AnyFolder = "All folders";
-		ComboBox folder = new() { Margin = new Thickness(8, 0, 0, 0), MinWidth = 150, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "Data folder (from the island's .a7minfo path)" };
+		ComboBox folder = new() { Margin = new Thickness(8, 0, 0, 0), MinWidth = 150, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "Data folder / session (from the island's .a7minfo path and name)" };
 		folder.Items.Add(AnyFolder);
 		foreach (string f in all.Select(r => r.Folder).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
 		{
@@ -112,7 +108,7 @@ internal static class IslandPicker
 
 		GridView columns = new();
 		columns.Columns.Add(new GridViewColumn { Header = "Island", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Name)), Width = 300 });
-		columns.Columns.Add(new GridViewColumn { Header = "Folder", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Folder)), Width = 130 });
+		columns.Columns.Add(new GridViewColumn { Header = "Data folder / session", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Folder)), Width = 190 });
 		columns.Columns.Add(new GridViewColumn { Header = "World size", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Size)), Width = 100 });
 		columns.Columns.Add(new GridViewColumn { Header = "Active grid", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Grid)), Width = 100 });
 		Style header = new(typeof(GridViewColumnHeader));

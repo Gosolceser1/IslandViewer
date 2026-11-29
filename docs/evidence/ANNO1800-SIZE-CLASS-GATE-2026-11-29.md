@@ -14,7 +14,7 @@ either change). One 320x180 screenshot per island, no `--debug-device`, default 
 | `moderate_dst_01` | 192 | 0 | 64,680 | 4 | 89 | 0 | `d758bdcf` |
 | `moderate_battlesite_01` | 256 | 0 | 105,449 | 5 | 158 | 0 | `5cd0c7c9` |
 | `colony02_l_05` (Enbesa) | 384 | 0 | 108,615 | 3 | 129 | 0 | `624a115e` |
-| `colony03_a03_01` (Cape) | 768 | 0 | 99,335 | 2 | 173 | 0 | `935c8475` |
+| `colony03_a03_01` (Arctic) | 768 | 0 | 99,335 | 2 | 173 | 0 | `935c8475` |
 | `moderate_c_01` | 768 | 0 | 123,060 | 8 | 239 | 0 | `492bfe4a` |
 
 Commands (one per row):
@@ -30,7 +30,7 @@ Result: **7/7 frames written, every process exit 0, 0 failed invariants, no `DX1
 ## What this does and does not prove
 
 - It proves the two changes do not break device creation, terrain/material/water/prop/shadow setup or
-  the first frame at any of the six world sizes, including the 768 WS Cape island (`colony03_a03_01`,
+  the first frame at any of the six world sizes, including the 768 WS Arctic island (`colony03_a03_01`,
   the island used for the CutOutShadow validation) and an Enbesa 384 WS island.
 - It is **not** the full population gate: the 300-island render and the `--dump-props`/reader-audit
   gates were not run here. Per AGENTS.md the change is accepted only after those; this file records the
@@ -42,3 +42,10 @@ Result: **7/7 frames written, every process exit 0, 0 failed invariants, no `DX1
   A/B is identical because the island's two cut-outs are water-only).
 
 Reports: `%LOCALAPPDATA%\IslandEditor\log\runs\<run>\report.md` for each run id above.
+
+## Correction (2026-11-29)
+
+The label (Cape) on colony03_a03_01 in this record was wrong: the island ships under
+data/dlc03/... and is **The Passage (Arctic)**. The Cape Trelawney pack is dlc01 (moderate_*).
+The frame, the counts and the gate result are unchanged; only the region label is corrected. Full scan:
+`docs/evidence/ANNO1800-ISLAND-ORGANIZATION-2026-11-29.md`.

@@ -1353,6 +1353,20 @@ constants before it, it is recorded as a proven constant with an unproven owner.
 The 2D bit grid is the most concrete shape of the batch: a width/height pair with 32-bit words indexed row-major, which
 matches the shape of a terrain/visibility mask rather than a gameplay structure. Ledger **496 → 490**.
 
+### 14.50 Round 28 — six more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x14045a190` | bitmap word+bit address computation | structure | word offset `idx>>5 <<2`, bit index `idx&0x1f`, negative indices via the `~`-based path |
+| `0x140ffa8b0` | iterates 0x24-stride records | structure | magic `0xe38e38e38e38e39` derives the count over `[+0x80..+0x88)`, walks 0x24-byte records |
+| `0x140c7c3d0` | copies fields merging `0x300`/`0xc00`/`0x3000`/`0xc000` bit fields | structure | per-field `^(src ^ dst) & mask` merge after the byte copy |
+| `0x1408f4260` | binary search over 4-stride entries by 16-bit key | structure | halves `[+0x58..+0x60]` comparing a 16-bit key |
+| `0x140da1730` | weights a value by code | structure | code 0 × `arg2`, code 1 blends with a `0.6f` weight, … |
+| `0x1404574e0` | **world → tile coordinate conversion** | structure | subtracts the int32 origin at `[r9+8]`/`[r9+0xc]` as float, divides by the tile size at `[r9+0x20]`, floors negatives with `x-1` |
+
+The world→tile conversion is the clearest shape of the batch and ties to the grid/page arithmetic seen earlier.
+Ledger **490 → 484**.
+
 ## Appendix — generator source
 
 ```python

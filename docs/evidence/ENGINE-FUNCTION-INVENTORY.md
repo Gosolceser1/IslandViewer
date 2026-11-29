@@ -515,6 +515,33 @@ Sample identification of survivors (names pending caller/string context):
 
 Artifacts: `docs/generated/anno1800-functions-queue-gated.tsv` (4,080), `-queue-rejected.tsv` (2,189).
 
+### 14.2 Round 3 — call-graph and string labelling (2026-11-28)
+
+Two offline signals were attached to the 4,080 survivors.
+
+**Callers** (`tools/annore/bn_queue_context.py`): 1,469,692 direct `E8` edges over 234,344 distinct targets.
+2,820 survivors (69.1 %) have at least one direct caller, but only ~120 have a caller that our `.pdata`
+inventory names (`rdgs::*` 81, `rdnet::*` 6, `rd3d::*` 5, `events::*` 3, `rdps::*` 3, rest < 3) — because only
+3,686 of the 279,568 `.pdata` functions carry a log-string name, and most callers are themselves unnamed. Caller
+inheritance does not scale as a naming method.
+
+**Strings** (`tools/annore/bn_queue_strings.py`): 180,452 RIP-relative references to printable data in
+`.rdata`/`.xtext`/`.data`/`.sdata`. Only 70 survivors (1.7 %) load one inside their extent — but the strings that
+landed attribute entire windows:
+
+| window | survivors | dominant string | reads as |
+|---|---:|---|---|
+| `0x144ab0000` | 36 | `D:\Projects\AnnoEngine\Source\ExternalComponents\Ubiservices\external\…` | Ubisoft online services |
+| `0x144660000` | 39 | `ENHANCE_YOUR_CALM` (HTTP 420 status text) | Ubiservices HTTP layer |
+| `0x1447a0000` | 34 | `Punch Detect already enabled` | Ubisoft punch / NAT traversal |
+
+A material part of the queue is therefore **third-party online SDK**, not the Anno engine. The engine-relevant
+remainder still needs per-function identification; the busiest string-less windows are `0x1403f0000` (115),
+`0x144160000` (39), `0x144150000` (37) and `0x141c60000` (34).
+
+Artifacts: `anno1800-functions-queue-context.tsv` (4,080 rows with their callers), `-queue-strings.tsv` (4,080 rows
+with the strings inside each), `-context-families.tsv` (survivors per caller family).
+
 ## Appendix — generator source
 
 ```python

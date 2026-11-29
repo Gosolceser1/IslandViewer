@@ -103,3 +103,6 @@ docs/generated/anno1800-functions-gap-windows.tsv
 docs/generated/anno1800-functions-undocumented.tsv
 docs/generated/anno1800-functions-queue-gated.tsv
 docs/generated/anno1800-functions-queue-rejected.tsv
+docs/generated/anno1800-functions-queue-context.tsv
+docs/generated/anno1800-functions-queue-context-families.tsv
+docs/generated/anno1800-functions-queue-strings.tsv

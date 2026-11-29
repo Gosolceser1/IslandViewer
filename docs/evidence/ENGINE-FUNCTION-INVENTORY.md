@@ -1207,6 +1207,16 @@ Three new rows closed:
 
 Ledger **556 → 553**.
 
+### 14.39 Round 17 — three more singles (2026-11-28)
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1408458e0` | default override returning null | **confirmed** | `void** result = nullptr; result = 0; return result;` |
+| `0x1407c7850` | fills an int array with a value | structure | stores `*arg2` into `arg1[4]` through `arg1[0x15]` (a 0x48-byte range fill) |
+| `0x1408f4110` | binary search over 16-byte entries (heap variant) | structure | heap-index halving (`i*2`, `i -= 1+i_1`) comparing `rcx[i*2*4]` with `arg2` |
+
+Ledger **553 → 550**.
+
 ## Appendix — generator source
 
 ```python

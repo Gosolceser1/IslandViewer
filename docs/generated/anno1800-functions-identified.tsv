@@ -420,3 +420,6 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x1408cb890	bitmask membership test (bit table at +0xd0)	structureyte-splits arg2/arg4 and tests the bit with TEST_BITD against the table at [r11+0xd0] when the range at [r11+0xc8] is non-empty	ENGINE-FUNCTION-INVENTORY §14.38
 0x1400860e0	path separator / '..' detection	confirmedcompares int16 chars with 0x5c ('\\'), 0x2f ('/'), 0x3f ('?') and 0x2e ('.'), returning a position for a separator or '..' pattern	ENGINE-FUNCTION-INVENTORY §14.38
 0x140878c10	RB-tree descent (MSVC map layout)	structureollows the left child ([node]) and right child (node[2]) while the _Isnil byte at +0x19 is clear - tree minimum/maximum descent	ENGINE-FUNCTION-INVENTORY §14.38
+0x1408458e0	default override returning null	confirmedoid** result = nullptr; result = 0; return result;	ENGINE-FUNCTION-INVENTORY §14.39
+0x1407c7850	fills an int array with a value	structurestores *arg2 into arg1[4] through arg1[0x15] (a 0x48-byte range fill)	ENGINE-FUNCTION-INVENTORY §14.39
+0x1408f4110	binary search over 16-byte entries (heap variant)	structureheap-index halving (i*2, i -= 1+i_1) comparing rcx[i*2*4] with arg2 over 16-byte-stride entries	ENGINE-FUNCTION-INVENTORY §14.39

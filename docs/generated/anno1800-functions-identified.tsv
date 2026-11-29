@@ -694,3 +694,15 @@ address	label	confidence	evidence	doc
 0x140889d60	updates a counter by half the delta	structure	delta = arg2 - [+0x178]; stores arg2 and adds (delta - sign)>>1 to [+0x17c]	ENGINE-FUNCTION-INVENTORY §14.66
 0x141005f00	float difference with +-0.5f bias	confirmed	computes [+0x14]-[+0x10] and returns it biased by 0x3f000000 (+0.5f) or 0xbf000000 (-0.5f)	ENGINE-FUNCTION-INVENTORY §14.66
 0x1407562b0	state dispatch 0/3/5	structure	switches on [arg1+0x38] and tail-calls sub_140756990 (5), sub_140756a00 (0) or sub_140756a70 (3)	ENGINE-FUNCTION-INVENTORY §14.66
+0x141f74050	membership predicate (vector contains key)	structure	requires i[3], then checks whether i[2] appears in the pointer vector at *(arg1+8)	ENGINE-FUNCTION-INVENTORY §14.67
+0x140ff44a0	counts occupied slots (16 x 0x150, skipping 11..13)	structure	iterates 16 slots at stride 0x150 counting the non-zero first byte, excluding indices 11..13	ENGINE-FUNCTION-INVENTORY §14.67
+0x14026ff80	type dispatch via lookup_table_14026ffc0	structure	indexes the table with arg1+1 (<= 0x16) and switches on the result	ENGINE-FUNCTION-INVENTORY §14.67
+0x1408e4800	reads and clears a composite key	structure	returns the 48-bit value at [+0x308] and zeroes it	ENGINE-FUNCTION-INVENTORY §14.67
+0x140ac1770	code to size map (0x13/0x14/0x15)	confirmed	maps 0 -> 0x13, 1 -> 0x15, 2/4 -> 0x14 and 3 -> -1	ENGINE-FUNCTION-INVENTORY §14.67
+0x141b06ee0	readiness predicate (global +0x30 -> +0x90)	structure	true only when the object at the global +0x30 -> +0x90 exists and [+0x62] is clear	ENGINE-FUNCTION-INVENTORY §14.67
+0x1410994c0	dispatches for selected modes	structure	for arg2 in {0,1,4,5,6} with the [+8] & 1 guard tail-calls sub_141099550	ENGINE-FUNCTION-INVENTORY §14.67
+0x141d29d30	appends a 0xc record when key < 0x2d	structure	returns when *arg2 >= 0x2d; otherwise appends the 0xc-byte record at [+0x30] (grow via sub_140238e60)	ENGINE-FUNCTION-INVENTORY §14.67
+0x140459d20	copies 32-byte elements	structure	copies int128 pairs from [arg2,arg3) to arg4	ENGINE-FUNCTION-INVENTORY §14.67
+0x140ddf970	remaining time from a state record	structure	returns [*(+0x70)+0x20] - [+0x38] when [+0x29], [+0x30] and [+0x18]&3 hold, handling the 0xffffffff sentinel	ENGINE-FUNCTION-INVENTORY §14.67
+0x1408825c0	index of int16 in array (-1 on miss)	structure	returns the element index of arg2 in the int16 array [+0x180..+0x188], or 0xffffffff	ENGINE-FUNCTION-INVENTORY §14.67
+0x1402efca0	index lookup in 0x38 vector (-1 on miss)	structure	returns the index of the 0x38-stride record whose [+0x10] == *arg2, or 0xffffffff	ENGINE-FUNCTION-INVENTORY §14.67

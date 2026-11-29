@@ -1715,6 +1715,31 @@ Ledger **322 → 279**.
 
 Ledger **279 → 267**.
 
+### 14.67 Continued — twelve-row batch (2026-11-29)
+
+| function | label | confidence |
+|---|---|---|
+| `0x141f74050` | membership predicate (vector contains key) | structure |
+| `0x140ff44a0` | counts occupied slots (16 × 0x150, skipping 11..13) | structure |
+| `0x14026ff80` | type dispatch via `lookup_table_14026ffc0` | structure |
+| `0x1408e4800` | reads and clears a composite key | structure |
+| `0x140ac1770` | **code to size map** (`0`→`0x13`, `1`→`0x15`, `2/4`→`0x14`, `3`→−1) | **confirmed** |
+| `0x141b06ee0` | readiness predicate (global `+0x30` → `+0x90`) | structure |
+| `0x1410994c0` | dispatches for selected modes {0,1,4,5,6} | structure |
+| `0x141d29d30` | appends a 0xc record when key < `0x2d` | structure |
+| `0x140459d20` | copies 32-byte elements | structure |
+| `0x140ddf970` | remaining time from a state record | structure |
+| `0x1408825c0` | index of int16 in array (−1 on miss) | structure |
+| `0x1402efca0` | index lookup in 0x38 vector (−1 on miss) | structure |
+
+**Tooling incident, recorded.** Eleven of the twelve first decompiles returned `function_not_found`. `triage` showed the
+active binary view had changed to **`view_3`** — a different database (232,291 functions, entry `0x14e28fbe0`) opened by a
+parallel session. `bn_binary_view_list` showed four views; **`view_1` is the Anno 1800 analysis DB** (349,785 functions,
+443,421 symbols, entry `0x159a40020`). Switching back with `bn_step.py active view_1` restored the decompiles. Because
+the active view lives in the shared GUI server, a parallel session must switch back for its own item.
+
+Ledger **267 → 255**.
+
 ## Appendix — generator source
 
 ```python

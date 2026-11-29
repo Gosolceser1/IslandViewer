@@ -24,8 +24,9 @@ product and the repository are **IslandViewer**.
 ## Gallery
 
 Headless captures of IslandViewer's own renderer, reconstructed from the shipped island documents.
-Stills are 1600×900; the orbit is 24 frames of the Cape at 800×450. No game installation data is
-included in this repository.
+Stills are 1600×900. The animated GIFs are **fixed-camera** frame sequences: only the water and the
+waterfall particles move, the camera does not. No game installation data is included in this
+repository.
 
 <table>
   <tr>
@@ -52,10 +53,25 @@ included in this repository.
   </tr>
 </table>
 
-<img src="docs/media/island-orbit.gif" width="800" alt="Orbit capture of the Cape Trelawney island">
+### Water and waterfalls
 
-**Orbit capture** — 24 frames around `moderate_c_01`, produced by the viewer's headless
-`ISLAND_ORBIT_CAPTURE` mode.
+<table>
+  <tr>
+    <td><img src="docs/media/river.jpg" width="420" alt="River and cascades on the river island"></td>
+    <td><img src="docs/media/waterfall.jpg" width="420" alt="Waterfall close-up"></td>
+  </tr>
+  <tr>
+    <td><b>River and cascades</b> — <code>moderate_l_14_river_01</code></td>
+    <td><b>Waterfall close-up</b> — the same river</td>
+  </tr>
+</table>
+
+<img src="docs/media/river-water.gif" width="720" alt="Animated river water">
+<img src="docs/media/waterfall.gif" width="720" alt="Animated waterfall">
+
+**Water animation** — fixed-camera frames (`ISLAND_FRAME_SEQUENCE`): only the water and the waterfall
+particles move, the camera does not. The waterfalls are the viewer's baked particle streams
+(`waterfall_*.cfg` / `.rdp`), placed by the island's own effect objects.
 
 ## Layout
 

@@ -1,8 +1,0 @@
-{
-  "Anno": 7,
-  "Version": "1.0.0",
-  "ModID": "asai-enum-test",
-  "ModName": "ASAI Enum Max Test",
-  "Category": "Gameplay",
-  "Description": "Uses the maximum extended value of ParticipantID, UniqueType and SocketScopeRadiusOverlapCategory, and the last valid FreeAreaType, to test that the extended enums are accepted and read."
-}

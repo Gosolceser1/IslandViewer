@@ -113,3 +113,6 @@ docs/generated/anno1800-functions-bodies.tsv
 docs/generated/anno1800-functions-body-hashes.tsv
 docs/generated/anno1800-functions-body-groups.tsv
 docs/generated/anno1800-functions-body-patterns.tsv
+
+# Local Anno mod experiments (not part of the viewer project; kept on disk only)
+/mods/

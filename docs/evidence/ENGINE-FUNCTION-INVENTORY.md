@@ -1149,6 +1149,23 @@ Ledger **632 → 626**.
 
 All `structure`. Ledger **626 → 612**.
 
+### 14.35 Round 13 — the composite-key map family (2026-11-28)
+
+Three large GameSession singles share one key derivation: **`(([+0x16] << 16 | [+0x14]) << 32 | [+0x10])`** — three
+16-bit fields packed into a 48-bit key.
+
+| function | label | confidence | evidence |
+|---|---|---|---|
+| `0x1407a4de0` | map lookup by composite 48-bit key | **confirmed** | derives the key, walks the chain, returns `[node+0x18]` with a found flag at `arg2[1]` |
+| `0x14101afd0` | map membership test by composite 48-bit key | **confirmed** | same key derivation, chain walk returning a bool |
+| `0x14085fe50` | FNV-1a 64 hash-map lookup by 64-bit id | **confirmed** | full FNV-1a 64 over eight bytes (`0xcbf29ce484222325` / `0x100000001b3`), mask `[+0xf0]`, table `[+0xd8]`, then the composite-key chain compare, returning `[node+0x18]` |
+
+The three 16-bit fields read as an object/participant identity — that reading is **not asserted**, only the packing and
+the lookups are proven. Ledger **612 → 609**.
+
+Method note: the cached bodies under `%TEMP%\anno1800-bodies` are address-normalised, so offset patterns like this one
+cannot be re-searched offline; discovering more members of the family needs fresh raw decompiles.
+
 ## Appendix — generator source
 
 ```python

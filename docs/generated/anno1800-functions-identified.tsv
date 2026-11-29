@@ -351,3 +351,6 @@ ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.3
 0x141db9f00	index identity/clamp switch	structure102-block switch over arg1 returning the same value per case (1->1, 2->2, 3->3); it is this switch, not a caller-less dispatcher, which resolves the round-5 lead	ENGINE-FUNCTION-INVENTORY §14.34
 0x142041730	index remap by shifted code	structureswitch on arg1+1 (1..8) returning 0, 1, ... by case	ENGINE-FUNCTION-INVENTORY §14.34
 0x1440128f0	float sign/exponent handling	structure	ests the sign bit 0x80000000 and thresholds 0x5f000000 (2^63) / 0x5f800000 (2^64) while adjusting the float	ENGINE-FUNCTION-INVENTORY §14.34
+0x1407a4de0	map lookup by composite 48-bit key	confirmedkey = (([+0x16] << 16 | [+0x14]) << 32 | [+0x10]), i.e. three 16-bit fields; walks the chain and returns [node+0x18] with a found flag at arg2[1]	ENGINE-FUNCTION-INVENTORY §14.35
+0x14101afd0	map membership test by composite 48-bit key	confirmedsame composite key derivation as 0x1407a4de0; chain walk returning found/not-found as a bool	ENGINE-FUNCTION-INVENTORY §14.35
+0x14085fe50	FNV-1a 64 hash-map lookup by 64-bit id	confirmedull FNV-1a 64 over eight bytes of the id (basis 0xcbf29ce484222325, prime 0x100000001b3), mask [+0xf0], table [+0xd8], then the composite-key chain compare, returning [node+0x18]	ENGINE-FUNCTION-INVENTORY §14.35

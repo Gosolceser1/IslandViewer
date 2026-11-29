@@ -52,7 +52,7 @@ public sealed partial class ShadowPass
 			throw new InvalidOperationException($"ShadowPass.CreatePipelines failed: {ex.Message}", ex);
 		}
 
-		Console.WriteLine("RenderOmission  shadow map format: RT_SHADOW_DEPTH's pixel format is not proven (docs/anno1800/engine/ENGINE-SHADOW-PASS.md section 2.3: RF_D24S8 and RF_D32FS8 are both self-consistent); D32_Float is used, which is the viewer's existing depth format");
+		Console.WriteLine("shadow   map format: RT_SHADOW_DEPTH = D32_FLOAT_S8X24_UINT (CONFIRMED 2026-11-28, docs/anno1800/ANNO1800-15-SHADOWS.md §7.3); the stencil plane carries the shipped CutOutShadow mark/clear");
 		Console.WriteLine("RenderOmission  shadow partitions: 1 of the engine's 1-4 screen-space partitions (division {0,1,0,1} = 0x14550f3d0); no split distance, no dithered overlap (docs/anno1800/engine/ENGINE-SHADOWS.md section 8.2)");
 		Console.WriteLine("RenderOmission  shadow projection: fitted to the drawn geometry's light-space AABB, not to the visible-pixel AABB of csReduceLightBounds (shadow.fx:246-390) (docs/anno1800/engine/ENGINE-SHADOWS.md section 8.2)");
 		Console.WriteLine("shadow   caster clip: cutout at cAlphaRef (Plant: cShadowAlphaRef, prop_plant.fx:860-866). DitheredClip (prop_terrain.fx:735-745, prop_plant.fx:840-857) only clips when the instance alpha < 1 or during LOD fade; every shipped instance Color.a is 1 (docs/anno1800/island/PROP-MODELS.md:466) and a still frame has no fade, so it is a no-op here");
@@ -100,7 +100,7 @@ public sealed partial class ShadowPass
 		// depth test itself (cLinearClampCmpSampler, constants.fxh:362).
 		ShaderResourceViewDescription srv = new()
 		{
-			Format = Format.R32_Float,
+			Format = Format.R32_Float_X8X24_Typeless,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
 			Shader4ComponentMapping = 5768, // D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING
 			Texture2D = new Texture2DShaderResourceView

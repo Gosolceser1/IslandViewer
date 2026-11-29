@@ -167,7 +167,7 @@ internal sealed class WaterfallPass : IDisposable
 		handle.Ptr += (nuint)(_increment * (uint)(_depthSlot + 1));
 		_device.CreateSrvNoted(shadowMap, new ShaderResourceViewDescription
 		{
-			Format = Format.R32_Float,
+			Format = Format.R32_Float_X8X24_Typeless,
 			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
 			Shader4ComponentMapping = 5768,
 			Texture2D = new Texture2DShaderResourceView { MostDetailedMip = 0, MipLevels = 1 },

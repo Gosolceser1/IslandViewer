@@ -348,6 +348,11 @@ public sealed partial class Dx12Viewer
 				chunk.IndexBuffer.GPUVirtualAddress,
 				chunk.IndexCount);
 		}
+		// The engine's Z pre-pass order is Terrain, CutOut, Model, Props (0x141c389b0). The cut-out
+		// mark/clear must see the terrain depth only; a prop above a terrain hole would otherwise block
+		// the mark. ResumeAfterExternalDraw restores this pass' root signature before the props.
+		DrawCutoutShadows();
+		_shadowPass.ResumeAfterExternalDraw(_commandList);
 		if (_propScene != null && _props.SrvHeap != null)
 		{
 			foreach (IslandPropInstance instance in _propScene.Instances)

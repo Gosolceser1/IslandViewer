@@ -46,12 +46,24 @@ public sealed partial class Dx12Viewer
 	{
 		public required ShippedModelVariant1800 Variant { get; init; }
 		public required string Name { get; init; }
+
+		/// <summary>The shipped <c>.fx</c> the variant was compiled from, for its own material declarations.</summary>
+		public required string EffectPath { get; init; }
 	}
 
 	private sealed class CutoutGpu
 	{
 		public required CutoutVolume Volume { get; init; }
 		public required List<CutoutPass> Passes { get; init; }
+
+		/// <summary>
+		/// The same compiled variant's <c>CutOutShadow</c> passes, drawn into the shadow map: p0 marks the
+		/// cut-out stencil bit where the volume passes the shadow depth test, p1 clears the map's depth to
+		/// 1 there (<c>sbCutOutMarkStencil</c>/<c>sbCutOutClearDepth</c>, model_cutout.fx:357-380). Empty
+		/// when the compiled variant carries no <c>CutOutShadow</c> technique.
+		/// </summary>
+		public required List<CutoutPass> ShadowPasses { get; init; }
+
 		public required Dictionary<ShippedModelVariant1800, ShippedModelMesh1800> Tables { get; init; }
 		public required ID3D12Resource Vertices { get; init; }
 		public required ID3D12Resource Indices { get; init; }
@@ -68,6 +80,18 @@ public sealed partial class Dx12Viewer
 	private int _cutoutCapacity;
 	private bool _cutoutGlobalsWritten;
 	private double _cutoutLogTime = -10;
+	private double _cutoutShadowLogTime = -10;
+
+	/// <summary>
+	/// A 256-byte zero block bound as every CBV of the shadow draw's global table. The shipped
+	/// <c>CutOutShadow</c> vertex shader reads <c>cbShadowPartition.cCurrentCascade</c> (b7), whose value
+	/// is 0 for the viewer's single partition; the other global CBVs are never read by the mark/clear
+	/// shaders, so a valid zero view is enough (a null CBV while the table is bound is not used).
+	/// </summary>
+	private ID3D12Resource? _cutoutShadowZero;
+
+	/// <summary>Descriptor slot where the shadow draw's global table starts (before the material tables).</summary>
+	private int _cutoutShadowGlobalBase = -1;
 
 	private void CreateCutoutVolumes(PropScene props)
 	{
@@ -85,7 +109,7 @@ public sealed partial class Dx12Viewer
 		Dictionary<string, FxoFamily> families = new(StringComparer.OrdinalIgnoreCase);
 		Dictionary<string, int> refused = new(StringComparer.Ordinal);
 		string? firstRefused = null;
-		List<(CutoutVolume Volume, List<CutoutPass> Passes)> accepted = [];
+		List<(CutoutVolume Volume, List<CutoutPass> Passes, List<CutoutPass> ShadowPasses)> accepted = [];
 		foreach (CutoutVolume volume in props.CutoutVolumes)
 		{
 			IReadOnlyDictionary<string, string> fields = volume.Material.CutoutFields!;
@@ -112,7 +136,7 @@ public sealed partial class Dx12Viewer
 					families[effectPath] = family;
 					Console.WriteLine($"shipped  cutout {Path.GetFileName(effectPath)}: {family.Variants} local define set(s) for this device, vocabulary {string.Join(' ', family.Vocabulary.Order(StringComparer.Ordinal))}");
 				}
-				HashSet<string> locals = ShippedModelLocals(family, fields);
+				HashSet<string> locals = ShippedModelLocals(source, effectPath, family, fields);
 				string? path = family.Find(locals);
 				if (path == null)
 				{
@@ -128,7 +152,8 @@ public sealed partial class Dx12Viewer
 						}
 						else
 						{
-							accepted.Add((volume, CutoutPasses(source, path, format)));
+							(List<CutoutPass> passes, List<CutoutPass> shadowPasses) = CutoutPasses(source, effectPath, path, format);
+							accepted.Add((volume, passes, shadowPasses));
 						}
 					}
 					catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidDataException or InvalidOperationException or KeyNotFoundException or ArgumentException)
@@ -153,11 +178,15 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 
-		// Heap: per-frame global tables first, then the material tables of every (volume, pass variant).
+		// Heap: the colour pass' per-frame global tables, then (when the compiled variants carry
+		// CutOutShadow) a second per-frame global table for the shadow draw whose t0 is null - the shadow
+		// map cannot be bound as an SRV while it is the pass' DSV - then the material tables.
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-		int materialBase = ShippedGlobalSlots * FrameCount;
+		bool hasShadowPasses = accepted.Any(item => item.ShadowPasses.Count > 0);
+		int shadowGlobalBase = hasShadowPasses ? ShippedGlobalSlots * FrameCount : -1;
+		int materialBase = ShippedGlobalSlots * FrameCount + (hasShadowPasses ? ShippedGlobalSlots * FrameCount : 0);
 		int blocks = 0, materialSlots = 0;
-		foreach ((_, List<CutoutPass> passes) in accepted)
+		foreach ((_, List<CutoutPass> passes, _) in accepted)
 		{
 			foreach (ShippedModelVariant1800 variant in passes.Select(pass => pass.Variant).Distinct())
 			{
@@ -172,7 +201,7 @@ public sealed partial class Dx12Viewer
 		materialData.Clear();
 		int cursor = materialBase, block = 0, instanceCursor = 0;
 		HashSet<string> unwritten = new(StringComparer.Ordinal);
-		foreach ((CutoutVolume volume, List<CutoutPass> passes) in accepted)
+		foreach ((CutoutVolume volume, List<CutoutPass> passes, List<CutoutPass> shadowPasses) in accepted)
 		{
 			IReadOnlyDictionary<string, string> fields = volume.Material.CutoutFields!;
 			Dictionary<ShippedModelVariant1800, ShippedModelMesh1800> tables = [];
@@ -200,7 +229,7 @@ public sealed partial class Dx12Viewer
 							{
 								if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 								{
-									WriteModelWaterBlock(materialData.Slice((block + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten);
+									WriteModelWaterBlock(materialData.Slice((block + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten, MaterialSchemaFor(source, passes.First(pass => pass.Variant == variant).EffectPath));
 									nextBlock++;
 								}
 								else if (name != null)
@@ -227,6 +256,7 @@ public sealed partial class Dx12Viewer
 			{
 				Volume = volume,
 				Passes = passes,
+				ShadowPasses = shadowPasses,
 				Tables = tables,
 				Vertices = _staticUploads!.Create(volume.Mesh.RawVertices!),
 				Indices = _staticUploads.Create(indexBytes),
@@ -241,22 +271,45 @@ public sealed partial class Dx12Viewer
 		_cutoutMaterials.Unmap(0, null);
 		foreach (string name in unwritten)
 		{
-			Log.NotFound("NF-CUTOUT", "cutout.constant:" + name, $"cutout: material constant {name} is declared by the compiled variant but at least one cutout MATERIAL of this scene does not carry the field; it stays 0 there");
+			Log.NotFound("NF-CUTOUT", "cutout.constant:" + name, $"cutout: material constant {name} is declared by the compiled variant but at least one cutout MATERIAL of this scene does not carry the field; neither that material nor the compiled variant's RDEF default table carries a value, so it stays 0");
 		}
 		_cutoutCapacity = Math.Max(1, instanceCursor);
 		_cutoutInstances = CreateUploadBuffer((ulong)(_cutoutCapacity * (ShippedModelMatrixBytes + ShippedModelInstanceBytes) * FrameCount));
 		EnsureShippedFrameResources(_cutoutVariants.Values.First().Buffers);
 		WriteCutoutInstances();
+		if (hasShadowPasses)
+		{
+			_cutoutShadowGlobalBase = shadowGlobalBase;
+			_cutoutShadowZero = CreateUploadBuffer(256);
+			_cutoutShadowZero.Map<byte>(0, 256).Clear();
+			_cutoutShadowZero.Unmap(0, null);
+			WriteCutoutShadowGlobals(start, increment);
+		}
 
 		Log.Info("cutout.drawn", $"shipped  cutout: {_cutouts.Count} cutout volume(s), {instanceCursor} placement(s) drawn with technique CutOut ({_cutoutVariants.Count} pass variant(s)) between the terrain depth pre-pass and the terrain shading; {props.CutoutVolumes.Count - _cutouts.Count} volume(s) refused");
-		Log.Omission("RO-CUTOUT", "cutout.shadow", "cutout: technique CutOutShadow (the same mark/clear in the shadow map) is not run, so the shadow pass still sees uncut terrain");
+		if (hasShadowPasses)
+		{
+			Console.WriteLine($"shipped  cutout: {_cutouts.Count(v => v.ShadowPasses.Count > 0)} volume(s) run technique CutOutShadow into the shadow map - p0 marks the cut-out stencil bit where the volume passes the shadow depth test, p1 writes depth 1 there (model_cutout.fx:357-380, sbCutOutMarkStencil/sbCutOutClearDepth)");
+			Log.Omission("RO-CUTOUT", "cutout.shadow.bias", "cutout shadow: the shipped SHADOW_Z_BIAS -0.002 (model_cutout.fx:79) is applied by vsObj2ShadowEx in the engine's normalised partition-depth units; the viewer's ShadowInformation record maps the raw ortho depth (0..1 over 1..800 m), so the same -0.002 is 0.002 of 799 m rather than of the partition's own depth range - a scale difference on the mark pass only (the clear pass writes depth 1)");
+		}
+		else
+		{
+			Log.Omission("RO-CUTOUT", "cutout.shadow", "cutout: no compiled variant carries a CutOutShadow technique, so the shadow map still sees uncut terrain");
+		}
 		Log.Omission("RO-CUTOUT", "cutout.instance", "cutout: cModelInstanceDataBuffer x = placement colour as ARGB4444, y = packed object Y (6.9 fixed point, model_base.fxh:207-213) with NoTerrainAdapt 0, z = 0; the engine's CModelConfig::m_ModelConstant producer is not traced");
 		Log.Omission("RO-CUTOUT", "cutout.order", "cutout: the passes run per volume (p0 then p1, technique pass loop per draw); whether the engine loops passes per draw or per batch is not traced. Streets and decals are not in the viewer's depth pre-pass");
 		Log.Omission("RO-CUTOUT", "cutout.target", "cutout: technique CutOut declares RenderTarget RTT_NORMALS; both passes have ColorWriteEnable 0, so the viewer binds no colour target (no pixel differs)");
 	}
 
-	/// <summary>The compiled technique <c>CutOut</c> of one variant: one PSO per pass, state slot 0, no colour target.</summary>
-	private List<CutoutPass> CutoutPasses(ArchiveGameDataSource source, string path, string vertexFormat)
+	/// <summary>
+	/// The compiled <c>CutOut</c> and <c>CutOutShadow</c> techniques of one variant. <c>CutOut</c> writes
+	/// the frame depth/stencil between the terrain pre-pass and shading; <c>CutOutShadow</c> runs the same
+	/// mark/clear into the shadow map (model_cutout.fx:357-380). Both techniques share one root parameter
+	/// layout on every shipped container (global table, per-context CBV, two root SRVs - verified with
+	/// <c>SequenceCore --fxo-family</c>), so the material tables built for <c>CutOut</c> index the shadow
+	/// technique's parameters too. The shadow PSO uses <see cref="ShadowPass.MapFormat"/> single-sampled.
+	/// </summary>
+	private (List<CutoutPass> Passes, List<CutoutPass> ShadowPasses) CutoutPasses(ArchiveGameDataSource source, string effectPath, string path, string vertexFormat)
 	{
 		byte[] bytes = source.Read(path);
 		FxoDocument document = FxoDocument.Read(bytes, GameProfiles.Anno1800.FileDb, path);
@@ -272,42 +325,187 @@ public sealed partial class Dx12Viewer
 			string key = path + "|" + vertexFormat + "|" + index;
 			if (!_cutoutVariants.TryGetValue(key, out ShippedModelVariant1800? variant))
 			{
-				FxoPass pass = technique.Passes[index];
-				ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
-				GraphicsPipelineStateDescription description = ShippedPipelines.Pipeline(document, effect, pass, 0, root, ShippedPipelines.InputLayout(vertexFormat), [], FrameDepthFormat, _msaaSamples);
-				ID3D12PipelineState pipeline = _device.CreateGraphicsPipelineState(description);
-				ShippedPipelines.PipelineState state = ShippedPipelines.ApplyStates(document.RenderStates[pass.StateBlocks[0]]);
-				Dictionary<(char, string, uint, uint), string> names = [];
-				Dictionary<string, DxbcShader.ConstantBuffer> buffers = new(StringComparer.Ordinal);
-				foreach ((char stage, string entry) in new[] { ('v', pass.VertexShader), ('p', pass.PixelShader) })
-				{
-					if (string.IsNullOrEmpty(entry) || effect.Find(entry)?.Dxbc is not { } dxbc)
-					{
-						continue;
-					}
-					(IReadOnlyList<DxbcShader.ConstantBuffer> stageBuffers, IReadOnlyList<DxbcShader.Binding> bindings) = DxbcShader.ReadBindings(dxbc);
-					foreach (DxbcShader.ConstantBuffer buffer in stageBuffers)
-					{
-						buffers.TryAdd(buffer.Name, buffer);
-					}
-					foreach (DxbcShader.Binding binding in bindings)
-					{
-						for (int i = 0; i < Math.Max(1, binding.BindCount); i++)
-						{
-							names[(stage, KindClass(binding.Kind), (uint)binding.Space, (uint)(binding.BindPoint + i))] = binding.Name;
-						}
-					}
-				}
-				DepthStencilDescription ds = description.DepthStencilState;
-				Console.WriteLine($"shipped  cutout: {Path.GetFileName(path)} [{string.Join(' ', document.LocalDefines)}] CutOut p{index} {pass.VertexShader}/{pass.PixelShader} block {pass.StateBlocks[0]}: depth {ds.DepthEnable}/{ds.DepthFunc}/{ds.DepthWriteMask}, stencil {ds.StencilEnable} read 0x{ds.StencilReadMask:x2} write 0x{ds.StencilWriteMask:x2} front {ds.FrontFace.StencilFunc}/{ds.FrontFace.StencilPassOp} back {ds.BackFace.StencilFunc}/{ds.BackFace.StencilPassOp} ref {state.StencilRef?.ToString() ?? "none"}, cull {description.RasterizerState.CullMode}, write mask 0x{state.WriteMask:x}; root params {technique.Parameters.Count}");
-				variant = new ShippedModelVariant1800 { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
-				_cutoutVariants[key] = variant;
+				variant = BuildCutoutVariant(document, effect, technique, technique.Passes[index], path, vertexFormat, key, FrameDepthFormat, _msaaSamples, "CutOut", index);
 			}
-			passes.Add(new CutoutPass { Variant = variant, Name = "p" + index });
+			passes.Add(new CutoutPass { Variant = variant, Name = "p" + index, EffectPath = effectPath });
 		}
-		return passes;
+
+		List<CutoutPass> shadowPasses = [];
+		FxoTechnique? shadow = document.Techniques.FirstOrDefault(item => item.Name == "CutOutShadow");
+		if (shadow == null)
+		{
+			return (passes, shadowPasses);
+		}
+		if (shadow.Parameters.Count != technique.Parameters.Count)
+		{
+			Log.NotFound("NF-CUTOUT", "cutout.shadow.params", $"cutout: {Path.GetFileName(path)} CutOutShadow declares {shadow.Parameters.Count} root parameter(s) against CutOut's {technique.Parameters.Count}; a shared material-table index would be wrong, so the shadow cut-out is not drawn");
+			return (passes, shadowPasses);
+		}
+		for (int index = 0; index < shadow.Passes.Count; index++)
+		{
+			string key = path + "|shadow|" + vertexFormat + "|" + index;
+			if (!_cutoutVariants.TryGetValue(key, out ShippedModelVariant1800? variant))
+			{
+				variant = BuildCutoutVariant(document, effect, shadow, shadow.Passes[index], path, vertexFormat, key, ShadowPass.MapFormat, 1, "CutOutShadow", index);
+			}
+			shadowPasses.Add(new CutoutPass { Variant = variant, Name = "s" + index, EffectPath = effectPath });
+		}
+		return (passes, shadowPasses);
 	}
 
+	/// <summary>One technique pass' PSO, root signature, RDEF names and constant-buffer layouts.</summary>
+	private ShippedModelVariant1800 BuildCutoutVariant(
+		FxoDocument document,
+		FxoEffectFile effect,
+		FxoTechnique technique,
+		FxoPass pass,
+		string path,
+		string vertexFormat,
+		string key,
+		Format depthFormat,
+		int samples,
+		string techniqueName,
+		int index)
+	{
+		ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
+		GraphicsPipelineStateDescription description = ShippedPipelines.Pipeline(document, effect, pass, 0, root, ShippedPipelines.InputLayout(vertexFormat), [], depthFormat, samples);
+		ID3D12PipelineState pipeline = _device.CreateGraphicsPipelineState(description);
+		ShippedPipelines.PipelineState state = ShippedPipelines.ApplyStates(document.RenderStates[pass.StateBlocks[0]]);
+		Dictionary<(char, string, uint, uint), string> names = [];
+		Dictionary<string, DxbcShader.ConstantBuffer> buffers = new(StringComparer.Ordinal);
+		foreach ((char stage, string entry) in new[] { ('v', pass.VertexShader), ('p', pass.PixelShader) })
+		{
+			if (string.IsNullOrEmpty(entry) || effect.Find(entry)?.Dxbc is not { } dxbc)
+			{
+				continue;
+			}
+			(IReadOnlyList<DxbcShader.ConstantBuffer> stageBuffers, IReadOnlyList<DxbcShader.Binding> bindings) = DxbcShader.ReadBindings(dxbc);
+			foreach (DxbcShader.ConstantBuffer buffer in stageBuffers)
+			{
+				buffers.TryAdd(buffer.Name, buffer);
+			}
+			foreach (DxbcShader.Binding binding in bindings)
+			{
+				for (int i = 0; i < Math.Max(1, binding.BindCount); i++)
+				{
+					names[(stage, KindClass(binding.Kind), (uint)binding.Space, (uint)(binding.BindPoint + i))] = binding.Name;
+				}
+			}
+		}
+		DepthStencilDescription ds = description.DepthStencilState;
+		Console.WriteLine($"shipped  cutout: {Path.GetFileName(path)} [{string.Join(' ', document.LocalDefines)}] {techniqueName} p{index} {pass.VertexShader}/{pass.PixelShader} block {pass.StateBlocks[0]}: depth {ds.DepthEnable}/{ds.DepthFunc}/{ds.DepthWriteMask}, stencil {ds.StencilEnable} read 0x{ds.StencilReadMask:x2} write 0x{ds.StencilWriteMask:x2} front {ds.FrontFace.StencilFunc}/{ds.FrontFace.StencilPassOp} back {ds.BackFace.StencilFunc}/{ds.BackFace.StencilPassOp} ref {state.StencilRef?.ToString() ?? "none"}, cull {description.RasterizerState.CullMode}, write mask 0x{state.WriteMask:x}; root params {technique.Parameters.Count}");
+		ShippedModelVariant1800 variant = new() { Path = path, Root = root, Pipeline = pipeline, Technique = technique, Names = names, Buffers = buffers, StencilRef = state.StencilRef ?? 0 };
+		_cutoutVariants[key] = variant;
+		return variant;
+	}
+
+	/// <summary>
+	/// Fills the shadow draw's per-frame global tables. Every CBV points at the 256-byte zero block -
+	/// the only field the CutOutShadow VS reads from <c>cbShadowPartition</c> is
+	/// <c>cCurrentCascade</c>, which is 0 for the viewer's single partition; t0 is null because the
+	/// shadow map is the pass' DSV and cannot be bound as an SRV at the same time; t1 is this frame's
+	/// ShadowInformation record (functions_shadow.fxh:32, t1); the UAV slot stays null.
+	/// </summary>
+	private void WriteCutoutShadowGlobals(CpuDescriptorHandle start, uint increment)
+	{
+		for (int frame = 0; frame < FrameCount; frame++)
+		{
+			int baseSlot = _cutoutShadowGlobalBase + (frame * ShippedGlobalSlots);
+			for (int slot = 0; slot < ShippedGlobalSlots; slot++)
+			{
+				WriteNullTexture2DSrv(Handle(start, increment, baseSlot + slot));
+			}
+			for (int cbv = 0; cbv < ShippedGlobalCbvs; cbv++)
+			{
+				_device.CreateConstantBufferView(new ConstantBufferViewDescription(_cutoutShadowZero!.GPUVirtualAddress, 256), Handle(start, increment, baseSlot + cbv));
+			}
+			_device.CreateSrvNoted(_shippedShadowInformation!, new ShaderResourceViewDescription
+			{
+				Format = Format.Unknown,
+				ViewDimension = ShaderResourceViewDimension.Buffer,
+				Shader4ComponentMapping = ShaderComponentMapping.Default,
+				Buffer = new BufferShaderResourceView { FirstElement = (ulong)frame, NumElements = 1, StructureByteStride = 128 },
+			}, Handle(start, increment, baseSlot + ShippedGlobalCbvs + 1));
+		}
+	}
+
+	/// <summary>
+	/// Rewrites this frame's ShadowInformation record before the shadow cut-out draw. The record is the
+	/// same one the surface shaders use (<see cref="WriteShippedShadowInformation"/>); the shadow pass
+	/// runs before the shipped model passes write it for the frame, so the cut-out draw cannot rely on
+	/// that later write.
+	/// </summary>
+	private void WriteCutoutShadowInformationForShadow()
+	{
+		if (_shippedShadowInformation == null)
+		{
+			return;
+		}
+		Span<float> information = _shippedShadowInformation.Map<float>(0, 32 * FrameCount);
+		WriteShippedShadowInformation(information.Slice(_frameIndex * 32, 32));
+		_shippedShadowInformation.Unmap(0, null);
+	}
+
+	/// <summary>
+	/// Technique <c>CutOutShadow</c> into the current shadow map, after the terrain casters and before the props (the engine's pre-pass order).
+	/// p0 marks the cut-out stencil bit where the volume passes the shadow depth test; p1 writes depth 1
+	/// where that bit is set, so the terrain inside the cut-out no longer occludes (model_cutout.fx:357-380).
+	/// The shadow pass' DSV, viewport and scissor are already set; this only binds the shipped variant's
+	/// root signature, material tables and the shadow global table.
+	/// </summary>
+	private void DrawCutoutShadows()
+	{
+		if (_cutoutShadowGlobalBase < 0 || _cutoutHeap == null || _cutoutInstances == null)
+		{
+			return;
+		}
+		if (ShippedDiag("nocutoutshadow"))
+		{
+			Console.WriteLine("debug    ISLAND_SHIPPED_DIAG=nocutoutshadow: technique CutOutShadow is skipped, so the shadow map keeps the uncut terrain (A/B arm)");
+			return;
+		}
+		WriteCutoutShadowInformationForShadow();
+		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
+		GpuDescriptorHandle gpu = _cutoutHeap.GetGPUDescriptorHandleForHeapStart();
+		GpuDescriptorHandle shadowGlobals = gpu;
+		shadowGlobals.Ptr += (ulong)(increment * (uint)_cutoutShadowGlobalBase);
+		int frame = _frameIndex;
+		int matrixRegion = _cutoutCapacity * ShippedModelMatrixBytes;
+		int frameBytes = matrixRegion + (_cutoutCapacity * ShippedModelInstanceBytes);
+		ulong matrices = _cutoutInstances.GPUVirtualAddress + (ulong)(frame * frameBytes);
+		ulong constants = matrices + (ulong)matrixRegion;
+		_commandList.SetDescriptorHeaps(_cutoutHeap);
+		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
+		int draws = 0;
+		foreach (CutoutGpu cutout in _cutouts)
+		{
+			if (cutout.ShadowPasses.Count == 0)
+			{
+				continue;
+			}
+			// The material tables were built from the colour technique; the two techniques declare the
+			// same root parameters, so this index is the shadow technique's too.
+			ShippedModelVariant1800 tableKey = cutout.Passes[0].Variant;
+			_commandList.IASetVertexBuffers(0, new VertexBufferView(cutout.Vertices.GPUVirtualAddress, (uint)cutout.Vertices.Description.Width, cutout.Stride));
+			_commandList.IASetIndexBuffer(cutout.Indices.GPUVirtualAddress, cutout.IndexCount * 4, Format.R32_UInt);
+			foreach (CutoutPass pass in cutout.ShadowPasses)
+			{
+				_commandList.SetGraphicsRootSignature(pass.Variant.Root);
+				_commandList.SetPipelineState(pass.Variant.Pipeline);
+				_commandList.OMSetStencilRef(pass.Variant.StencilRef);
+				BindModelWaterRoot(pass.Variant, cutout.Tables[tableKey], (uint)cutout.FirstInstance, gpu, increment, frame, 0, matrices, constants, 0, shadowGlobals);
+				FrameStats.CountIndexedDraw(cutout.IndexCount, (uint)cutout.Volume.Instances.Count);
+				_commandList.DrawIndexedInstanced(cutout.IndexCount, (uint)cutout.Volume.Instances.Count, 0, 0, 0);
+				draws++;
+			}
+		}
+		double now = _overlayClock.Elapsed.TotalSeconds;
+		if (now - _cutoutShadowLogTime >= 2.0)
+		{
+			_cutoutShadowLogTime = now;
+			Console.WriteLine($"shipped  cutout shadow: {draws} draw(s) of technique CutOutShadow over {_cutouts.Count(c => c.ShadowPasses.Count > 0)} volume(s) in the shadow map");
+		}
+	}
 	/// <summary>The placements are static: their records are written once into every frame's region.</summary>
 	private void WriteCutoutInstances()
 	{
@@ -429,5 +627,8 @@ public sealed partial class Dx12Viewer
 		_cutoutHeap?.Dispose();
 		_cutoutMaterials?.Dispose();
 		_cutoutInstances?.Dispose();
+		_cutoutShadowZero?.Dispose();
+		_cutoutShadowZero = null;
+		_cutoutShadowGlobalBase = -1;
 	}
 }

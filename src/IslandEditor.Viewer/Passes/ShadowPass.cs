@@ -48,14 +48,12 @@ public sealed partial class ShadowPass : IDisposable
 	public const int MapSize = 2048;
 
 	/// <summary>
-	/// <b>RenderOmission</b> - the engine's <c>RT_SHADOW_DEPTH</c> pixel format is not proven. The
-	/// descriptor built by <c>141ea05d0</c> leaves both candidate format slots self-consistent
-	/// (docs/anno1800/ANNO1800-15-SHADOWS.md section 2.3: reading A = <c>RF_D24S8</c>, reading B = the device's
-	/// <c>RF_D32FS8</c>), and the create call is an indirect virtual, so neither can be closed. The
-	/// comparison is depth-only and the viewer's own depth path is <c>D32_Float</c>, so that is used;
-	/// <see cref="Initialize"/> prints the omission.
+	/// <c>RT_SHADOW_DEPTH</c> = <c>D32_FLOAT_S8X24_UINT</c>, the format resolved on 2026-11-28
+	/// (<c>docs/anno1800/ANNO1800-15-SHADOWS.md</c> §7.3, correction row 9; the earlier D24S8/D32FS8
+	/// ambiguity is closed). The stencil plane is what the shipped <c>CutOutShadow</c> technique's
+	/// mark/clear passes need: p0 writes the stencil bit, p1 clears depth only where it is set.
 	/// </summary>
-	public const Format MapFormat = Format.D32_Float;
+	public const Format MapFormat = Format.D32_Float_S8X24_UInt;
 
 	/// <summary>Shadow ortho near plane: <c>shadow.fx:449</c> <c>const float shadowNearPlane = 1.0;</c>.</summary>
 	public const float ShadowNearPlane = 1.0f;
@@ -91,12 +89,12 @@ public sealed partial class ShadowPass : IDisposable
 	public const float CascadeOverlapFactor = 1.1f;
 
 	/// <summary>
-	/// The shadow map's <b>resource</b> format. The engine's pixel format is not proven
-	/// (<see cref="MapFormat"/>), and D3D12 only allows the float cast the comparison sampler needs
-	/// (<c>R32_Float</c>) from a typeless resource, so the texture is created typeless and both views
-	/// name a concrete format.
+	/// The shadow map's <b>resource</b> format: the typeless form of <see cref="MapFormat"/>.
+	/// <c>R32G8X24_Typeless</c> is the typeless parent of <c>D32_FLOAT_S8X24_UINT</c>; the DSV names the
+	/// depth+stencil format and the SRV names <c>R32_FLOAT_X8X24_TYPELESS</c> (the depth plane), which D3D12 allows only
+	/// through a typeless resource.
 	/// </summary>
-	public const Format MapResourceFormat = Format.R32_Typeless;
+	public const Format MapResourceFormat = Format.R32G8X24_Typeless;
 
 	/// <summary>Terrain vertex stride in bytes - the layout <c>Dx12Viewer.Pipelines.cs:272-275</c> declares.</summary>
 	public const int TerrainVertexStride = TerrainVertex.Stride;
@@ -187,6 +185,23 @@ public sealed partial class ShadowPass : IDisposable
 	private ID3D12PipelineState? _boundPipeline;
 	private ID3D12DescriptorHeap? _boundHeap;
 
+	/// <summary>
+	/// Restores this pass' root signature, light view-projection and tracked pipeline/heap after an
+	/// external draw (the shipped CutOutShadow technique binds its own root signature and heap). The
+	/// engine's Z pre-pass order is Terrain, CutOut, Model, Props, so the cut-out runs between them.
+	/// </summary>
+	public void ResumeAfterExternalDraw(ID3D12GraphicsCommandList list)
+	{
+		ArgumentNullException.ThrowIfNull(list);
+		if (_rootSignature == null)
+		{
+			throw new InvalidOperationException("ShadowPass.Initialize has not been called");
+		}
+		list.SetGraphicsRootSignature(_rootSignature);
+		list.SetGraphicsRoot32BitConstants(0, _lightViewProjection, 0);
+		_boundPipeline = null;
+		_boundHeap = null;
+	}
 	private void BindPipeline(ID3D12GraphicsCommandList list, ID3D12PipelineState pipeline)
 	{
 		if (!ReferenceEquals(pipeline, _boundPipeline))
@@ -230,7 +245,8 @@ public sealed partial class ShadowPass : IDisposable
 		// Cleared to 1.0 = the far plane, which is the neutral clear for a depth map compared with
 		// LESS_EQUAL (constants.fxh:362) and the same clear the viewer's own depth buffer uses
 		// (the ClearValue in Dx12Viewer.cs).
-		list.ClearDepthStencilView(dsv, ClearFlags.Depth, 1f, 0);
+		// Depth AND stencil: the stencil plane is the cut-out mark/clear scratch (CutOutShadow p0/p1).
+		list.ClearDepthStencilView(dsv, ClearFlags.Depth | ClearFlags.Stencil, 1f, 0);
 		// Depth-only: zero render targets, one depth-stencil view.
 		list.OMSetRenderTargets(0, ReadOnlySpan<CpuDescriptorHandle>.Empty, false, dsv);
 		list.RSSetViewport(new Viewport(0f, 0f, MapSize, MapSize, 0f, 1f));

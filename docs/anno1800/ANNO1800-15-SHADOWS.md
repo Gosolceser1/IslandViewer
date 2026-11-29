@@ -587,7 +587,7 @@ id → `DXGI_FORMAT` dword table `0x1451f5920`: `[1]=0x37(55), [2]=0x2d(45), [3]
   right, but the field is `+0x3c`, not `+0x38`.
 - The ordinary `CTexture12::CreateResource` path still uses `desc+0x14` (`0x141d67d10`), so the two
   descriptors are different; the **format** is resolved even though the slot-3 conversion is not needed
-  to name it. The viewer keeps `D32_FLOAT` (not the exact `D32FS8`) and prints the render omission.
+  to name it. **Viewer delivery 2026-11-29:** the shadow map is now the exact `D32_FLOAT_S8X24_UINT`, created typeless as `R32G8X24_TYPELESS` with the depth SRV at `R32_FLOAT_X8X24_TYPELESS`; the stencil plane carries the shipped `CutOutShadow` mark/clear. A `R32_FLOAT` view of that resource is illegal and removes the device (`d3d12:28`) - the frame depth has the same rule (`AerialPerspectivePass.cs`). Evidence: `docs/evidence/ANNO1800-CUTOUT-SHADOW-2026-11-29.md`.
 
 **Call-chain refinement 2026-11-28.** `0x141ea0658 MOV RSI,[0x1462bc750]` is the texture manager;
 `0x141ea0682 CALL [RAX+0xb0]` (`tm->vtable[22]`) returns a texture object; `0x141ea068f MOV RCX,[RAX]`,
@@ -605,7 +605,7 @@ reference the RTT table, 4 the format table, never together). The `0x1451e4d58` 
 NUL-padded char array**, not a `char*` table: `RTT_SHADOW` at `0x1451e4d58`, `RTT_OVERDRAW` at `+0x10`,
 `RTT_SSR` at `+0x18`, `RTT_POST_INTERMEDIATE` at `+0x20`, `RTT_DEFAULT_DEPTH_COPY` at `+0x40`. SDSM side targets: `ShadowSDSMTempBuffer` format words
 `0/0xf`, `ShadowInfo0/1` `_DAT_14550e550 = {0,0}` (`0x14550e550`), `RT_DEPTH_AFTER_TRANSPARENT` `0x11`,
-`RT_SHADOW_DEBUG` `6`. Viewer: `D32_FLOAT`, printed as a `RenderOmission`.
+`RT_SHADOW_DEBUG` `6`. Viewer: `D32_FLOAT_S8X24_UINT` (stencil plane, 2026-11-29).
 
 ### 7.4 Caster passes 4–7 — CONFIRMED
 

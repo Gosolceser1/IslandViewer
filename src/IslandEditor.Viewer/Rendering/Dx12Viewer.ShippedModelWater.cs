@@ -682,7 +682,7 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>Binds every root parameter of <paramref name="variant"/> after its root signature was set.</summary>
-	private void BindModelWaterRoot(ShippedModelVariant1800 variant, ShippedModelMesh1800 water, uint first, GpuDescriptorHandle gpu, uint increment, int frame, int pixelFirst, ulong matrices, ulong constants, ulong context)
+	private void BindModelWaterRoot(ShippedModelVariant1800 variant, ShippedModelMesh1800 water, uint first, GpuDescriptorHandle gpu, uint increment, int frame, int pixelFirst, ulong matrices, ulong constants, ulong context, GpuDescriptorHandle? globalBase = null)
 	{
 		for (int p = 0; p < variant.Technique.Parameters.Count; p++)
 		{
@@ -690,7 +690,9 @@ public sealed partial class Dx12Viewer
 			switch (ModelWaterKind(parameter))
 			{
 				case ShippedModelTableKind.Global:
-					_commandList.SetGraphicsRootDescriptorTable((uint)p, Offset(gpu, increment, frame * ShippedGlobalSlots));
+					// A draw whose global table is a second per-frame region (the shadow cut-out) passes
+					// that region's base; the material tables are absolute heap slots and keep `gpu`.
+					_commandList.SetGraphicsRootDescriptorTable((uint)p, Offset(globalBase ?? gpu, increment, frame * ShippedGlobalSlots));
 					continue;
 				case ShippedModelTableKind.Pixel:
 					_commandList.SetGraphicsRootDescriptorTable((uint)p, Offset(gpu, increment, pixelFirst));

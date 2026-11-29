@@ -820,6 +820,28 @@ The window is helper territory: three small rows, one of which (the per-thread s
 The `+0x151` byte reappears here as a generic "sub-object ready" flag, the same one the water-manager predicate
 (`0x141ec2970`, §14.8) tests — an engine-wide convention, not a water-specific field. Ledger 924 → 921.
 
+### 14.19 Round 19 — the grid family completed (six members) (2026-11-28)
+
+| address | span | stride | note |
+|---|---|---|---|
+| `0x141d33630` | `+0xc8..+0xd0` | `+0x58`/`+0x5c` by mode | row `0xff` → `+0xf8` |
+| `0x141d336e0` | `+0xe0..+0xe8` | `+0x5c`/`+0x58` | — |
+| `0x141d33780` | `+0xb0..+0xb8` | `+0x5c`/`+0x58` | index = `stride*arg3 + arg2` |
+| `0x141d35b30` | `+0xf0..+0xf8` | `+0xb2`/`+0xb0` | 10-bit count at `+0xb8`; sentinel `0xfe/0xff` → `+0xe8` |
+| `0x141d35bc0` | `+0x108..+0x110` | `+0xb2`/`+0xb0` | — |
+| `0x141d3adb0` | `+0x108..+0x110` | — | visitor dispatch |
+
+All six are one two-level lookup: the stride is selected by a level code (3/4/5), `idx = stride*row + col`, bounds come
+from the span, and the cell is an 8-byte pointer. The family is complete for the spans the terrain code uses; a seventh
+member should be recorded only if a caller demonstrates another span.
+
+Also this round: `0x141d35e80` — a **5-entry dispatch table** (`jump_table_141d35ee0` indexed by `[arg1+0xa0] <= 5`)
+ending in a call through vtable slot `+0x78`.
+
+**Plateau test (rounds 16–19):** 12 rows, of which 2 were grid variants and 4 generic helpers. The yield is still real
+but novelty is falling: the remaining windows are dominated by these families (grid lookups, accessors, writers,
+predicates). Ledger 921 → 918.
+
 ## Appendix — generator source
 
 ```python

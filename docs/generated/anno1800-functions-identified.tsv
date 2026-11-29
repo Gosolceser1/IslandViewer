@@ -337,3 +337,17 @@ ormalises -0 to 0 then hashes the float bit pattern with FNV-1a 64 (basis 0xcbf2
 0x140069c00	release owned pointer (j_free)	confirmed
 ull-guards *arg1 then tail-calls j_j_free on it	ENGINE-FUNCTION-INVENTORY §14.33
 0x1408fd3a0	refcount-aware free + indirect tail call	structureif arg2 is non-null and its header word arg2[-1] is zero, frees &arg2[-1], then jumps **arg2	ENGINE-FUNCTION-INVENTORY §14.33
+0x1402390b0	float-keyed entry compare and copy	structurecompares arg3[1] with arg1[2], then the float arg3[0] against arg1[1]; copies the entry on match	ENGINE-FUNCTION-INVENTORY §14.34
+0x1402a1510	type dispatch 0..7 (payload copy)	structureswitch on [arg2+0x10] <= 7; the arm copies [arg2+0xa0] into *arg3 and reads [+0x1f8]	ENGINE-FUNCTION-INVENTORY §14.34
+0x140356da0	enum remap switch (16-bit id)	structureswitch over arg1 <= 0x11 mapping case groups to small values	ENGINE-FUNCTION-INVENTORY §14.34
+0x140a69080	enum identity/validator switch (1..0x12)	structureswitch over arg1 <= 0x12 that returns the same value for cases 1, 2, 3 (identity mapping with bounds check)	ENGINE-FUNCTION-INVENTORY §14.34
+0x140b20e70	mode setter by code 0..5	structureswitch on arg2 <= 5 writing [+0x3f] and [+0x58] and returning 1	ENGINE-FUNCTION-INVENTORY §14.34
+0x140d4aa00	binary search over 16-byte entries	structurehalving search over [arg1+0x188..+0x190) with 16-byte stride, comparing the entry key (r10_1[i*2]) with arg3	ENGINE-FUNCTION-INVENTORY §14.34
+0x14118b420	mode query returning 1/2 from [+0x10]	structureswitch on arg2 in 1..7 answering 1 or 2 based on [arg1+0x10]	ENGINE-FUNCTION-INVENTORY §14.34
+0x1414670f0	state code remap ([+0x172] -> 5/0/6)	structuremaps the dword at [arg1+0x172] to 5 (values 1/2), 0 (3/4) or 6	ENGINE-FUNCTION-INVENTORY §14.34
+0x1414678f0	value normalisation by 26.0	structureconverts the signed 32-bit at [arg1+6] plus the fractional dword at [arg1+8] (scaled by 2^-32) and divides by 26.0	ENGINE-FUNCTION-INVENTORY §14.34
+0x1418d1830	type-indexed field getter (+0x40/+0x48)	structureswitch on arg2 in 0xa..0x1f returning [arg1+0x40] or [arg1+0x48] by case group	ENGINE-FUNCTION-INVENTORY §14.34
+0x1418d44b0	colour by index (ARGB constants)	structureswitch over 0..8 returning ARGB literals (0xffaaaaaa, 0xffffffaa, ...)	ENGINE-FUNCTION-INVENTORY §14.34
+0x141db9f00	index identity/clamp switch	structure102-block switch over arg1 returning the same value per case (1->1, 2->2, 3->3); it is this switch, not a caller-less dispatcher, which resolves the round-5 lead	ENGINE-FUNCTION-INVENTORY §14.34
+0x142041730	index remap by shifted code	structureswitch on arg1+1 (1..8) returning 0, 1, ... by case	ENGINE-FUNCTION-INVENTORY §14.34
+0x1440128f0	float sign/exponent handling	structure	ests the sign bit 0x80000000 and thresholds 0x5f000000 (2^63) / 0x5f800000 (2^64) while adjusting the float	ENGINE-FUNCTION-INVENTORY §14.34

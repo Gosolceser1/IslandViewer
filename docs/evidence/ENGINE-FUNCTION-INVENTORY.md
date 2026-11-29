@@ -1128,6 +1128,27 @@ Six rows read and closed:
 
 Ledger **632 → 626**.
 
+### 14.34 Round 12 — the switch / float-compare rows, 14 closed (2026-11-28)
+
+| function | label | evidence |
+|---|---|---|
+| `0x1402390b0` | float-keyed entry compare and copy | compares `arg3[1]` with `arg1[2]`, then the float `arg3[0]` vs `arg1[1]`; copies on match |
+| `0x1402a1510` | type dispatch 0..7 (payload copy) | switch on `[arg2+0x10] ≤ 7`; arm copies `[arg2+0xa0]` into `*arg3` |
+| `0x140356da0` | enum remap switch (16-bit id) | switch over `arg1 ≤ 0x11`, case groups → small values |
+| `0x140a69080` | enum identity/validator switch (1..0x12) | bounds check, then identity for cases 1/2/3 |
+| `0x140b20e70` | mode setter by code 0..5 | writes `+0x3f`/`+0x58`, returns 1 |
+| `0x140d4aa00` | binary search over 16-byte entries | halves `[arg1+0x188..+0x190)`, compares the entry key with `arg3` |
+| `0x14118b420` | mode query returning 1/2 | switch on `arg2` in 1..7 answering from `[arg1+0x10]` |
+| `0x1414670f0` | state code remap (`[+0x172]` → 5/0/6) | maps 1/2 → 5, 3/4 → 0, else 6 |
+| `0x1414678f0` | value normalisation by 26.0 | `(int32 at +6 + fractional at +8 · 2^-32) / 26.0` |
+| `0x1418d1830` | type-indexed field getter | switch on `arg2` in `0xa..0x1f` returning `+0x40` or `+0x48` |
+| `0x1418d44b0` | colour by index (ARGB constants) | returns `0xffaaaaaa`, `0xffffffaa`, … per case 0..8 |
+| `0x141db9f00` | **index identity/clamp switch** | 102-block switch returning the input value per case (1→1, 2→2, 3→3) — this **resolves the round-5 lead**: it is a switch body, not a caller-less dispatcher |
+| `0x142041730` | index remap by shifted code | switch on `arg1+1` (1..8) → 0, 1, … |
+| `0x1440128f0` | float sign/exponent handling | tests sign bit `0x80000000`, thresholds `0x5f000000` (2⁶³) and `0x5f800000` (2⁶⁴) |
+
+All `structure`. Ledger **626 → 612**.
+
 ## Appendix — generator source
 
 ```python

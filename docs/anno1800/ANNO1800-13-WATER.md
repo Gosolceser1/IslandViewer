@@ -10829,6 +10829,16 @@ Those are exactly the `<Water>` census medians (WaveAmplitude 0.5, WaveSize 850,
 
 The **copy** `ambient+0xb30 → manager+0x140` is not in the readable code: the 34 functions that reference `[0x1462bc748]` were disassembled and contain no store to `+0x140..+0x150`; the manager create `FUN_141ec2550` has no `+0x1xx` store at all and the constructor only initialises the descriptor; 1,253 byte hits for the ambient displacements `+0xb2c..+0xb60` confirm instructions only inside the ambient objects (`sub_141c70b20`, `FUN_141c704e0` and neighbours). The remaining candidate is the `.text1` apply path — the same place a `0xA2` sender would hide.
 
+**Descriptor-writer search, re-run with instruction evidence (2026-11-29).** A second, stronger pass gives the same negative with its scope:
+
+- RIP-relative scan for the manager global: **66 references in 34 functions**; all 34 decompiled (`bn_function_decompile`) — **no store into `+0x140..+0x16c`** in any of them.
+- Byte-level store scan for vector stores into that offset (`0F 11`/`0F 29` with `mod = 10` and `disp32 = 0x140`, any register): **102 sites** in `.text`/`.text1`, **none inside those 34 functions**.
+- Ghidra sees the tail that Binary Ninja splits (`0x141ec525d` is inside `FUN_141ec4e80` in Ghidra, but BN has no function covering that address). Its decompile shows the descriptor used as a **comparator**, not a destination:
+  `(manager->0x140 != live->0x4c) || (live->0x4c = src->0x140)` — the manager field is read for change detection and the write goes to a live/local struct.
+- The global is a **pointer**: `0x141ec2400` decompiles to `puRam00000001462bc748 = param_1`, so `manager+0x140` means `(*0x1462bc748)+0x140`, not a field of the static.
+
+So the arrow is still open, but bounded: the copy into `manager+0x140` is not in any function that names the manager, and within those functions the field is only ever compared. Tooling note: for this function the Ghidra decompiler covers the region BN splits — use it when the BN function ends early.
+
 **Round 3 — the sim's own descriptors are literals too.** `FUN_141ec2550` (manager vtable[0], the session init) builds three descriptors on the stack from code literals and passes them to the sim constructor (`141ec262c LEA RDX`, `141ec2633 CALL 0x141d157b0`, result stored at `141ec2639 [RBX+0x4680]`):
 
 | stack | size | literal | values |

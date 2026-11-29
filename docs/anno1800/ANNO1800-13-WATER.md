@@ -297,7 +297,7 @@ Every water pass is registered by the engine, not the shader file. Pass-IO table
 ```
 
 - `0x14550d410` = `9.99999993922529e-09` (`const`). It sits in a pool of unrelated tiny constants (`0x14550d40c = 1e-12`, `0x14550d410 = 1e-8`, `0x14550d414 = 1e-7`, `0x14550d418 = 2^-23`, `0x14550d41c = 5e-7`, `0x14550d420 = 2^-20`), so the address alone proves nothing; `0x141d1834b` is the evidence. (`ENGINE-WATER-IMPL.md` §3.3 reached the same instruction.)
-- Per `ENGINE-WATER-IMPL.md` §12.3: the presets are code literals handed in by `FUN_141ec2550`. The `WATER_SET_DESC_FFT` message and its consumer `OceanSim_SetDescFFT 0x141c65b50` are decoded in §E7.8; **no sender for it was found**, so at run time these five values come from `manager+0x140..+0x150` copied into the sim by `0x141d17630` (§E7.8), not from the message.
+- Per `ENGINE-WATER-IMPL.md` §12.3: the presets are code literals handed in by `FUN_141ec2550`. The `WATER_SET_DESC_FFT` message and its consumer `OceanSim_SetDescFFT 0x141c65b50` are decoded in §E7.8, and its **sender is now located** (`FUN_144778040`, session state `0x23`, posts `0xA2` then `0xA1`). Even so, the five values observed on the live sim are copied from `manager+0x140..+0x150` by `0x141d17630` (§E7.8) — the message path goes through the interface at `[obj+8]+0xc0`, whose payload handling is not decoded.
 
 ---
 
@@ -10760,7 +10760,7 @@ Registry lookup (verified `ProcessSessionCreateTerrain` `0x141c63620` and `0x141
 
 3 flow/foam (`water_cluster_flow.fx` + `shared_textures/water`); 4 `.rdp` reader + particle pass; 5 waterfalls (`.cfg` + `fallin_water_plane.rdm`, `model_water.fx`); 6 weather selector, "CloudLayer/Rain/Snow", snow; 7 ocean completion. Current status in C12/D8.
 
-#### E7.8 `WATER_SET_DESC_FFT` (0xA2): consumer decoded, sender NOT FOUND (Anno 1800, 2026-11-28)
+#### E7.8 `WATER_SET_DESC_FFT` (0xA2): consumer **and sender** decoded (Anno 1800, 2026-11-28/29)
 
 Read on `ghproj_anim` (`Anno1800.exe` sha256 `c323fd6b…a1e7`). Replaces the one-line row in §E7.6 and corrects §A4.3 ("document values arrive through the `WATER_SET_DESC_FFT` message") and §A20 #20 ("copies 12 floats").
 
@@ -10796,7 +10796,31 @@ Read on `ghproj_anim` (`Anno1800.exe` sha256 `c323fd6b…a1e7`). Replaces the on
 
 So the message is `{desc14, set5, flag}` — 14 floats, not the 12 §A20 #20 records — and the flag selects which of two adjacent five-dword wave sets is overwritten. The 14 floats are the block the sim constructor `FUN_141d157b0` also writes (`0x141d157f2..0x141d15868`: patch, `1/256`, choppy, Perlin size/speed/amplitude/gradient/octave, §E6.1); set A is the constructor's `{0.33, 250, 1, 1000, 0}` and set B its `{0.35, 900, 0.3, 1000, 13}` (`sim+0x38` / `sim+0x4c`, §E6.1 table indices 14-18 / 19-23). The 360 countdown is armed when `desc[0]`/`desc[2]` change (only those two of the 14 are compared) or when a set-A value changes; a set-B-only change marks dirty without arming it.
 
-**Sender: NOT FOUND.** No code begins a render message with opcode `0xA2`:
+**Sender: FOUND (2026-11-29, Ghidra on the analysed exe) — and it does not use `begin`.** `FUN_144778040` is a
+session-state handler: it switches on `[obj+0x5c]` (states `0x13..0x2a`, jump table `0x144783b0`) and in **case `0x23`**
+posts the two water messages back-to-back:
+
+```
+14477816f  MOV RAX,[RBX+0x8]                 ; render interface set
+144778173  MOV EDX,0xa2                      ; opcode 0xA2 (WATER_SET_DESC_FFT)
+144778178  MOV RCX,RBX
+14477817b  MOV R8,[RAX+0xc0]                 ; interface at [obj+8]+0xc0
+144778182  CALL qword ptr [R8+0x20]          ; post 0xA2
+144778186  TEST EAX,EAX / JZ 0x14477831f
+14477818e  CMP dword [RBX+0x7d0],0x2 / JZ    ; skip the update when state2 == 2
+144778197  MOV RAX,[RBX+0x8]
+14477819b  MOV EDX,0xa1                      ; opcode 0xA1 (WATER_CHUNKS_UPDATE)
+1447781a3  MOV R8,[RAX+0xc0]
+           CALL qword ptr [R8+0x20]          ; post 0xA1
+```
+
+The same case first posts **`0x22`** through a different interface (`[obj+8]+0x30`, slot `+0x20`), guarded by the
+interface flag `[+0x60] & 8`, the version check `[obj] >= 0x304 && [obj] != 0x10000`, and `[obj+0x598] == 1`. So the
+water init is a **state-driven pump in the session load**: set-desc, then chunks-update.
+
+**Why the first scan could not see it.** Every check below looks for a `CMessageQueue::begin` site (`[vtbl+0x30]`,
+`EDX = opcode`). This sender uses a **different interface slot** — `[[obj+8]+0xc0][+0x20](obj, opcode)` — so a begin-only
+scan is blind to it by construction. The negatives below stand for that method, not for the message:
 
 - A look-back of 48 B before every `begin` in the two executable blocks (`.text` `0x140001000-0x144ec8fff`, `.text1` `0x14682d000-0x159a29fff`) finds 1,469 sites with a `mov edx,imm32` (≤ `0x152`), 217 distinct values. Water range: `0xA0` 0, `0xA1` 0, **`0xA2` 0**, `0xA3` 0, `0xA4` 0, `0xA5` 1 (`0x141c5a230`), `0xA6` 1 (`0x141c5a2f0`), `0xA7` 0. Bases covered `rax..rdi`, `r8..r15` and `r12` (SIB form `41 ff 54 24 30`); the terrain (`0x81`) and inland (`0xA5`/`0xA6`) sites were disassembled and confirmed.
 - `BA A2 00 00 00` occurs 19× overall: 15 in `.text`, 2 in `.text1`, 2 in `.link` (data, not code). None of the 15 `.text` sites is within 64 B of a `begin` (a poster sets `EDX` immediately before it), and the two `.text1` sites (`0x14b0b7f17 mov edx,0xa2`, `0x14c2ab272 41 BA… mov r10d,0xa2`) are each followed by `or edx,0x5d` / `or r10d,0x5d` inside control-flow-flattened code — opaque-predicate constants, not opcodes.
@@ -10814,7 +10838,9 @@ So the message is `{desc14, set5, flag}` — 14 floats, not the 12 §A20 #20 rec
 | `+0x60` | weather `[0x1462bc7c8]+0x2c` (wind) | `141d176ac`..`141d176cb` |
 | `+0x1f8` | `0` when 1 (then calls `141d16dd0`), else `-1` when > 1 | `141d1768d` / `141d1769f` |
 
-The same function decrements the 360 counter `SetDescFFT` arms, so the transition machinery is live while the setter that arms it has no caller in the executable as scanned.
+The same function decrements the 360 counter `SetDescFFT` arms — and that setter **does** have a caller now: the
+state-0x23 post above (`FUN_144778040` case `0x23`). The transition machinery is therefore live end to end: state `0x23`
+→ post `0xA2`/`0xA1` → handler → `OceanSim_SetDescFFT` → armed counter → sync decrements it.
 
 **Where the five values come from (round 2, same day).** `manager+0x140` is not a loose field block: the constructor `FUN_141ec2320` (which stores the global at `141ec2423`) builds a descriptor sub-object there (`141ec2399 ADD RCX,0x140` / `141ec23a0 CALL 0x141c6ea30`). That initialiser writes the defaults:
 
@@ -10883,7 +10909,10 @@ This leaves two open items and one viewer flag:
 - captured `cChoppyScale` 1.4/1.6 is in tension with the code, not a proof of either side: `sim+0x08` is written from `manager+0x144` by the sync (`141d17726`), the manager descriptor default at `+0x04` is `1.0` (`141c6ea92`), and the executable contains exactly **one** 14-float descriptor literal block — the 1.4 one (`searchbytes 00 00 80 45 00 00 80 3b 33 33 b3 3f` → 1 hit at `0x14550f780`; the 1.6 prefix `cd cc cc 3f` → 0 hits). If the sync ran every frame, a capture would read `1.0`; a capture reading 1.4/1.6 therefore means either the manager descriptor is overwritten (transport not found) or the sync is not per-frame. The live read of `sim+0x08` separates the two — neither is proven here;
 - the viewer reads `<WaveAmplitude>`/`<WaveSize>`/`<WindDamping>`/`<WaveSeed>` for this block, which the capture evidence supports. The literal preset is the pre-apply default, not the intended value. No viewer change.
 
-**Consequence.** `0xA2` is a dispatcher case with a complete consumer but **no sender in the code as scanned** — NOT FOUND, not "no build ever sends it". The run-time sea state reaches the sim through `manager+0x140..+0x150` (whose own writer is still unknown, §E6.1/§EO), and the first five of those fields are the `<Water>` values the viewer already reads. The viewer must not expect a `WATER_SET_DESC_FFT` post at island load: the five-dword set it would carry is the same data the manager sync writes. The inland counterpart of this table is in §E7.6 (`0xA4` poster still OPEN; only `0xA5`/`0xA6` have literal posters).
+**Consequence.** `0xA2` is a dispatcher case with a complete consumer **and a located sender**: `FUN_144778040`
+(session-state handler, case `0x23`) posts `0xA2` and then `0xA1` through `[[obj+8]+0xc0][+0x20](obj, opcode)` during the
+session load. The earlier "NOT FOUND" was a scope error — the sender does not use `CMessageQueue::begin`. The run-time
+sea state reaches the sim through `manager+0x140..+0x150` (whose own writer is still unknown, §E6.1/§EO), and the first five of those fields are the `<Water>` values the viewer already reads. The viewer must not expect a `WATER_SET_DESC_FFT` post at island load: the five-dword set it would carry is the same data the manager sync writes. The inland counterpart of this table is in §E7.6 (`0xA4` poster still OPEN; only `0xA5`/`0xA6` have literal posters).
 
 **The dispatch cases are thin (2026-11-28).** `0xa1 WATER_CHUNKS_UPDATE`'s case (`0x141c4d25f`) calls `0x141c65ac0` (143 B, 12 blocks, no unwind entry), which does the chunk work; `0xa2` is the exception that calls its consumer `SetDescFFT` directly. The 34 such render-message work functions (opcodes `0x58`–`0x14b`) are tabled in `docs/evidence/ENGINE-FUNCTION-INVENTORY.md` §14.6.
 
@@ -10987,7 +11016,7 @@ Source: `reference/testings/RD3D-TERRAIN.md` §7. Grid sizes and channel meaning
 | AM §4: four readers only LOCATED | three PROVEN in AM §2a (2026-11-24) | instruction reads | 2026-11-24 |
 | WS §3.5 reference 43,696 px | 363,202 px this tree | not reproduced | 2026-11-14 |
 | EC-T1. RD3D-TERRAIN §7: terrain never reads "the 64×64 × 2 × int16 water grid" | grid is world/2 per island (64×64 only on a 128 m island); GPU map is session-wide RGBA8 (A2.1 #9/#10). The "not read by terrain" half stands (E9) | A2.1 #9 captures + corpus decode | 2026-11-03 → 2026-11-13 |
-| A4.3: document wave values arrive through the `WATER_SET_DESC_FFT` (0xA2) message | §E7.8: the message and its consumer are decoded, but **no sender exists in the code as scanned**; the live wave set is copied from `manager+0x140..+0x150` into the sim by `0x141d17630` | 1,469 literal `begin` sites in `.text`+`.text1`, 0 × `0xA2`; `refs 0x141c65b50` = 1 | 2026-11-28 |
+| A4.3: document wave values arrive through the `WATER_SET_DESC_FFT` (0xA2) message | §E7.8: consumer and **sender** decoded — `FUN_144778040` state `0x23` posts `0xA2` then `0xA1` through `[[obj+8]+0xc0][+0x20]`; the live wave set is copied from `manager+0x140..+0x150` into the sim by `0x141d17630` | `0x144778173 MOV EDX,0xa2` / `0x144778182 CALL [R8+0x20]`; `refs 0x141c65b50` = 1 | 2026-11-28, sender 2026-11-29 |
 
 ### EO. Open
 
@@ -11001,8 +11030,8 @@ Source: `reference/testings/RD3D-TERRAIN.md` §7. Grid sizes and channel meaning
 | engine record code resetting/damping the surf state | OPEN | `.xtext` unreadable (E3.4); RenderDoc dead (E3.9) | DW §31, §43; WR |
 | surf steady-state amplitude vs engine | OPEN (needs one in-game coast screenshot or `RT_PHYSICAL_WAVES` capture) | no 1800 capture/RT dump on disk (RT 525/526/527 in `anno1800_frame100367` / `frame125265` recorded, dumps gone) | DW §19 #12, §30 |
 | per-frame fill of `cbWaterPhysicalWaves` (`cSettings0/1`), window-centre function | UNVERIFIABLE (obfuscated); measured fit 128 m used | vtable slots, binder tail `FUN_141dac450`, map helper for `this+0x110` | DW §6.1, §7.1, §14.1 |
-| `WATER_SET_DESC_FFT` (0xA2) sender | NOT FOUND (consumer decoded, §E7.8) | 1,469 literal `begin` sites in `.text`+`.text1`; `BA A2 00 00 00` 15 `.text` + 2 `.text1` (opaque predicates), none a post; computed-opcode posters read | E7.8 |
-| writer of `manager+0x140..+0x150` (live wave set) | OPEN — `manager+0x140` is a descriptor built by `FUN_141c6ea30` with defaults `{0.5, 1.0, 850, 0.3, 13, …}`; the sim gets literal descriptors `{4096, 1/256, 1.4, …}` + sets A/B in `FUN_141ec2550`; the sync then makes the manager preset live. The ambient→manager copy is not in the readable code | 34 manager-referrers disassembled, no `+0x140..+0x150` store; 1 store/LEA scan of the manager range; 1,253 ambient-offset sites confirmed | E7.8 rounds 2-3 |
+| `WATER_SET_DESC_FFT` (0xA2) sender | **FOUND (2026-11-29)** — `FUN_144778040` case `0x23`: `0x144778173 MOV EDX,0xa2` / `0x144778182 CALL [R8+0x20]` through `[[obj+8]+0xc0][+0x20]`, then `0xA1` unless `[obj+0x7d0] == 2` | begin-only scans (1,469 literal `begin` sites, `BA A2 00 00 00` census, computed-opcode posters) were blind to this interface slot; found by a `call [reg+0x30]` neighbourhood scan + Ghidra | E7.8 |
+| writer of `manager+0x140..+0x150` (live wave set) | **CONCLUDED: no writer beyond the constructor** — `manager+0x140` is a descriptor built by `FUN_141c6ea30` with defaults `{0.5, 1.0, 850, 0.3, 13, …}`; the sim gets literal descriptors `{4096, 1/256, 1.4, …}` + sets A/B in `FUN_141ec2550`; the sync then makes the manager preset live. No ambient→manager copy exists in the analysed code | 34 manager-referrers decompiled, no `+0x140..+0x150` store; 102 vector-store sites at `[reg+0x140]` checked, none in those functions; shared initialiser has exactly 2 real callers (ctor, ambient apply); disp32 `0xb30` scan discarded as misaligned noise | E7.8 rounds 2-4 |
 | writers of `cbHeightMapInit` / `cbOceanFFT` / `cWaterInfoCoord` | UNVERIFIABLE (obfuscated) | `0x148036020` in `.text1` not reachable as code | DW §1.1, §6.3 |
 | field meaning of the `FUN_141d157b0` default profiles | INFERRED only | `stores FUN_141d157b0` not run | DW §6.2 |
 | Anno 117 two-simulation blend (needs `cTerrainSDF` producer) | parked | Sim0-only `OCEAN_TILING_AND_BLENDING` variant planned | DW §17.2 (Anno 117) |

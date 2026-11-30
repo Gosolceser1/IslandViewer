@@ -46,7 +46,7 @@ internal static class ShippedPipelines
 	private const uint StencilEnableKey = 0x0f, StencilFailKey = 0x11, StencilZFailKey = 0x12, StencilPassKey = 0x13, StencilFuncKey = 0x14;
 	private const uint StencilRefKey = 0x15, StencilMaskKey = 0x16, StencilWriteMaskKey = 0x17;
 	private const uint CcwStencilFailKey = 0x18, CcwStencilZFailKey = 0x19, CcwStencilPassKey = 0x1a, CcwStencilFuncKey = 0x1b;
-	private const uint SamplerFilter = 0x22, SamplerAddress = 0x23, SamplerAddressU = 0x24, SamplerAddressV = 0x25, SamplerAddressW = 0x26, SamplerAnisotropy = 0x27, SamplerCompare = 0x28;
+	private const uint SamplerFilter = 0x22, SamplerAddress = 0x23, SamplerAddressU = 0x24, SamplerAddressV = 0x25, SamplerAddressW = 0x26, SamplerAnisotropy = 0x27, SamplerCompare = 0x28, SamplerBorderColor = 0x29;
 
 	/// <summary>Render state after the engine defaults (<c>0x145f248a0</c>, RD3D-PASSBIND.md 6.3) and the block's records.</summary>
 	internal readonly record struct PipelineState(
@@ -207,6 +207,9 @@ internal static class ShippedPipelines
 		int u = Remap(40), v = Remap(40), w = Remap(40);
 		uint anisotropy = 1;
 		ComparisonFunction compare = ComparisonFunction.None;
+		// The effect's sampler states do not all name a border colour; the effect compiler's default
+		// is transparent black. Decode the state when it is present instead of typing a colour.
+		StaticBorderColor border = StaticBorderColor.TransparentBlack;
 		foreach ((uint type, uint value) in sampler.States)
 		{
 			switch (type)
@@ -218,10 +221,19 @@ internal static class ShippedPipelines
 				case SamplerAddressW: w = Remap(value); break;
 				case SamplerAnisotropy: anisotropy = value; break;
 				case SamplerCompare: compare = (ComparisonFunction)Remap(value); filter |= 0x80; break;
+				case SamplerBorderColor:
+					border = value switch
+					{
+						0 => StaticBorderColor.TransparentBlack,
+						1 => StaticBorderColor.OpaqueBlack,
+						2 => StaticBorderColor.OpaqueWhite,
+						_ => StaticBorderColor.TransparentBlack,
+					};
+					break;
 			}
 		}
 		return new StaticSamplerDescription((uint)sampler.TableOffset, (Filter)filter, (TextureAddressMode)u, (TextureAddressMode)v, (TextureAddressMode)w,
-			0f, anisotropy, compare, StaticBorderColor.OpaqueBlack, 0f, float.MaxValue, ShaderVisibility.All, 0);
+			0f, anisotropy, compare, border, 0f, float.MaxValue, ShaderVisibility.All, 0);
 	}
 
 	/// <summary>The blend of one pass's <c>StateBlockName</c> slot, as <see cref="Pipeline(FxoDocument, FxoEffectFile, FxoPass, int, ID3D12RootSignature, InputElementDescription[], Format[], Format, int)"/> applies it to each target.</summary>
@@ -502,3 +514,4 @@ internal static class ShippedPipelines
 		device.Dispose();
 	}
 }
+

@@ -44,6 +44,8 @@ internal sealed record Options
 	public required string? DebugViewsPath { get; init; }
 	public required string? Quality { get; init; }
 	public required string? DebugDump { get; init; }
+	/// <summary><c>--water-debug &lt;path&gt;</c>: writes the full water data-flow report (archive source → reader → GPU → binding → shader).</summary>
+	public required string? WaterDebug { get; init; }
 	public required bool Wpf { get; init; }
 	public required bool Strict { get; init; }
 	public required int? TextureTier { get; init; }
@@ -95,6 +97,7 @@ internal sealed record Options
 		string? debugViewsPath = null;
 		string? quality = null;
 		string? debugDump = null;
+		string? waterDebug = null;
 		int? bakeEdge = null;
 		int? level = null;
 		int? textureTier = null;
@@ -323,6 +326,10 @@ internal sealed record Options
 					// Writes tint / material-id / grit-cliff / height PNGs next to the beauty shot.
 					debugViewsPath = args[++i];
 					break;
+				case "--water-debug":
+					// Full water data-flow report; no frame change. Written after the screenshot/first frame.
+					waterDebug = args[++i];
+					break;
 				case "--trace-reader":
 					// Prints, for every field an island reader returns, the document, the FileDB path
 					// and the raw bytes that were decoded — so a substituted value is visible as such.
@@ -401,6 +408,7 @@ internal sealed record Options
 			DebugViewsPath = debugViewsPath,
 			Quality = quality,
 			DebugDump = debugDump,
+			WaterDebug = waterDebug,
 			Wpf = wpf,
 			Strict = strict,
 			TextureTier = textureTier,

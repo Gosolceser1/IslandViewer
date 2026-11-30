@@ -855,64 +855,8 @@ public sealed partial class Dx12Viewer
 			_commandList.OMSetRenderTargets(rtv);
 			// End of the "Copy Default" half: the colour and depth copies the water samples.
 			_gpu.Mark(GpuMark.WaterPrepare);
-			// The ocean simulation runs on this frame's wave clock before the surface draw; the chain
-			// leaves its three targets in PIXEL_SHADER_RESOURCE for the draw. Which chain runs is the
-			// session's render path (_renderPath.Spectrum), never which object the loader built.
-			switch (_renderPath.Spectrum)
-			{
-				case OceanSpectrumModel.ShippedDxbcChain:
-					if (_oceanFft != null && _oceanFft.Record(_commandList, (float)(SceneSeconds * OceanFftConstants.WaveTimeScale)))
-					{
-						if (_oceanFftDispatches != _oceanFft.Dispatches)
-						{
-							_oceanFftDispatches = _oceanFft.Dispatches;
-							Console.WriteLine($"water    fft frame: {_oceanFft.Dispatches} dispatch(es) at cWaveTime {(float)(SceneSeconds * OceanFftConstants.WaveTimeScale):0.####} (0.1 x scene seconds {SceneSeconds:0.###})");
-						}
-					}
-					break;
-				case OceanSpectrumModel.Spectrum117:
-					if (_oceanWaves117 != null)
-					{
-						// The 117 path: the same cWaveTime drives the integration, whichever arm runs it
-						// (the compute chain by default, the CPU transcription under ISLAND_OCEAN117_CPU=1).
-						float waveClock117 = (float)(SceneSeconds * OceanFftConstants.WaveTimeScale);
-						// The band-2 chain integrates the same wave clock; its map feeds the small-wave normal.
-						_oceanWaves117Small?.Record(_commandList, waveClock117);
-						if (_oceanWaves117.Record(_commandList, waveClock117))
-						{
-							if (_oceanFftDispatches != _oceanWaves117.Transforms)
-							{
-								_oceanFftDispatches = _oceanWaves117.Transforms;
-								Console.WriteLine($"water    fft frame (117): {_oceanWaves117.Describe} at cWaveTime {(float)(SceneSeconds * OceanFftConstants.WaveTimeScale):0.####} (0.1 x scene seconds {SceneSeconds:0.###}), writing cLargeWaveDisplacementMap/GradientMap");
-							}
-						}
-					}
-					break;
-				default:
-					throw new InvalidOperationException($"render path: {_renderPath.Game} declares no ocean spectrum");
-			}
-			if (_physicalWaves != null)
-			{
-				_physicalWaves.Record(
-					_commandList,
-					_srvHeap,
-					viewProjection,
-					_camera.Projection(aspect),
-					_camera.Position,
-					_camera.Forward,
-					_water.Footprint,
-					new Vector2(_heightRecX, _heightRecZ),
-					_propHeightBound,
-					_water.FftDisplacementScale,
-					_water.FftUvScale,
-					_water.WaterInfosBound,
-					_width,
-					_height,
-					SceneSeconds,
-					_frameIndex);
-				_water.SetPhysicalWaves(_physicalWaves.Origin!.Value, _physicalWaves.WrittenParity, true, _physicalWaves.InverseWorldSize);
-				CountSurfStep(_physicalWaves.WrittenParity);
-			}
+			// The ocean spectrum and its surface are removed: the viewer's ocean path is
+			// prehardcoded viewer content, not the engine's pass.
 			// End of the ocean simulation: the FFT chain's dispatches (1800) or the spectrum's compute
 			// chain (117). Both are GPU spans on this timer; the 117 CPU arm (ISLAND_OCEAN117_CPU=1) is
 			// CPU time and appears on the frame.stats line instead.
@@ -937,65 +881,13 @@ public sealed partial class Dx12Viewer
 			{
 				_commandList.ResourceBarrierTransition(waterShadowMap, ResourceStates.PixelShaderResource, bothStages);
 			}
-			float[] waterCamera = BuildConstants(aspect, _water.DeepColour);
-			bool shippedOcean = ShippedOceanActive;
-			_water.Draw(
-				_commandList,
-				_srvHeap,
-				waterCamera,
-				viewProjection,
-				_width,
-				_height,
-				_camera.FarPlane,
-				_cLgtDirection,
-				_camera.Forward,
-				SceneSeconds,
-				_scattering,
-				_frameIndex,
-				drawGeometry: !shippedOcean);
-			if (shippedOcean)
-			{
-				if (!DrawShippedOceanSurface(aspect, viewProjection, rtv, dsv))
-				{
-					// The shipped pass stood down after the prep call; draw the port so the frame still has a sea.
-					_water.Draw(
-						_commandList,
-						_srvHeap,
-						waterCamera,
-						viewProjection,
-						_width,
-						_height,
-						_camera.FarPlane,
-						_cLgtDirection,
-						_camera.Forward,
-						SceneSeconds,
-						_scattering,
-						_frameIndex);
-				}
-				else
-				{
-					// DrawRivers shares the port's root signature and PSOs and does not bind it itself;
-					// the shipped surface left its own root bound, so restore the water pass root/table
-					// (no geometry) before the river draws.
-					_water.Draw(
-						_commandList,
-						_srvHeap,
-						waterCamera,
-						viewProjection,
-						_width,
-						_height,
-						_camera.FarPlane,
-						_cLgtDirection,
-						_camera.Forward,
-						SceneSeconds,
-						_scattering,
-						_frameIndex,
-						drawGeometry: false);
-				}
-			}
-			// The river ribbons share the ocean's constants and the depth copy; only the PSO, the stencil
-			// reference and the input assembler change. Its two passes (clear the ocean's depth where the
-			// water bit is set, then the ribbon) are issued inside.
+			// The ocean surface is the engine's own pass: the shipped water_ocean.fx WaterFFT_TriStrip
+			// technique over the (cells+1)^2 grid, with every constant read from this island's data.
+			// Its inputs' producers are labelled: the FFT/surf/underwater maps have none yet.
+			// The river ribbons share the water stencil bit and the depth copy; only the PSO, the
+			// stencil reference and the input assembler change. Its two passes (clear the ocean's depth
+			// where the water bit is set, then the ribbon) are issued inside.
+			DrawEngineOcean(aspect, viewProjection, rtv, dsv);
 			_gpu.Mark(GpuMark.WaterOcean);
 			// Default (ISLAND_SHIPPED_INLAND=0 for the port): the engine's own inland passes (compiled RiverDefault/LakeDefault, GPU flow map)
 			// replace the viewer's ported river shading.
@@ -1215,11 +1107,6 @@ public sealed partial class Dx12Viewer
 		WaitForFenceValue(value);
 		RenderDocCapture.End();
 		ReadEyeExposureOnce();
-		// Diagnostic (ISLAND_WATER_FFT_READBACK=1): the ocean simulation's intermediates are final once
-		// this frame's fence has completed, so the capture buffer is read here and never mid-frame.
-		_oceanFft?.DumpReadback();
-		_oceanWaves117?.DumpReadback();
-		_physicalWaves?.DumpReadback();
 		DumpWaterEffectsState();
 		DumpWaterEffectsGate();
 		DumpInlandFlowMaps();
@@ -1339,14 +1226,6 @@ public sealed partial class Dx12Viewer
 
 	private string FinishScreenshot(string path, Stopwatch stopwatch, int nonBackground)
 	{
-		// Diagnostic (ISLAND_FRAME_BENCH=<frames>): after the capture, run that many frames on the live
-		// scene clock and report the frame rate and the frame's stage breakdown. It runs after the
-		// screenshot is written, so it cannot change a pixel, and it is the only way to measure a
-		// headless frame rate: a screenshot's warm-up frames are all one frozen instant.
-		if (ViewerSwitches.FrameBenchFrames is int benchmarkFrames)
-		{
-			RunFrameBenchmark(benchmarkFrames);
-		}
 		RunFrameSequence(path);
 		double fraction = (double)nonBackground / (_width * _height);
 		return $"DX12  {_width}x{_height}  non-clear {nonBackground:N0}/{_width * _height:N0} ({fraction:P1})  {stopwatch.ElapsedMilliseconds} ms";

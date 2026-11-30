@@ -47,6 +47,7 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource? _wfxConstants;
 	private ID3D12Resource? _wfxQuad;
 	private ID3D12Resource? _wfxSpray;
+	private ID3D12Resource? _wfxZero;
 	private int _wfxSize;
 	private int _wfxParity;
 	private bool _wfxCleared;
@@ -64,6 +65,7 @@ public sealed partial class Dx12Viewer
 			Console.WriteLine("DIAG     water effects: skipped (ISLAND_SHIPPED_DIAG nowatereffects)");
 			return;
 		}
+
 		(FxoDocument Document, FxoEffectFile Effect, string Path)? variant = LoadSingleVariant(source, "water_effects");
 		if (variant == null)
 		{
@@ -86,6 +88,15 @@ public sealed partial class Dx12Viewer
 			// and sbWaterEffectsRender writes none (:862). Binding the depth as a DSV while the same pass reads it as an SRV
 			// would need a read-only DSV view the viewer does not create; a viewer rendering rule.
 			_wfxRender.Add(WithTableSets(CreateInlandPass(document, variant.Value.Effect, technique, 0, [Format.R16G16B16A16_Float], Format.Unknown, _msaaSamples, buffers, "P2f")));
+		}
+		foreach (string techniqueName in WaterEffectsRenderTechniques)
+		{
+			FxoTechnique technique = document.Techniques.First(item => item.Name == techniqueName);
+			FxoShader? ps = variant.Value.Effect.Find(technique.Passes[0].PixelShader);
+			IReadOnlyList<DxbcShader.OutputElement> outputs = ps?.Dxbc is { } dxbc ? DxbcShader.ReadOutputs(dxbc) : [];
+			Console.WriteLine($"water    effects {techniqueName}: PS {ps?.EntryPoint ?? "NOT FOUND"} outputs " +
+				string.Join(", ", outputs.Select(output => $"{output.Semantic}{output.Index}[{output.Components}]")) +
+				$"; target {Format.R16G16B16A16_Float}");
 		}
 		for (int set = 0; set < 2; set++)
 		{
@@ -113,6 +124,9 @@ public sealed partial class Dx12Viewer
 		_wfxQuad = CreateUploadBuffer((ulong)(quad.Length * 4));
 		quad.CopyTo(_wfxQuad.Map<float>(0, quad.Length));
 		_wfxQuad.Unmap(0, null);
+		// Diagnostic only (wfxzero): a one-texel zero map for the render pass, to tell a wrong
+		// descriptor set apart from wrong geometry/constants when the update state is empty.
+		_wfxZero = Placeholder2D("wfx.zero", "water-effects render diagnostic: a cleared particle map", new byte[16], 1, 1, WaterParticleFormat, false, 16, ResourceStates.AllShaderResource);
 		// cDiffuseMap0: the spray atlas psWaterEffectsRender samples as 9 columns x 2 rows (:412-415). The engine loads
 		// data/graphics/effects/water/particles_spray2.psd at 0x141ec3a9b next to the other water textures; that it is the
 		// texture bound to cDiffuseMap0 (handle 0x141d1bc80 set, ANNO1800-WATER.md:2855-2857) is INFERRED, printed.
@@ -157,6 +171,12 @@ public sealed partial class Dx12Viewer
 			case "cParticlesMap0":
 			case "cParticlesMap1":
 			case "cParticlesMap2":
+				if (!update && _wfxZero != null
+					&& (ShippedDiag("wfxzero") || ShippedDiag("wfxzero" + (name[^1] - '0'))))
+				{
+					ShippedSrv(handle, _wfxZero);
+					return true;
+				}
 				_device.CreateShaderResourceView(_wfxMaps[set, name[^1] - '0'], new ShaderResourceViewDescription
 				{
 					Format = WaterParticleFormat,
@@ -184,27 +204,30 @@ public sealed partial class Dx12Viewer
 				return RecreateWaterSlot(handle, name, WaterPass.FlowSrvSlot);
 			case "cPhysicalWavesMap0":
 			case "cPhysicalWavesMap1":
-				// Map0 = the surf state (.z foam, ComputePhysicalWaves functions_water.fxh:211-217), Map1 = the normals (.xy,
-				// water_ocean.fx:318-319): the state the surf step wrote last and its Sobel map.
-				ID3D12Resource? physical = _physicalWaves == null ? null : name == "cPhysicalWavesMap0" ? _physicalWaves.State : _physicalWaves.Normals;
-				_wfxSources[name] = physical;
-				if (physical == null && !_wfxPhysicalReported.Contains(name))
+				// The surface's physical maps are still the viewer's port, not the shipped
+				// csPhysicalWaves state/normal pair; binding them here would present a viewer
+				// simulation as the engine's effect input (ANNO1800-13 E4). Keep the neutral view.
+				if (!_wfxPhysicalReported.Contains(name))
 				{
 					_wfxPhysicalReported.Add(name);
-					Log.Omission("RO-WATER-EFFECTS-PHYS", "water.effects.physical", $"water effects: {name} is a null view - the session runs no physical-wave (surf) step, so no coast spray spawns from surf heights (water_effects.fx:186-210)");
-				}
-				ShippedSrv(handle, physical);
-				return true;
-			case "cPropBlurredVisibilityTex":
-				// The blurred prop-visibility map has no producer (ANNO1800-WATER.md:2036 NOT FOUND); a null view reads 0,
-				// so sprayOnBeach = saturate(1 - 0 * 1.5) = 1 (:203-205): spray is not suppressed next to buildings.
-				// This bind runs every frame; the fact is reported once (it reached x216,612 in one session).
-				if (!_wfxVisibilityReported)
-				{
-					_wfxVisibilityReported = true;
-					Log.Omission("RO-WATER-EFFECTS-VIS", "water.effects.visibility", "water effects: cPropBlurredVisibilityTex is a null view (its producer is NOT FOUND); the update reads .a = 0, so spray is not damped where props stand (water_effects.fx:202-205)");
+					Log.Omission("RO-WATER-EFFECTS-PHYS", "water.effects.physical", $"water effects: {name} is a null view - the shipped csPhysicalWaves state/normal pair is not generated; the viewer's surface port is not bound as the engine's effect input");
 				}
 				WriteNullTexture2DSrv(handle);
+				return true;
+			case "cPropBlurredVisibilityTex":
+				if (_propVisibilityTexture == null)
+				{
+					if (!_wfxVisibilityReported)
+					{
+						_wfxVisibilityReported = true;
+						Log.NotFound("NF-WATER-PROPVIS", "water.effects.visibility", "water effects: cPropBlurredVisibilityTex has no uploaded grid; bound as a null view and the spray is not damped");
+					}
+					WriteNullTexture2DSrv(handle);
+				}
+				else
+				{
+					ShippedSrv(handle, _propVisibilityTexture);
+				}
 				return true;
 			default:
 				return false;
@@ -230,7 +253,7 @@ public sealed partial class Dx12Viewer
 	{
 		foreach ((string name, ID3D12Resource? written) in _wfxSources)
 		{
-			ID3D12Resource? now = _physicalWaves == null ? null : name == "cPhysicalWavesMap0" ? _physicalWaves.State : _physicalWaves.Normals;
+			ID3D12Resource? now = null;
 			if (!ReferenceEquals(now, written))
 			{
 				return true;
@@ -258,6 +281,59 @@ public sealed partial class Dx12Viewer
 	/// billboard draws into <paramref name="rtv"/>. Leaves the depth in DEPTH_WRITE and the DSV bound.
 	/// </summary>
 	private System.Numerics.Matrix4x4 _wfxViewProjection;
+
+	/// <summary>
+	/// Rebinds the render passes' <c>cParticlesMap0/1/2</c> table to the set the update just wrote.
+	/// The table allocation maps parity to the opposite set; doing this from the frame's actual read/write
+	/// indices removes any dependence on that allocation order (and is what the shipped pass requires:
+	/// render reads the maps just written, update reads the previous pair).
+	/// </summary>
+	private void RebindWaterEffectsParticleMaps(int frame, int read, int write)
+	{
+		if (_inlandHeap == null || _wfxSize <= 0)
+		{
+			return;
+		}
+		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
+		CpuDescriptorHandle heapStart = _inlandHeap.GetCPUDescriptorHandleForHeapStart();
+		foreach (InlandPass pass in _wfxRender)
+		{
+			for (int p = 0; p < pass.Technique.Parameters.Count; p++)
+			{
+				FxoRootParameter parameter = pass.Technique.Parameters[p];
+				if (parameter.Type != 0 || parameter.Ranges.Count == 0 || parameter.Ranges.Any(range => range.Space == 1))
+				{
+					continue;
+				}
+				if (!pass.Tables.TryGetValue((frame, read, p), out int first))
+				{
+					continue;
+				}
+				int offset = 0;
+				foreach (FxoDescriptorRange range in parameter.Ranges)
+				{
+					for (uint i = 0; i < range.Count; i++)
+					{
+						string? name = NameFor(pass.Names, parameter.Visibility, RangeClass(range.Type), range.Space, range.BaseRegister + i);
+						if (name is "cParticlesMap0" or "cParticlesMap1" or "cParticlesMap2")
+						{
+							int map = name[^1] - '0';
+							CpuDescriptorHandle handle = heapStart;
+							handle.Ptr += (nuint)(increment * (uint)(first + offset + (int)i));
+							_device.CreateShaderResourceView(_wfxMaps[write, map], new ShaderResourceViewDescription
+							{
+								Format = WaterParticleFormat,
+								ViewDimension = ShaderResourceViewDimension.Texture2D,
+								Shader4ComponentMapping = ShaderComponentMapping.Default,
+								Texture2D = new Texture2DShaderResourceView { MipLevels = 1 },
+							}, handle);
+						}
+					}
+					offset += (int)range.Count;
+				}
+			}
+		}
+	}
 
 	private void DrawShippedWaterEffects(CpuDescriptorHandle rtv, CpuDescriptorHandle dsv, System.Numerics.Matrix4x4 viewProjection)
 	{
@@ -315,8 +391,13 @@ public sealed partial class Dx12Viewer
 		_commandList.RSSetViewport(new Vortice.Mathematics.Viewport(0, 0, _width, _height));
 		_commandList.RSSetScissorRect(_width, _height);
 		uint instances = (uint)(_wfxSize * _wfxSize);
+		RebindWaterEffectsParticleMaps(frame, read, write);
 		foreach (InlandPass pass in _wfxRender)
 		{
+			if (ShippedDiag("wfxnorender"))
+			{
+				break;
+			}
 			_commandList.SetGraphicsRootSignature(pass.Root);
 			_commandList.SetPipelineState(pass.Pipeline);
 			// Parity "read" selects the render tables that read set 1 - read = the set just written.
@@ -344,6 +425,7 @@ public sealed partial class Dx12Viewer
 		_wfxConstants?.Dispose();
 		_wfxQuad?.Dispose();
 		_wfxSpray?.Dispose();
+		_wfxZero?.Dispose();
 		foreach (InlandPass pass in WaterEffectsPasses())
 		{
 			pass.Pipeline.Dispose();
@@ -361,51 +443,59 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
-		int set = _wfxParity;
-		float[][] maps = new float[2][];
-		for (int map = 0; map < 2; map++)
+		for (int set = 0; set < 2; set++)
 		{
-			ID3D12Resource source = _wfxMaps[set, map]!;
-			PlacedSubresourceFootPrint[] footprints = new PlacedSubresourceFootPrint[1];
-			uint[] rows = new uint[1];
-			ulong[] rowSizes = new ulong[1];
-			_device.GetCopyableFootprints(source.Description, 0, 1, 0, footprints, rows, rowSizes, out ulong totalBytes);
-			using ID3D12Resource readback = _device.CreateCommittedResource(new HeapProperties(HeapType.Readback), HeapFlags.None,
-				ResourceDescription.Buffer(totalBytes, ResourceFlags.None, 0), ResourceStates.CopyDest, null);
-			ResourceStates readable = ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource;
-			_allocators[0].Reset();
-			_commandList.Reset(_allocators[0], null);
-			_commandList.ResourceBarrierTransition(source, readable, ResourceStates.CopySource);
-			_commandList.CopyTextureRegion(new TextureCopyLocation(readback, footprints[0]), 0, 0, 0, new TextureCopyLocation(source, 0), null);
-			_commandList.ResourceBarrierTransition(source, ResourceStates.CopySource, readable);
-			_commandList.Close();
-			_queue.ExecuteCommandLists([_commandList]);
-			WaitForFenceValue(_gpuFence.Signal(_queue));
-			uint pitch = footprints[0].Footprint.RowPitch;
-			Span<byte> mapped = readback.Map<byte>(0, (int)totalBytes);
-			maps[map] = new float[_wfxSize * _wfxSize * 4];
-			for (int y = 0; y < _wfxSize; y++)
+			float[][] maps = ReadParticleSet(set);
+			int alive = 0;
+			float maxAge = 0f, maxSize = 0f, minY = float.MaxValue, maxY = float.MinValue;
+			for (int i = 0; i < _wfxSize * _wfxSize; i++)
 			{
-				System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(mapped.Slice((int)(y * pitch), _wfxSize * 16)).CopyTo(maps[map].AsSpan(y * _wfxSize * 4));
+				float age = maps[1][(i * 4) + 3];
+				if (age <= 0f)
+				{
+					continue;
+				}
+				alive++;
+				maxAge = MathF.Max(maxAge, age);
+				maxSize = MathF.Max(maxSize, maps[0][(i * 4) + 3]);
+				minY = MathF.Min(minY, maps[0][(i * 4) + 1]);
+				maxY = MathF.Max(maxY, maps[0][(i * 4) + 1]);
 			}
-			readback.Unmap(0, null);
+			Console.WriteLine(FormattableString.Invariant($"DIAG     water effects state (set {set}): {alive} of {_wfxSize * _wfxSize} particle(s) alive; max age {maxAge:0.###}, max size {maxSize:0.###}, y {(alive > 0 ? $"{minY:0.##}..{maxY:0.##}" : "-")}"));
 		}
-		int alive = 0;
-		float maxAge = 0f, maxSize = 0f, minY = float.MaxValue, maxY = float.MinValue;
-		for (int i = 0; i < _wfxSize * _wfxSize; i++)
+
+		float[][] ReadParticleSet(int set)
 		{
-			float age = maps[1][(i * 4) + 3];
-			if (age <= 0f)
+			float[][] maps = new float[2][];
+			for (int map = 0; map < 2; map++)
 			{
-				continue;
+				ID3D12Resource source = _wfxMaps[set, map]!;
+				PlacedSubresourceFootPrint[] footprints = new PlacedSubresourceFootPrint[1];
+				uint[] rows = new uint[1];
+				ulong[] rowSizes = new ulong[1];
+				_device.GetCopyableFootprints(source.Description, 0, 1, 0, footprints, rows, rowSizes, out ulong totalBytes);
+				using ID3D12Resource readback = _device.CreateCommittedResource(new HeapProperties(HeapType.Readback), HeapFlags.None,
+					ResourceDescription.Buffer(totalBytes, ResourceFlags.None, 0), ResourceStates.CopyDest, null);
+				ResourceStates readable = ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource;
+				_allocators[0].Reset();
+				_commandList.Reset(_allocators[0], null);
+				_commandList.ResourceBarrierTransition(source, readable, ResourceStates.CopySource);
+				_commandList.CopyTextureRegion(new TextureCopyLocation(readback, footprints[0]), 0, 0, 0, new TextureCopyLocation(source, 0), null);
+				_commandList.ResourceBarrierTransition(source, ResourceStates.CopySource, readable);
+				_commandList.Close();
+				_queue.ExecuteCommandLists([_commandList]);
+				WaitForFenceValue(_gpuFence.Signal(_queue));
+				uint pitch = footprints[0].Footprint.RowPitch;
+				Span<byte> mapped = readback.Map<byte>(0, (int)totalBytes);
+				maps[map] = new float[_wfxSize * _wfxSize * 4];
+				for (int y = 0; y < _wfxSize; y++)
+				{
+					System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(mapped.Slice((int)(y * pitch), _wfxSize * 16)).CopyTo(maps[map].AsSpan(y * _wfxSize * 4));
+				}
+				readback.Unmap(0, null);
 			}
-			alive++;
-			maxAge = MathF.Max(maxAge, age);
-			maxSize = MathF.Max(maxSize, maps[0][(i * 4) + 3]);
-			minY = MathF.Min(minY, maps[0][(i * 4) + 1]);
-			maxY = MathF.Max(maxY, maps[0][(i * 4) + 1]);
+			return maps;
 		}
-		Console.WriteLine(FormattableString.Invariant($"DIAG     water effects state (set {set}): {alive} of {_wfxSize * _wfxSize} particle(s) alive; max age {maxAge:0.###}, max size {maxSize:0.###}, y {(alive > 0 ? $"{minY:0.##}..{maxY:0.##}" : "-")}"));
 	}
 
 	private byte[] ReadBackSubresource(ID3D12Resource source, uint subresource, ResourceStates state, out uint pitch)
@@ -496,14 +586,6 @@ public sealed partial class Dx12Viewer
 				if ((stencil & 0x04) != 0 && l > 0f && l < 1f && d1 < 0.9999999f)
 				{
 					waterlineR.Add(infoR);
-					if (_physicalWaves?.Origin is { } o && _physicalWaves.InverseWorldSize > 0f)
-					{
-						float pu = (w1.X - o.X) * _physicalWaves.InverseWorldSize, pv = (w1.Z - o.Y) * _physicalWaves.InverseWorldSize;
-						if (pu >= 0f && pu < 1f && pv >= 0f && pv < 1f)
-						{
-							waterlineInWindow++;
-						}
-					}
 				}
 				if ((stencil & 0x04) != 0)
 				{

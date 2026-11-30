@@ -13,6 +13,12 @@ internal static class WaterCommands
 		return IslandWaterAudit.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null, args.Length > 3 ? args[3] : null);
 	}
 
+	/// <summary>Runs <c>--water-read &lt;gameFolder&gt; [json]</c>.</summary>
+	internal static int FullRead(string[] args)
+	{
+		return WaterFullRead.Run(Path.GetFullPath(args[1]), args.Length > 2 ? args[2] : null);
+	}
+
 	/// <summary>Runs <c>--waterfalls &lt;gameFolder&gt; [csv]</c>.</summary>
 	internal static int Waterfalls(string[] args)
 	{

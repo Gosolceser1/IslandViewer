@@ -427,6 +427,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// <summary>cWaterFoamMap (t43), cWaterFlowMap (t44) and cNoiseTex3D (t45).</summary>
 	private ID3D12Resource? _waterFoamTexture;
 	private ID3D12Resource? _waterFlowTexture;
+	private ID3D12Resource? _propVisibilityTexture;
 	private ID3D12Resource? _noiseVolume;
 
 	/// <summary><c>cWaterRippleBumpMap</c> (global t16): the shipped 256x256x16 BC3 rain-splash volume, sampled only when rain is on.</summary>
@@ -441,8 +442,6 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// <summary>cInlandWaterClusterFlowTex (t58): the CPU-built river flow field.</summary>
 	private ID3D12Resource? _riverFlowTexture;
 
-	/// <summary>Dispatches the ocean FFT chain last reported (the log prints a change only).</summary>
-	private int _oceanFftDispatches = -1;
 
 	private ID3D12Resource[] _renderTargets = [];
 	private ID3D12Resource _depth = null!;
@@ -904,6 +903,10 @@ public sealed partial class Dx12Viewer : IDisposable
 		_wpfImage = wpfImage;
 		// The session's render path is fixed here, from the profile and before any pass exists.
 		_renderPath = RenderPath.For(profile);
+		// The game's own precompiled shader cache (Documents\<game>\shaders\precompiled) is the
+		// engine's record of which .fxo variant it compiled on this machine; install it before any
+		// effect family is loaded so variant selection reads it first.
+		GameShaderCache.Install(_renderPath.Game);
 		_engineTextures = profile.Paths.EngineTextures;
 	}
 
@@ -1076,6 +1079,10 @@ public sealed partial class Dx12Viewer : IDisposable
 			using (Log.Time("init.shippedinland"))
 			{
 				CreateShippedInlandWater(terrain);
+			}
+			using (Log.Time("init.shippedocean"))
+			{
+				CreateEngineOcean();
 			}
 			stage = InitStage(stage, "colour-grading");
 			CreateColorGradingLut(textureReader, terrain);
@@ -1293,7 +1300,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		// Per-pass GPU timestamps, created with the queue they belong to: one heap sized for the
 		// frames in flight, one readback per slot. The labels say what the per-game spans cover,
 		// so a table from one game is never read as the other's.
-		_gpu = GpuTimers.Create(_device, _queue, FrameCount, $"sky = {_renderPath.Sky}, haze = {_renderPath.Haze}, spectrum = {_renderPath.Spectrum}");
+		_gpu = GpuTimers.Create(_device, _queue, FrameCount, $"sky = {_renderPath.Sky}, haze = {_renderPath.Haze}");
 		FrameStats.Gpu = _gpu;
 		_staticUploads = new StaticBufferUploader(_device);
 		_adapter = adapter;
@@ -1736,6 +1743,7 @@ public sealed partial class Dx12Viewer : IDisposable
 		_retiredChunks.ReleaseAll();
 		DisposeShippedTerrainDraw();
 		DisposeShippedInland();
+		DisposeEngineOcean();
 		DisposeShippedModelWater();
 		DisposeShippedModelGlass();
 		DisposeShippedModelPbr();
@@ -1801,15 +1809,10 @@ public sealed partial class Dx12Viewer : IDisposable
 		_riverFlowTexture?.Dispose();
 		_waterFoamTexture?.Dispose();
 		_waterFlowTexture?.Dispose();
+		_propVisibilityTexture?.Dispose();
 		_noiseVolume?.Dispose();
 		_rippleVolume?.Dispose();
 		_shadowFallback?.Dispose();
-		_oceanFft?.Dispose();
-		// The 117 path's maps, staging buffer and its fan-out threads (Rendering/OceanWaves117.cs).
-		_oceanWaves117?.Dispose();
-		_oceanWaves117Small?.Dispose();
-		_perlinTexture?.Dispose();
-		_waterFftFallback?.Dispose();
 		_scatteringBuffer?.Dispose();
 		_rootSignature?.Dispose();
 		_depth?.Dispose();
@@ -1835,5 +1838,6 @@ public sealed partial class Dx12Viewer : IDisposable
 		FrameStats.Report("exit");
 	}
 }
+
 
 

@@ -114,6 +114,7 @@ internal sealed class WaterPass : IDisposable
 
 	public const int PhysicalWaves1SrvSlot = 177;
 
+
 	/// <summary>t56 the surf normals map (Sobel .xy, choppy offset .zw).</summary>
 	public const int PhysicalNormalsSrvSlot = 178;
 
@@ -158,7 +159,6 @@ internal sealed class WaterPass : IDisposable
 	/// <summary>Where the reflection table's two descriptors start inside the table: heap slot 162 + 23 = 185.</summary>
 	private const int ReflectionTableOffset = ReflectionColorSrvSlot - InfoSrvSlot;
 
-	private const int VertexStride = 12;
 	private const int FrameSlotBytes = 768;
 
 	/// <summary>Dwords of the camera block the pass uploads at b0 (the terrain layout, 0..59).</summary>
@@ -183,8 +183,6 @@ internal sealed class WaterPass : IDisposable
 	/// PSOs and every per-draw <c>OMSetStencilRef</c> read this property, never a constant.
 	/// </summary>
 	public WaterStencil Stencil { get; set; } = WaterStencil.Anno1800;
-	private ID3D12Resource? _quad;
-	private uint _quadVertices;
 	private ID3D12Resource? _camera;
 	private ID3D12Resource? _constants;
 	private ID3D12Resource? _waveXZ;
@@ -316,6 +314,9 @@ internal sealed class WaterPass : IDisposable
 
 	public void SetWaterInfosBound(bool bound) => _waterInfosBound = bound;
 
+	/// <summary>Ocean water removed: the pass still provides the inland/water-effects values, but no sea is drawn.</summary>
+	public bool OceanRemoved { get; set; }
+
 	/// <summary>
 	/// True once the planar reflection map and its depth are bound and sampled at t9/t10. It is the
 	/// shader's <c>waterEdge.y</c> flag (<c>water_ocean.fx:403</c> <c>#ifdef ENABLE_REFLECTION_MAP</c>):
@@ -327,10 +328,10 @@ internal sealed class WaterPass : IDisposable
 	public bool ReflectionBound => _reflectionBound;
 
 	/// <summary>
-	/// Uploads the surface geometry, the constants and the water plane's shipped values. The geometry
-	/// is no longer a quad: it is the engine's camera-centred quadtree of 8/16/32/64/128 m patches over
-	/// one shared 129x129 vertex grid (<see cref="OceanPatchMesh"/>), drawn by
-	/// <c>WaterPatch.hlsl</c>'s vertex stage and shaded by <c>Water.hlsl</c>'s <c>WaterPS</c>.
+	/// Uploads the surface geometry and the water plane's shipped values. The geometry is the engine's
+	/// camera-centred quadtree of 8/16/32/64/128 m patches over one shared vertex grid
+	/// (<see cref="OceanPatchMesh"/>); the vertex and pixel stages are the shipped water_ocean.fx
+	/// <c>vsWaterFFT</c>/<c>psWaterFFT</c> bytecode, not a viewer shader.
 	/// </summary>
 	/// <summary>
 	/// The region's <c>&lt;Water&gt;</c> values the shipped passes read from <c>cbPerFrame</c> (constants.fxh:170-173):
@@ -358,15 +359,8 @@ internal sealed class WaterPass : IDisposable
 		_causticsIntensity = water.CausticsIntensity ?? 0f;
 		// The wave simulation named here is the session's render path, so the line never claims the
 		// other game's spectrum.
-		Console.WriteLine(_renderPath.Spectrum switch
-		{
-			OceanSpectrumModel.ShippedDxbcChain =>
-				"water    surface: the shading is WaterPS (psWaterFFT); the wave simulation feeding it is the game's own FFT compute chain (Rendering/ShippedOceanFftChain); the displacement is vsWaterFFT's, applied per vertex in WaterPatch.hlsl (:148-160, :164-183), and the gradient-fed normal is psWaterFFT's (:248-308)",
-			OceanSpectrumModel.Spectrum117 =>
-				"water    surface: the shading is WaterPS (psWaterFFT); the wave simulation feeding it is this session's <CoastalWave*>/<OffshoreWave*> spectrum (Rendering/OceanSpectrum117) integrated by the viewer's compute chain (Shaders/Ocean117.hlsl, dispatched from Rendering/OceanWaves117.cs - a transcription of ocean_simulation.fx's initialiser, H(t) product and gradient pass, because this install's ocean_simulation.fx has no resolvable .fxo variant and its own chain targets eight-slice band arrays with a different consumer); the displacement is vsWaterFFT's, applied per vertex in WaterPatch.hlsl (:148-160, :164-183), and the gradient-fed normal is psWaterFFT's (:248-308)",
-			_ => throw new InvalidOperationException("render path: no ocean spectrum")
-		});
-		Console.WriteLine("water    surface geometry: the engine's camera-centred quadtree of 8/16/32/64/128 m patches over one shared 129x129 vertex grid (water_ocean.fx:85-86, docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #3 and 0.0 #16), displaced per vertex by Shaders/WaterPatch.hlsl's WaterPatchVS (vsWaterFFT) and shaded by Shaders/Water.hlsl's WaterPS (psWaterFFT); both entry points compile from one translation unit, so the wave field that moves the vertex is the one the pixel stage samples");
+		if (!OceanRemoved)
+		Console.WriteLine("water    surface geometry: the engine's camera-centred quadtree of 8/16/32/64/128 m patches over one shared vertex grid (water_ocean.fx:85-86), drawn with the shipped vsWaterFFT/psWaterFFT bytecode; the mesh is Water/OceanPatchMesh.cs, the shaders are the archive's");
 		// The patch cascade is the surface. Its geometry file is Water/OceanPatchMesh.cs; this pass owns
 		// the per-patch constant (b2) and the frustum cull, and nothing else about the ocean changes:
 		// the FFT maps, the wave amplitudes, the colours and cUVBase = 0 are the frame's.
@@ -375,34 +369,10 @@ internal sealed class WaterPass : IDisposable
 		Log.Info("water.quality", $"water    grid: {waterCells} cells per side (settings+0xfc, applier 0x14f8dc270) for Water tier {WaterQuality.Tier?.ToString() ?? "not selected (the captured tier-2 128)"}; shared {waterCells + 1}x{waterCells + 1} vertex grid");
 		_patches.Cull = CullPatch;
 		_writePatch = (list, patch) => WritePatchMatrix(list, patch.LocalToWorld);
-		if (QuadArm)
-		{
-			// Diagnostic A/B arm: the pre-patch surface, one camera-centred quad scaled to the far
-			// plane by b2 instead of the cascade. Same pixel stage, same footprint, so a frame diff
-			// isolates the tessellation.
-			Vector3[] corners =
-			[
-				new(-1f, 0f, -1f), new(1f, 0f, -1f), new(1f, 0f, 1f),
-				new(-1f, 0f, -1f), new(1f, 0f, 1f), new(-1f, 0f, 1f),
-			];
-			_quad = GpuUpload.CreateBuffer(_device, (ulong)corners.Length * VertexStride);
-			Span<Vector3> destination = _quad.Map<Vector3>(0, corners.Length);
-			corners.AsSpan().CopyTo(destination);
-			_quad.Unmap(0);
-			_quadVertices = (uint)corners.Length;
-			Console.WriteLine("water    surface geometry: ISLAND_WATER_QUAD=1 (diagnostic) - the pre-patch single camera-centred quad is drawn instead of the 8/16/32/64/128 m patch cascade; same pixel stage, same far-plane footprint, so this is the A/B arm and not a rendering option");
-		}
 		_constants = GpuUpload.CreateBuffer(_device, FrameSlotBytes * FrameCount);
 		_camera = GpuUpload.CreateBuffer(_device, CameraBlockBytes * FrameCount);
 		ReportPatchOmissions();
 	}
-
-	/// <summary>
-	/// Diagnostic (<c>ISLAND_WATER_QUAD=1</c>): draw the single camera-centred quad the viewer had
-	/// before the patch cascade, so a with/without frame diff isolates the tessellation. It is the A/B
-	/// arm, not a rendering option.
-	/// </summary>
-	private static readonly bool QuadArm = ViewerSwitches.WaterQuad;
 
 	/// <summary>
 	/// The parts of the engine's per-patch ocean the viewer cannot reproduce, printed once at load.
@@ -417,10 +387,9 @@ internal sealed class WaterPass : IDisposable
 		// is emitted there, so it is never reported for a run that does apply the cull).
 		Log.Omission("RO-WATER-PATCH", "water.patch.seams",
 			"the engine's patch joins are a separate no-cull triangle list, technique 1, 15 of its 161 surface draws (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) 0.0 #4 and .2.3); the 288/570-index seam packing is not established, so the cascade is drawn as technique 0's shared grid with the 2:1 edge stitch OceanPatchMesh.BuildIndices builds (INFERRED) and no separate seam draw is issued");
-		Log.Omission("RO-WATER-PATCH", "water.patch.visibilityblock",
-			"vsWaterFFT damps the waves where buildings stand: water_ocean.fx:107-113 multiplies the wave-depth blend and the perlin amplitude by wavesBlockedByBuildings = 1 - cPropBlurredVisibilityTex.a (a blurred prop-visibility map, sampled with cTerrainSize.zw). The viewer has no prop-visibility texture, so the neutral 1.0 is used - nothing damps the waves - and the displacement under a coastal building is the open-sea one");
+
 		Log.Omission("RO-WATER-PATCH", "water.patch.underwater",
-			"vsWaterFFT re-writes WaterInfos.r from cUnderwaterHeightMap (water_ocean.fx:115-126) so hills under the sea show through the water; that map has no producer in the installation state the viewer reads, so the water-info depth is the shipped grid's own r channel in both stages (the pixel stage has never had it either)");
+			"vsWaterFFT reads cUnderwaterHeightMap (water_ocean.fx:115-126), the underwater_builder destination. Bounded 2026-11-29: the builder is constructed but has no dispatch slot and no reachable dispatch; RTT_UNDERWATER_BUILDER (index 25) is never registered and builder+0xb8 / scene+0xc0 have no writer in the examined .text direct flow. The 4096² DDS is not the XML-named builder source (quarter/eighth are), so no map is bound and the VS reads WaterInfos.r as the fallback");
 		Log.Omission("RO-WATER-PATCH", "water.patch.extent",
 			"the cascade's own extent is not recovered (the engine's level clamp is watermgr+0x1fc - 2, renderer.c:463091, with a 4.0 LOD distance factor per level, docs/anno1800/water/ANNO1800-WATER.md (old OCEAN) .5.3); the viewer runs the rule over the camera far plane - the footprint rule the single quad used - so the sea keeps its extent and the quadtree's own 128 m grid decides where the levels stop");
 	}
@@ -450,15 +419,12 @@ internal sealed class WaterPass : IDisposable
 		}
 		if (!ViewerSwitches.WaterDryCull)
 		{
-			if (WaterDryCells.Build(terrain, out string why) is { } dry)
-			{
-				_patches.DryCull = dry.IsDry;
-				Console.WriteLine($"water    dry-patch cull on (viewer rule): {dry.Describe()}; the engine's dry predicate is NOT FOUND, so the test is the island's own terrain height against the sea plane and a patch is drawn unless every cell it covers is dry");
-				return;
-			}
+			// The engine's dry predicate is NOT FOUND. The old viewer guessed it from the island's
+			// coarse heights; that cut wet shallow patches and left the beige rows visible in the
+			// top-down frame. Do not guess: draw every leaf until the engine predicate is recovered.
 			_patches.DryCull = null;
 			Log.Omission("RO-WATER-PATCH", "water.patch.drycull.height",
-				$"the ocean quadtree's dry-patch cull is not applied for this island: {why}, so there is no height to classify a patch against and every leaf of the cascade is drawn");
+				"the ocean quadtree's dry-patch cull is not applied: the engine's dry predicate is NOT FOUND, and the viewer's old height-based guess cut wet shallow patches (visible background rows). Every leaf of the cascade is drawn");
 			return;
 		}
 		if (terrain.WorldWater is { } mask && mask.Width > 0 && mask.Height > 0 && mask.Data.Length > 0
@@ -774,11 +740,6 @@ internal sealed class WaterPass : IDisposable
 		_eye = new Vector3(cameraConstants[32], cameraConstants[33], cameraConstants[34]);
 		_viewProjection = viewProjection;
 		_farPlane = farPlane;
-		if (QuadArm)
-		{
-			DrawQuad(commandList);
-			return;
-		}
 		if (!(farPlane > 0f) || !float.IsFinite(farPlane))
 		{
 			if (!_noCoverageReported)
@@ -815,21 +776,6 @@ internal sealed class WaterPass : IDisposable
 		_patchDraws = _patches.Record(commandList, writePerCall, shippedVertices: true);
 		ReportPatches();
 		return _patchDraws;
-	}
-
-	/// <summary>
-	/// The pre-patch surface for the A/B arm: one quad of unit corners at sea level, scaled to the far
-	/// plane by b2 and centred by the eye, which is what <c>Water.hlsl</c>'s <c>WaterVS</c> used to do
-	/// with <c>cameraPosition</c> and <c>waterEdge.z</c>.
-	/// </summary>
-	private void DrawQuad(ID3D12GraphicsCommandList commandList)
-	{
-		Matrix4x4 local = Matrix4x4.CreateScale(_farPlane, 1f, _farPlane)
-			* Matrix4x4.CreateTranslation(_eye.X, 0f, _eye.Z);
-		WritePatchMatrix(commandList, local);
-		commandList.IASetVertexBuffers(0, new VertexBufferView(_quad!.GPUVirtualAddress, (uint)(_quadVertices * VertexStride), (uint)VertexStride));
-		commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
-		commandList.DrawInstanced(_quadVertices, 1, 0, 0);
 	}
 
 	/// <summary>
@@ -1292,59 +1238,6 @@ internal sealed class WaterPass : IDisposable
 		new InputElementDescription("TEXCOORD", 0, Format.R32_Float, 24, 0),
 		new InputElementDescription("TEXCOORD", 1, Format.R32_Float, 28, 0));
 
-	/// <summary>
-	/// Compiles the sea's two entry points from one translation unit: the displaced vertex stage
-	/// (<c>WaterPatch.hlsl</c>, the shipped <c>vsWaterFFT</c>) and the surface pixel stage
-	/// (<c>Water.hlsl</c>'s <c>WaterPS</c>, the shipped <c>psWaterFFT</c>). The vertex stage is spliced
-	/// into Water.hlsl at its marker so both stages see the same b0/b1 layout, textures and helpers -
-	/// two copies of the constant blocks could drift, and a drifted b1 reads the wrong field silently.
-	/// </summary>
-	public static (byte[] Vertex, byte[] Pixel) Compile(int sampleCount)
-	{
-		string source = PatchSource(sampleCount);
-		return (Dx12Viewer.CompileShader(DxcShaderStage.Vertex, "WaterPatchVS", source, "Water.hlsl"),
-			Dx12Viewer.CompileShader(DxcShaderStage.Pixel, "WaterPS", source, "Water.hlsl"));
-	}
-
-	/// <summary>Water.hlsl with the caustics module and the vertex stage spliced in.</summary>
-	private static string PatchSource(int sampleCount) =>
-		Source(sampleCount).Replace("// @@WATER_PATCH_VS@@", ShaderSources.Load("WaterPatch.hlsl"));
-
-	/// <summary>Compiles the river ribbon's two entry points (same source, same constants).</summary>
-	public static (byte[] Vertex, byte[] Pixel) CompileRiver(int sampleCount) =>
-		(Dx12Viewer.CompileShader(DxcShaderStage.Vertex, "RiverVS", Source(sampleCount), "Water.hlsl"),
-		 Dx12Viewer.CompileShader(DxcShaderStage.Pixel, "RiverPS", Source(sampleCount), "Water.hlsl"));
-
-	/// <summary>
-	/// Compiles the river technique's pass 0 (<c>vsRiverClearDepth</c>/<c>psRiverClearDepth</c>,
-	/// <c>water_inland_water.fx:1062-1085</c>): the vertex stage puts z at w, the pixel stage writes
-	/// nothing, so the pass only writes the far plane's depth where the water stencil bit is set.
-	/// </summary>
-	public static (byte[] Vertex, byte[] Pixel) CompileRiverClearDepth(int sampleCount) =>
-		(Dx12Viewer.CompileShader(DxcShaderStage.Vertex, "RiverClearDepthVS", Source(sampleCount), "Water.hlsl"),
-		 Dx12Viewer.CompileShader(DxcShaderStage.Pixel, "RiverClearDepthPS", Source(sampleCount), "Water.hlsl"));
-
-	/// <summary>With MSAA the depth read becomes a multisampled load.</summary>
-	private static string Source(int sampleCount)
-	{
-		string source = ShaderSources.Load("Water.hlsl");
-		// The caustics module is a separate file for review, but DXC is handed one source string with a
-		// null include handler (Dx12Viewer.CompileShader), so an #include would not resolve:
-		// docs/anno1800/water/ANNO1800-WATER.md (old CAUSTICS-PORT). Splice it at its marker instead.
-		source = source.Replace("// @@CAUSTICS_MODULE@@", ShaderSources.Load("WaterCaustics.hlsl"));
-		if (sampleCount > 1)
-		{
-			source = source
-				.Replace("Texture2D<float> waterDepthTex : register(t7);", "Texture2DMS<float> waterDepthTex : register(t7);")
-				.Replace("waterDepthTex.Load(int3(int2(position.xy), 0))", "waterDepthTex.Load(int2(position.xy), 0)")
-				.Replace("waterDepthTex.Load(int3(int2(input.position.xy), 0))", "waterDepthTex.Load(int2(input.position.xy), 0)")
-				// The refraction block's shifted read goes through the same substitution.
-				.Replace("waterDepthTex.Load(int3(int2(refractionUV * float2(waterParams.zw)), 0))", "waterDepthTex.Load(int2(refractionUV * float2(waterParams.zw)), 0)")
-				// The sky lookup's own depth read (FrameDepthAt): same substitution, one sample.
-				.Replace("waterDepthTex.Load(int3(pixel, 0))", "waterDepthTex.Load(pixel, 0)");
-		}
-		return source;
-	}
 
 	private static ID3D12RootSignature CreateRootSignature(ID3D12Device device)
 	{
@@ -1573,7 +1466,6 @@ internal sealed class WaterPass : IDisposable
 	{
 		_constants?.Dispose();
 		_camera?.Dispose();
-		_quad?.Dispose();
 		_patches?.Dispose();
 		Pipeline?.Dispose();
 		RiverPipeline?.Dispose();
@@ -1584,5 +1476,6 @@ internal sealed class WaterPass : IDisposable
 		_waveY?.Dispose();
 	}
 }
+
 
 

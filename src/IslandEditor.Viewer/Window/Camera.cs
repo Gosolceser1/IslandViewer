@@ -318,11 +318,20 @@ public sealed class OrbitCamera
 			ground = MathF.Max(ground, Ground(eye.X, eye.Z - d));
 		}
 		float minEyeY = ground + minFromHeight;
-		if (eye.Y < minEyeY)
+		if (eye.Y >= minEyeY)
 		{
-			float lift = minEyeY - eye.Y;
-			Target.Y += lift;
-			_goalTarget.Y += lift;
+			return;
+		}
+		// Keep the focus on the island and raise the elevation instead of lifting the target: lifting
+		// the target over the eye would make Forward point upward and invert the camera's up vector
+		// (the island then appears floating/upside down). Solve the orbit angle needed for the eye to
+		// clear the sampled terrain.
+		float sine = (minEyeY - Target.Y) / MathF.Max(0.001f, Distance);
+		float minPitch = MathF.Asin(Math.Clamp(sine, -1f, 1f));
+		if (Pitch < minPitch)
+		{
+			Pitch = minPitch;
+			_goalPitch = MathF.Max(_goalPitch, minPitch);
 		}
 	}
 

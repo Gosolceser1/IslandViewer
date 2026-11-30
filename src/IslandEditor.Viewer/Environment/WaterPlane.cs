@@ -13,6 +13,9 @@ namespace IslandEditor.Viewer;
 /// it is null when a field the simulation needs is absent (reported by
 /// <see cref="OceanFftConstants.From"/>), in which case the sea keeps the shipped small-wave volumes.
 /// </summary>
+/// <summary>One other island's shipped WaterInfos/Flow block, placed in the session map cell grid.</summary>
+public sealed record SessionWaterLayer(WaterGrid? Infos, WaterGrid? Flow, int CellX, int CellZ);
+
 public sealed record WaterPlane(
 	Vector3 Color,
 	Vector3 Shallow,
@@ -30,4 +33,17 @@ public sealed record WaterPlane(
 	float? CausticsIntensity = null,
 	// The document record the plane was built from, so the inspector can print the authored values
 	// beside the engine's derived cbuffer values (<WaveAmplitude> 0.25 beside cWaveAmplitude 2.5e-9).
-	AmbientWater? Document = null);
+	AmbientWater? Document = null,
+	// The session world size from .a7tinfo MapTemplate/Size (actual game data), 0 when the session
+	// template does not place this island. The engine's WaterInfos/Flow grid is session size / 2.
+	float SessionWidth = 0f,
+	float SessionHeight = 0f,
+	int SessionCellX = 0,
+	int SessionCellZ = 0,
+	IReadOnlyList<SessionWaterLayer>? SessionLayers = null)
+{
+	/// <summary><c>cWaterInfoCoord</c>: 1/session world size when the .a7tinfo places the island.</summary>
+	public Vector2 InfoReciprocal => SessionWidth > 0f && SessionHeight > 0f
+		? new Vector2(1f / SessionWidth, 1f / SessionHeight)
+		: new Vector2(1f / MathF.Max(1f, MaxX - MinX), 1f / MathF.Max(1f, MaxZ - MinZ));
+}

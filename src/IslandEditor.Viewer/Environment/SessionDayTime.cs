@@ -34,10 +34,44 @@ internal sealed class SessionDayTime
 	private readonly Dictionary<string, string> _regionOfGuid = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, HashSet<string>> _mapsOfIsland = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, string> _regionOfMap = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, (int Width, int Height)> _sizeOfMap = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, SessionPlacement> _placementOfIsland = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, List<SessionElement>> _elementsOfMap = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, string> _sessionOfRegion = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, string> _templateOfSession = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, float> _fixDayTimeOfTemplate = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, float> _map = new(StringComparer.Ordinal);
+
+	/// <summary>
+	/// The session map that places an island: <c>MapTemplate/Size</c> (the engine's session world size)
+	/// and the element's <c>Position</c> (lower-left corner, in 1 WS cells). This is actual `.a7tinfo`
+	/// data; it is what makes the session-wide WaterInfos/Flow extent and offset derivable instead of
+	/// using the island footprint.
+	/// </summary>
+	internal readonly record struct SessionPlacement(string Map, int Width, int Height, int CellX, int CellZ);
+
+	internal readonly record struct SessionElement(string Island, int CellX, int CellZ);
+
+	internal SessionPlacement? PlacementOf(string islandBundlePath)
+	{
+		string island = islandBundlePath.Replace('\\', '/');
+		if (_placementOfIsland.TryGetValue(island, out SessionPlacement placement))
+		{
+			return placement;
+		}
+		// The loader's bundle path can arrive without the .a7m suffix; the template stores the
+		// MapFilePath with it. Match the two forms rather than inventing an offset.
+		if (!island.EndsWith(".a7m", StringComparison.OrdinalIgnoreCase)
+			&& _placementOfIsland.TryGetValue(island + ".a7m", out placement))
+		{
+			return placement;
+		}
+		return null;
+	}
+
+	/// <summary>Every island the session map places, with its 1-WS cell position.</summary>
+	internal IReadOnlyList<SessionElement> ElementsOf(string map) =>
+		_elementsOfMap.TryGetValue(map.Replace('\\', '/'), out List<SessionElement>? elements) ? elements : [];
 
 	/// <summary>The time of day in [0, 1], or null with the reason in <paramref name="detail"/>.</summary>
 	/// <summary>
@@ -161,6 +195,18 @@ internal sealed class SessionDayTime
 	private void ReadSessionMap(string infoPath, FileDbDocument document)
 	{
 		string map = infoPath[..^"info".Length].Replace('\\', '/');
+		// MapTemplate/Size is a two-int list in cells (1 WS per cell); it is the engine's session
+		// world size used by cWaterInfoCoord and the session WaterInfos/Flow grid.
+		if (document.Attributes("MapTemplate/Size").FirstOrDefault() is { } sizeAttribute
+			&& sizeAttribute.Content.Length >= 8)
+		{
+			int width = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(sizeAttribute.Content[..4]);
+			int height = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(sizeAttribute.Content[4..8]);
+			if (width > 0 && height > 0)
+			{
+				_sizeOfMap[map] = (width, height);
+			}
+		}
 		foreach (FileDbNode node in document.Nodes())
 		{
 			if (!string.Equals(node.Path, "MapTemplate/TemplateElement/Element", StringComparison.Ordinal)
@@ -170,6 +216,28 @@ internal sealed class SessionDayTime
 				continue;
 			}
 			AddSessionMap(map, island);
+			if (!_elementsOfMap.TryGetValue(map, out List<SessionElement>? elements))
+			{
+				_elementsOfMap[map] = elements = new List<SessionElement>();
+			}
+			if (node.Attribute("Position") is { } elementPosition && elementPosition.Content.Length >= 8)
+			{
+				int elementX = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(elementPosition.Content[..4]);
+				int elementZ = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(elementPosition.Content[4..8]);
+				string key = island.Replace('\\', '/');
+				if (!elements.Any(element => string.Equals(element.Island, key, StringComparison.OrdinalIgnoreCase)))
+				{
+					elements.Add(new SessionElement(key, elementX, elementZ));
+				}
+			}
+			if (_sizeOfMap.TryGetValue(map, out (int Width, int Height) size)
+				&& node.Attribute("Position") is { } positionAttribute
+				&& positionAttribute.Content.Length >= 8)
+			{
+				int cellX = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(positionAttribute.Content[..4]);
+				int cellZ = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(positionAttribute.Content[4..8]);
+				_placementOfIsland[island.Replace('\\', '/')] = new SessionPlacement(map, size.Width, size.Height, cellX, cellZ);
+			}
 			// IslandLabel is the template element's role for this island (Campaign_SA_IzabelBurntIsland,
 			// prologue_island, ...): the shipped stage/role the chapter's map places (SessionAudit.Element.Label).
 			if (node.Attribute("IslandLabel") is { } labelAttribute

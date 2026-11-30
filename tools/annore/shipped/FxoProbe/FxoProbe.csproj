@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\src\IslandEditor.Formats\IslandEditor.Formats.csproj" />
+    <ProjectReference Include="..\..\..\..\src\IslandEditor.Core\IslandEditor.Core.csproj" />
   </ItemGroup>
 </Project>

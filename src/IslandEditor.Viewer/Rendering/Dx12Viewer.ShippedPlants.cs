@@ -787,10 +787,6 @@ public sealed partial class Dx12Viewer
 		// ComputePhysicalWaves (functions_water.fxh:211-217) in the shipped water_effects update (:186). The surf
 		// step's own origin and world size; zero (no map) when the session runs no surf step. The block is written
 		// once per frame, so it carries the origin of the last completed surf step.
-		if (_physicalWaves?.Origin is { } surfOrigin)
-		{
-			Set(buffers, "cbPerFrame", perFrame, "cPhysicalWaves", surfOrigin.X, surfOrigin.Y, _physicalWaves.InverseWorldSize, _physicalWaves.InverseWorldSize);
-		}
 		// The wind block ComputeWind reads for every shipped plant (constants.fxh:107-110,
 		// functions.fxh:739-761). One writer, resolved from the session's ambient document.
 		WriteShippedWind(buffers, perFrame, seconds);
@@ -819,9 +815,10 @@ public sealed partial class Dx12Viewer
 		Set(buffers, "cbPerFrame", perFrame, "cViewportCropFactor", 1f, 1f);
 		Set(buffers, "cbPerContext", perContext, "cViewport", 0f, 0f, _width, _height);
 		// cScreenReflectEnabled / ResFactor / FrameCounter (cbPerFrame +0x104/+0x108/+0x10c, 0x141e68100-0x141e6811b):
-		// enabled 1 and factor 0.5 as frame 100367 binds them (the setting they come from is NOT FOUND, printed by the
-		// inland SSR), the counter is this frame's serial.
-		Set(buffers, "cbPerFrame", perFrame, "cScreenReflectEnabled", 1f);
+		// 0 / 0 because the settings object the engine copies them from (singleton +0x70, field +0xc) has no
+		// decoded writer; frame 100367's measured 1 and 0.5 are not game data and are not used. The counter is
+		// this frame's serial.
+		Set(buffers, "cbPerFrame", perFrame, "cScreenReflectEnabled", 0f);
 		Set(buffers, "cbPerFrame", perFrame, "cScreenReflectResFactor", ScreenReflectResFactor);
 		SetUInt(buffers, "cbPerFrame", perFrame, "cScreenReflectFrameCounter", (uint)_shippedFrameSerial);
 		// The region's water values (cbPerFrame cAbsorption/cCausticsIntensity/cWaterLightDepth/cWaterViewDepth,

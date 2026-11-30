@@ -12,10 +12,8 @@ public class ViewerSwitchesTests
 	{
 		// Every water switch is a diagnostic A/B arm and is off unless the environment sets it.
 		Assert.False(ViewerSwitches.NoWaterFft);
-		Assert.False(ViewerSwitches.NoWaterSurf);
 		Assert.False(ViewerSwitches.NoWaterReflection);
 		Assert.False(ViewerSwitches.NoWaterCaustics);
-		Assert.False(ViewerSwitches.WaterQuad);
 		Assert.False(ViewerSwitches.WaterGridStats);
 		Assert.False(ViewerSwitches.Ocean117Cpu);
 		Assert.False(ViewerSwitches.NoWaterfalls);
@@ -32,11 +30,11 @@ public class ViewerSwitchesTests
 		// The shipped-effect families are on by default (except the two opt-in terrain arms), and a
 		// family switch defaults to "released" / "not requested" when the environment says nothing.
 		Assert.True(ViewerSwitches.ShippedInland);
-		Assert.True(ViewerSwitches.ShippedInlandSsr);
+		Assert.False(ViewerSwitches.ShippedInlandSsr, "SSR is opt-in: the capture 1/0.5 setting has no decoded writer");
 		Assert.True(ViewerSwitches.ShippedModelPbr);
 		Assert.True(ViewerSwitches.ShippedPlants);
 		Assert.True(ViewerSwitches.ShippedGrass);
-		Assert.False(ViewerSwitches.ShippedTerrain);
+		Assert.True(ViewerSwitches.ShippedTerrain, "the shipped TerrainDefault pass is the default; the viewer Terrain.hlsl is the A/B arm");
 		Assert.False(ViewerSwitches.ShippedBake);
 		Assert.True(ViewerSwitches.ShippedFamilyOnByDefault("MODELGLASS"));
 		Assert.False(ViewerSwitches.ShippedFamilyOnlyWhenOne("MODELGLASS"));

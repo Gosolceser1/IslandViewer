@@ -13,11 +13,21 @@ namespace IslandEditor.Formats.Effects;
 public sealed class FxoFamily
 {
 	private readonly Dictionary<string, string> _pathByLocals = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, string[]> _localsByLocals = new(StringComparer.Ordinal);
 
 	/// <summary>Every local define name this family uses, without <c>=</c>.</summary>
 	public IReadOnlySet<string> Vocabulary { get; }
 
 	public int Variants => _pathByLocals.Count;
+
+	/// <summary>
+	/// Each kept variant with the local defines it was compiled with, so a caller can select a
+	/// variant by a define the engine sets (<c>water_ocean.fx</c> ships one family with and one
+	/// without <c>PHYSICAL_WAVES_ENABLED</c>) instead of guessing the whole set. One entry per
+	/// distinct local-define set, in load order.
+	/// </summary>
+	public IReadOnlyList<(string Path, IReadOnlyList<string> Locals)> LocalSets =>
+		_pathByLocals.Select(pair => (pair.Value, (IReadOnlyList<string>)_localsByLocals[pair.Key])).ToArray();
 
 	private FxoFamily(IEnumerable<(string Path, string[] Locals)> variants)
 	{
@@ -29,6 +39,7 @@ public sealed class FxoFamily
 				vocabulary.Add(local);
 			}
 			_pathByLocals[Key(locals)] = path;
+			_localsByLocals[Key(locals)] = locals;
 		}
 		Vocabulary = vocabulary;
 	}
@@ -71,6 +82,14 @@ public sealed class FxoFamily
 		$"{path}\t{string.Join(';', document.GlobalDefines)}\t{string.Join(';', document.LocalDefines)}";
 
 	/// <summary>
+	/// Optional machine-local source of variants the running game wrote itself
+	/// (<c>&lt;Documents&gt;\&lt;game&gt;\shaders\precompiled\*.fxo</c>).  It is keyed by the effect's
+	/// hash2 and its variants are appended after the archive's, so an identical local-define set
+	/// resolves to the file the game actually ran on this machine.
+	/// </summary>
+	public static Func<string, IReadOnlyList<string>>? ExtraVariants { get; set; }
+
+	/// <summary>
 	/// Loads the family, reusing <paramref name="indexPath"/> when it exists. <paramref name="globals"/> selects the
 	/// device and quality build; only variants it accepts are kept.
 	/// </summary>
@@ -98,6 +117,25 @@ public sealed class FxoFamily
 			if (fields.Length == 3 && globals(new HashSet<string>(fields[1].Split(';'), StringComparer.Ordinal)))
 			{
 				kept.Add((fields[0], fields[2].Split(';', StringSplitOptions.RemoveEmptyEntries).Select(local => local.TrimEnd('=')).ToArray()));
+			}
+		}
+		if (ExtraVariants is { } extras)
+		{
+			foreach (string path in extras(hash2) ?? [])
+			{
+				FxoDocument document;
+				try
+				{
+					document = parse(path);
+				}
+				catch (IOException)
+				{
+					continue;
+				}
+				if (globals(new HashSet<string>(document.GlobalDefines, StringComparer.Ordinal)))
+				{
+					kept.Add((path, document.LocalDefines.Where(local => local.Length > 0).Select(local => local.TrimEnd('=')).ToArray()));
+				}
 			}
 		}
 		return new FxoFamily(kept);

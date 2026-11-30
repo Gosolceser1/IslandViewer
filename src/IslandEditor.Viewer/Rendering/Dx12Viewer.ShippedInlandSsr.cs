@@ -31,11 +31,10 @@ public sealed partial class Dx12Viewer
 {
 	/// <summary>
 	/// <c>cbPerFrame.cScreenReflectResFactor</c>: copied from the screen-reflect settings object (singleton +0x70, field
-	/// +0xc) at 0x141e6810f; 0.5 in frame 100367 (the user's UltraHigh preset, Water quality 2). Which setting becomes
-	/// this factor is NOT FOUND, so the measured value is used and printed. It sizes the SSR chain (all of 417-422 and
-	/// 772/773 are half of the 3840x2160 frame) and csSSRCopyDefault divides the destination position by it.
+	/// +0xc) at 0x141e6810f. Which setting becomes this factor is NOT FOUND, so the value is 0 (neutral: no
+	/// SSR chain) instead of frame 100367's measured 0.5. The chain runs only when the setting is decoded.
 	/// </summary>
-	internal const float ScreenReflectResFactor = 0.5f;
+	internal const float ScreenReflectResFactor = 0f;
 
 	private const Format SsrColorFormat = Format.R8G8B8A8_UNorm_SRgb;
 	private const Format SsrNormalFormat = Format.R8G8B8A8_UNorm;
@@ -103,7 +102,7 @@ public sealed partial class Dx12Viewer
 		_ssrRtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, 4, DescriptorHeapFlags.None);
 		_ssrDsvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.DepthStencilView, 1, DescriptorHeapFlags.None);
 		CreateSsrTargets();
-		Console.WriteLine($"shipped  inland SSR: {Path.GetFileName(post.Value.Path)} SSRBlurX + SSRBlurY_TAA after ScreenSpaceReflect{(_ssrStrip != null ? "TriStrip" : "")}{(_ssrList != null ? "/TriList" : "")}; targets {_ssrWidth}x{_ssrHeight} = half the {_width}x{_height} frame (the captured 1920x1080 of 3840x2160)");
+		Console.WriteLine($"shipped  inland SSR: {Path.GetFileName(post.Value.Path)} SSRBlurX + SSRBlurY_TAA after ScreenSpaceReflect{(_ssrStrip != null ? "TriStrip" : "")}{(_ssrList != null ? "/TriList" : "")}; targets {_ssrWidth}x{_ssrHeight} (the engine sizes them from cScreenReflectResFactor, whose setting is NOT FOUND; the chain is not requested, so this is the neutral 1x1)");
 	}
 
 	private void CreateSsrTargets()
@@ -190,7 +189,7 @@ public sealed partial class Dx12Viewer
 			if (_ssrLogTime < 0)
 			{
 				_ssrLogTime = 0;
-				Log.Omission("RO-WATER", "water.inland.ssr.diagnostic", "shipped inland SSR: skipped by ISLAND_SHIPPED_INLAND_SSR=0 (diagnostic A/B); cScreenReflectMap is cleared to 0 (no reflection) every frame");
+				Log.Omission("RO-WATER", "water.inland.ssr.diagnostic", "shipped inland SSR: not requested - the engine's cScreenReflectEnabled/ResFactor setting is NOT FOUND, so no game-derived SSR exists; cScreenReflectMap is cleared to 0 (no reflection) every frame, and ISLAND_SHIPPED_INLAND_SSR=1 only enables the A/B arm");
 			}
 			// A target the chain never writes holds undefined memory; clear it so psRiver reads "no SSR hit" (alpha 0).
 			uint rtvSize = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
@@ -295,7 +294,9 @@ public sealed partial class Dx12Viewer
 	}
 
 	private (int Width, int Height) SsrSize() =>
-		(Math.Max(1, (int)(_width * ScreenReflectResFactor)), Math.Max(1, (int)(_height * ScreenReflectResFactor)));
+		ScreenReflectResFactor <= 0f
+			? (1, 1)
+			: (Math.Max(1, (int)(_width * ScreenReflectResFactor)), Math.Max(1, (int)(_height * ScreenReflectResFactor)));
 
 	/// <summary>The SSRCopy table (cDefaultMRT colour/depth/stencil, the two copy UAVs), written after the inland tables.</summary>
 	private void AllocateSsrCopyTable()
@@ -406,7 +407,7 @@ public sealed partial class Dx12Viewer
 		if (!_ssrOmissionReported)
 		{
 			_ssrOmissionReported = true;
-			Log.Omission("RO-WATER", "water.inland.ssr.factor", $"shipped inland SSR: cScreenReflectEnabled 1 and cScreenReflectResFactor {ScreenReflectResFactor} are the frame-100367 values (settings +0x70 -> 0x141e68100/0x141e6810f); which setting the engine derives them from is NOT FOUND");
+			Log.Omission("RO-WATER", "water.inland.ssr.factor", "shipped inland SSR: the chain is off - cScreenReflectEnabled/cScreenReflectResFactor come from a settings object (settings +0x70 -> 0x141e68100/0x141e6810f) whose writer is NOT FOUND; frame 100367's measured 1/0.5 are not used");
 		}
 		if (!_ssrCopyLayoutLogged)
 		{

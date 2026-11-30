@@ -41,6 +41,14 @@ public sealed class ArchiveGameDataSource : IGameDataSource
 
 	public byte[] Read(string path)
 	{
+		// The game writes the shader variants it actually compiled to
+		// <Documents>\<game>\shaders\precompiled\*.fxo.  Those files are absolute paths, not archive
+		// members: read them off disk so the engine can run the exact variant the game chose on this
+		// machine instead of the archive's compile-time variants.
+		if (Path.IsPathRooted(path) && File.Exists(path))
+		{
+			return File.ReadAllBytes(path);
+		}
 		if (!_index.TryFind(path, out RdaFileSystemEntry file))
 		{
 			throw new FileNotFoundException($"not in the game index: {path}", path);

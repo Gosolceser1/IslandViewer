@@ -82,7 +82,7 @@ internal static class ViewerApp
 				Console.WriteLine("RenderOmission  camera pitch sign: the binary camera-config reader stores -Pitch; using XML Pitch as positive viewer eye elevation is inferred (docs/anno1800/engine/ENGINE-CAMERA.md §5)");
 				Console.WriteLine("camera   height: 0x1413e57d0 offsets the eye by Height along a HORIZONTAL direction (the y lane is multiplied by zero at 0x1413e5abc); the viewer converts that ground-plane Height to the orbit radius with the shipped Pitch (Height / cos(Pitch)), so the eye is raised by the same Pitch. The exact instruction that raises the eye was not recovered (INFERRED, docs/anno1800/engine/ENGINE-CAMERA.md §5)");
 				Console.WriteLine("RenderOmission  camera azimuth: camera.xml has no yaw and the running game's camera state is unavailable; viewer starts at the neutral yaw (0)");
-				Console.WriteLine($"RenderOmission  camera terrain constraint path: the engine ships MinFromHeight {preset.MinFromHeight?.ToString("0.###") ?? "NOT FOUND"} and MinTerrainDistance {preset.MinTerrainDistance?.ToString("0.###") ?? "NOT FOUND"} (camera.xml <Normal><Settings>); the exact instruction that raises the eye was not recovered, so the viewer applies those values as a nearest-sample viewer rule (eye >= sampled terrain + height)");
+				Console.WriteLine($"RenderOmission  camera terrain constraint path: the engine ships MinFromHeight {preset.MinFromHeight?.ToString("0.###") ?? "NOT FOUND"} and MinTerrainDistance {preset.MinTerrainDistance?.ToString("0.###") ?? "NOT FOUND"} (camera.xml <Normal><Settings>); the exact instruction that raises the eye was not recovered, so the viewer leaves the eye unclamped by default; ISLAND_CAMERA_TERRAIN_CONSTRAINT=1 applies an inferred nearest-sample elevation clamp for the underwater-view diagnostic");
 			}
 			else
 			{
@@ -136,6 +136,13 @@ internal static class ViewerApp
 				Console.WriteLine($"camera   screenshot fit distance {fit:0.###} at {clientWidth}x{clientHeight} for island bounds {frameMin} .. {frameMax} (built vertices at/above sea level; TerrainMesh.Min/Max {terrain.Min} .. {terrain.Max} also cover the submerged grid); the bounds fill {filled:P0} of the smaller screen axis. Viewer fit, not the shipped camera.xml distance");
 			}
 			camera.Snap();
+			if (ViewerSwitches.CameraTerrainConstraint && cameraPreset is { MinFromHeight: { } cameraMinFromHeight })
+			{
+				camera.ConstrainToTerrain(
+					(float x, float z) => terrain.HeightPages is { } pages && pages.TryHeight(x, z, out float height) ? height : null,
+					cameraMinFromHeight,
+					cameraPreset.MinTerrainDistance ?? 0f);
+			}
 			Console.WriteLine($"framing  camera distance {camera.Distance:0.###} at {clientWidth}x{clientHeight}, vertical FOV {camera.FieldOfView:0.###} rad, pitch {camera.Pitch:0.###} rad, target {camera.Target}; FOV/pitch are the shipped camera.xml values and the distance is the shipped camera.xml height unless --distance, --pitch, --yaw or the screenshot fit overrode it");
 			if (!options.Software)
 			{
@@ -148,7 +155,7 @@ internal static class ViewerApp
 				try
 				{
 					created = Dx12Viewer.Create(hwnd, clientWidth, clientHeight, headless, profile, camera, terrain, tint, water, props, textureReader, waterfalls: waterfalls);
-					if (cameraPreset is { MinFromHeight: { } minFromHeight })
+					if (ViewerSwitches.CameraTerrainConstraint && cameraPreset is { MinFromHeight: { } minFromHeight })
 					{
 						created.SetCameraTerrainConstraint(minFromHeight, cameraPreset.MinTerrainDistance ?? 0f);
 					}
@@ -234,6 +241,10 @@ internal static class ViewerApp
 						viewer.WarmupFrames = options.WarmupFrames;
 						string screenshotStats = viewer.RenderScreenshot(options.Screenshot!);
 						Report(screenshotStats, options.Screenshot!);
+						if (options.WaterDebug is { Length: > 0 } waterDebug)
+						{
+							Console.WriteLine(viewer.WriteWaterDebugReport(waterDebug));
+						}
 						if (options.Pick != null)
 						{
 							HeadlessPick.Run(viewer, options.Pick, options.PickOut ?? Path.ChangeExtension(options.Screenshot!, null) + "-pick.png");
@@ -483,3 +494,4 @@ internal static class ViewerApp
 		return MathF.Max(distance, camera.MinDistance);
 	}
 }
+

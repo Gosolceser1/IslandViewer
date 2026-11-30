@@ -70,6 +70,11 @@ internal static class Program
 		{
 			return AuditCommands.IslandData(args);
 		}
+		if (args.Length >= 2 && string.Equals(args[0], "--water-read", StringComparison.OrdinalIgnoreCase))
+		{
+			return WaterCommands.FullRead(args);
+		}
+
 		if (args.Length >= 2 && string.Equals(args[0], "--water-audit", StringComparison.OrdinalIgnoreCase))
 		{
 			return WaterCommands.Audit(args);
@@ -283,6 +288,7 @@ internal static class Program
 		Console.WriteLine("       SequenceCore --stream <gameFolder> [islandName]");
 		Console.WriteLine("       SequenceCore --island-files <gameFolder> [csv]");
 		Console.WriteLine("       SequenceCore --archive-files <gameFolder> [csv]");
+		Console.WriteLine("       SequenceCore --water-read  <gameFolder> [json]        full water reader: ambient water, island grids, underwater.xml, textures, shaders, cache families");
 		Console.WriteLine("       SequenceCore --water-audit <gameFolder> [csv] [filter]");
 		Console.WriteLine("       SequenceCore --waterfalls <gameFolder> [csv]");
 		Console.WriteLine("       SequenceCore --xml-audit <gameFolder> [csv] [archiveIndex]");

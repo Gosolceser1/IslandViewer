@@ -317,11 +317,7 @@ public sealed partial class Dx12Viewer
 		IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> layout = _terrainBuffers!;
 		byte[] fft = new byte[256];
 		byte[] water = new byte[256];
-		Vector2 info = Vector2.Zero;
-		if (_waterPlane is { } plane && plane.MaxX > plane.MinX && plane.MaxZ > plane.MinZ)
-		{
-			info = new Vector2(1f / (plane.MaxX - plane.MinX), 1f / (plane.MaxZ - plane.MinZ));
-		}
+		Vector2 info = _waterPlane is { } plane && plane.MaxX > plane.MinX && plane.MaxZ > plane.MinZ ? plane.InfoReciprocal : Vector2.Zero;
 		_water.WriteShippedWaterBlocks((buffer, name, values) => Set(layout, buffer, buffer == "cbOceanFFT" ? fft : water, name, values), SceneSeconds, info);
 		Span<byte> frameBlock = _terrainWaterConstants.Map<byte>(0, TerrainWaterBlockBytes * FrameCount).Slice((int)_frameIndex * TerrainWaterBlockBytes, TerrainWaterBlockBytes);
 		fft.CopyTo(frameBlock);
@@ -350,7 +346,9 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
-		bool fftReady = _oceanFft == null || _oceanFft.Dispatches > 0;
+		// The ocean FFT chain is removed (the viewer ocean path is not the engine pass), so the terrain's
+		// wave maps have no producer: fftReady stays false and TerrainWaterSource reports them NOT FOUND.
+		bool fftReady = false;
 		bool changed = !_terrainWaterTexturesWritten;
 		foreach ((int _, string name, int waterSlot) in _terrainWaterTextures)
 		{

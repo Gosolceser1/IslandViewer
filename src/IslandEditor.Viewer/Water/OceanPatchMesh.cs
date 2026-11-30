@@ -442,33 +442,39 @@ internal sealed class OceanPatchMesh : IDisposable
 		_coverMinCellX = cellX * cellsPerRoot - n * cellsPerRoot;
 		_coverMinCellZ = cellZ * cellsPerRoot - n * cellsPerRoot;
 		_coverSide = 2 * n * cellsPerRoot;
-		if (_cover.Length != _coverSide * _coverSide)
+		BuildCover();
+
+		// 2:1 balance. AddStitch joins a patch to a neighbour exactly twice its size (it drops every
+		// second edge vertex); a larger level jump would leave a T-junction slit, which is the straight
+		// line seen along a patch edge. Split any leaf whose edge has a neighbour more than one level
+		// finer, and rebuild the cover until the tree is balanced. This is the quadtree rule the stitch
+		// requires, not a rendering preference.
+		for (int pass = 0; pass < 8; pass++)
 		{
-			_cover = new int[_coverSide * _coverSide];
-		}
-		else
-		{
-			Array.Clear(_cover);
-		}
-		for (int k = 0; k < _leaves.Count; k++)
-		{
-			OceanPatch patch = _leaves[k];
-			int c0x = CellX(patch.MinX);
-			int c1x = CellX(patch.MaxX - _cellEpsilon);
-			int c0z = CellZ(patch.MinZ);
-			int c1z = CellZ(patch.MaxZ - _cellEpsilon);
-			for (int cz = c0z; cz <= c1z; cz++)
+			List<OceanPatch> balanced = new(_leaves.Count);
+			bool split = false;
+			foreach (OceanPatch patch in _leaves)
 			{
-				int row = (cz - _coverMinCellZ) * _coverSide;
-				for (int cx = c0x; cx <= c1x; cx++)
+				if (patch.Size <= FinestPatchSize || !FinerThanHalfAcross(patch))
 				{
-					int index = row + (cx - _coverMinCellX);
-					if ((uint)index < (uint)_cover.Length)
-					{
-						_cover[index] = k + 1;
-					}
+					balanced.Add(patch);
+					continue;
 				}
+				float half = patch.Size * 0.5f;
+				float quarter = half * 0.5f;
+				balanced.Add(new OceanPatch(patch.CentreX - quarter, patch.CentreZ - quarter, half, LevelOf(half), 0));
+				balanced.Add(new OceanPatch(patch.CentreX + quarter, patch.CentreZ - quarter, half, LevelOf(half), 0));
+				balanced.Add(new OceanPatch(patch.CentreX - quarter, patch.CentreZ + quarter, half, LevelOf(half), 0));
+				balanced.Add(new OceanPatch(patch.CentreX + quarter, patch.CentreZ + quarter, half, LevelOf(half), 0));
+				split = true;
 			}
+			if (!split)
+			{
+				break;
+			}
+			_leaves.Clear();
+			_leaves.AddRange(balanced);
+			BuildCover();
 		}
 
 		// A side is dropped when the patch across it is coarser: the finer side gives up its odd edge
@@ -505,9 +511,87 @@ internal sealed class OceanPatchMesh : IDisposable
 		}
 	}
 
+	/// <summary>
+	/// True when a neighbour across one of the four edges is more than one level finer than
+	/// <paramref name="patch"/> (less than half its size). The stitch can only join a 2:1 pair.
+	/// </summary>
+	private bool FinerThanHalfAcross(OceanPatch patch)
+	{
+		float cx = patch.CentreX;
+		float cz = patch.CentreZ;
+		float q = patch.Size * 0.25f;
+		Span<float> probeX = stackalloc float[12];
+		Span<float> probeZ = stackalloc float[12];
+		int n = 0;
+		// West and east: three probes along z.
+		for (int side = 0; side < 2; side++)
+		{
+			float x = side == 0 ? patch.MinX - _cellEpsilon : patch.MaxX + _cellEpsilon;
+			probeX[n] = x; probeZ[n++] = patch.MinZ + q;
+			probeX[n] = x; probeZ[n++] = cz;
+			probeX[n] = x; probeZ[n++] = patch.MaxZ - q;
+		}
+		// South and north: three probes along x.
+		for (int side = 0; side < 2; side++)
+		{
+			float z = side == 0 ? patch.MinZ - _cellEpsilon : patch.MaxZ + _cellEpsilon;
+			probeX[n] = patch.MinX + q; probeZ[n++] = z;
+			probeX[n] = cx; probeZ[n++] = z;
+			probeX[n] = patch.MaxX - q; probeZ[n++] = z;
+		}
+		for (int i = 0; i < n; i++)
+		{
+			int column = CellX(probeX[i]) - _coverMinCellX;
+			int row = CellZ(probeZ[i]) - _coverMinCellZ;
+			if (column < 0 || row < 0 || column >= _coverSide || row >= _coverSide)
+			{
+				continue;
+			}
+			int neighbour = _cover[row * _coverSide + column];
+			if (neighbour != 0 && _leaves[neighbour - 1].Size * 2f < patch.Size)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static int CellX(float worldX) => (int)MathF.Floor(worldX / FinestPatchSize);
 
 	private static int CellZ(float worldZ) => (int)MathF.Floor(worldZ / FinestPatchSize);
+
+	/// <summary>Fills the 8 m neighbour cover with leaf index + 1 from the current leaves.</summary>
+	private void BuildCover()
+	{
+		if (_cover.Length != _coverSide * _coverSide)
+		{
+			_cover = new int[_coverSide * _coverSide];
+		}
+		else
+		{
+			Array.Clear(_cover);
+		}
+		for (int k = 0; k < _leaves.Count; k++)
+		{
+			OceanPatch patch = _leaves[k];
+			int c0x = CellX(patch.MinX);
+			int c1x = CellX(patch.MaxX - _cellEpsilon);
+			int c0z = CellZ(patch.MinZ);
+			int c1z = CellZ(patch.MaxZ - _cellEpsilon);
+			for (int cz = c0z; cz <= c1z; cz++)
+			{
+				int row = (cz - _coverMinCellZ) * _coverSide;
+				for (int cx = c0x; cx <= c1x; cx++)
+				{
+					int index = row + (cx - _coverMinCellX);
+					if ((uint)index < (uint)_cover.Length)
+					{
+						_cover[index] = k + 1;
+					}
+				}
+			}
+		}
+	}
 
 	/// <summary>The patch across one side of <paramref name="patch"/> is larger than the patch itself.</summary>
 	private bool CoarserAcross(OceanPatch patch, int side)

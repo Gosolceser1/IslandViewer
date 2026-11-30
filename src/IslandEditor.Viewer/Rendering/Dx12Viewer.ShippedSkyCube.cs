@@ -30,8 +30,14 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
-	private const int SkyCubeEdge = 64;
-	private const int SkyCubeMips = 3;
+	/// <summary>
+	/// NOT FOUND: the exe declares the <c>skyCubeMap</c> pass IO but its size and mip-count arguments are
+	/// not decoded. The capture's 64x64 / 3 mips (frame 100367 resource 567) are not game data, so the
+	/// cube is not created and <c>cSkyRenderTarget</c> stays unbound (the water keeps its scattering
+	/// reflection, reported as an omission).
+	/// </summary>
+	private static readonly int SkyCubeEdge = 0;
+	private static readonly int SkyCubeMips = 0;
 	private const Format SkyCubeFormat = Format.R16G16B16A16_Float;
 
 	private InlandPass? _skyCubePass;
@@ -68,6 +74,12 @@ public sealed partial class Dx12Viewer
 			// the inland setup later reuses it instead of building a second cube.
 			return;
 		}
+		if (SkyCubeEdge <= 0 || SkyCubeMips <= 0)
+		{
+			Log.NotFound("NF-WATER-SKY", "water.skycube.size",
+				"shipped sky cube: the exe's skyCubeMap pass IO size/mip arguments are not decoded; frame 100367's measured 64x64/3 mips are not game data, so cSkyRenderTarget is not created and the water keeps its scattering reflection (reported)");
+			return;
+		}
 		(FxoDocument Document, FxoEffectFile Effect, string Path)? sky = LoadVariantPreferringNoLocals(source, "sky", globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		(FxoDocument Document, FxoEffectFile Effect, string Path)? mips = LoadVariantPreferringNoLocals(source, "generate_mips", globals => globals.Contains("DIRECTX12="));
 		if (sky == null || mips == null)
@@ -75,7 +87,7 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 		_skyCubePass = CreateInlandPass(sky.Value.Document, sky.Value.Effect, "SkyCubeMap", 0, [SkyCubeFormat], Format.Unknown, 1, buffers, "P3f_T1f");
-		ResourceDescription cube = ResourceDescription.Texture2D(SkyCubeFormat, SkyCubeEdge, SkyCubeEdge, 6, SkyCubeMips, 1, 0, ResourceFlags.AllowRenderTarget | ResourceFlags.AllowUnorderedAccess);
+		ResourceDescription cube = ResourceDescription.Texture2D(SkyCubeFormat, (uint)SkyCubeEdge, (uint)SkyCubeEdge, 6, (ushort)SkyCubeMips, 1, 0, ResourceFlags.AllowRenderTarget | ResourceFlags.AllowUnorderedAccess);
 		_skyCube = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, cube, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource, null);
 		_skyCubeRtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, 6, DescriptorHeapFlags.None);
 		uint rtvIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
@@ -113,7 +125,7 @@ public sealed partial class Dx12Viewer
 			_skyMipNames[('c', KindClass(binding.Kind), (uint)binding.Space, (uint)binding.BindPoint)] = binding.Name;
 		}
 		// cbMipGenerator (generate_mips.fx:8-12): 1/destination size and the source size, per step.
-		_skyMipConstants = CreateUploadBuffer((SkyCubeMips - 1) * 256);
+		_skyMipConstants = CreateUploadBuffer((ulong)((SkyCubeMips - 1) * 256));
 		Span<float> mipBlock = _skyMipConstants.Map<float>(0, (SkyCubeMips - 1) * 64);
 		mipBlock.Clear();
 		for (int step = 0; step + 1 < SkyCubeMips; step++)
@@ -223,14 +235,7 @@ public sealed partial class Dx12Viewer
 		_commandList.SetDescriptorHeaps(useHeap);
 		if (_skyMipTables.Count == 0)
 		{
-			if (ReferenceEquals(useHeap, _oceanHeap))
-			{
-				_oceanSlotCursor = AllocateSkyMipTables(useHeap, _oceanSlotCursor);
-			}
-			else
-			{
-				AllocateSkyMipTables(useHeap);
-			}
+			AllocateSkyMipTables(useHeap);
 		}
 		ResourceStates readable = ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource;
 		_commandList.ResourceBarrierTransition(_skyCube, readable, ResourceStates.RenderTarget);

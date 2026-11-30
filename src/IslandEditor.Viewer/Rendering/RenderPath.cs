@@ -32,20 +32,6 @@ public enum WaterSkySource
 	FrameSky
 }
 
-/// <summary>How a session computes the ocean wave spectrum.</summary>
-public enum OceanSpectrumModel
-{
-	/// <summary>Anno 1800: the shipped <c>water_ocean.fx</c> DXBC compute chain (hash-keyed <c>.fxo</c> family).</summary>
-	ShippedDxbcChain,
-
-	/// <summary>
-	/// Anno 117: its own spectrum from <c>&lt;CoastalWave*&gt;</c>/<c>&lt;OffshoreWave*&gt;</c>
-	/// (<c>OceanSpectrum117</c>), integrated by the viewer's compute chain
-	/// (<c>Shaders/Ocean117.hlsl</c>, dispatched from <c>Rendering/OceanWaves117.cs</c>).
-	/// </summary>
-	Spectrum117
-}
-
 /// <summary>
 /// One capability of a render path. Every capability belongs to exactly one game, so a missing one is
 /// not "not ready yet" - it is the other game's rule, and <see cref="RenderPath.Require"/> refuses it.
@@ -72,15 +58,6 @@ public enum RenderPathCapability
 
 	/// <summary>117: the reflected sky is the frame's own sky image.</summary>
 	FrameWaterSky = 1 << 5,
-
-	/// <summary>1800: the shipped <c>water_ocean.fx</c> DXBC ocean chain.</summary>
-	ShippedOceanSpectrum = 1 << 6,
-
-	/// <summary>
-	/// 117: <c>OceanSpectrum117</c> integrated by the viewer's compute chain
-	/// (<c>Shaders/Ocean117.hlsl</c>); the CPU transcription is the <c>ISLAND_OCEAN117_CPU=1</c> A/B arm.
-	/// </summary>
-	Spectrum117 = 1 << 7,
 
 	/// <summary>
 	/// 1800: prop paths that hash a shipped <c>.fx</c> source and dispatch its <c>.fxo</c> family
@@ -158,7 +135,7 @@ public sealed class RenderPathMismatchException : InvalidOperationException
 /// </summary>
 public sealed class RenderPath
 {
-	private RenderPath(GameProfile profile, SkyModel sky, HazeModel haze, WaterSkySource waterSky, OceanSpectrumModel spectrum, RenderPathCapability capabilities)
+	private RenderPath(GameProfile profile, SkyModel sky, HazeModel haze, WaterSkySource waterSky, RenderPathCapability capabilities)
 	{
 		Game = profile.Id;
 		DisplayNameSource = profile.DisplayNameSource;
@@ -166,7 +143,6 @@ public sealed class RenderPath
 		Sky = sky;
 		Haze = haze;
 		WaterSky = waterSky;
-		Spectrum = spectrum;
 		Capabilities = capabilities;
 		Banner = BuildBanner();
 	}
@@ -184,8 +160,6 @@ public sealed class RenderPath
 	public HazeModel Haze { get; }
 
 	public WaterSkySource WaterSky { get; }
-
-	public OceanSpectrumModel Spectrum { get; }
 
 	/// <summary>Every capability this session's path has. Never contains the other game's rows.</summary>
 	public RenderPathCapability Capabilities { get; }
@@ -234,10 +208,8 @@ public sealed class RenderPath
 				SkyModel.ScatteringGraphs,
 				HazeModel.CbScattering,
 				WaterSkySource.CbScattering,
-				OceanSpectrumModel.ShippedDxbcChain,
 				RenderPathCapability.ScatteringGraphSky | RenderPathCapability.CbScatteringHaze
-					| RenderPathCapability.CbScatteringWaterSky | RenderPathCapability.ShippedOceanSpectrum
-					| RenderPathCapability.ShippedEffectPropPaths | RenderPathCapability.TerrainQuadTree1800),
+					| RenderPathCapability.CbScatteringWaterSky 					| RenderPathCapability.ShippedEffectPropPaths | RenderPathCapability.TerrainQuadTree1800),
 			// 117: <PhysicalAtmosphere> instead of the graphs, ComputeAtmosphereEnd instead of
 			// cbScattering, ocean_simulation.fx's spectrum integrated by the viewer's own compute chain
 			// instead of the shipped 1800 chain, and no .fx source to hash - its effects are compiled
@@ -247,10 +219,8 @@ public sealed class RenderPath
 				SkyModel.PhysicalAtmosphere,
 				HazeModel.AerialPerspective,
 				WaterSkySource.FrameSky,
-				OceanSpectrumModel.Spectrum117,
 				RenderPathCapability.PhysicalAtmosphereSky | RenderPathCapability.AerialPerspectiveHaze
-					| RenderPathCapability.FrameWaterSky | RenderPathCapability.Spectrum117
-					| RenderPathCapability.TerrainRefinement117),
+					| RenderPathCapability.FrameWaterSky 					| RenderPathCapability.TerrainRefinement117),
 			_ => throw new ArgumentOutOfRangeException(nameof(profile), profile.Id, "render path: no render path is declared for this game")
 		};
 	}
@@ -259,10 +229,10 @@ public sealed class RenderPath
 	public static GameId OwnerOf(RenderPathCapability capability) => capability switch
 	{
 		RenderPathCapability.ScatteringGraphSky or RenderPathCapability.CbScatteringHaze
-			or RenderPathCapability.CbScatteringWaterSky or RenderPathCapability.ShippedOceanSpectrum
+			or RenderPathCapability.CbScatteringWaterSky
 			or RenderPathCapability.ShippedEffectPropPaths or RenderPathCapability.TerrainQuadTree1800 => GameId.Anno1800,
 		RenderPathCapability.PhysicalAtmosphereSky or RenderPathCapability.AerialPerspectiveHaze
-			or RenderPathCapability.FrameWaterSky or RenderPathCapability.Spectrum117
+			or RenderPathCapability.FrameWaterSky
 			or RenderPathCapability.TerrainRefinement117 => GameId.Anno117,
 		_ => throw new ArgumentOutOfRangeException(nameof(capability), capability, "render path: not a single capability")
 	};
@@ -276,8 +246,6 @@ public sealed class RenderPath
 		RenderPathCapability.AerialPerspectiveHaze => "SampleAtmosphere / ComputeAtmosphereEnd",
 		RenderPathCapability.CbScatteringWaterSky => "cbScattering along the reflected view",
 		RenderPathCapability.FrameWaterSky => "the frame's own sky (sceneColourTex)",
-		RenderPathCapability.ShippedOceanSpectrum => "the shipped water_ocean.fx DXBC chain",
-		RenderPathCapability.Spectrum117 => "<CoastalWave*>/<OffshoreWave*> via OceanSpectrum117, integrated by Shaders/Ocean117.hlsl",
 		RenderPathCapability.ShippedEffectPropPaths => "prop_plant/prop_grass/terrain*/water_ocean .fx source + .fxo family",
 		RenderPathCapability.TerrainQuadTree1800 => "the terrain quadtree CreateTerrainQuadNode 0x141de21d0 (split when P > 1.0) and its build-time mosaic",
 		RenderPathCapability.TerrainRefinement117 => "117's terrain refinement FUN_1423ed940 (accept P <= 1.0, split at P >= 2.0, keep between)",
@@ -293,11 +261,11 @@ public sealed class RenderPath
 		{
 			GameId.Anno1800 =>
 				$"render path  {engine}: sky = SkyPass scattering graphs, haze = cbScattering, water sky = cbScattering, " +
-				"spectrum = shipped DXBC chain, shipped prop effects = on, " +
+				"shipped prop effects = on, " +
 				"terrain LOD = CreateTerrainQuadNode 0x141de21d0 (accept P <= 1.0, else split)",
 			GameId.Anno117 =>
 				$"render path  {engine}: sky = PhysicalSkyPass <PhysicalAtmosphere> Rayleigh/Mie/ozone, haze = SampleAtmosphere/ComputeAtmosphereEnd, " +
-				"water sky = the frame's own sky (sceneColourTex), spectrum = <CoastalWave*>/<OffshoreWave*> (OceanSpectrum117) integrated by Shaders/Ocean117.hlsl on the GPU, " +
+				"water sky = the frame's own sky (sceneColourTex), " +
 				"shipped prop effects = off (this install ships no .fx source), " +
 				"terrain LOD = 117's own refinement 0x1423ed940 (accept P <= 1.0, split at P >= 2.0, keep between)",
 			_ => $"render path  {engine}: no path declared"

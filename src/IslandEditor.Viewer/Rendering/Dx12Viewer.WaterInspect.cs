@@ -628,18 +628,12 @@ public sealed partial class Dx12Viewer
 			entries.Add(InfoEntry.Field("<WindDamping>", authored.WindDamping is { } damping ? N(damping) : "NOT FOUND"));
 			entries.Add(InfoEntry.Field("<WaveSeed>", authored.WaveSeed is { } seed ? N(seed) : "NOT FOUND"));
 		}
-		entries.Add(_oceanFft != null
-			? Ok("chain", $"shipped ocean FFT chain, {_oceanFft.Dispatches} dispatch(es) last frame, mip chain {_oceanFft.HasMipChain}; cWaveTime {N((float)(SceneSeconds * OceanFftConstants.WaveTimeScale))}", "pass")
-			: Warn("chain", "the shipped ocean FFT chain was not created", "pass"));
+		entries.Add(Warn("chain", "the ocean FFT chain is removed with the viewer ocean path", "pass"));
 		if (_water != null)
 		{
-			// The same reciprocal the shipped-water callers supply (Dx12Viewer.ShippedTerrainDraw.cs:321-325
-			// and ShippedInlandWater.cs:1172): 1/span of the island's water-info block. Printing 0 here
-			// made the block row look like a reader failure when the draws were using the real value.
-			Vector4 infoFootprint = _water.Footprint;
-			Vector2 infoReciprocal = infoFootprint.Z > infoFootprint.X && infoFootprint.W > infoFootprint.Y
-				? new Vector2(1f / (infoFootprint.Z - infoFootprint.X), 1f / (infoFootprint.W - infoFootprint.Y))
-				: Vector2.Zero;
+			// The same reciprocal the shipped-water callers supply: 1/session size (A13.5) when the
+			// gamedata TerrainManager/WorldSize is known, else 1/span of the island water-info block.
+			Vector2 infoReciprocal = _waterPlane?.InfoReciprocal ?? Vector2.Zero;
 			List<string> blocks = [];
 			_water.WriteShippedWaterBlocks((buffer, name, values) => blocks.Add($"{buffer}.{name} = {string.Join(", ", values.Select(N))}"), SceneSeconds, infoReciprocal);
 			foreach (string line in blocks)
@@ -647,15 +641,13 @@ public sealed partial class Dx12Viewer
 				int eq = line.IndexOf(" = ", StringComparison.Ordinal);
 				entries.Add(InfoEntry.Field(line[..eq], line[(eq + 3)..]));
 			}
-			entries.Add(Note("blocks", $"the cbOceanFFT/cbWater values WaterPass.WriteShippedWaterBlocks writes for the shipped water draws; cWaterInfoCoord is 1/span of the island footprint ({N(infoReciprocal.X)}, {N(infoReciprocal.Y)}), the value the shipped-water callers supply"));
+			entries.Add(Note("blocks", $"the cbOceanFFT/cbWater values WaterPass.WriteShippedWaterBlocks writes for the shipped water draws; cWaterInfoCoord is 1/session size when gamedata TerrainManager/WorldSize is known ({N(infoReciprocal.X)}, {N(infoReciprocal.Y)}), else 1/span of the island footprint (A13.5)"));
 		}
 
 		AppendWaterInfos(entries, hit.Point);
 
 		entries.Add(InfoEntry.Section("SURF / STENCIL"));
-		entries.Add(_physicalWaves?.Origin is { } surf
-			? InfoEntry.Field("surf origin", $"{V(surf)}, 1/world size {N(_physicalWaves.InverseWorldSize)}, parity {_physicalWaves.WrittenParity}")
-			: Warn("surf origin", "no physical-wave (surf) step has run", "pass"));
+		entries.Add(Warn("surf origin", "the shipped csPhysicalWaves pass is not dispatched (no producer)", "pass"));
 		if (_water != null)
 		{
 			WaterStencil s = _water.Stencil;

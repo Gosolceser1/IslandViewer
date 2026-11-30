@@ -35,6 +35,20 @@ public static class IslandSceneLoader
 	/// Loads an island from any source. The profile supplies only the game's path conventions and
 	/// the FileDB format; every island value still comes from the island's own documents.
 	/// </summary>
+	/// <summary>
+	/// Reads only an island's shipped water payload (<c>rd3d.data</c> + <c>gamedata.data</c>):
+	/// WaterInfos, WaterFlow and the spline data. Used by the session WaterInfos/Flow composite for
+	/// every island a .a7tinfo places, without building terrain, materials or props.
+	/// </summary>
+	public static IslandWater ReadWater(IGameDataSource source, GameProfile profile, string islandPath)
+	{
+		string rd3dPath = islandPath + "|rd3d.data";
+		string gamedataPath = islandPath + "|gamedata.data";
+		FileDbDocument rd3d = FileDbDocument.Read(source.Read(rd3dPath), profile.FileDb, rd3dPath);
+		FileDbDocument gamedata = FileDbDocument.Read(source.Read(gamedataPath), profile.FileDb, gamedataPath);
+		return IslandWater.Read(rd3d, GameDataTree.Read(gamedata, profile.FileDb));
+	}
+
 	public static IslandScene Load(GameProfile profile, IGameDataSource source, string islandPath)
 	{
 		GamePathTable paths = profile.Paths;

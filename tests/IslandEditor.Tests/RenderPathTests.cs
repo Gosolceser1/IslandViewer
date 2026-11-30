@@ -19,12 +19,10 @@ public sealed class RenderPathTests
 		Assert.Equal(SkyModel.ScatteringGraphs, path.Sky);
 		Assert.Equal(HazeModel.CbScattering, path.Haze);
 		Assert.Equal(WaterSkySource.CbScattering, path.WaterSky);
-		Assert.Equal(OceanSpectrumModel.ShippedDxbcChain, path.Spectrum);
 		Assert.True(path.Has(RenderPathCapability.ShippedEffectPropPaths));
 		Assert.False(path.Has(RenderPathCapability.PhysicalAtmosphereSky));
 		Assert.False(path.Has(RenderPathCapability.FrameWaterSky));
-		Assert.False(path.Has(RenderPathCapability.Spectrum117));
-		Assert.StartsWith("render path  Anno 1800 (forward): sky = SkyPass scattering graphs, haze = cbScattering, water sky = cbScattering, spectrum = shipped DXBC chain, shipped prop effects = on", path.Banner);
+		Assert.StartsWith("render path  Anno 1800 (forward): sky = SkyPass scattering graphs, haze = cbScattering, water sky = cbScattering, shipped prop effects = on", path.Banner);
 	}
 
 	[Fact]
@@ -36,9 +34,7 @@ public sealed class RenderPathTests
 		Assert.Equal(SkyModel.PhysicalAtmosphere, path.Sky);
 		Assert.Equal(HazeModel.AerialPerspective, path.Haze);
 		Assert.Equal(WaterSkySource.FrameSky, path.WaterSky);
-		Assert.Equal(OceanSpectrumModel.Spectrum117, path.Spectrum);
 		Assert.False(path.Has(RenderPathCapability.ScatteringGraphSky));
-		Assert.False(path.Has(RenderPathCapability.ShippedOceanSpectrum));
 		Assert.False(path.Has(RenderPathCapability.ShippedEffectPropPaths));
 		Assert.StartsWith("render path  Anno 117 - Pax Romana (deferred): sky = PhysicalSkyPass <PhysicalAtmosphere>", path.Banner);
 	}
@@ -52,7 +48,6 @@ public sealed class RenderPathTests
 			RenderPathCapability.PhysicalAtmosphereSky,
 			RenderPathCapability.AerialPerspectiveHaze,
 			RenderPathCapability.FrameWaterSky,
-			RenderPathCapability.Spectrum117,
 			RenderPathCapability.TerrainRefinement117,
 		})
 		{
@@ -73,7 +68,6 @@ public sealed class RenderPathTests
 			RenderPathCapability.ScatteringGraphSky,
 			RenderPathCapability.CbScatteringHaze,
 			RenderPathCapability.CbScatteringWaterSky,
-			RenderPathCapability.ShippedOceanSpectrum,
 			RenderPathCapability.ShippedEffectPropPaths,
 			RenderPathCapability.TerrainQuadTree1800,
 		})
@@ -94,7 +88,6 @@ public sealed class RenderPathTests
 			Assert.True(path.Has(RenderPathCapability.ScatteringGraphSky) || path.Has(RenderPathCapability.PhysicalAtmosphereSky));
 			Assert.True(path.Has(RenderPathCapability.CbScatteringHaze) || path.Has(RenderPathCapability.AerialPerspectiveHaze));
 			Assert.True(path.Has(RenderPathCapability.CbScatteringWaterSky) || path.Has(RenderPathCapability.FrameWaterSky));
-			Assert.True(path.Has(RenderPathCapability.ShippedOceanSpectrum) || path.Has(RenderPathCapability.Spectrum117));
 			// A session never carries a capability owned by the other game.
 			foreach (RenderPathCapability capability in Enum.GetValues<RenderPathCapability>())
 			{

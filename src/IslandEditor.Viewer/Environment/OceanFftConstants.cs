@@ -82,15 +82,6 @@ public sealed record OceanFftConstants(
 	/// <summary>Upper k bound (rad/m) for the same band pass; +infinity runs the full spectrum.</summary>
 	public float BandMaxK { get; init; } = float.PositiveInfinity;
 
-	/// <summary>
-	/// Anno 117's own spectrum, when the document carries 117's wave vocabulary instead of 1800's
-	/// (see <see cref="OceanSpectrum117"/>). Null on an 1800 document, where the shipped Phillips
-	/// initialiser runs unchanged. It replaces only the INITIALISER: the rest of the chain (the
-	/// spectrum update, the six radix stages, the wrap-up, the gradients and the surface) is the
-	/// shipped one.
-	/// </summary>
-	public OceanSpectrum117? Spectrum117 { get; init; }
-
 	/// <summary><c>Ocean_AdvanceWaveTime</c> <c>0x141daa5b0</c>: <c>+= frameMs/1000 * 0.1</c>, i.e. 0.1 per second.</summary>
 	public const float WaveTimeScale = 0.1f;
 
@@ -108,15 +99,12 @@ public sealed record OceanFftConstants(
 	public static OceanFftConstants? From(AmbientWater ambient, double sceneSeconds)
 	{
 		string source = ambient.Path ?? "the ambient document";
-		// Anno 117: no <WaveAmplitude>/<WaveSize>/<WindDamping>/<WaveChoppiness>, but the two
-		// <CoastalWave*>/<OffshoreWave*> sea states, which are 117's own FFT input. The Phillips block
-		// below cannot run on them (a fetch/wind/directionality sea state is not a Phillips A/v/damping
-		// tuple, and inventing the conversion would be the substitution this viewer forbids), so the
-		// spectrum is replaced instead: the constants here stay the chain's geometry, and
-		// OceanSpectrum117 supplies H(0)/omega.
+		// Anno 117's <CoastalWave*>/<OffshoreWave*> vocabulary is read by the ambient reader, but its
+		// ocean spectrum is removed together with the viewer ocean path; the chain cannot run on it.
 		if (ambient.WaveAmplitude is null && (ambient.CoastalWaveFetch is not null || ambient.OffshoreWaveFetch is not null))
 		{
-			return From117(ambient, sceneSeconds);
+			Log.NotFound("NF-WATER-FFT", "water.fft.117", "the 117 wave vocabulary is present but the 117 ocean spectrum is removed with the viewer ocean path; no FFT chain runs");
+			return null;
 		}
 		if (ambient.WaveAmplitude is not { } amplitude)
 		{
@@ -191,87 +179,4 @@ public sealed record OceanFftConstants(
 		return block;
 	}
 
-	/// <summary>
-	/// The 117 branch: the chain's geometry unchanged (it is the exe's, derived from
-	/// <c>cOceanPatchLength</c>), the wave inputs replaced by 117's own spectrum. <c>cChoppyScale</c> does
-	/// take a document field here, <c>&lt;OffshoreWaveChoppiness&gt;</c>, because it is the same
-	/// quantity 117 applies to the IFFT's Dx/Dz scale (ocean_simulation.fx:594); every other value the
-	/// 117 spectrum needs travels in <see cref="OceanSpectrum117"/>.
-	/// </summary>
-	private static OceanFftConstants? From117(AmbientWater ambient, double sceneSeconds)
-	{
-		string source = ambient.Path ?? "the ambient document";
-		if (ambient.WaveSeed is null)
-		{
-			Log.NotFound("NF-WATER-FFT", "water.fft.117.seed",
-				$"<Water><WaveSeed> in {source}; the 117 spectrum's Gauss draws (ocean_simulation.fx:223-227) have no seed and the sea keeps a flat surface");
-			return null;
-		}
-		if (ambient.OffshoreWaveChoppiness is not { } choppiness)
-		{
-			Log.NotFound("NF-WATER-FFT", "water.fft.117.choppiness",
-				$"<Water><OffshoreWaveChoppiness> in {source}; cChoppyScale (ocean_simulation.fx:594, the chain's radix Dx/Dz pinch) has no 117 value and the sea keeps a flat surface");
-			return null;
-		}
-		// The chain's patch length is the one geometry constant a spectrum depends on: a 512² grid over P
-		// resolves a wavelength L with P/(512 L) texels... i.e. 512 L / P texels. 117's own bands carry
-		// their patch size in cbWater (cBand0PatchDims.., constants_water.fxh:39-42), which no <Water>
-		// field states, so the size is derived from the document's own sea state instead of typed: the
-		// largest of the chain's powers of two that keeps at least 16 texels per peak wavelength
-		// (Lp = 2 pi g / omegaP^2, from the same Fetch/WindSpeed the spectrum uses), so the slope field
-		// the normal is built from is resolved rather than aliased. Printed with its derivation.
-		if (ambient.OffshoreWaveWindSpeed is null || ambient.OffshoreWaveFetch is null)
-		{
-			Log.Omission("RO-WATER-FFT", "water.fft.117.patch", $"water fft 117 patch: <OffshoreWaveWindSpeed> or <OffshoreWaveFetch> is not in {source}; the patch-length derivation uses the identity 1 for the absent field");
-		}
-		float omegaPeak = 22f * MathF.Pow(9.81f * 9.81f / ((ambient.OffshoreWaveWindSpeed ?? 1f) * (ambient.OffshoreWaveFetch ?? 1f)), 0.33f);
-		float peakWavelength = omegaPeak > 0f ? 2f * MathF.PI * 9.81f / (omegaPeak * omegaPeak) : 0f;
-		float patchLength = 4096f;                 // sim +0x00, the chain's cOceanPatchLength
-		while (patchLength > 32f && (512f * peakWavelength / patchLength) < 16f)
-		{
-			patchLength *= 0.5f;
-		}
-		const float displacementScale = 1f / 256f; // 0x141dab33a
-		Vector2 windDirection = ambient.WindDirection ?? ViewerWindDirection;
-		if (peakWavelength > 0f)
-		{
-			Console.WriteLine(
-				$"water    fft 117 patch: {patchLength:0} m (the chain's cOceanPatchLength reduced from 4096 m by the document's peak wavelength {peakWavelength:0.#} m: a {512}x{512} grid over this patch gives {512f * peakWavelength / patchLength:0} texel(s) per peak wave, and the shipped GPU chain's band sizes are not in any <Water> field)");
-		}
-		OceanFftConstants block = new(
-			patchLength,
-			0f,                                        // cWaveAmplitude: the Phillips initialiser is not used
-			ambient.OffshoreWaveWindSpeed ?? 0f,        // cWaveWindSpeed: reported, not read by the 117 init
-			0f,                                        // cWaveWindDamping: 117 has no such field
-			1000f,                                     // sim +0x58
-			(uint)Math.Clamp(ambient.WaveSeed.Value, 1f, 4e9f), // 117's seed, raw (no 1800 x10)
-			choppiness,                                // <OffshoreWaveChoppiness> (ocean_simulation.fx:594)
-			512f / patchLength,
-			displacementScale,
-			// cUVScale: the SURFACE samples the chain's maps with WaveCoords(world) = world * this. The
-			// 1800 shipped chain writes its wrap-up map in displacement-scaled space, hence the shipped
-			// 1/(patch x displacementScale) = 0.125 here. The viewer's own 117 chain (Shaders/Ocean117.hlsl)
-			// writes its field in PATCH space (the FFT grid covers the patch directly), so the matching
-			// scale is 1/patch; with 0.125 the surface sampled the 512^2 map 256x too densely, every
-			// vertex read an unrelated wave and the sea shattered into shards (reproduced 2026-11-16).
-			1f / patchLength,
-			1f / 1024f,
-			patchLength * 0.001953125f * 2f,
-			new Vector3(35f, 39f, 46f),
-			new Vector3(0.45f, 0.23f, 1.09f),
-			new Vector3(2f, 2.2f, 2.6f),
-			2.6f,
-			35f,
-			320f,
-			windDirection,
-			sceneSeconds);
-		OceanSpectrum117? spectrum = OceanSpectrum117.From(ambient, block);
-		if (spectrum == null)
-		{
-			return null;
-		}
-		Console.WriteLine(
-			$"water    fft 117 chain: patch {block.PatchLength:0} m  cChoppyScale {block.ChoppyScale:0.###} (= <OffshoreWaveChoppiness>)  seed {block.Seed} (= <WaveSeed>, raw)  displacementScale {block.DisplacementScale:0.########}  uvScale {block.UVScale:0.####}  (the Phillips cWaveAmplitude/cWaveWindSpeed/cWaveWindDamping slots are unused: the 117 spectrum writes H(0) directly)");
-		return block with { Spectrum117 = spectrum };
 	}
-}

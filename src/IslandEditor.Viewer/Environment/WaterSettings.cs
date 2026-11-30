@@ -68,6 +68,44 @@ public static class WaterSettings
 		Vector3 linearDeep = GammaToLinear(deep);
 		Vector3 linearShallow = GammaToLinear(ambient.Shallow ?? deep);
 		float viewDepth = ambient.ViewDepth ?? 0f;
+		// The real session world size and the island cell offset come from the shipped .a7tinfo
+		// MapTemplate, not from the island footprint.
+		SessionDayTime sessionDayTime = SessionDayTime.For(source, profile);
+		SessionDayTime.SessionPlacement? placement = sessionDayTime.PlacementOf(island.BundlePath);
+		// The engine composites every island the session template places into its session
+		// WaterInfos/Flow grid. Load the other islands' shipped water blocks too; terrain/props for
+		// them are a separate engine subsystem.
+		List<SessionWaterLayer>? sessionLayers = null;
+		if (placement is { } sessionPlacement)
+		{
+			foreach (SessionDayTime.SessionElement element in sessionDayTime.ElementsOf(sessionPlacement.Map))
+			{
+				string a = Path.GetFileNameWithoutExtension(element.Island);
+				string b = Path.GetFileNameWithoutExtension(island.BundlePath);
+				if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)
+					&& string.Equals(element.Island.Replace('\\', '/'), island.BundlePath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+				if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+				{
+					// Same island name, different path spelling; do not composite the current block twice.
+					continue;
+				}
+				try
+				{
+					IslandWater water = IslandSceneLoader.ReadWater(source, profile, element.Island);
+					if (water.Infos != null || water.Flow != null)
+					{
+						(sessionLayers ??= []).Add(new SessionWaterLayer(water.Infos, water.Flow, element.CellX, element.CellZ));
+					}
+				}
+				catch (Exception exception) when (exception is InvalidDataException or IOException or IndexOutOfRangeException or ArgumentException)
+				{
+					Console.WriteLine($"water    session layer {element.Island}: NOT READ ({exception.GetType().Name}: {exception.Message})");
+				}
+			}
+		}
 		float x = mesh.GridWorldX > 0f ? mesh.GridWorldX : mesh.Max.X;
 		float z = mesh.GridWorldZ > 0f ? mesh.GridWorldZ : mesh.Max.Z;
 		float minX = MathF.Min(0f, mesh.Min.X);
@@ -89,7 +127,12 @@ public static class WaterSettings
 			ambient.Absorption ?? 0f,
 			fft,
 			ambient.CausticsIntensity,
-			ambient);
+			ambient,
+			placement?.Width ?? 0f,
+			placement?.Height ?? 0f,
+			placement?.CellX ?? 0,
+			placement?.CellZ ?? 0,
+			sessionLayers);
 
 		if (ambient.CausticsIntensity is null)
 		{
@@ -130,7 +173,7 @@ public static class WaterSettings
 		}
 		Console.WriteLine($"water    footprint {plane.MinX:0.##}..{plane.MaxX:0.##} x {plane.MinZ:0.##}..{plane.MaxZ:0.##} (the quad is centred on the camera and reaches its far plane; viewer rule, the engine ocean is unbounded)");
 		Log.Info("water.open-ocean",
-			"water    open sea: the viewer binds the island's own WaterInfos grid, so outside that footprint there is no cell and Shaders/Water.hlsl WaterInfo returns the deep end of the r channel (1) with 0 for the coastal terms; r is the small/large wave-set switch of the shipped FFT blend (functions_water.fxh:47-50, :79), so the open sea runs on the ocean FFT's large-wave displacement and gradient maps. The engine's map is session-wide at 2 m (cWaterInfoCoord = 1/session size), so it has real cells over the open sea; binding only the island block is a viewer rule (docs/anno1800/water/ANNO1800-WATER.md (old DATA-DESIGN)), and the layer mask that rejects cells (0x141dd9610) is unread, so mask-rejected cells read (0,0,0,0) rather than the shipped fill");
+			"water    open sea: the engine's WaterInfos grid is session-wide at 2 WS/cell and pre-filled with (1,1,0,0) (A13.5, 0x141d18d70); the island ships only its own block, so the viewer uploads that block with a one-texel engine-fill ring (A13.4, viewer rule for the missing session grid). Outside the island the shipped clamp sampler now reads the fill (r=1, g=1, b=0, a=0), not the island border or a zero; cWaterInfoCoord stays 1/island span. FlowData gets the matching session fill (127,127,255,0) at 0x141d18ed3");
 		Console.WriteLine($"water    waves <WaveSize> {Show(ambient.WaveSize)}  <WaveAmplitude> {Show(ambient.WaveAmplitude)}  <WaveChoppiness> {Show(ambient.WaveChoppiness)}  <WindDamping> {Show(ambient.WindDamping)}  <WindStrength> {Show(ambient.WindStrength)}  <WaveSeed> {Show(ambient.WaveSeed)}  from {ambient.Path}");
 		Log.Info("water.fft.heights",
 			"water fft: the OceanWaveHeights downsample/blur chain (water_ocean.fx:963-1027) is not built, with no visible loss: no shipped shader samples cWaveHeightsFFT except that chain's own blur (water_ocean.fx:1019) and a commented-out line (:1026); the declaration is constants_water.fxh:81 (156 shipped .fx/.fxh scanned). Surfaces that need wave height call GetFFTWaveHeight (functions_water.fxh:86-100, e.g. prop_decal.fx:224) on the displacement maps instead; the engine's only consumer is the CPU readback ring waveHeightsStaging");
@@ -159,6 +202,9 @@ public static class WaterSettings
 		//           patch origin.
 		Log.Info("water.perlin.base",
 			$"water    perlin base: cUVBase = 0 is the exact value for this world-anchored surface, not a stand-in - the engine's per-patch cUVBase = patchOrigin x cUVScale x cPerlinSize (0x141d1af47, {plane.Source}) telescopes with its patch-local uvCoords into (world x cUVScale + cUVOffset) x cPerlinSize, which is the shader's expression at cUVBase = 0 (capture frame100367: cUVBase (353.6, 403.0) = (2176, 2480) x 0.0625 x 2.6). A patch cascade would have to supply, per patch, its origin (2176, 0, 2480) -> cUVBase = origin x 0.1625, cMtxOceanLocal (x/z x patchSize/(settings+0xfc >> level), y 0), cMtxOceanWorld (identity + origin) and cLocalEye; cPerlinMovement = -0.3 x cWaveTime is already the same for every patch (0x141d1af5f, measured 159.0618 -> -47.7233)");
+		Console.WriteLine(placement is { } session
+			? $"water    session: .a7tinfo {session.Map} MapTemplate/Size {session.Width}x{session.Height} WS, island at cell ({session.CellX}, {session.CellZ}); WaterInfos/Flow grid {session.Width / 2}x{session.Height / 2} at 2 WS/cell, cWaterInfoCoord {plane.InfoReciprocal.X:0.######} (actual session template)"
+			: "water    session: no .a7tinfo MapTemplate/Size places this island; the island-footprint WaterInfos fallback and cWaterInfoCoord are used and printed");
 		return plane;
 	}
 
@@ -187,3 +233,6 @@ public static class WaterSettings
 			: "NOT FOUND";
 	}
 }
+
+
+

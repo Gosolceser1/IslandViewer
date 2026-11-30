@@ -70,6 +70,21 @@ internal sealed class ViewerSession : IDisposable
 		ArchiveGameDataSource archive = new(index, reader);
 		Dx12Viewer.ShippedArchive = archive;
 		TracedGameDataSource source = new(archive);
+		try
+		{
+			UnderwaterConfig underwater = UnderwaterConfig.Read(archive);
+			IReadOnlyList<UnderwaterConfig.Asset> assets = underwater.Audit(archive);
+			int resolved = assets.Count(asset => asset.Resolved != null);
+			Console.WriteLine($"underwater config: {underwater.Objects.Count} object(s), {underwater.SplatHeightmaps.Count} splat heightmap(s), {underwater.GroundTextures.Count} ground texture(s), {resolved}/{assets.Count} referenced asset(s) resolved <- {UnderwaterConfig.Path}");
+			foreach (UnderwaterConfig.Asset missing in assets.Where(asset => asset.Resolved == null))
+			{
+				Console.WriteLine($"underwater config: MISSING {missing.Path}");
+			}
+		}
+		catch (Exception exception) when (exception is IOException or InvalidDataException or KeyNotFoundException or System.Xml.XmlException)
+		{
+			Console.WriteLine($"underwater config: NOT READ ({exception.GetType().Name}: {exception.Message})");
+		}
 		LoadProgress.Fraction(1);
 		return new ViewerSession(database, reader, install.Profile, source);
 	}

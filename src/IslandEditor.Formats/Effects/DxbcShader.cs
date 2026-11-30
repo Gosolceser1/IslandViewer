@@ -27,6 +27,12 @@ public static class DxbcShader
 	/// <summary>One vertex input the shader declares (DXBC <c>ISGN</c> chunk).</summary>
 	public sealed record InputElement(string Semantic, int Index, uint ComponentType, int Register, byte Mask);
 
+	/// <summary>One pixel output the shader declares (DXBC <c>OSGN</c> chunk).</summary>
+	public sealed record OutputElement(string Semantic, int Index, uint ComponentType, int Register, byte Mask)
+	{
+		public int Components => System.Numerics.BitOperations.PopCount(Mask);
+	}
+
 	/// <summary>
 	/// Reads the vertex-input signature. Empty for a pixel or compute shader, and for a vertex shader
 	/// that takes only <c>SV_VertexID</c>/<c>SV_InstanceID</c>.
@@ -65,26 +71,91 @@ public static class DxbcShader
 		}
 		ReadOnlySpan<byte> data = dxbc.Slice(isgn + 8, size);
 		int count = BinaryPrimitives.ReadInt32LittleEndian(data);
-		// D3D11_SIGNATURE_PARAMETER_DESC as DXBC stores it, 28 bytes: stream, semantic name offset
-		// (from this data block), semantic index, system-value type, component type, register,
-		// mask, read-write mask, pad. There is no DXGI format here: the layout is rebuilt from the
-		// component type and the mask, which is what D3D does for a compiled signature.
-		const int Stride = 28;
-		for (int i = 0; i < count && (4 + (i * Stride) + Stride) <= data.Length; i++)
+		// The payload opens with the element count and the offset (8) at which the element array
+		// begins; each element is 24 bytes: name offset (from the payload start), semantic index,
+		// system-value type, component type, register, then mask/read-write-mask/stream/pad. There is
+		// no DXGI format here: the layout is rebuilt from the component type and the mask, which is
+		// what D3D does for a compiled signature.
+		//
+		// Byte evidence, the physical-waves water_ocean variant's vsWaterFFT (one element):
+		//   payload 01 00 00 00 | 08 00 00 00 | 20 00 00 00 | 00*2 | 00 03 00 00 00 | 00 00 00 00 |
+		//           03 03 00 00 | "SV_Position\0", chunk size 44 = 8 + 24 + 12.
+		// Element 0 is at payload+8, its name offset 0x20 resolves to payload+0x20 = the string.
+		const int Stride = 24;
+		int first = BinaryPrimitives.ReadInt32LittleEndian(data[4..]);
+		if (first < 8 || first > data.Length)
 		{
-			int at = 4 + (i * Stride);
+			first = 8;
+		}
+		for (int i = 0; i < count && (first + (i * Stride) + Stride) <= data.Length; i++)
+		{
+			int at = first + (i * Stride);
 			int nameOffset = BinaryPrimitives.ReadInt32LittleEndian(data[at..]);
-			int index = BinaryPrimitives.ReadInt32LittleEndian(data[(at + 8)..]);
-			uint componentType = BinaryPrimitives.ReadUInt32LittleEndian(data[(at + 16)..]);
-			int register = BinaryPrimitives.ReadInt32LittleEndian(data[(at + 20)..]);
-			byte mask = data[at + 24];
-			// The semantic-name offset is documented relative to the chunk start, but compiled blobs
-			// in this cache resolve against the payload; take whichever yields a semantic-looking
-			// string rather than trusting one base.
+			int index = BinaryPrimitives.ReadInt32LittleEndian(data[(at + 4)..]);
+			uint componentType = BinaryPrimitives.ReadUInt32LittleEndian(data[(at + 12)..]);
+			int register = BinaryPrimitives.ReadInt32LittleEndian(data[(at + 16)..]);
+			byte mask = data[at + 20];
 			string name = SemanticAt(dxbc, isgn, data, nameOffset);
 			inputs.Add(new InputElement(name, index, componentType, register, mask));
 		}
 		return inputs;
+	}
+
+	/// <summary>Reads the pixel-output signature (<c>OSGN</c>). Empty for non-pixel shaders and DXIL blobs.</summary>
+	public static IReadOnlyList<OutputElement> ReadOutputs(ReadOnlySpan<byte> dxbc)
+	{
+		List<OutputElement> outputs = [];
+		if (dxbc.Length < 32 || !dxbc[..4].SequenceEqual("DXBC"u8))
+		{
+			return outputs;
+		}
+		int chunkCount = BinaryPrimitives.ReadInt32LittleEndian(dxbc[28..]);
+		int osgn = -1;
+		for (int i = 0; i < chunkCount; i++)
+		{
+			int entry = 32 + i * 4;
+			if (entry + 4 > dxbc.Length)
+			{
+				break;
+			}
+			int offset = BinaryPrimitives.ReadInt32LittleEndian(dxbc[entry..]);
+			if (offset > 0 && offset + 8 <= dxbc.Length && dxbc[offset..(offset + 4)].SequenceEqual("OSGN"u8))
+			{
+				osgn = offset;
+				break;
+			}
+		}
+		if (osgn < 0)
+		{
+			return outputs;
+		}
+		int size = BinaryPrimitives.ReadInt32LittleEndian(dxbc[(osgn + 4)..]);
+		if (size < 4 || osgn + 8 + size > dxbc.Length)
+		{
+			return outputs;
+		}
+		ReadOnlySpan<byte> data = dxbc.Slice(osgn + 8, size);
+		int count = BinaryPrimitives.ReadInt32LittleEndian(data);
+		// Same 24-byte element as the input signature (see ReadInputs): name offset from the payload,
+		// semantic index, system-value type, component type, register, mask/read-write-mask/stream/pad.
+		const int Stride = 24;
+		int first = BinaryPrimitives.ReadInt32LittleEndian(data[4..]);
+		if (first < 8 || first > data.Length)
+		{
+			first = 8;
+		}
+		for (int i = 0; i < count && (first + (i * Stride) + Stride) <= data.Length; i++)
+		{
+			int at = first + (i * Stride);
+			int nameOffset = BinaryPrimitives.ReadInt32LittleEndian(data[at..]);
+			int index = BinaryPrimitives.ReadInt32LittleEndian(data[(at + 4)..]);
+			uint componentType = BinaryPrimitives.ReadUInt32LittleEndian(data[(at + 12)..]);
+			int register = BinaryPrimitives.ReadInt32LittleEndian(data[(at + 16)..]);
+			byte mask = data[at + 20];
+			string name = SemanticAt(dxbc, osgn, data, nameOffset);
+			outputs.Add(new OutputElement(name, index, componentType, register, mask));
+		}
+		return outputs;
 	}
 
 	private static string SemanticAt(ReadOnlySpan<byte> dxbc, int chunk, ReadOnlySpan<byte> payload, int offset)
@@ -93,12 +164,21 @@ public static class DxbcShader
 		{
 			return "";
 		}
-		foreach (int start in new[] { chunk + offset, offset })
+		// The name offset is relative to the signature payload (chunk + 8), which is where the
+		// element array's own name pointers point in every shipped DXBC signature read here.
+		int start = chunk + 8 + offset;
+		if (start > 0 && start < dxbc.Length)
 		{
-			if (start <= 0 || start >= dxbc.Length)
+			string candidate = ReadAscii(dxbc[start..]);
+			if (candidate.Length > 0 && candidate[0] is >= 'A' and <= 'Z')
 			{
-				continue;
+				return candidate;
 			}
+		}
+		// Older blobs that base the offset on the chunk header itself.
+		start = chunk + offset;
+		if (start > 0 && start < dxbc.Length)
+		{
 			string candidate = ReadAscii(dxbc[start..]);
 			if (candidate.Length > 0 && candidate[0] is >= 'A' and <= 'Z')
 			{

@@ -118,12 +118,9 @@ public sealed partial class Dx12Viewer
 	private void AllocateAllInlandTables()
 	{
 		_inlandSlotCursor = _inlandTableStart;
-		if (_oceanHeap == null)
-		{
-			_skyMipTables.Clear(); // re-created after the inland tables by the next sky cube render
-		}
+		_skyMipTables.Clear(); // re-created after the inland tables by the next sky cube render
 		_ssrCopyTable = -1; // re-created after the inland tables by the next SSR copy
-		foreach (InlandPass? pass in new[] { _inlandClearDepth, _inlandRiver, _inlandLake, _inlandFlowRaster, _skyCubePass, _ssrStrip, _ssrList, _ssrBlurX, _ssrBlurY }.Where(pass => pass != _skyCubePass || _oceanHeap == null).Concat(WaterEffectsPasses()))
+		foreach (InlandPass? pass in new[] { _inlandClearDepth, _inlandRiver, _inlandLake, _inlandFlowRaster, _skyCubePass, _ssrStrip, _ssrList, _ssrBlurX, _ssrBlurY }.Where(pass => true).Concat(WaterEffectsPasses()))
 		{
 			if (pass != null)
 			{
@@ -724,6 +721,10 @@ public sealed partial class Dx12Viewer
 						{
 							string kind = RangeClass(range.Type);
 							string? name = NameFor(pass.Names, parameter.Visibility, kind, range.Space, range.BaseRegister + i);
+							if (ShippedDiag("wfxnames") && pass.Technique.Name.StartsWith("WaterEffects", StringComparison.Ordinal))
+							{
+								Console.WriteLine($"DIAG     wfx table {pass.Technique.Name} p{p} {kind} space{range.Space} t{range.BaseRegister + i} -> {name ?? "NULL"}");
+							}
 							if (_inlandSlotCursor >= InlandHeapSlots)
 							{
 								throw new InvalidOperationException($"shipped inland: {InlandHeapSlots} descriptor slots are not enough for {_inlandClusters.Count} cluster(s)");
@@ -839,6 +840,27 @@ public sealed partial class Dx12Viewer
 				return;
 			case "cReflectionDepthMap":
 				Recreate(WaterPass.ReflectionDepthSrvSlot);
+				return;
+			case "cUnderwaterHeightMap":
+				// The engine's cUnderwaterHeightMap is the underwater_builder destination. Bounded negative:
+				// the builder has no dispatch slot/reachable dispatch, RTT_UNDERWATER_BUILDER (25) is never
+				// registered, and builder+0xb8 / scene+0xc0 have no writer in the examined direct flow.
+				ReportInlandUnbound(name, "the underwater_builder destination is not generated; builder+0xb8/scene+0xc0 have no writer and RTT_UNDERWATER_BUILDER is never registered in the examined build");
+				WriteNullTexture2DSrv(handle);
+				return;
+			case "cPropBlurredVisibilityTex":
+				if (_propVisibilityTexture == null)
+				{
+					ReportInlandUnbound(name, "the empty PropVisibilityGrid was not uploaded; waves are not damped by the visibility map");
+					WriteNullTexture2DSrv(handle);
+					return;
+				}
+				ShippedSrv(handle, _propVisibilityTexture);
+				return;
+			case "cPhysicalWavesMap0":
+			case "cPhysicalWavesMap1":
+				ReportInlandUnbound(name, "the shipped csPhysicalWaves pass is not dispatched, so no physical-wave state/normals map exists");
+				WriteNullTexture2DSrv(handle);
 				return;
 			case "cNoiseTex3D":
 				Recreate(WaterPass.NoiseSrvSlot);
@@ -1205,11 +1227,7 @@ public sealed partial class Dx12Viewer
 		frameBlock.Clear();
 		byte[] fft = new byte[256];
 		byte[] water = new byte[256];
-		Vector2 info = Vector2.Zero;
-		if (_waterPlane is { } plane && plane.MaxX > plane.MinX && plane.MaxZ > plane.MinZ)
-		{
-			info = new Vector2(1f / (plane.MaxX - plane.MinX), 1f / (plane.MaxZ - plane.MinZ));
-		}
+		Vector2 info = _waterPlane is { } plane && plane.MaxX > plane.MinX && plane.MaxZ > plane.MinZ ? plane.InfoReciprocal : Vector2.Zero;
 		_water!.WriteShippedWaterBlocks((buffer, name, values) => Set(layout, buffer, buffer == "cbOceanFFT" ? fft : water, name, values), SceneSeconds, info);
 		fft.CopyTo(frameBlock);
 		water.CopyTo(frameBlock[256..]);
@@ -1362,4 +1380,5 @@ public sealed partial class Dx12Viewer
 		}
 	}
 }
+
 

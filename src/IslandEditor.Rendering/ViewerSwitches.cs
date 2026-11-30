@@ -28,14 +28,12 @@ internal static class ViewerSwitches
 	private static readonly Definition[] BooleanSwitches =
 	[
 		new("ISLAND_NO_WATER_FFT", false, Kind.Diagnostic, "ocean simulation off, the sea keeps the shipped small-wave volumes"),
-		new("ISLAND_NO_WATER_SURF", false, Kind.Diagnostic, "csPhysicalWaves surf step off"),
 		new("ISLAND_NO_WATER_REFLECTION", false, Kind.Diagnostic, "no reflection targets and no mirrored terrain pass"),
 		new("ISLAND_NO_WATER_SHADOW", false, Kind.Diagnostic, "water shadow term off"),
 		new("ISLAND_NO_WATER_CAUSTICS", false, Kind.Diagnostic, "cCausticsIntensity zeroed"),
 		new("ISLAND_WATER_CAUSTIC_VIEW", false, Kind.Diagnostic, "surface outputs the caustic intensity as grey"),
 		new("ISLAND_WATER_SURF_VIEW", false, Kind.Diagnostic, "surface outputs the surf data"),
-		new("ISLAND_WATER_QUAD", false, Kind.Diagnostic, "single camera-centred quad instead of the patch cascade"),
-		new("ISLAND_WATER_DRYCULL", false, Kind.Diagnostic, "re-enables the mask dry-patch cull test"),
+			new("ISLAND_WATER_DRYCULL", false, Kind.Diagnostic, "re-enables the mask dry-patch cull test"),
 		new("ISLAND_WATER_DRY_OFF", false, Kind.Diagnostic, "no dry-patch cull (A/B arm; the default classifies a patch from the island's own terrain heights)"),
 		new("ISLAND_WATER_GRID_STATS", false, Kind.Diagnostic, "per-channel distribution of a water grid"),
 		new("ISLAND_WATER_SURF_READBACK", false, Kind.Diagnostic, "copies the surf state and normals map to a readback buffer"),
@@ -43,9 +41,10 @@ internal static class ViewerSwitches
 		new("ISLAND_WATER_SURF_NO_SPAWN", false, Kind.Diagnostic, "drops the object-contact and coast spawn"),
 		new("ISLAND_WATER_SURF_NO_COAST", false, Kind.Diagnostic, "drops the coast and beach spawn"),
 		new("ISLAND_WATER_SURF_NO_CONTACT", false, Kind.Diagnostic, "drops the object-contact spawn"),
+		new("ISLAND_WATER_WORLD_UV", false, Kind.Diagnostic, "world-anchored FFT/perlin uv for the shipped surface (no per-patch phase reset); A/B for the measured patch-boundary seams"),
+		new("ISLAND_CAMERA_TERRAIN_CONSTRAINT", false, Kind.Diagnostic, "applies camera.xml MinFromHeight/MinTerrainDistance as an elevation clamp; the engine's exact raise path is not recovered, so this is off by default"),
 		new("ISLAND_WATER_FFT_READBACK", false, Kind.Diagnostic, "copies every FFT chain intermediate to a readback buffer"),
 	new("ISLAND_WATER_SHADER_PROBE", false, Kind.Diagnostic, "prints the shipped water_ocean surface techniques, passes and RDEF bindings"),
-	new("ISLAND_SHIPPED_OCEAN_SURFACE", true, Kind.Feature, "draws the shipped water_ocean.fx WaterFFT_TriStrip/TriList passes instead of the Water.hlsl port (0 = A/B arm)"),
 		new("ISLAND_WATER_NO_DISPLACEMENT", false, Kind.Diagnostic, "binds the neutral displacement map"),
 		new("ISLAND_WATER_NO_GRADIENTS", false, Kind.Diagnostic, "binds the neutral gradient maps"),
 		new("ISLAND_WATER_117_NO_SMALL", false, Kind.Diagnostic, "does not bind the small-wave gradient block (117)"),
@@ -73,12 +72,12 @@ internal static class ViewerSwitches
 		new("ISLAND_DCLUSTER", false, Kind.Feature, "enables the distance-cluster builds"),
 		new("ISLAND_GAME_SHADERS", false, Kind.Feature, "uses the shipped compiled shaders instead of the viewer's HLSL"),
 		new("ISLAND_SHIPPED_INLAND", true, Kind.Feature, "draws inland water through the shipped effect"),
-		new("ISLAND_SHIPPED_INLAND_SSR", true, Kind.Feature, "screen-space reflections on the shipped inland water"),
+		new("ISLAND_SHIPPED_INLAND_SSR", false, Kind.Feature, "opt-in SSR; off because cScreenReflectEnabled/ResFactor come from a settings object whose writer is NOT FOUND, so frame 100367's 1/0.5 are not used"),
 		new("ISLAND_SHIPPED_MODELPBR", true, Kind.Feature, "draws model_pbr props through the shipped effect"),
 		new("ISLAND_SHIPPED_CLOTH", true, Kind.Feature, "draws .cfg CLOTH parts through the compiled cloth.fx Default technique at their rest pose"),
 		new("ISLAND_SHIPPED_PLANTS", true, Kind.Feature, "draws plants through the shipped effect"),
 		new("ISLAND_SHIPPED_GRASS", true, Kind.Feature, "draws grass through the shipped effect"),
-		new("ISLAND_SHIPPED_TERRAIN", false, Kind.Feature, "draws terrain with the shipped TerrainDefault pass"),
+		new("ISLAND_SHIPPED_TERRAIN", true, Kind.Feature, "draws terrain with the shipped TerrainDefault pass (the game shader: vsTerrain/hsTerrain/dsTerrain/psTerrain); the viewer Terrain.hlsl is the A/B arm when set to 0"),
 		new("ISLAND_SHIPPED_BAKE", false, Kind.Feature, "runs the shipped terrain bake instead of the viewer's"),
 	];
 
@@ -149,8 +148,6 @@ internal static class ViewerSwitches
 
 	public static bool NoWaterFft => One("ISLAND_NO_WATER_FFT");
 
-	public static bool NoWaterSurf => One("ISLAND_NO_WATER_SURF");
-
 	public static bool NoWaterReflection => One("ISLAND_NO_WATER_REFLECTION");
 
 	public static bool NoWaterShadow => One("ISLAND_NO_WATER_SHADOW");
@@ -160,8 +157,6 @@ internal static class ViewerSwitches
 	public static bool WaterCausticView => One("ISLAND_WATER_CAUSTIC_VIEW");
 
 	public static bool WaterSurfView => One("ISLAND_WATER_SURF_VIEW");
-
-	public static bool WaterQuad => One("ISLAND_WATER_QUAD");
 
 	public static bool WaterDryCull => One("ISLAND_WATER_DRYCULL");
 
@@ -182,8 +177,11 @@ internal static class ViewerSwitches
 	/// <summary>Diagnostic <c>ISLAND_WATER_SHADER_PROBE=1</c>: print the shipped <c>water_ocean</c> surface techniques and RDEF bindings.</summary>
 	public static bool WaterShaderProbe => One("ISLAND_WATER_SHADER_PROBE");
 
-	/// <summary>Default on: draw the shipped <c>WaterFFT_TriStrip</c>/<c>WaterFFT_TriList</c> passes instead of the <c>Water.hlsl</c> port. Set 0 for the A/B arm.</summary>
-	public static bool ShippedOceanSurface => !string.Equals(Text("ISLAND_SHIPPED_OCEAN_SURFACE"), "0", StringComparison.Ordinal);
+	/// <summary>Diagnostic <c>ISLAND_WATER_WORLD_UV=1</c>: world-anchored FFT/perlin uv instead of the engine's per-patch local uv.</summary>
+	public static bool WaterWorldUv => One("ISLAND_WATER_WORLD_UV");
+
+	/// <summary>Diagnostic <c>ISLAND_CAMERA_TERRAIN_CONSTRAINT=1</c>: apply the shipped camera MinFromHeight/MinTerrainDistance as an elevation clamp.</summary>
+	public static bool CameraTerrainConstraint => One("ISLAND_CAMERA_TERRAIN_CONSTRAINT");
 
 	/// <summary>Diagnostic <c>ISLAND_WATER_TIER=0|1|2</c>: forces the engine's Water row (32/64/128 cells) instead of the preset.</summary>
 	public static int? WaterTier => Text("ISLAND_WATER_TIER") is { Length: 1 } text && text[0] is >= '0' and <= '2' ? text[0] - '0' : null;
@@ -293,7 +291,9 @@ internal static class ViewerSwitches
 
 	public static bool ShippedInland => NotZero("ISLAND_SHIPPED_INLAND");
 
-	public static bool ShippedInlandSsr => NotZero("ISLAND_SHIPPED_INLAND_SSR");
+	// Opt-in, not default-on: the engine's cScreenReflectEnabled/ResFactor come from a settings object
+	// whose writer is NOT FOUND, so the chain has no game-derived values and does not run unless requested.
+	public static bool ShippedInlandSsr => One("ISLAND_SHIPPED_INLAND_SSR");
 
 	public static bool ShippedModelPbr => NotZero("ISLAND_SHIPPED_MODELPBR");
 
@@ -303,7 +303,7 @@ internal static class ViewerSwitches
 
 	public static bool ShippedGrass => NotZero("ISLAND_SHIPPED_GRASS");
 
-	public static bool ShippedTerrain => One("ISLAND_SHIPPED_TERRAIN");
+	public static bool ShippedTerrain => NotZero("ISLAND_SHIPPED_TERRAIN");
 
 	public static bool ShippedBake => One("ISLAND_SHIPPED_BAKE");
 

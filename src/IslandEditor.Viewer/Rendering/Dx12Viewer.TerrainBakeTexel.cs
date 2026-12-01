@@ -65,8 +65,13 @@ public sealed partial class Dx12Viewer
 		Vector3 raw = DecodeBc1Texel(bytes.AsSpan(blockOffset, 8), tx % 4, ty % 4);
 		entries.Add(new InfoEntry(InfoLineKind.Ok, "stored (BC1)", F($"{raw.X:0.###}, {raw.Y:0.###}, {raw.Z:0.###} [GPU: read back now]"), "gpu"));
 
-		bool ycc = _terrainDrawDefines.Contains("BAKE_YCC_COMPRESSED"), pow2 = _terrainDrawDefines.Contains("BAKE_POW2");
-		entries.Add(InfoEntry.Field("draw variant", $"{Path.GetFileName(_terrainDrawVariantPath ?? "(none)")}: BAKE_YCC_COMPRESSED {(ycc ? "on" : "off")}, BAKE_POW2 {(pow2 ? "on" : "off")} [GAME FILE: .fxo defines]"));
+		// BAKE_YCC_COMPRESSED / BAKE_POW2 are #defined in the shipped include/functions_terrain.fxh itself (lines 8-9),
+		// not passed as variant defines, so they are read from that header (and from the variant's define list).
+		string? header = _textureReader?.Invoke("data/shaders/include/functions_terrain.fxh") is { } headerBytes ? System.Text.Encoding.UTF8.GetString(headerBytes) : null;
+		bool HeaderDefines(string name) => header != null && System.Text.RegularExpressions.Regex.IsMatch(header, @"^\s*#define\s+" + name + @"\b", System.Text.RegularExpressions.RegexOptions.Multiline);
+		bool ycc = _terrainDrawDefines.Contains("BAKE_YCC_COMPRESSED") || HeaderDefines("BAKE_YCC_COMPRESSED");
+		bool pow2 = _terrainDrawDefines.Contains("BAKE_POW2") || HeaderDefines("BAKE_POW2");
+		entries.Add(InfoEntry.Field("decode", $"BAKE_YCC_COMPRESSED {(ycc ? "on" : "off")}, BAKE_POW2 {(pow2 ? "on" : "off")} [GAME FILE: {(header != null ? "data/shaders/include/functions_terrain.fxh" : "functions_terrain.fxh NOT READ - variant defines only")} + {Path.GetFileName(_terrainDrawVariantPath ?? "(no variant)")}]"));
 		Vector3 rgb = raw;
 		if (ycc)
 		{

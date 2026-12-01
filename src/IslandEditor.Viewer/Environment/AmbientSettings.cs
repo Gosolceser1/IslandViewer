@@ -228,10 +228,10 @@ public sealed record AmbientSettings(
 			return null;
 		}
 		GamePathTable paths = profile.Paths;
-		string ambientPath = paths.GamePath(paths.AmbientLocalFile(ambientName));
-		if (!source.TryFind(ambientPath, out _))
+		string? ambientPath = AmbientDocumentIndex.LocalPath(source, paths, ambientName);
+		if (ambientPath == null)
 		{
-			Console.WriteLine($"NOT FOUND  ambient {ambientPath}");
+			Console.WriteLine($"NOT FOUND  ambient: no local document whose AmbientArea/Name is '{ambientName}' (engine index sub_141dfc590 / sub_141dfdb50)");
 			return null;
 		}
 		string text = Encoding.UTF8.GetString(source.Read(ambientPath));
@@ -266,8 +266,7 @@ public sealed record AmbientSettings(
 		Vector3? diffuseVariance = Rgb(text, "DiffuseVariance");
 		LightingGraph? ambientGraph = null;
 		LightingGraph? diffuseGraph = null;
-		string? globalRelative = globalName == null ? null : paths.AmbientGlobalFile(globalName);
-		string? globalPath = globalRelative == null ? null : paths.GamePath(globalRelative);
+		string? globalPath = globalName == null ? null : AmbientDocumentIndex.GlobalPath(source, paths, globalName);
 		if (globalPath != null && !source.TryFind(globalPath, out _))
 		{
 			// The archive stores the global document in lower case; <GlobalName> is mixed case.

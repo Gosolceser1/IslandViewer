@@ -93,8 +93,8 @@ public sealed record AmbientWater(
 			return new AmbientWater(null, null, null, null, null, null, null, null, null, null, null, null);
 		}
 		GamePathTable paths = profile.Paths;
-		string ambientPath = paths.GamePath(paths.AmbientLocalFile(name));
-		if (!source.TryFind(ambientPath, out _))
+		string? ambientPath = AmbientDocumentIndex.LocalPath(source, paths, name);
+		if (ambientPath == null)
 		{
 			return new AmbientWater(name, null, null, null, null, null, null, null, null, null, null, null);
 		}

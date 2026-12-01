@@ -818,7 +818,7 @@ public static class IslandSceneLoader
 	{
 		string? name = Text(gamedata, "GameSessionManager/SessionSettings/GlobalAmbientName")
 			?? Text(gamedata, "GlobalAmbientName");
-		string? file = name == null ? null : paths.GamePath(paths.AmbientLocalFile(name));
+		string? file = name == null ? null : AmbientDocumentIndex.LocalPath(source, paths, name);
 		if (file != null && !source.TryFind(file, out _))
 		{
 			file = null;

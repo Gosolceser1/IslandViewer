@@ -54,7 +54,7 @@ public static class WaterSettings
 		if (ambient.Path == null)
 		{
 			GamePathTable paths = profile.Paths;
-			Log.NotFound("NF-WATER", "water.ambient", $"ambient {paths.GamePath(paths.AmbientLocalFile(ambient.Name))}; the water plane is not drawn");
+			Log.NotFound("NF-WATER", "water.ambient", $"ambient '{ambient.Name}': no local document with that AmbientArea/Name carries a <Water> block; the water plane is not drawn");
 			return null;
 		}
 		if (ambient.Deep is not { } deep)

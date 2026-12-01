@@ -58,6 +58,16 @@ internal sealed class TracedGameDataSource(IGameDataSource inner) : IGameDataSou
 	private static string Caller(int skip = 1)
 	{
 		System.Reflection.MethodBase? method = new StackFrame(skip + 1, false).GetMethod();
-		return method == null ? "" : $"{method.DeclaringType?.Name}.{method.Name}";
+		if (method == null)
+		{
+			return "";
+		}
+		// A lambda / local function lives in a compiler-generated class (<>c__DisplayClass..): name the class that owns it.
+		Type? type = method.DeclaringType;
+		while (type is { DeclaringType: not null } && type.Name.StartsWith('<'))
+		{
+			type = type.DeclaringType;
+		}
+		return $"{type?.Name}.{method.Name}";
 	}
 }

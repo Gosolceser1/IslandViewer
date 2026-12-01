@@ -123,13 +123,16 @@ internal static partial class LiveTrace
 	private static (InfoLineKind Kind, string Verdict) Judge(string path)
 	{
 		string extension = Path.GetExtension(path);
-		List<(string File, IReadOnlyList<Log.TraceRecord> Records)> files = [(path, Log.TraceFor(path))];
+		// Reads made by the inspectors themselves (this audit, the click inspectors) are not the viewer loading the file.
+		static IReadOnlyList<Log.TraceRecord> Viewer(IReadOnlyList<Log.TraceRecord> records) =>
+			records.Where(r => !r.Caller.Contains("LiveTrace", StringComparison.Ordinal) && !r.Caller.Contains("Inspect", StringComparison.Ordinal)).ToList();
+		List<(string File, IReadOnlyList<Log.TraceRecord> Records)> files = [(path, Viewer(Log.TraceFor(path)))];
 		if (extension is ".psd" or ".png" or ".tga")
 		{
 			string stem = path[..^extension.Length];
 			for (int level = 0; level < 8; level++)
 			{
-				files.Add(($"{stem}_{level}.dds", Log.TraceFor($"{stem}_{level}.dds")));
+				files.Add(($"{stem}_{level}.dds", Viewer(Log.TraceFor($"{stem}_{level}.dds"))));
 			}
 		}
 		Log.TraceRecord? failure = files.SelectMany(f => f.Records).FirstOrDefault(r => Log.IsTraceFailure(r.Result));

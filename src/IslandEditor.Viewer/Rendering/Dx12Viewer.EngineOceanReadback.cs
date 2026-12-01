@@ -28,8 +28,13 @@ public sealed partial class Dx12Viewer
 		// The engine sky cube the water reflects (cSkyRenderTarget): mip 0 of each face (subresource = face x mips).
 		for (uint face = 0; face < 6; face++)
 		{
-			targets.Add(($"cSkyRenderTarget face {face} mip 0", _skyCube, face * SkyCubeMips));
+			for (uint mip = 0; mip < SkyCubeMips; mip++)
+			{
+				targets.Add(($"cSkyRenderTarget face {face} mip {mip}", _skyCube, face * SkyCubeMips + mip));
+			}
 		}
+		// The planar reflection colour map the ocean mixes over the sky by min(0.9, a x planarReflection) (water_ocean.fx:415).
+		targets.Add(("cReflectionColorMap mip 0", _reflection?.Color, 0));
 		foreach ((string name, ID3D12Resource? texture, uint subresource) in targets)
 		{
 			if (texture == null)
@@ -42,7 +47,8 @@ public sealed partial class Dx12Viewer
 				Console.WriteLine($"DIAG     ocean fft readback {name}: format {texture.Description.Format}, not read");
 				continue;
 			}
-			int width = (int)texture.Description.Width, height = (int)texture.Description.Height;
+			int mipOf = texture.Description.MipLevels > 1 ? (int)(subresource % texture.Description.MipLevels) : 0;
+			int width = Math.Max(1, (int)texture.Description.Width >> mipOf), height = Math.Max(1, (int)texture.Description.Height >> mipOf);
 			byte[] bytes = ReadBackSubresource(texture, subresource, ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource, out uint pitch);
 			double[] min = [double.MaxValue, double.MaxValue, double.MaxValue, double.MaxValue];
 			double[] max = [double.MinValue, double.MinValue, double.MinValue, double.MinValue];

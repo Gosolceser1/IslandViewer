@@ -473,6 +473,11 @@ public sealed partial class Dx12Viewer
 					Matrix4x4 world = Matrix4x4.CreateScale(instance.Scale.X, instance.Scale.Y, instance.Scale.Z)
 						* Matrix4x4.CreateFromQuaternion(instance.Rotation)
 						* Matrix4x4.CreateTranslation(instance.Position.X, instance.Position.Y, instance.Position.Z);
+					// cClothWorldMtx is read by MUL(float4(pos, 1), worldMtx) with the shipped column-major storage
+					// (defines.fxh:321, the include cloth.fx uses), so the row-vector matrix goes in transposed, as every
+					// other shipped pass writes it (SetMatrix). Untransposed, the translation was lost and every cloth
+					// drew around the world origin, out in the sea.
+					world = Matrix4x4.Transpose(world);
 					Span<float> matrix = MemoryMarshal.Cast<byte, float>(slot[..64]);
 					matrix[0] = world.M11; matrix[1] = world.M12; matrix[2] = world.M13; matrix[3] = world.M14;
 					matrix[4] = world.M21; matrix[5] = world.M22; matrix[6] = world.M23; matrix[7] = world.M24;

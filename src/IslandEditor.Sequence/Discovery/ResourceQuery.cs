@@ -71,6 +71,34 @@ public static class ResourceQuery
 		Console.WriteLine($"   stages with evidence: {(stagesSeen.Length == 0 ? "none" : string.Join(", ", stagesSeen))}; any other stage of this resource is UNKNOWN");
 
 		Console.WriteLine();
+		Console.WriteLine("2, 4, 7. Original engine runtime log (the game's own CLogger files; observations from those game sessions)");
+		string logFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), install.Profile.Install.UserConfigFolder ?? "", "log");
+		if (!Directory.Exists(logFolder))
+		{
+			Console.WriteLine($"   no game log folder at {logFolder}");
+		}
+		else
+		{
+			string slashed = normal.Replace('/', '\\');
+			int logHits = 0;
+			string[] logs = Directory.GetFiles(logFolder, "*_LOGFILE_*.log").OrderBy(f => f, StringComparer.Ordinal).ToArray();
+			foreach (string log in logs)
+			{
+				foreach (string line in File.ReadLines(log))
+				{
+					if (line.Contains(normal, StringComparison.OrdinalIgnoreCase) || line.Contains(slashed, StringComparison.OrdinalIgnoreCase))
+					{
+						logHits++;
+						Console.WriteLine($"   {Path.GetFileName(log)}: {line}");
+					}
+				}
+			}
+			Console.WriteLine(logHits == 0
+				? $"   the game's {logs.Length} log file(s) never name this path (CLogger writes failed opens via rdsdk::CLogger::TraceLastError and island loads; a successful open of an ordinary file is not logged)"
+				: $"   {logHits} line(s) in the game's {logs.Length} log file(s)");
+		}
+
+		Console.WriteLine();
 		Console.WriteLine("6, 8. Viewer trace (what OUR viewer did; not engine evidence)");
 		string? trace = runFolder != null ? Path.Combine(runFolder, "trace.tsv") : NewestTrace(game);
 		if (trace == null || !File.Exists(trace))

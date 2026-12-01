@@ -1,4 +1,4 @@
-# py-query script: every instruction that STORES to [reg + <offset>] (any base register), for fields written
+# py-query script: every instruction that STORES to (with --any: also reads) [reg + <offset>] (any base register), for fields written
 # through `this` that the global-load scan (`field-writers`) cannot reach.
 #
 #   tools\annore\ghidra.ps1 py-query tools\annore\ghidra_scripts\field_stores.py <hex offset> [--game 1800]
@@ -12,6 +12,8 @@ import struct
 import sys
 
 off = int(sys.argv[1], 16)
+# --any: also loads/compares/arithmetic that READ [reg + offset] (any opcode with a ModRM disp32 = offset)
+any_access = "--any" in sys.argv[2:]
 pe = session.pe
 mm = pe._mm
 disp = struct.pack("<i", off)
@@ -27,10 +29,10 @@ for name, va, raw, size in pe.exec_sections:
             if (modrm >> 6) == 2 and (modrm & 7) != 4:
                 op = blob[i - 2]
                 start = None
-                if op in store_ops:
+                if i >= 3 and blob[i - 3] == 0x0F and (any_access or op in (0x11, 0x29)):
+                    start = i - 3   # two-byte opcode 0F xx (movss/movups/comiss/...)
+                elif op in store_ops or any_access:
                     start = i - 2
-                elif i >= 3 and blob[i - 3] == 0x0F and op in (0x11, 0x29):
-                    start = i - 3
                 if start is not None:
                     while start > 0 and (0x40 <= blob[start - 1] <= 0x4F or blob[start - 1] in (0x66, 0xF3, 0xF2)):
                         start -= 1
@@ -45,7 +47,7 @@ for site in hits:
         continue
     addr, text, _fn = rows[0]
     dest = text.split(",")[0]
-    if needle in dest and not text.startswith(("CMP", "TEST")):
+    if (any_access and needle in text) or (needle in dest and not text.startswith(("CMP", "TEST"))):
         entry = session.pdata_entry(int(addr, 16))
         fn = f"0x{entry[0]:x}" if entry else "no .pdata"
         print(f"STORE {addr}  {text:60s} in {fn}")

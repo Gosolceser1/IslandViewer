@@ -20,9 +20,10 @@ namespace IslandEditor.Viewer;
 ///
 /// <para><b>Grid</b>: <c>sub_141ec29b0</c> rebuilds a <c>(cells+1)^2</c> vertex buffer of <c>float2</c> grid indices;
 /// <c>cells</c> is the Water quality setting <c>settings+0xfc</c> (<see cref="WaterQuality.GridCells"/>). The engine's
-/// index packing, its patch cascade and seam draws are NOT recovered: the index list here is the viewer's (a plain
-/// triangle list, which is why the list technique with CullMode NONE is drawn), and one world-anchored grid covers a
-/// viewer budget of 2 x far plane around the eye. Both are printed.</para>
+/// index packing and seam draws are NOT recovered: the index list here is the viewer's (a plain triangle list, which is
+/// why the list technique with CullMode NONE is drawn). The coverage is the engine's root ocean patch
+/// (<c>sub_141ec4e80</c>: nextPow2(far / 16 m) x 16 m around the eye snapped to 16 m); its screen-error quadtree
+/// (<c>sub_141ec7a50</c>) is NOT reproduced - the root is one uniform grid. Both are printed.</para>
 ///
 /// <para><b>Inputs</b>: every register is bound by the name the compiled shader reflects. A map with no producer in
 /// this build is a registered 1x1 neutral (<c>RO-PLACEHOLDER-BOUND</c>) and one <c>NOT FOUND</c> line.</para>
@@ -495,12 +496,19 @@ public sealed partial class Dx12Viewer
 		waterBlock.CopyTo(blocks[256..]);
 		_oceanWaterBlocks.Unmap(0, null);
 
-		// Single world-anchored grid: extent 2 x far plane (viewer budget), snapped to the cell size.
+		// The engine's ocean ROOT patch (sub_141ec4e80 0x141ec4f58..0x141ec502a, Anno1800.exe, BN view_3):
+		//   minPatch = P[0] * P[1] (P = watermgr+0x4680, sub_141d157b0: 4096 * 1/256 = 16 m),
+		//   size     = nextPow2(trunc(camera far / minPatch)) * minPatch (camera far = [0x1462bc808]+0x144, copied to view+0x13C),
+		//   origin   = eye.xz - fmod(eye.xz, minPatch) - size / 2.
+		// The engine then subdivides this root by screen-space error (sub_141ec7a50); that quadtree is NOT reproduced -
+		// the root is drawn as one uniform grid of _oceanCells cells.
 		Vector3 eye = _camera.Position;
-		float extent = 2f * _camera.FarPlane;
+		const float OceanMinPatch = 4096f * (1f / 256f);   // ocean params P[0] * P[1], .rdata 0x14550f780
+		uint patches = Math.Max(1u, (uint)(int)(_camera.FarPlane / OceanMinPatch));
+		float extent = System.Numerics.BitOperations.RoundUpToPowerOf2(patches) * OceanMinPatch;
 		float cell = extent / _oceanCells;
 		float sea = GameProfiles.Anno1800.Engine.SeaLevelWorldMetres;
-		Vector3 origin = new(MathF.Floor((eye.X - (extent * 0.5f)) / cell) * cell, sea, MathF.Floor((eye.Z - (extent * 0.5f)) / cell) * cell);
+		Vector3 origin = new(eye.X - (eye.X % OceanMinPatch) - (extent * 0.5f), sea, eye.Z - (eye.Z % OceanMinPatch) - (extent * 0.5f));
 		float uvScale = _waterPlane?.Fft?.UVScale ?? 0f, perlinSize = _waterPlane?.Fft?.PerlinSize ?? 0f;
 		float displacementScale = _waterPlane?.Fft?.DisplacementScale ?? 0f, patchLength = _waterPlane?.Fft?.PatchLength ?? 0f;
 		// The engine's rule (0x141d1af47/0x141d1af4f): cUVBase = patchOrigin / (cDisplacementScale * cOceanPatchLength) * cPerlinSize.
@@ -535,7 +543,7 @@ public sealed partial class Dx12Viewer
 		if (!_oceanGridReported)
 		{
 			_oceanGridReported = true;
-			Console.WriteLine(FormattableString.Invariant($"engine ocean: grid origin ({origin.X:0.##}, {origin.Y:0.##}, {origin.Z:0.##}), {cell:0.###} m/cell, extent {extent:0.#} m (viewer budget 2 x far plane {_camera.FarPlane:0.#}); sea level {sea} from GameEngineConstants.SeaLevelWorldMetres (INFERRED); cUVScale {uvScale}, cPerlinSize {perlinSize} from the ambient Water document; cUVBase ({uvBase.X:0.####}, {uvBase.Y:0.####}) by {(metresPerUv > 0f ? $"the engine rule origin / (cDisplacementScale {displacementScale:0.####} x cOceanPatchLength {patchLength:0}) x cPerlinSize" : "origin x cUVScale x cPerlinSize - cDisplacementScale or cOceanPatchLength is absent, reported above")}"));
+			Console.WriteLine(FormattableString.Invariant($"engine ocean: grid origin ({origin.X:0.##}, {origin.Y:0.##}, {origin.Z:0.##}), {cell:0.###} m/cell, extent {extent:0.#} m (engine root patch nextPow2(far {_camera.FarPlane:0.#} / 16) x 16, sub_141ec4e80; quadtree subdivision sub_141ec7a50 NOT reproduced); sea level {sea} from GameEngineConstants.SeaLevelWorldMetres (INFERRED); cUVScale {uvScale}, cPerlinSize {perlinSize} from the ambient Water document; cUVBase ({uvBase.X:0.####}, {uvBase.Y:0.####}) by {(metresPerUv > 0f ? $"the engine rule origin / (cDisplacementScale {displacementScale:0.####} x cOceanPatchLength {patchLength:0}) x cPerlinSize" : "origin x cUVScale x cPerlinSize - cDisplacementScale or cOceanPatchLength is absent, reported above")}"));
 		}
 	}
 

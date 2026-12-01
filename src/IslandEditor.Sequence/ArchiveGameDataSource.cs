@@ -7,7 +7,7 @@ namespace IslandEditor.Sequence;
 /// Game data backed by the installed RDA archives: the file.db index plus one reader. This is the
 /// original source, and the reference every other source has to reproduce byte for byte.
 /// </summary>
-public sealed class ArchiveGameDataSource : IGameDataSource
+public sealed class ArchiveGameDataSource : IGameDataSource, IProbingGameDataSource
 {
 	/// <summary>
 	/// Set while a traced wrapper (the viewer's TracedGameDataSource) is calling in: that wrapper records the operation,
@@ -65,6 +65,18 @@ public sealed class ArchiveGameDataSource : IGameDataSource
 		if (_wrapperDepth == 0)
 		{
 			IslandEditor.Core.Logging.Log.Trace("data", "find", found ? "ok" : "MISS", path, found ? file.Entry.Size : -1, detail: "direct archive call", caller: DirectCaller());
+		}
+		return found;
+	}
+
+	/// <summary>An existence check whose miss is expected (traced as probe / absent, not find / MISS).</summary>
+	public bool Probe(string path, out GameSourceEntry entry)
+	{
+		bool found = _index.TryFind(path, out RdaFileSystemEntry file);
+		entry = found ? new GameSourceEntry(file.Path, file.Entry.Size, file.Entry.Offset, file.Archive) : default;
+		if (_wrapperDepth == 0)
+		{
+			IslandEditor.Core.Logging.Log.Trace("data", "probe", found ? "ok" : "absent", path, found ? file.Entry.Size : -1, detail: "direct archive call, expected-maybe-absent check", caller: DirectCaller());
 		}
 		return found;
 	}

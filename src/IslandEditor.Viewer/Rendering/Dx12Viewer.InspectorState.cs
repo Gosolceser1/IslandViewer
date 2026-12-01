@@ -121,7 +121,7 @@ public sealed partial class Dx12Viewer
 				// The level list is the PropLod ladder (0..NotDrawn-1), not what the archive ships: a level the archive
 				// does not hold is "not shipped", one that ships and has no mesh failed the decode (RO-PROP-LOD).
 				string state = decoded ? marker
-					: path == null || _textureReader?.Invoke(path) == null ? "   (not shipped: the archive has no such file)"
+					: path == null || IslandEditor.Core.Games.EngineTextureName.CandidateProbe?.Invoke(path) != true ? "   (not shipped: the archive has no such file - checked as a probe)"
 					: "   (shipped, not decoded: see RO-PROP-LOD in the log)";
 				result.Add(new InfoEntry(decoded ? InfoLineKind.Ok : InfoLineKind.Note, $"level {i}",
 					(path ?? ObjectInspector.Missing) + state, "reader"));

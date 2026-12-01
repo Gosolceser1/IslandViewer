@@ -70,6 +70,10 @@ internal static class Program
 		{
 			return AuditCommands.IslandData(args);
 		}
+		if (args.Length >= 3 && string.Equals(args[0], "--resource", StringComparison.OrdinalIgnoreCase))
+		{
+			return Discovery.ResourceQuery.Run(Path.GetFullPath(args[1]), args[2], args.Length > 3 ? args[3] : null);
+		}
 		if (args.Length >= 3 && string.Equals(args[0], "--resolve", StringComparison.OrdinalIgnoreCase))
 		{
 			return Discovery.ResolveCommand.Run(Path.GetFullPath(args[1]), args[2], args.Length > 3 ? args[3] : null);
@@ -298,6 +302,7 @@ internal static class Program
 		Console.WriteLine("       SequenceCore --archive-files <gameFolder> [csv]");
 		Console.WriteLine("       SequenceCore --resolve     <gameFolder> <texturePath> [Texture 0-2]   texture resolver trace (engine rules, slices, fallback)");
 		Console.WriteLine("       SequenceCore --inventory   <gameFolder> [tsv]         discovery: engine index vs archive directories vs loose files, formats, unreachable/multi-copy members");
+		Console.WriteLine("       SequenceCore --resource <gameFolder> <path> [runFolder]  loading debugger: archive entry + engine execution graph + viewer trace for one resource");
 		Console.WriteLine("       SequenceCore --water-read  <gameFolder> [json]        full water reader: ambient water, island grids, underwater.xml, textures, shaders, cache families");
 		Console.WriteLine("       SequenceCore --water-audit <gameFolder> [csv] [filter]");
 		Console.WriteLine("       SequenceCore --waterfalls <gameFolder> [csv]");

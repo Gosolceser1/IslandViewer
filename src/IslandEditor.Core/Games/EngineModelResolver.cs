@@ -59,6 +59,15 @@ public static class EngineModelResolver
 				why + (ships ? "" : "; the file does not ship"));
 		}
 		string address = path.EndsWith(".cfg", StringComparison.OrdinalIgnoreCase) ? "0x141e59210" : "0x141e91ed0";
+		if (path.EndsWith(".brp", StringComparison.OrdinalIgnoreCase))
+		{
+			// The kind 0 request of a declared .brp goes to the text prop loader 0x141f04220, which finds no Prop root in the
+			// FileDB bytes and reads no MeshFileName (docs/anno1800/engine/ANNO1800-PROP-DOCUMENT-LOADERS.md, INFERRED);
+			// kind 1 parses it as FileDB (ProbeGrid, LowPolyData only).
+			bool ships = exists(path);
+			return new ModelResolution(requested, ships ? ModelResolutionStatus.CompanionOnly : ModelResolutionStatus.Missing, ships ? path : null, path, ships,
+				$"{address}: declared .brp is requested as kind 0 and kind 1 ({(ships ? "ships" : "does NOT ship")}); kind 0 text loader 0x141f04220 gets no Prop root -> no display mesh (INFERRED); kind 1 0x141f05d00 -> ProbeGrid/LowPolyData");
+		}
 		bool primary = exists(path);
 		bool second = exists(companion);
 		if (primary)
@@ -76,7 +85,9 @@ public static class EngineModelResolver
 	/// <summary>The Anno 1800 kind-1 companion: every <c>.prp</c> → <c>.brp</c> or every <c>.cfg</c> → <c>.bfg</c>; null for other extensions.</summary>
 	public static string? CompanionOf1800(string path)
 	{
-		if (path.EndsWith(".prp", StringComparison.OrdinalIgnoreCase))
+		// 0x141e91ed0 takes any declared prop name (caller 0x141ddf610 passes the PropGrid entry whatever its extension):
+		// kind 1 is the name with every ".prp" replaced by ".brp", so a declared .brp requests itself again.
+		if (path.EndsWith(".prp", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".brp", StringComparison.OrdinalIgnoreCase))
 		{
 			return ReplaceAll(path, ".prp", ".brp");
 		}

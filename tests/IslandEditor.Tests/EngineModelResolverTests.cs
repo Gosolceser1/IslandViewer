@@ -52,4 +52,13 @@ public sealed class EngineModelResolverTests
 		Assert.Equal(ModelResolutionStatus.NotTraced, r.Status);
 		Assert.Null(r.Companion);
 	}
+
+	[Fact]
+	public void DeclaredBrpRequestsItselfAndHasNoDisplayDocument()
+	{
+		ModelResolution r = EngineModelResolver.Resolve(GameId.Anno1800, "data/p/a.brp", Ships("data/p/a.brp", "data/p/a.prp"));
+		Assert.Equal(ModelResolutionStatus.CompanionOnly, r.Status);
+		Assert.Equal("data/p/a.brp", r.Companion);
+		Assert.Contains("0x141f04220", r.Trace);
+	}
 }

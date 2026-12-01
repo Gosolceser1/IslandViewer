@@ -69,6 +69,16 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
+		// The shipped ocean pass here is Anno 1800's water_ocean.fx chain (WaterFFT technique, FFT chain,
+		// TMMU texture set). Anno 117 renders its sea through its own deferred engine
+		// (ocean_simulation.fx, docs/anno117/16-PORT-ENGINE.md 6.10), which this build does not reproduce;
+		// running the 1800 pass over 117 data crashed in WriteOceanConstants (WaterPass layout mismatch,
+		// 2026-11-30), so 117 gets no ocean pass and the gap is reported instead of a wrong one.
+		if (_renderPath.Game != GameId.Anno1800)
+		{
+			Log.NotFound("NF-OCEAN-117", "ocean.117", "engine ocean: Anno 117 renders its sea with ocean_simulation.fx in its own deferred engine (docs/anno117/16-PORT-ENGINE.md 6.10), which this build does not reproduce; the Anno 1800 water_ocean.fx pass is not applied to 117 data (APPROXIMATE/MISSING, no sea from this path)");
+			return;
+		}
 		if ((ShippedArchive ?? _shippedSource) is not { } source)
 		{
 			Log.NotFound("NF-OCEAN", "ocean.source", "engine ocean: not created - no archive data source; no sea is drawn");
@@ -505,6 +515,10 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private void DispatchOceanSimulation(float aspect, Matrix4x4 viewProjection)
 	{
+		if (!EngineOceanActive)
+		{
+			return;
+		}
 		WriteShippedFrameOnce(aspect, viewProjection);
 		WriteOceanConstants();
 		DispatchOceanFft();

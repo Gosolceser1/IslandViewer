@@ -251,13 +251,16 @@ public sealed partial class PropScene
 			$"prop descriptor stage: the engine's resolver 0x141e91ed0 always requests the declared descriptor and a .brp companion; the viewer resolves one descriptor (.prp preferred, then the declared file, then the same-stem .brp) and reads a .brp only as that descriptor or through the probe-grid path, so {brpOnlyProps:N0} prop(s) of {scene.PropFiles.Count:N0} resolved to a .brp-only descriptor and no prop issues the engine's second request (APPROXIMATE)");
 		if (cfgDocuments > 0)
 		{
-			// Anno 117 config companion: the request rule is NOT traced in Anno117.exe (no ".cfg"/".bfg"
-			// extension string is indexed in that database and no resolver was located). The install ships
-			// 19,469 .bfg beside 19,444 .cfg (archive inventory, 2026-11-30), which is consistent with a
-			// companion request but does not prove one. The viewer reads the text .cfg only; what the .bfg
-			// additionally carries is INFERRED at most (IslandFileAudit calls it a binary config).
+			// Anno 117 config companion: the request rule is NOT traced in Anno117.exe. Binary Ninja's
+			// indexed string list cannot be used to prove absence: it does not index UTF-16 paths (0 hits
+			// for "effects/water" where a Ghidra byte search finds 9 on Anno 1800). No resolver was
+			// located, and the Anno 117 Ghidra project is missing on disk, so the 117 byte search is
+			// blocked. The install ships 19,469 .bfg beside 19,444 .cfg (archive inventory, 2026-11-30),
+			// which is consistent with a companion request but does not prove one. The viewer reads the
+			// text .cfg only; what the .bfg additionally carries is INFERRED at most (IslandFileAudit
+			// calls it a binary config).
 			Log.Omission("RO-CFG-COMPANION", "cfg.companion",
-				$"117 model config stage: whether the engine requests a .bfg companion beside the .cfg is UNKNOWN (no resolver traced in Anno117.exe; the install ships 19,469 .bfg beside 19,444 .cfg). The viewer reads {cfgDocuments:N0} text .cfg document(s) and never requests a companion, so any companion data stays unread");
+				$"117 model config stage: whether the engine requests a .bfg companion beside the .cfg is UNKNOWN (no resolver traced in Anno117.exe; the 117 Ghidra project is missing and BN does not index UTF-16 strings, so absence is not established; the install ships 19,469 .bfg beside 19,444 .cfg). The viewer reads {cfgDocuments:N0} text .cfg document(s) and never requests a companion, so any companion data stays unread");
 		}
 		if (cfgDocuments > 0)
 		{

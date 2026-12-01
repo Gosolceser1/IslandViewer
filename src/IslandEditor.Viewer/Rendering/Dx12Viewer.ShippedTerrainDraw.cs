@@ -275,6 +275,10 @@ public sealed partial class Dx12Viewer
 			ID3D12Resource? resource = name switch
 			{
 				"cNodeNormalMap" => _terrainNodeNormal,
+				// cNodeTintMap: the engine binds the streamed tint page of the node (terrain.fxh:1395-1400). The island's shipped
+				// tintmaps/<level>/<x>x<y>.dds pages are composited, still encoded (UncompressTintColor runs in the shader), into
+				// one island texture at the finest shipped level (TintAtlas); cTrnTintPageParams (0, 0, 1, 1) maps it whole.
+				"cNodeTintMap" => _tintTexture,
 				"cCliffDiffuseTex" => _cliffTexture,
 				"cCliffNormalTex" => _cliffNormalMapTexture,
 				"cTerrainSubSurfaceTex" => _terrainSubSurface,
@@ -297,7 +301,7 @@ public sealed partial class Dx12Viewer
 			Log.Omission("RO-SHIPPED-TERRAIN-TEXTURES", "shipped.terrain.textures", $"shipped terrain {_terrainEffect}: null textures (read as 0): {string.Join(", ", unbound)}");
 		}
 		Console.WriteLine($"shipped  terrain: ShaderType {shaderType} -> {_terrainEffect}.fx, {Path.GetFileName(path)}; up to {_terrainNodeCapacity} node draw(s) per frame; sub-surface map {(_terrainSubSurface != null ? "bound" : "none")}");
-		Log.Omission("RO-SHIPPED-TERRAIN", "shipped.terrain", "shipped terrain: no stencil (decal/street NO_TERRAIN_SHADING marks), the streamed tint page is off (cTrnTintPageParams.w = 0, the global tint map is used), no LOD cross-fade (cTrnFading 0), shadows and the planar reflection still draw the viewer's terrain");
+		Log.Omission("RO-SHIPPED-TERRAIN", "shipped.terrain", "shipped terrain: no stencil (decal/street NO_TERRAIN_SHADING marks), the streamed tint page is the island-wide composite of the shipped tint pages (TintAtlas, cTrnTintPageParams (0,0,1,1)) rather than one page per node, no LOD cross-fade (cTrnFading 0), shadows and the planar reflection still draw the viewer's terrain");
 	}
 
 	/// <summary>
@@ -650,6 +654,8 @@ public sealed partial class Dx12Viewer
 			Set(layout, "cbTerrainNode", block, "cTrnChunkOffsetFlip", 0f, 0f, 1f, 1f);
 			// The whole island texture: offset 0, size factor 1 (GetNodePageTexCoord).
 			Set(layout, "cbTerrainNode", block, "cTrnNormalPageParams", 0f, 0f, 1f);
+			// Streamed tint on (w = 1) when the island's tint pages were composited; else the old global path (w = 0, cTerrainTintTex).
+			Set(layout, "cbTerrainNode", block, "cTrnTintPageParams", 0f, 0f, 1f, _tintTexture != null ? 1f : 0f);
 			SetTerrainUInt(layout, block, "cTrnChunkLevelParams", (uint)(node.Level & 0xf));
 			SetTerrainUInt(layout, block, "cTrnBakedTexArrayIndex", (uint)slot);
 		}

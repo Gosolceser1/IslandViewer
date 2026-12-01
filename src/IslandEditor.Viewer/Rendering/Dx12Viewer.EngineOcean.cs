@@ -515,8 +515,8 @@ public sealed partial class Dx12Viewer
 		// The time value is taken as cWaveTime (the measured 159.0618 -> -47.7233 fits); its writer is not traced. All addresses: Ghidra, Anno1800.exe.
 		// y (0x141d1af67/0x141d1af86) = cWaveTime * xmm15, and xmm15 is 0 on every path there: zeroed at 0x141d1ab07, re-zeroed at
 		// 0x141d1b422 before both loop back-jumps (0x141d1b728, 0x141d1b7a5), no branch between its write at 0x141d1afea and 0x141d1b422.
-		const float PerlinMovementSign = -1.0f;   // .rdata 0x14550e1b0 (0xbf800000)
-		const float PerlinMovementSpeed = 0.3f;   // ocean params +0x10, .rdata 0x14550f7e0 (0x3e99999a)
+		float PerlinMovementSign = GameExecutable.Anno1800?.Float(0x14550e1b0, out _) ?? float.NaN;   // .rdata 0x14550e1b0, read from Anno1800.exe
+		float PerlinMovementSpeed = GameExecutable.Anno1800?.Float(0x14550f7e0, out _) ?? float.NaN;  // ocean params +0x10, .rdata 0x14550f7e0, read from Anno1800.exe (NaN = exe not served: reported by NF-OCEAN-EXE)
 		int drawn = Math.Min(_oceanPatches.Count, OceanPatchCapacity);
 		_oceanPatchesSkipped = _oceanPatches.Count - drawn;
 		int frameBytes = EngineOceanPerCallBytes * OceanPatchCapacity;

@@ -120,3 +120,15 @@ P+0x4c..+0x5c is first filled by `sub_141d157b0` from the 0x14-byte block that `
 
 - PATCH_BLEND_BEGIN / END are compile defines set by the ocean shader loader `sub_141daa620`: MOVSS [0x14550dd64] = 35 at 0x141daa8e5 and [0x14550de88] = 320 at 0x141daa923. The shipped .fxo was compiled with them, and the viewer reads them from the exe for its cbuffer slot.
 - Wave clock: `sub_141daa5b0` (ZOZ vtable slot at 0x1451fb848) does `[this+0x40] += clockMs(+0x3c) / [0x14550df10] (1000) * [0x14550d580] (0.1)`. It is skipped while `[[0x1462d7748]+0x388]` (pause) is set. The viewer reads both constants.
+
+## Wind (weather object, decoded)
+
+- Weather class ZJS, vtable 0x145208150, ctor `sub_141e73650`, global `0x1462bc7c8` (the only store is at 0x141e7374f).
+- Initial wind: `MOV qword [rdi+0x2c], imm32 1.0` at 0x141e7376a, so +0x2c = 1, +0x30 = 0. The viewer reads this as its fallback when the ambient document has no `<WindDirection>`.
+- Live update `sub_141e73f10` (vtable slot via j_ 0x141e73f00):
+  - θ = `[[0x1462bc7d0]+0x4d60]+0xbc8` + this+0x24; +0x2c = cos θ (`sub_144999cf0`), +0x30 = sin θ (`sub_14499aa00`).
+  - Strength +0x28 = clamp(`+0xbcc` + gust +0x1c + this+0x20, 0.1, 4.0).
+  - The gust (+0x1c, `sub_141e73e00`) is a sin/cos product of game time / 50000.
+  - Every 2000 ms (imm 0x7d0) the previous and next snapshots are rotated into +0x34/+0x40.
+- NOT FOUND: the writer of game-state +0xbc8 / +0xbcc. A disp32 store scan found only stack locals and unrelated classes, so it is filled by a block copy or a parser. Shipped ambient documents carry only `<WindStrength>` (and 7 carry `<WindDirection>`).
+- cWaterQuality: still 1 (clean). Its gameplay writer is not decoded.

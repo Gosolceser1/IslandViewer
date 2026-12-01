@@ -92,8 +92,27 @@ public sealed record OceanFftConstants(
 	/// <summary><c>cWaveTime</c>: 0.1 x elapsed scene seconds (<c>0x141daa5e2</c> <c>MULSS [0x14550d580]</c>).</summary>
 	public float WaveTime => (float)(SceneSeconds * WaveTimeScale);
 
-	/// <summary>The +x unit vector, used only when the ambient document has no <c>&lt;WindDirection&gt;</c> (see <see cref="WindDirection"/>).</summary>
-	public static readonly Vector2 ViewerWindDirection = new(1f, 0f);
+	/// <summary>
+	/// The weather object's initial wind, used when the ambient document has no <c>&lt;WindDirection&gt;</c>.
+	/// The weather ctor <c>sub_141e73650</c> (which also sets the global <c>0x1462bc7c8</c>) stores
+	/// <c>MOV qword [rdi+0x2c], imm32</c> at <c>0x141e7376a</c> (48 C7 47 2C imm32). The sign-extended imm32 gives
+	/// +0x2c = imm (1.0) and +0x30 = its high half (0). Read from Anno1800.exe. The runtime wind simulation that later
+	/// overwrites it is not reproduced.
+	/// </summary>
+	public static Vector2 ViewerWindDirection { get; } = ReadWeatherInitialWind();
+
+	private static Vector2 ReadWeatherInitialWind()
+	{
+		byte[]? code = IslandEditor.Core.Games.GameExecutable.Anno1800?.Read(0x141e7376a, 8, out _);
+		if (code is not [0x48, 0xC7, 0x47, 0x2C, ..])
+		{
+			Log.NotFound("NF-ENGINE-CONSTANT", "WeatherInitialWind", "0x141e7376a is not MOV qword [rdi+0x2c], imm32 - the weather ctor's initial wind cannot be read");
+			return new Vector2(float.NaN);
+		}
+		int imm = BitConverter.ToInt32(code, 4);
+		long extended = imm; // MOV r/m64, imm32 sign-extends
+		return new Vector2(BitConverter.Int32BitsToSingle((int)extended), BitConverter.Int32BitsToSingle((int)(extended >> 32)));
+	}
 
 	/// <summary>
 	/// Builds the block from the island's ambient <c>&lt;Water&gt;</c> fields, or reports which
@@ -200,7 +219,7 @@ public sealed record OceanFftConstants(
 		else
 		{
 			Log.Omission("RO-WATER-FFT", "water.fft.wind",
-				$"water fft: {source} carries no <WindDirection> (the field ships in 7 of the 116 extracted ambient documents, always just above <WindStrength>; absence means the exe reads a live wind simulation at weather [+0x2c,+0x30] that is in no file), so cWindDirection is the labelled neutral unit vector (+1, 0). It is neutral in the shader's use: Phillips reads it only as Kcos = dot(K, W), so a unit vector keeps the spectrum's amplitude scale (zero would cancel every wave, and a non-unit vector would rescale the amplitude through Kcos^2) and only the crest direction is a viewer choice - the wave crests run along +x instead of the session's wind",
+				$"water fft: {source} carries no <WindDirection> (the field ships in 7 of the 116 extracted ambient documents, always just above <WindStrength>; absence means the exe reads a live wind simulation at weather [+0x2c,+0x30] that is in no file), so cWindDirection is the weather object's initial wind read from Anno1800.exe (ctor sub_141e73650 MOV [rdi+0x2c] at 0x141e7376a; live value = (cos, sin) of game-state angle +0xbc8 in sub_141e73f10, angle source NOT FOUND) (+1, 0). It is neutral in the shader's use: Phillips reads it only as Kcos = dot(K, W), so a unit vector keeps the spectrum's amplitude scale (zero would cancel every wave, and a non-unit vector would rescale the amplitude through Kcos^2) and only the crest direction is a viewer choice - the wave crests run along +x instead of the session's wind",
 				Confidence.Unknown, "0x141e67ff3", "docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md:61");
 		}
 		return block;

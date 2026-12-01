@@ -40,7 +40,7 @@ public sealed record AmbientWater(
 	// Ambient <WindDirection><x/><y/>: a shipped field (7 of the 116 extracted ambient documents, always
 	// immediately above <WindStrength>; e.g. moderate_session_2.xml = (1, 0)), which is what feeds
 	// cbPerFrame.cWindDirection = [weather+0x2c, +0x30] (ANNO1800-CBPERFRAME-FILL.md:61). Absent stays
-	// null: the ocean FFT then reports the omission and uses its labelled neutral unit vector.
+	// null: the ocean FFT then reports the omission and uses the weather ctor's initial wind (exe).
 	Vector2? WindDirection = null,
 	// Anno 117's wave vocabulary (its ambient documents have no <WaveSize>/<WaveAmplitude>/
 	// <WaveChoppiness>/<WindDamping>): two wave sets, coastal and offshore, each a JONSWAP/TMA sea state

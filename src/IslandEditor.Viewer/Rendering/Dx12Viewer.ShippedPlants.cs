@@ -381,7 +381,7 @@ public sealed partial class Dx12Viewer
 		float windStrength = _terrain?.WindStrength ?? 0f;
 		string windSource = _terrain?.WindDirectionShipped == true
 			? $"{_terrain.AmbientPath} <WindDirection>"
-			: "the labelled neutral unit vector because the ambient document carries no <WindDirection> (see the wind omission line)";
+			: "the weather object's initial wind read from Anno1800.exe (ctor sub_141e73650 MOV [rdi+0x2c] at 0x141e7376a; live value = (cos, sin) of game-state angle +0xbc8 in sub_141e73f10, angle source NOT FOUND) because the ambient document carries no <WindDirection> (see the wind omission line)";
 		string strengthSource = _terrain?.WindStrengthShipped == true
 			? $"{_terrain.AmbientPath} <WindStrength>"
 			: "0 because the document carries no <WindStrength> (see the wind omission line)";
@@ -1001,7 +1001,7 @@ public sealed partial class Dx12Viewer
 		}
 		string directionSource = _terrain?.WindDirectionShipped == true
 			? $"{source} <WindDirection>"
-			: "the labelled neutral unit vector (the document carries no <WindDirection>, see the wind omission line)";
+			: "the weather object's initial wind read from Anno1800.exe (ctor sub_141e73650 MOV [rdi+0x2c] at 0x141e7376a; live value = (cos, sin) of game-state angle +0xbc8 in sub_141e73f10, angle source NOT FOUND) (the document carries no <WindDirection>, see the wind omission line)";
 		string strengthSource = _terrain?.WindStrengthShipped == true
 			? $"{source} <WindStrength>"
 			: "0, because the document carries no <WindStrength> (see the wind omission line)";

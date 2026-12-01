@@ -643,7 +643,7 @@ public sealed record AmbientSettings(
 	/// in 7 of the 116 extracted ambient documents, and a document without it means the exe reads a
 	/// live wind simulation at weather <c>[+0x2c,+0x30]</c> that is in no file
 	/// (<c>141e67ff3</c>, ANNO1800-CBPERFRAME-FILL.md:61); that case is reported as an omission and
-	/// the labelled neutral unit vector <see cref="OceanFftConstants.ViewerWindDirection"/> is used, so
+	/// the weather object's initial wind read from Anno1800.exe (ctor sub_141e73650 MOV [rdi+0x2c] at 0x141e7376a; live value = (cos, sin) of game-state angle +0xbc8 in sub_141e73f10, angle source NOT FOUND) <see cref="OceanFftConstants.ViewerWindDirection"/> is used, so
 	/// the sway runs along +x instead of the session's wind. A missing <c>&lt;WindStrength&gt;</c> is
 	/// reported and keeps 0, never a plausible number; <c>ComputeWind</c> then runs with no gust, no
 	/// lean and only the <c>max(0.5, windStrength)</c> swing amplitude (functions.fxh:751).
@@ -668,7 +668,7 @@ public sealed record AmbientSettings(
 			direction = OceanFftConstants.ViewerWindDirection;
 			Log.Omission("RO-AMBIENT-FIELD", "wind.direction",
 				$"wind: {source} carries no <WindDirection> (the field ships in 7 of the 116 extracted ambient documents, always just above <WindStrength>; absence means the exe reads a live wind simulation at weather [+0x2c,+0x30] that is in no file), " +
-				$"so cbPerFrame cWindDirection is the labelled neutral unit vector ({direction.X:0.####}, {direction.Y:0.####}). ComputeWind normalises it with a per-instance " +
+				$"so cbPerFrame cWindDirection is the weather object's initial wind read from Anno1800.exe (ctor sub_141e73650 MOV [rdi+0x2c] at 0x141e7376a; live value = (cos, sin) of game-state angle +0xbc8 in sub_141e73f10, angle source NOT FOUND) ({direction.X:0.####}, {direction.Y:0.####}). ComputeWind normalises it with a per-instance " +
 				"jitter (functions.fxh:739), so its length is not a scale and a unit vector only chooses which way the plants lean - +x instead of the session's wind",
 				Confidence.Unknown, "0x141e67ff3", "docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md:61");
 		}

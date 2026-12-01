@@ -1,5 +1,13 @@
 # ANNO 117 — model resolver (Anno117.exe)
 
+> **Address provenance (2026-11-30 correction).** The shipped Anno117.exe is **packed**: its on-disk
+> section table maps data at addresses that differ from the image Binary Ninja analyzes (view_1). Code
+> instruction addresses from the raw scan resolved to real BN functions, but *data* addresses did not, so
+> every string/global address in this note is now taken from **BN**, and UTF-16 strings (which BN does not
+> index) are marked as such instead of carrying a byte-scan address. `tools/annore/bn_string_addr.py`
+> (new) prints exact BN string addresses.
+
+
 Game: **Anno 117 - Pax Romana** (`Anno117.exe`). Anno 117 only; the Anno 1800 addresses in the job
 brief were hints, not evidence. Labels: **PROVEN** (instruction or shipped byte), **INFERRED**,
 **UNKNOWN** (with what was tried).
@@ -18,8 +26,10 @@ instruction, then `bn_step.py at/decompile`), because BN's MCP has no code-xref-
 ```
 
 The `4`/`4` in the replace call is the length of both suffixes, so the rule is **replace the trailing
-`.fbx` with `.rdm` on the same stem** — no directory change, no name change. (`.fbx` string
-`0x145564868`, `.rdm` `0x145564858`, 16 bytes apart in the image.)
+`.fbx` with `.rdm` on the same stem** — no directory change, no name change. (The two suffix strings are
+UTF-16 in the shipped exe; BN's index does not cover UTF-16, and the byte-scan addresses `0x145564868`/
+`0x145564858` printed earlier were not BN addresses — the *literals* are PROVEN by the BN decompile of
+`sub_1423161b0`, which prints `u".fbx"` and `u".rdm"`.)
 
 Input -> output: a model `FileName` ending `.fbx` -> the cooked mesh path `<same stem>.rdm`.
 Who calls it: not enumerated (UNKNOWN); the model loader in §3 is the likely caller.

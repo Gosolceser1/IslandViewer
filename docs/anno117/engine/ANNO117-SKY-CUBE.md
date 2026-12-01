@@ -3,12 +3,29 @@
 Game: **Anno 117 - Pax Romana**. Anno 117 only. Labels: **PROVEN** (shipped file or decoded
 byte/string), **INFERRED**, **UNKNOWN** (with what was tried).
 
+
+> **Address provenance (2026-11-30 correction).** The shipped Anno117.exe is **packed**: its on-disk
+> section table maps data at addresses that differ from the image Binary Ninja analyzes (view_1). Code
+> instruction addresses from the raw scan resolved to real BN functions, but *data* addresses did not, so
+> every string/global address in this note is now taken from **BN**, and UTF-16 strings (which BN does not
+> index) are marked as such instead of carrying a byte-scan address. `tools/annore/bn_string_addr.py`
+> (new) prints exact BN string addresses.
+
 ## 0. The answer to the job's question
 
-**Anno 117 has no `RT_SKY_CUBEMAP` and no `RTT_SKY*` render-target string.** A full-file byte search
-(ASCII and UTF-16LE) for `RT_SKY_CUBEMAP`, `RTT_SKY`, `skyCubeMap`, `SkyCubeMap`, `RT_SKY`,
-`SKY_TARGET` returns nothing. Anno 1800's 64x64x6, 3-mip `RT_SKY_CUBEMAP` cube is therefore **not** a
-117 fact, and the viewer's 1800 sky cube must not be presented as the 117 one.
+**Correction (2026-11-30, BN check): `RTT_SKY_CUBEMAP` DOES exist in Anno117.exe** — BN string
+`0x1451e4db0`, in the engine's render-target name block (`0x1451e4818..0x1451e4f90`: `RTT_DEFAULT`,
+`RTT_NORMALS`, `RTT_DEFAULT_WITHOUT_DEPTH`, `RTT_REFLECTION`, `RTT_SHADOW`, `RTT_OVERDRAW`, `RTT_SSR`,
+`RTT_POST_INTERMEDIATE`, `RTT_DEFAULT_DEPTH_COPY`, `RTT_SKY_CUBEMAP`, `RTT_SSR_BLUR`, the
+`RTT_PHYSICAL_WAVES_*`, `RTT_WATER_*`, `RTT_TERRAIN_*`, `RTT_FOAM_PARTICLES`, `RTT_PROP_*`,
+`RTT_SCATTERING_VOLUMES*`, `RTT_UNDERWATER_BUILDER`, `RTT_GI_SAMPLE`, `RTT_EQUIRECTANGULAR_COLOR`,
+`RTT_UNKNOWN`). My earlier claim that no such string exists was produced by a byte scan of the packed
+on-disk exe and is **wrong**; the packed image's data addresses do not match BN's image.
+
+So 117 *does* name a sky cubemap target. **Which pass creates it and what uses it is UNKNOWN** — the
+shipped `sky.fx` below has no cubemap pass; it generates the sky into a 2D rgba16f target and builds a
+reflection map with compute passes (§1-§2). Anno 1800's 64x64x6, 3-mip `sub_141eae440` cube is still not
+a 117 fact and must not be presented as the 117 target.
 
 What 117 ships instead is a **sky generation system** in `data/shaders/fx/sky.fx` (49,232 B): a 2D
 rgba16f target filled per sky face by compute passes, plus atmospheric LUTs, SH irradiance and an HDR
@@ -66,15 +83,16 @@ by the exe's render-graph descriptors, which are **UNKNOWN** here (§4).
 
 | name | VA | code reference |
 |---|---|---|
-| `cSkyTarget` (ASCII) | `0x14559be70` | insn `0x1425f04e3` in `sub_1425f0460` (`0x1425f0460..0x1425f051f`) |
-| `cSkyTexture` (ASCII) | `0x14559be80` | insn `0x1425f0533` in `sub_1425f0520` (`0x1425f0520..0x1425f07b8`) |
-| `sky.fx` path (UTF-16) | `0x14559c0e8` | none (reached through a table/indirection, same as the ocean effect paths) |
-| `REFLECTION_MAP` fragments (ASCII) | `0x14559d0a3`, `0x14559d0bb` | none (data, not a code-referenced string) |
+| name | BN evidence |
+|---|---|
+| `RTT_SKY_CUBEMAP` (ASCII) | BN `0x1451e4db0` — PROVEN |
+| `cSkyTarget`, `cSkyTexture` (ASCII) | **not in BN's index** (my earlier `0x14559be70`/`0x14559be80` came from the packed byte scan and is not a BN address; the names are PROVEN from `sky.fx`, but which exe function binds them is UNKNOWN again) |
+| `sky.fx` path (UTF-16) | present in the shipped exe (byte scan); BN does not index UTF-16 → no BN address |
+| reflection-map names | `RTT_REFLECTION` BN `0x1451e4d48`; the `REFLECTION_MAP` fragments found earlier are not BN-verified strings |
 
-So the **sky pass binding functions are located**: `sub_1425f0460` binds `cSkyTarget`,
-`sub_1425f0520` binds `cSkyTexture` (and is 0x298 bytes long — the sky pass's resource table). They are
-the entry points for the next pass: their callers and the descriptors they write give the target format
-and size.
+**Consequence:** the "sky bind functions located" claim is withdrawn — it rested on a packed-image xref to
+a string BN does not have. What remains PROVEN is the effect contract (§1-§2) and the RTT name set (§3);
+the exe-side binder is UNKNOWN again.
 
 ## 4. UNKNOWN (tried)
 

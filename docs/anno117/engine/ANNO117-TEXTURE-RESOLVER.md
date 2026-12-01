@@ -7,6 +7,14 @@ only the hint for what to look for).
 Labels: **PROVEN** = decoded instruction or a byte found in the shipped exe; **INFERRED** = says what
 suggests it; **UNKNOWN** = not found, with what was tried.
 
+
+> **Address provenance (2026-11-30 correction).** The shipped Anno117.exe is **packed**: its on-disk
+> section table maps data at addresses that differ from the image Binary Ninja analyzes (view_1). Code
+> instruction addresses from the raw scan resolved to real BN functions, but *data* addresses did not, so
+> every string/global address in this note is now taken from **BN**, and UTF-16 strings (which BN does not
+> index) are marked as such instead of carrying a byte-scan address. `tools/annore/bn_string_addr.py`
+> (new) prints exact BN string addresses.
+
 ## 0. Method and the tool gap this note closes
 
 Binary Ninja (view_1) exposes function xrefs and *data* xrefs, but **no code reference to an arbitrary
@@ -25,13 +33,15 @@ and absolute `mov r64, imm64` (`48/49 B8..BF`). `--find "<string>"` locates and 
 
 | String | Where | References | Meaning |
 |---|---|---|---|
-| `%ls%d/%ls.dds` (UTF-16) | `0x14557d860` | one: insn `0x14a68b90c` in `sub_14a68b810` | **PROVEN**: material-map name, see §2 |
-| `%ls_%04d.png` (UTF-16) | `0x14556dbe0` | two: insns `0x14234987f`, `0x142349956` in `sub_142349500` | **PROVEN format**, consumer UNKNOWN; 117 slices some PNG sequences with a 4-digit index |
+| `%ls%d/%ls.dds` (UTF-16) | no BN address (UTF-16; the byte-scan `0x14557d860` is withdrawn) | one: insn `0x14a68b90c` in `sub_14a68b810` (BN-resolved function; the format literal is PROVEN by its use there) | **PROVEN**: material-map name, see §2 |
+| `%ls_%04d.png` (UTF-16) | `0x14556dbe0` (BN `mem` read confirms the bytes; not in BN's ASCII index) | two: insns `0x14234987f`, `0x142349956` in `sub_142349500` | **PROVEN format**, consumer UNKNOWN; 117 slices some PNG sequences with a 4-digit index |
 | `%ls_%d_%u_lod%u\n` (ASCII) | `0x14557ef20` | one: insn `0x1424136f1` in `sub_1424131b0` | **PROVEN**: a log/debug format (ends `\n`, sits next to `vn %f %f %f\n`), naming texture + int + uint + lod; not a path |
 
-**Absent by full-file byte scan** (ASCII *and* UTF-16LE, the evidence type the job asks for):
-`_%u.dds`, `_%d.dds`, `%ls_%u.dds`. So **Anno 117 has no `%ls_%u.dds` split-slice format string**;
-the 1800 rule (`sub_141ec11f0` there) has no 117 counterpart in the name-building formats.
+**No slice-format string was found** for `_%u.dds`, `_%d.dds`, `%ls_%u.dds`, `%ls_%d.dds` — not in
+Binary Ninja's ASCII string index and not in a byte scan of the on-disk exe. **This is not proof of
+absence**: the exe's format strings are UTF-16 (BN's index covers ASCII only), and the on-disk image is
+packed, so a byte scan cannot settle it. The 117 split/slice rule is therefore **UNKNOWN**, not "the
+1800 rule does not exist" — correct that wording wherever it appears.
 
 ## 2. `%ls%d/%ls.dds` is the material-map builder, not a slice rule — PROVEN
 
@@ -88,8 +98,8 @@ settings schema blob at `0x1456b4700` names `TerrainQuality` and other options a
 
 - **Name normalisation** (lowercase, `\` -> `/`, leading-slash strip): no 117 function observed yet; the
   1800 resolver's shape was not assumed.
-- **Split-slice rule**: no `_%u`/`_%d` `.dds` format exists (§1), so if 117 selects slices at all it is
-  by direct file names, not by a format string. UNKNOWN.
+- **Split-slice rule**: no `_%u`/`_%d` `.dds` format string was found, but with UTF-16 formats and a packed
+  image that is not absence (§1). If 117 selects slices at all, the rule is not established. UNKNOWN.
 - **Cache map** (1800's `this+0x1e0` maps): not located in 117.
 - **Fallback texture**: the strings containing `fallback` at `0x14536abc6`, `0x14536bc3a`, `0x145472c34`,
   `0x145472c75`, `0x145472e2c`, `0x145472f4a` are settings/JSON text; no texture path bound to them was

@@ -1,5 +1,13 @@
 # ANNO 117 — engine settings and quality appliers (Anno117.exe + the 117 archive)
 
+> **Address provenance (2026-11-30 correction).** The shipped Anno117.exe is **packed**: its on-disk
+> section table maps data at addresses that differ from the image Binary Ninja analyzes (view_1). Code
+> instruction addresses from the raw scan resolved to real BN functions, but *data* addresses did not, so
+> every string/global address in this note is now taken from **BN**, and UTF-16 strings (which BN does not
+> index) are marked as such instead of carrying a byte-scan address. `tools/annore/bn_string_addr.py`
+> (new) prints exact BN string addresses.
+
+
 Game: **Anno 117 - Pax Romana**. Anno 117 only. Labels: **PROVEN**, **INFERRED**, **UNKNOWN**.
 
 ## 1. The settings documents — PROVEN, and a different schema from 1800
@@ -46,9 +54,9 @@ The per-tier keys that 117 shares with 1800 (`ViewDistance`, `ObjectViewDistance
 
 | item | evidence |
 |---|---|
-| `CEngineSettings` class name (ASCII `0x14555f918`) | one code ref: insn `0x1422a6c6c` in `sub_1422a6c60` (`0x1422a6c60..0x1422a6cc8`), a **destructor**: it stores `.?AVBBHA::`vftable'` into `*arg1` and frees the pointers at `arg1[6]`/`arg1[7]` (i.e. object fields at +0x30/+0x38) — PROVEN |
-| `TextureQuality` (ASCII `0x1456a3938`) | two code refs: insn `0x142beb7ea` in `sub_142bead30`, insn `0x1439e4434` in `sub_1439e3b80` — the quality option accessor lives there; which one maps the option to a level is UNKNOWN |
-| JSON field schema in the image | ASCII JSON at file `0x56b3b00` = VA `0x1456b4743`: `{"name":"TerrainQuality","type":"int","isOptional":true}, {"name":"TextureQuality","type":"int","isOptional":true}, {"name":"TimeInAutoPilot",…}, …` alphabetically ordered, with `"type":"int|string|long"` and `isOptional` — PROVEN text; **zero direct code references** (it is parsed/looked up by name at runtime) |
+| `CEngineSettings` class name (ASCII, **BN `0x1451e3a70`**) | one code ref: insn `0x1422a6c6c` in `sub_1422a6c60` (`0x1422a6c60..0x1422a6cc8`), a **destructor**: it stores `.?AVBBHA::`vftable'` into `*arg1` and frees the pointers at `arg1[6]`/`arg1[7]` (i.e. object fields at +0x30/+0x38) — PROVEN |
+| `TextureQuality` (ASCII; the byte-scan `0x1456a3938` is withdrawn, BN does not index this string) | two code refs: insn `0x142beb7ea` in `sub_142bead30`, insn `0x1439e4434` in `sub_1439e3b80` — the quality option accessor lives there; which one maps the option to a level is UNKNOWN |
+| JSON field schema in the image | ASCII JSON read from the shipped file (content PROVEN; the byte-scan VA is withdrawn): `{"name":"TerrainQuality","type":"int","isOptional":true}, {"name":"TextureQuality","type":"int","isOptional":true}, {"name":"TimeInAutoPilot",…}, …` alphabetically ordered, with `"type":"int|string|long"` and `isOptional` — PROVEN text; **zero direct code references** (it is parsed/looked up by name at runtime) |
 
 `TerrainQuality` and `TextureQuality` being `int` optional fields in that schema is the only evidence
 found about their type; the actual level arithmetic (e.g. 2 − option as in 1800's applier) is **UNKNOWN**

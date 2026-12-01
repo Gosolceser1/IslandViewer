@@ -5,6 +5,14 @@ Game: **Anno 117 - Pax Romana**. Anno 117 only; no Anno 1800 address is used as 
 Labels: **PROVEN** (shipped file or decoded byte/instruction), **INFERRED**, **UNKNOWN** (with what was
 tried).
 
+
+> **Address provenance (2026-11-30 correction).** The shipped Anno117.exe is **packed**: its on-disk
+> section table maps data at addresses that differ from the image Binary Ninja analyzes (view_1). Code
+> instruction addresses from the raw scan resolved to real BN functions, but *data* addresses did not, so
+> every string/global address in this note is now taken from **BN**, and UTF-16 strings (which BN does not
+> index) are marked as such instead of carrying a byte-scan address. `tools/annore/bn_string_addr.py`
+> (new) prints exact BN string addresses.
+
 ## 0. The correction this note starts with
 
 The viewer's 117 ocean gate says *"Anno 117 renders its sea with `ocean_simulation.fx`"* and marks it
@@ -113,14 +121,19 @@ the 1800 chain uses; which one runs for which map size is UNKNOWN.
 
 The executable names all three effects (UTF-16 strings in `.xtext`):
 
-| string | VA |
-|---|---|
-| `…/ocean_simulation.fx` | `0x14559d5a0` |
-| `…/water_ocean.fx` | `0x14559e408` |
-| `…/water_physical_waves.fx` | `0x14559d2b0` |
+The effect paths are **UTF-16** and BN's string index does not cover UTF-16, so they carry no BN
+address (the earlier `0x14559d5a0`/`0x14559e408`/`0x14559d2b0` were byte-scan addresses of the packed
+on-disk image and are withdrawn).
 
-and the deferred targets (ASCII, in `.xtext`): `RTT_DEFAULT_WITH_VELOCITY` `0x145561d08`,
-`RTT_WETNESS_MASK` `0x145561cf0`, `RTT_REFLECTION_MASK` `0x145562180`.
+The engine's render-target names are ASCII and **BN-verified** (block `0x1451e4818..0x1451e4f90`):
+`RTT_DEFAULT` `0x1451e4818`, `RTT_NORMALS` `0x1451e4838`, `RTT_REFLECTION` `0x1451e4d48`,
+`RTT_SKY_CUBEMAP` `0x1451e4db0`, `RTT_PHYSICAL_WAVES_COLOR_0/1` `0x1451e4df0`/`0x1451e4dd0`,
+`RTT_WATER_PARTICLES` `0x1451e4e10`, `RTT_WATER_REFLECTION` `0x1451e4e28`.
+
+**Note:** `RTT_DEFAULT_WITH_VELOCITY` (the shader's `RenderTarget` value) is **not** an engine string —
+the 117 RTT set has `RTT_DEFAULT` + `RTT_NORMALS`, so the velocity target is a variant of the default
+target selected in code, not a separately named engine RTT. The shader-side name is PROVEN; how the
+engine maps it is UNKNOWN.
 
 **No direct code reference was found to any of these addresses**: `pe_xrefs.py` scanned every
 executable section (`.text`, `.text1`) for RIP-relative `lea`/`mov` and absolute `mov r64, imm64`, and a

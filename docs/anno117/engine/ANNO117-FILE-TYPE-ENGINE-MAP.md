@@ -1,5 +1,13 @@
 # ANNO 117 — file type → engine-code map (Anno117.exe)
 
+> **Address provenance (2026-11-30 correction).** The shipped Anno117.exe is **packed**: its on-disk
+> section table maps data at addresses that differ from the image Binary Ninja analyzes (view_1). Code
+> instruction addresses from the raw scan resolved to real BN functions, but *data* addresses did not, so
+> every string/global address in this note is now taken from **BN**, and UTF-16 strings (which BN does not
+> index) are marked as such instead of carrying a byte-scan address. `tools/annore/bn_string_addr.py`
+> (new) prints exact BN string addresses.
+
+
 Game: **Anno 117 - Pax Romana**. This is the map the job asks for before the remaining system notes:
 every extension in the 117 archives, how many files it has, where Anno117.exe names it (ASCII and
 UTF-16LE), and which functions reference that name. Then the classification: which of those functions
@@ -12,6 +20,17 @@ strings are listed — an occurrence inside a longer path (e.g. `.xml` inside a 
 filtered out, so these are the engine's extension *constants*. An extension with `none` in both columns
 is either opened through a generic path (a format marker in the file, a data-built name) or not opened
 by the engine at all.
+
+## A2. Address provenance of the table below — read before trusting a VA
+
+The shipped Anno117.exe is **packed**, and its on-disk section table maps data at addresses that differ
+from the image Binary Ninja analyzes (view_1). `pe_xrefs.py` scans the *file*, so the **string VAs** in
+the table below are packed-image addresses, **not BN addresses**, and are therefore not reviewable in BN;
+the *referencing instruction* VAs did resolve to real BN functions (code layout matches). Only these
+extension constants are **BN-verified ASCII** (BN string index):
+`.dds` `0x1452a5904`, `.png` `0x1452a58fc`, `.xml` `0x144f04eb0`. Every other extension is a **UTF-16**
+constant (BN's index does not cover UTF-16) — the extension is PROVEN present in the shipped exe by byte
+search, its BN address is UNKNOWN. Use `tools/annore/bn_string_addr.py` for BN-verified addresses.
 
 ## A. Generated table (all 48 extensions)
 | extension | files | MiB | exe string VAs | referencing instructions |

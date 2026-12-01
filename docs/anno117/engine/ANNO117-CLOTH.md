@@ -1,5 +1,13 @@
 # ANNO 117 — cloth (Anno117.exe + the 117 archive)
 
+> **Address provenance (2026-11-30 correction).** The shipped Anno117.exe is **packed**: its on-disk
+> section table maps data at addresses that differ from the image Binary Ninja analyzes (view_1). Code
+> instruction addresses from the raw scan resolved to real BN functions, but *data* addresses did not, so
+> every string/global address in this note is now taken from **BN**, and UTF-16 strings (which BN does not
+> index) are marked as such instead of carrying a byte-scan address. `tools/annore/bn_string_addr.py`
+> (new) prints exact BN string addresses.
+
+
 Game: **Anno 117 - Pax Romana**. Anno 117 only. Labels: **PROVEN**, **INFERRED**, **UNKNOWN**.
 
 ## 1. The effect — PROVEN (shipped `data/shaders/fx/cloth.fx`, 39,220 B)
@@ -50,8 +58,8 @@ Ripples (`#ifdef RIPPLES_ENABLED`): `cClothRippleTex` sampled twice at `input.Ri
 
 | name | VA | code refs |
 |---|---|---|
-| `cClothSimVertices` (ASCII) | `0x145588880` | none |
-| `ClothSimVertex` (ASCII, 5 occurrences) | `0x145588993`, `0x1455889c3`, `0x145588a03`, `0x145588a1b`, `0x145588a33` | none |
+| `cClothSimVertices` (ASCII) | BN `0x1451e9ee0` | none |
+| `ClothSimVertex` (ASCII) | not in BN's index; the byte-scan addresses are withdrawn | none |
 | `CClothConfig`, `ApplyRenderProperties`, `cClothConstant` | — | **not present in the string table** |
 
 The effect parameter names are resolved through the effect's own RDEF/parameter list at bind time (the

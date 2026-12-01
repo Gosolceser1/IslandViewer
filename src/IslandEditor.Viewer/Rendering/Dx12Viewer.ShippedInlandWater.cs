@@ -136,6 +136,26 @@ public sealed partial class Dx12Viewer
 	private bool ShippedInlandActive => (_inlandRiver != null || _inlandLake != null) && _inlandObjects.Count > 0;
 
 	/// <summary>Builds everything once the water pass and the island's water splines exist.</summary>
+	/// <summary>
+	/// An island without rivers or lakes still needs the engine's sky cube (skyCubeMap, sub_141eae440): the ocean samples
+	/// it everywhere. The cube pass binds through the inland heap, so the heap, the per-frame blocks and the cube are created
+	/// without any river/lake mesh.
+	/// </summary>
+	private void CreateSkyCubeOnlyHeap(ArchiveGameDataSource source)
+	{
+		Dictionary<string, DxbcShader.ConstantBuffer> skyBuffers = new(StringComparer.Ordinal);
+		_inlandHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, InlandHeapSlots, DescriptorHeapFlags.ShaderVisible);
+		_inlandSlotCursor = ShippedGlobalSlots * FrameCount;
+		_inlandObjectConstants = CreateUploadBuffer((ulong)InlandObjectBlockBytes);
+		_inlandWaterBlocks = CreateUploadBuffer((ulong)(InlandWaterBlockBytes * FrameCount));
+		_inlandClusterConstants = CreateUploadBuffer((ulong)InlandObjectBlockBytes);
+		CreateShippedSkyCube(source, skyBuffers);
+		_inlandBuffers = skyBuffers;
+		EnsureShippedFrameResources(skyBuffers);
+		_inlandTableStart = _inlandSlotCursor;
+		_inlandTablesStale = true;
+	}
+
 	private void CreateShippedInlandWater(TerrainMesh terrain)
 	{
 		if (!ShippedInlandRequested)
@@ -152,7 +172,8 @@ public sealed partial class Dx12Viewer
 		using IDisposable timer = Log.Time("shipped.inland.create");
 		if (terrain.WaterSplines is not { Count: > 0 } splines)
 		{
-			Console.WriteLine("shipped  inland: the island declares no water spline; nothing to draw");
+			Console.WriteLine("shipped  inland: the island declares no water spline; nothing to draw - the heap and the sky cube are still created for the ocean");
+			CreateSkyCubeOnlyHeap(source);
 			return;
 		}
 		(FxoDocument Document, FxoEffectFile Effect, string Path)? inland = LoadSingleVariant(source, "water_inland_water");
@@ -165,7 +186,11 @@ public sealed partial class Dx12Viewer
 		BuildInlandObjects(splines);
 		if (_inlandObjects.Count == 0)
 		{
-			Console.WriteLine("shipped  inland: no River/Lake object of this island builds a mesh; nothing to draw");
+			// No river or lake to draw, but the engine's sky cube (skyCubeMap, sub_141eae440) does not depend on
+			// rivers: the ocean samples it on every island. The cube pass binds through this heap, so the heap, the
+			// frame constants and the cube are still created; only the river/lake meshes are skipped.
+			Console.WriteLine("shipped  inland: no River/Lake object of this island builds a mesh; nothing to draw - the heap and the sky cube are still created for the ocean");
+			CreateSkyCubeOnlyHeap(source);
 			return;
 		}
 		Dictionary<string, DxbcShader.ConstantBuffer> buffers = new(StringComparer.Ordinal);
@@ -1140,7 +1165,8 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private void PrepareShippedInlandFrame(float aspect, Matrix4x4 viewProjection)
 	{
-		if (!ShippedInlandActive || _inlandHeap == null || _inlandPreparedSerial == _shippedFrameSerial)
+		// Gated on the heap only: an island without rivers/lakes still draws the sky cube the ocean samples.
+		if (_inlandHeap == null || _inlandPreparedSerial == _shippedFrameSerial)
 		{
 			return;
 		}
@@ -1186,6 +1212,10 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 		PrepareShippedInlandFrame(aspect, viewProjection);
+		if (_inlandObjects.Count == 0)
+		{
+			return;
+		}
 		_commandList.OMSetRenderTargets(rtv, dsv);
 		_commandList.RSSetViewport(new Vortice.Mathematics.Viewport(0, 0, _width, _height));
 		_commandList.RSSetScissorRect(new Vortice.Mathematics.RectI(0, 0, _width, _height));

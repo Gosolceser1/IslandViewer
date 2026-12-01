@@ -127,3 +127,54 @@ def main(argv):
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
+
+def standalone_va_scan(data, sections, extensions):
+    """Maps extension -> [VA] for the standalone extension strings (".dds\0" / u".dds\0")."""
+    found = {}
+    printable = set(range(0x20, 0x7F))
+    for ext in extensions:
+        needle = ext.encode("ascii", "replace")
+        encodings = (("ascii", needle, 1), ("utf16", ext.encode("utf-16-le"), 2))
+        hits = []
+        for _, encoded, width in encodings:
+            start = 0
+            while True:
+                index = data.find(encoded, start)
+                if index < 0:
+                    break
+                start = index + 1
+                before = data[index - width:index] if index >= width else b"\0" * width
+                after = data[index + len(encoded):index + len(encoded) + width]
+                if after != b"\0" * width:
+                    continue
+                if any(byte in printable for byte in before):
+                    continue
+                va = raw_to_va(sections, index)
+                if va is not None:
+                    hits.append(va)
+        found[ext] = sorted(set(hits))
+    return found
+
+
+def refs_to_targets(data, sections, targets, limit_per_target=8):
+    """Instruction references to any of the targets, via regex candidate scan of the executable sections."""
+    import re
+    pattern = re.compile(rb"[\x48\x4c][\x8d\x8b]")
+    hits = {}
+    for section in sections:
+        if not section["execute"]:
+            continue
+        body = data[section["raw"]:section["raw"] + section["raw_size"]]
+        base = section["va"]
+        for match in pattern.finditer(body):
+            offset = match.start()
+            if offset + 7 > len(body):
+                continue
+            va = base + offset
+            if (body[offset + 2] & 0xC7) != 0x05:
+                continue
+            disp = struct.unpack_from("<i", body, offset + 3)[0]
+            target = va + 7 + disp
+            if target in targets and len(hits.get(target, [])) < limit_per_target:
+                hits.setdefault(target, []).append(va)
+    return hits

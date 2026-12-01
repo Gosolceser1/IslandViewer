@@ -1,0 +1,119 @@
+ext	files	bytes	exe_strings	strings_unreferenced	functions	load_request_functions	sample_strings
+.dds	160543	39222297477	21	1	0x141d16800 0x141d18780 0x141dd00d0 0x141dd1d50 0x141e4c9f0 0x141e4cd50 0x141e66650 0x141e739e0 0x141e78050 0x141ebca50 0x141ec11f0 0x141ec3510 0x14276a8d0 0x14276b280 0x14f906fc0		data/graphics/effects/sky/daytimes/panorama_noon_diffuse.dds | data/graphics/effects/sky/daytimes/panorama_noon_specular.dds | data/graphics/effects/water/waves_small_y.dds
+.wem	70997	4448675542	1	0	0x14401b400		%u.wem
+.fxo	56832	9202344272	2	0	0x141e9b240 0x141e9b580 0x141e9c410 0x141e9ca70 0x141e9d350 0x141e9d6e0		.fxo | *.fxo
+.ctt	52547	3621605639	1	0	0x141dcfb40 0x141dd00d0 0x141dd1d50	0x141dcfb40	.ctt
+.tmc	26339	2690519952	1	0	0x141ddc8f0 0x141dde030 0x141dde330	0x141dde030	%ls%d/%d%s%d.tmc
+.rdm	23856	1349965932	4	0	0x141df2d80 0x141dfeca0 0x141e7ec80 0x141e914d0		.rdm | _fusedprop%02d_lod%d.rdm | {}/rdm/{}_decal_detail{:0>2}_lod{}.rdm
+.ifo	10207	48972924	1	0	0x140ca8960 0x140cadec0 0x141dff5a0		.ifo
+.cfg	7928	156481998	1044	1	0x140a6d1a0 0x140a6f1c0 0x140ca6530 0x140ca8960 0x1413f4640 0x1414023e0 0x141cc4080 0x141dedaa0 0x141df5940 0x141e59210 0x141e5ed70 0x141e63e90	0x141e59210	data/graphics/portraits/narrative/campaign_portrait_01/campaign_portra | data/dlc04/graphics/buildings/special/palace/palace_main_building/pala | data/dlc04/graphics/buildings/special/palace/palace_hall_01/palace_hal
+.bfg	7886	317830958	1	0	0x141e59210 0x141e5ed70	0x141e59210	.bfg
+(none)	6953	36025072	0	0			
+.brp	3438	17465765	1	0	0x141e919c0 0x141e91ed0	0x141e91ed0	.brp
+.prp	3419	4230310	4	0	0x140ca8960 0x141c9ea00 0x141dedaa0 0x141df2ef0 0x141dff110 0x141e76ab0 0x141e914d0 0x141e919c0 0x141e91ed0	0x141e91ed0	.prp | data/graphics/props/terrain_props/vegetation/grass/decal_grass_single_ | _fusedprop%02d.prp
+.py	2193	30575715	3	3			Injected by bindings_debug.py | _bootstrap.py)Ú_bootstrap_externalzimportlib._bootstrap_externalz_ | _bootstrap_external.py)r
+.pyc	2151	27262390	0	0			
+.fc	2018	64914725	4	0	0x140173e60 0x140174260 0x140ca8960 0x140cadec0 0x140d57680		.fc | .fc file exists<br>\n | .fc file does not exist<br>\n
+.xml	1994	811128586	30	1	0x1400a3ac0 0x1400a5160 0x1400a7310 0x1400e0db0 0x1403527c0 0x140352920 0x1408f1ff0 0x1415f8cb0 0x141c3f7b0 0x141d51e90 0x141d57d80 0x141dd5f60 0x141dd6890 0x141dedaa0 0x141dfc590 0x141e55bb0 0x141e8ee40 0x142047740 0x1420487f0 0x144021ea0 0x144029540 0x14402bb20	0x141e55bb0 0x141e8ee40	.xml | data/config/export/main/asset/assets.xml | data/config/gui/texts_german.xml
+.png	994	677637951	45	0	0x1400b7960 0x1400e2860 0x1403cc520 0x140886ef0 0x140a6d1a0 0x140a6f1c0 0x140e37360 0x140e5db80 0x141177b00 0x141c612b0 0x141c89cd0 0x141d0b970 0x141d0ccf0 0x141df8210 0x141e66650 0x141e697d0 0x141e739e0 0x141e7c5e0 0x14276b280 0x142842b10 0x14285c5c0 0x142a1bed0 0x142a3c030 0x142a3cad0 0x142af3c50 0x142af95c0 0x142e06480		icon.png | banner.png | data/graphics/ui/appicons/anno7.png
+.json	904	181341098	10	2	0x1400aae40 0x1400b72b0 0x1400b7960 0x1400bc430 0x1403b56c0 0x140530130 0x140531ec0 0x140533290 0x140536000 0x140536af0 0x14053a1f0 0x14053b500 0x14053c480 0x140544890 0x140549bf0 0x14054dd90 0x140550260 0x140551570 0x14057d0c0 0x1405ad160 0x1405ae470 0x140f522d0 0x140f5cfe0		activations.json | modinfo.json | modinfo.json of {} has errors
+.data	695	5716799986	5	1	0x140288470 0x14072f230 0x1411763e0		d.data | rd3d.data | gamedata.data
+.rdp	307	54715740	0	0			
+.a7minfo	301	625331	1	0	0x1411710e0 0x141188cf0	0x141188cf0	.a7minfo
+.a7m	301	418614138	1	0	0x1411710e0 0x141188cf0	0x141188cf0	.a7m
+.a7me	258	169564	0	0			
+.txt	246	40662347	10	1	0x1400813a0 0x14030ada0 0x1403e5eb0 0x14075a790 0x140a8a0b0 0x140c608a0 0x141f636c0		data/config/game/vanilla.txt | RawSyncTraces.txt | .txt
+.dectest	143	4451447	0	0			
+.a7tinfo	93	199972	1	1			s.a7tinfo
+.a7te	93	2532946	0	0			
+.a7t	93	68288722	1	0	0x140263a60 0x14072f8c0 0x140a719d0 0x140a71a50 0x141179dc0 0x14117a9b0 0x1411892f0 0x1411898b0	0x1411892f0	.a7t
+.bk2	92	10687019600	1	0	0x141ebd920 0x144228d30		.bk2
+.fx	89	1357107	74	5	0x1400a5160 0x141c3f7b0 0x141cb6f40 0x141d84940 0x141d8a0f0 0x141d8a4d0 0x141d8d020 0x141d8d180 0x141d90840 0x141d93740 0x141d9c120 0x141d9e580 0x141d9f240 0x141da0540 0x141da1ba0 0x141da3ee0 0x141da43d0 0x141da7280 0x141da8aa0 0x141daa270 0x141dafaf0 0x141db2370 0x141dc8010 0x141dd3290 0x141de8470 0x141de8900 0x141ded750 0x141e3ad00 0x141e4a340 0x141e68d40 0x141e697d0 0x141e705c0 0x141e75ef0 0x141e76f30 0x141e7acc0 0x141e8ee40 0x141e9b040 0x141ec4c30 0x141ee3930	0x141e7acc0 0x141e8ee40	.fx | data\shaders\fx\cloth.fx | data\shaders\fx\billboard.fx
+.fxh	67	927294	21	1	0x1400a5160 0x141d860b0 0x141d88a70 0x141d89a10 0x141d8be80 0x141d8c890 0x141d8cda0 0x141d94b90 0x141d964a0 0x141d99f50 0x141d9e580 0x141da0540 0x141da2490 0x141da3c70 0x141da4f80 0x141daa270 0x141e44a90 0x141e66650 0x141e97d00 0x141e99440 0x141e9b040 0x141e9df20		.fxh | #include"intrinsics_dx.fxh"\n | data/shaders/include/constants_inland_water.fxh
+.bnk	59	568273175	3	0	0x14401b400 0x1449e9a10 0x1449e9b20 0x1449e9c00 0x1449e9d00 0x1449eb9b0 0x1449ebaa0 0x1449ebbc0 0x1449ebcb0 0x144a0cb90		.bnk | %u.bnk
+.js	35	1816338	0	0			
+.lua	31	21304	8	0	0x1400e12e0 0x1400e3970 0x1407633e0 0x140f52a50 0x140f54540 0x140f54b20 0x140f58f40 0x140f5c070 0x1415f3f20 0x144091810		data/script/benchmark/benchmark.lua | .lua | data/config/game/banana.lua
+.portraitcamleft	30	4144	0	0			
+.ani	30	3640322	1	0	0x141d0ccf0		.ani
+.portraitcamright	27	3932	0	0			
+.portraitcam	26	3432	0	0			
+.pem	25	756954	1	0			/../cert.pem
+.exe	21	2989056	18	4	0x1400d3ca0 0x1415f9a20 0x141600f40 0x1416011f0 0x1416013a0 0x141d457b0 0x141eb11b0 0x141f636c0 0x14404cdd0 0x14404d690 0x1443f94e8 0x144b9c4d4		.exe | cmd.exe | C:\Program Files (x86)\Microsoft Visual Studio 11.0\Common7\IDE\devenv
+.ttf	18	21357068	0	0			
+.css	18	100203	0	0			
+.bin	17	31199946	5	2	0x1400a3ac0 0x140173e60 0x140174260 0x1401b5210 0x141f6dff0		/lang.lm.bin | export.bin | report.bin
+.html	16	716813	2	0			/index.html | .html
+.less	14	19401	0	0			
+.gif	14	6511	2	1			.gif | img/lazycat.gif
+.checksum	14	448	1	0	0x1400e01a0		.checksum
+.pfx	12	11002	3	0	0x141d9f4c0 0x141e85590	0x141e85590	data/config/engine/posteffects/post/default_post_gui.pfx | data/config/engine/posteffects/post/default.pfx | data/config/engine/posteffects/*.pfx
+.fxb	12	92576	0	0			
+.md	9	323223	0	0			
+.rst	8	83302	0	0			
+.bik	8	15949912	1	0	0x141ebd920 0x144228d30		.bik
+.au	8	129226	0	0			
+.0	6	8820	104	81	0x140235330 0x1403b28c0 0x1408f70d0 0x141d45e50 0x141fc6fd0 0x144052c10 0x1440852b0 0x1441a92a0 0x144376130 0x1444beb50 0x1444bf130 0x1444cf820 0x1445d0da0 0x1445d0f70 0x14461af90 0x14461cb20 0x14461d9a0 0x14461e990 0x14462dde0 0x144647db0 0x144649f80 0x14465a8b0 0x14465c150 0x1446c7990 0x1446ca860 0x1446cd040 0x1446d7230 0x1446d8340 0x144742b10 0x1447b1470 0x1448630b0 0x14491e090		.0 | Chunky upload is not supported by HTTP 1.0 | HTTP/1.0 proxy connection set to keep alive!\n
+.zip	5	2047	8	2	0x1400b53f0 0x1400b72b0 0x14012c250 0x14012dea0 0x1403ad6a0 0x1403e5eb0		.zip | _Sent.zip | {}_{}_{}_Partialreport.zip
+.wav	5	66772	0	0			
+.ttc	5	24461806	0	0			
+.mem_bnk	5	196341	0	0			
+.aiff	5	67360	0	0			
+.pck	4	91389	0	0			
+.def	4	16304	0	0			
+.bat	4	1241	2	0	0x141601080 0x1443f94e8		.bat | %S/Tools/ToolOne/launch.bat -startGUID %d
+.woff2	3	168236	0	0			
+.woff	3	207988	0	0			
+.svg	3	1820802	1	0			.svg
+.map	3	0	0	0			
+.eot	3	371410	0	0			
+.aifc	3	13926	0	0			
+.whl	2	1706875	0	0			
+.vbs	2	494	0	0			
+.pickle	2	22794	0	0			
+.ini	2	2605	4	0	0x1400df8a0 0x140a71800 0x140f519a0 0x141f636c0		engine.ini | data/config/debug/bloomberg/bloomberg_settings.ini | bloomberg_settings.ini
+.gitignore	2	15	0	0			
+.eslintrc	2	249	0	0			
+.db	2	38960	2	0	0x1400e0db0		maindata/checksum.db | maindata/file.db
+.dat	2	305856	1	0	0x141fccff0		data/config/engine/imageinfos/imageinfos.dat
+.csv	2	600929	0	0			
+.yml	1	62	0	0			
+.xbm	1	288	0	0			
+.webp	1	432	0	0			
+.voc	1	63	0	0			
+.types	1	49954	0	0			
+.tmpl	1	141	0	0			
+.tiff	1	1326	0	0			
+.tar	1	435200	0	0			
+.sp	1	409	0	0			
+.sndt	1	129	0	0			
+.sgi	1	1967	0	0			
+.sample	1	2316	0	0			
+.ras	1	1056	0	0			
+.pyw	1	587	0	0			
+.pypredef	1	827	0	0			
+.ps1	1	1421	0	0			
+.ppm	1	781	0	0			
+.portraitcamlef	1	132	0	0			
+.pgm	1	269	0	0			
+.pbm	1	41	0	0			
+.params	1	177	1	0	0x1446b45e0		feat.params
+.out	1	1501	0	0			
+.jpg	1	543	6	1	0x140004630 0x1400b7960 0x14075a790		icon.jpg | banner.jpg | .jpg
+.ico	1	19790	0	0			
+.icns	1	57435	0	0			
+.hcom	1	256	0	0			
+.g	1	1994	11	1	0x141c8ea80 0x141c95780 0x141ca2c40 0x141cf7f60 0x141ecd7f0 0x141f05280 0x141fc9410 0x144744290		<%s.g%05d> | .g* | Color%d.g
+.fish	1	2486	0	0			
+.exr	1	2635	0	0			
+.dll	1	287417	83	62	0x1415f9cf0 0x141d07980 0x141d0e410 0x141d21a80 0x141d457b0 0x141fa5380 0x144047bb0 0x1440515b0 0x1440838e0 0x144083b40 0x144091810 0x1443d5148 0x1443d5e8c 0x1443fb0c4 0x144a40740 0x144a9b5c0 0x159103c00		kernel32.dll | api-ms-win-core-synch-l1-2-0.dll | mscoree.dll
+.dict	1	3401298	1	1			/lang.dict
+.ctypes	1	302	0	0			
+.csh	1	1313	0	0			
+.crl	1	636	1	0			d.crl
+.bmp	1	1162	1	0	0x141c44f20 0x141c89cd0		.bmp
+.aif	1	61696	0	0			
+.a6cam	1	6764	0	0			
+.8svx	1	110	0	0			
+.3	1	1656	10	1	0x1440418a0 0x14404e9d0 0x144054530 0x14408fd90 0x1446593f0 0x14465a8b0 0x14465c150 0x1446c5a90 0x14476d810 0x144938c10 0x14495a640		TLSv1.3 | failed setting TLS 1.3 cipher suite: %s | TLS 1.3 cipher selection: %s\n
+.2	1	20009	13	7	0x140076d80 0x14007e480 0x14007fd40 0x1407357a0 0x142af95c0 0x14465a8b0 0x14465c150 0x1446d7ec0		TLSv1.2 | DTLSv1.2 | at least (D)TLS 1.2 needed in Suite B mode
+.1	1	23	24	5	0x141cdee10 0x144039f90 0x14403be50 0x14403c920 0x1440405d0 0x144056b10 0x14421ef10 0x1442940e0 0x1444beb50 0x1444bf130 0x1445d0da0 0x1445d0f70 0x14461af90 0x14461c8e0 0x14461d9a0 0x14461e990 0x14462dde0 0x1446593f0 0x14465a8b0 0x14465b720 0x14465c150 0x1446bba30 0x14474cbd0 0x1448cc140 0x1448ccbd0 0x1448d0b00 0x14491e090 0x14498da80 0x144b957b0 0x144b974d0 0x158c71840		127.0.0.1 | .1 | Forcing HTTP/1.1 for NTLM

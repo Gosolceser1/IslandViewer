@@ -1268,6 +1268,17 @@ public sealed partial class Dx12Viewer
 	private void WriteInlandWaterBlocks()
 	{
 		IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> layout = _inlandBuffers!;
+		// Sky-cube-only heap (no river/lake on this island): no shader of this heap reflects cbOceanFFT/cbWater, so there is
+		// no consumer to write for. The ocean and terrain fill their own copies through their own layouts.
+		if (!layout.ContainsKey("cbOceanFFT") && !layout.ContainsKey("cbWater"))
+		{
+			if (!_inlandInfoReported)
+			{
+				_inlandInfoReported = true;
+				Console.WriteLine($"shipped  inland: no inland pass on this island - the heap's shaders ({string.Join(", ", layout.Keys.Order(StringComparer.Ordinal))}) read no cbOceanFFT/cbWater, so none is written");
+			}
+			return;
+		}
 		Span<byte> blocks = _inlandWaterBlocks!.Map<byte>(0, InlandWaterBlockBytes * FrameCount);
 		Span<byte> frameBlock = blocks.Slice(_frameIndex * InlandWaterBlockBytes, InlandWaterBlockBytes);
 		frameBlock.Clear();

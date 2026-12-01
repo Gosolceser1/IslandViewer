@@ -52,7 +52,7 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 | Underwater objects | `underwater.fx` Underwater, positions generated at run time (class 9) | - | MISSING: generator not traced |
 | Prop visibility (building damping) | gameplay PROPGRID_MODIFY (0x7b) | cPropBlurredVisibilityTex | APPROXIMATE: uploaded from the island's PropVisibilityGrid; gameplay writes not modelled |
 | Undiscovered mask | gameplay discovery | cUndiscoveredMask | EXACT for a fully discovered map (null view -> coverage 0) |
-| Shadow map + taps | shadow pass; `psShadow2Obj(8,10)` offsets `cShadowSampleOffsets` | cShadowMap | UNKNOWN offsets (runtime state, writer not found) |
+| Shadow map + taps | shadow pass; `psShadow2Obj(8,10)` offsets `cShadowSampleOffsets` | cShadowMap | EXACT: 16 Poisson offsets / map size, writer `0x141ea0830` |
 
 ## C. Constants
 
@@ -61,7 +61,7 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 | cbOceanFFT, cbHeightMapInit | ambient A1 + exe constants (PatchLength 4096, x1e-8, x10 seed) | EXACT |
 | cbWater colours/depths | ambient A1 | EXACT |
 | cbWaterPhysicalWaves | `sub_141ec5e50` | EXACT formula |
-| cbOceanFFTPerCall (patch origin, cUVBase) | `0x141d1af35..` | CLOSE: cascade extent (watermgr+0x1fc) not recovered; dry-patch cull predicate NOT FOUND |
+| cbOceanFFTPerCall (patch origin, cUVBase) | `0x141d1af35..` | CLOSE: root, quadtree, seams recovered (section below); per-patch cull not reproduced |
 | cWaterQuality | gameplay pollution | APPROXIMATE: 1 (clean), writer NOT FOUND |
 | cWaterCausticsOffset, cWaterInfoDebugMode | writers not traced | UNKNOWN (0) |
 | cWindDirection | A2 | APPROXIMATE |
@@ -71,8 +71,8 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 1. A1: the ambient document enumeration (which document the engine picks per session/region).
 2. A2: live wind when `<WindDirection>` is absent (weather +0x2C/+0x30; obfuscated writer).
 3. B: underwater object position generator (`underwater.fx`, class 9).
-4. B: `cShadowSampleOffsets` writer.
-5. C: ocean cascade extent (watermgr+0x1fc) and dry-patch predicate.
+4. ~~B: `cShadowSampleOffsets` writer~~ done: `0x141ea0830` (commit 45bbbae).
+5. ~~C: ocean cascade extent and dry-patch predicate~~ done: section "Ocean patch cascade".
 6. C: `cWaterQuality`, `cWaterCausticsOffset` writers.
 7. A12: waterfall/spray config fields and effect start time.
 8. B: cluster flow expand pass and per-cluster maps.

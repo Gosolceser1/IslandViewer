@@ -53,6 +53,7 @@ public sealed partial class Dx12Viewer
 	private (int Start, int Count)[] _oceanSetRanges = [];
 	private int _oceanPatchesSkipped;
 	private int _oceanPatchesCulled;
+	private double _oceanPatchLogTime = double.NegativeInfinity;
 
 	private static float[] Decode(string hex)
 	{

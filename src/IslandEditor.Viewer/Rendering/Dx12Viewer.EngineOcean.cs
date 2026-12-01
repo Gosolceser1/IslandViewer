@@ -545,6 +545,12 @@ public sealed partial class Dx12Viewer
 		{
 			Log.Omission("RO-OCEAN", "ocean.patch.capacity", $"engine ocean: {_oceanPatchesSkipped} leaf patch(es) past the viewer upload capacity {OceanPatchCapacity} not drawn this frame");
 		}
+		double oceanNow = _overlayClock.Elapsed.TotalSeconds;
+		if (oceanNow - _oceanPatchLogTime >= 5.0)
+		{
+			_oceanPatchLogTime = oceanNow;
+			Console.WriteLine(FormattableString.Invariant($"engine ocean: frame patches - root size {extent:0} m, {_oceanPatches.Count} leaf draw(s), {_oceanPatchesCulled} record(s) culled by the view box (sub_141ec6e50 -> sub_141fb4b90), eye ({eye.X:0}, {eye.Y:0}, {eye.Z:0})"));
+		}
 		if (!_oceanGridReported)
 		{
 			_oceanGridReported = true;

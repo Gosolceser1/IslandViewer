@@ -62,10 +62,11 @@ public static partial class TerrainBuilder
 					: $"  ->  {tally.Drawn} chunk(s) drawn over {tally.FilledTiles} tile(s) the finer levels left empty" +
 					  (tally.ClippedTriangles > 0 ? $" ({tally.ClippedTriangles:N0} clipped triangle(s))" : "") +
 					  $", {tally.SkippedCovered} chunk(s) skipped (finer geometry covers the whole node)"));
-			if (s.occupied.Count >= s.nodeCellsX * s.nodeCellsZ)
-			{
-				break;
-			}
+			// No early stop when the finer levels cover every tile: the coarse levels still have to be read, because the live
+			// terrain (CreateTerrainQuadNode 0x141de21d0) draws a coarse node with its own chunk and its own bake when the LOD
+			// error allows it. Stopping here left only finest-level chunks, so every coarse node was split into its fine chunks
+			// and ran the 763-slice bake pool dry (pale holes when zoomed out, 2026-11-30 campaign_colony01_prologue).
+			// AppendChunk still skips a coarse chunk for the merged mesh when finer geometry covers its node.
 		}
 	}
 

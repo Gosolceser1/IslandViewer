@@ -83,13 +83,14 @@ public static class WaterSettings
 				string a = Path.GetFileNameWithoutExtension(element.Island);
 				string b = Path.GetFileNameWithoutExtension(island.BundlePath);
 				if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)
-					&& string.Equals(element.Island.Replace('\\', '/'), island.BundlePath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase))
+					&& string.Equals(element.Island.Replace('\\', '/'), island.BundlePath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)
+					&& element.CellX == sessionPlacement.CellX && element.CellZ == sessionPlacement.CellZ)
 				{
 					continue;
 				}
-				if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+				if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase) && element.CellX == sessionPlacement.CellX && element.CellZ == sessionPlacement.CellZ)
 				{
-					// Same island name, different path spelling; do not composite the current block twice.
+					// The selected island's own placement (same name and position); do not composite its block twice.
 					continue;
 				}
 				try
@@ -97,7 +98,7 @@ public static class WaterSettings
 					IslandWater water = IslandSceneLoader.ReadWater(source, profile, element.Island);
 					if (water.Infos != null || water.Flow != null)
 					{
-						(sessionLayers ??= []).Add(new SessionWaterLayer(water.Infos, water.Flow, element.CellX, element.CellZ));
+						(sessionLayers ??= []).Add(new SessionWaterLayer(water.Infos, water.Flow, element.CellX, element.CellZ, element.Rotation90, element.Island));
 					}
 				}
 				catch (Exception exception) when (exception is InvalidDataException or IOException or IndexOutOfRangeException or ArgumentException)

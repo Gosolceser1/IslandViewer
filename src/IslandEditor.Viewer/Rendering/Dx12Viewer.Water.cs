@@ -416,7 +416,7 @@ public sealed partial class Dx12Viewer
 							.CopyTo(flowPixels.AsSpan(y * flowWidth * 4, flow.Width * 4));
 					}
 				}
-				int flowLayers = 0;
+				int flowLayers = 0, flowRotatedSkipped = 0, flowOutsideSkipped = 0;
 				if (_waterPlane?.SessionLayers is { } layers && _waterPlane is { } waterPlane)
 				{
 					foreach (SessionWaterLayer layer in layers)
@@ -425,10 +425,20 @@ public sealed partial class Dx12Viewer
 						{
 							continue;
 						}
+						if (layer.Rotation90 % 4 != 0)
+						{
+							// Element/Rotation90 is read, but the turn direction and pivot of a rotated block are not decoded:
+							// pasting it unrotated or with a guessed turn would put another island's coast in the wrong place.
+							flowRotatedSkipped++;
+							continue;
+						}
 						int originX = (int)MathF.Round((layer.CellX - waterPlane.SessionCellX) * 0.5f);
 						int originZ = (int)MathF.Round((layer.CellZ - waterPlane.SessionCellZ) * 0.5f);
 						if (originX < 0 || originZ < 0 || originX >= flowWidth || originZ >= flowHeight)
 						{
+							// The viewer's world starts at the selected island; the engine's grid starts at the session origin,
+							// so a placement below/left of the island has no cell in this grid.
+							flowOutsideSkipped++;
 							continue;
 						}
 						int copyWidth = Math.Min(layerGrid.Width, flowWidth - originX);
@@ -441,7 +451,7 @@ public sealed partial class Dx12Viewer
 						flowLayers++;
 					}
 				}
-				Console.WriteLine($"water    cWaterFlowMap session grid {flowWidth}x{flowHeight} at 2 WS/cell from .a7tinfo MapTemplate/Size {flowSessionWidth}x{flowSessionHeight}, fill (127,127,255,0), island block at local (0,0), {flowLayers} other session island layer(s) (0x141d18ed3)");
+				Console.WriteLine($"water    cWaterFlowMap session grid {flowWidth}x{flowHeight} at 2 WS/cell from .a7tinfo MapTemplate/Size {flowSessionWidth}x{flowSessionHeight}, fill (127,127,255,0), island block at local (0,0), {flowLayers} other session island layer(s) (0x141d18ed3); NOT PASTED: {flowRotatedSkipped} rotated placement(s) (Rotation90 turn not decoded), {flowOutsideSkipped} placement(s) below/left of the selected island (no cell in this island-origin grid)");
 			}
 			else
 			{
@@ -813,7 +823,7 @@ public sealed partial class Dx12Viewer
 						.CopyTo(pixels.AsSpan(y * infoWidth * 4, grid.Width * 4));
 				}
 			}
-			int sessionLayers = 0;
+			int sessionLayers = 0, infoRotatedSkipped = 0, infoOutsideSkipped = 0;
 			if (_waterPlane?.SessionLayers is { } layers && _waterPlane is { } waterPlane)
 			{
 				foreach (SessionWaterLayer layer in layers)
@@ -822,10 +832,20 @@ public sealed partial class Dx12Viewer
 					{
 						continue;
 					}
+					if (layer.Rotation90 % 4 != 0)
+					{
+						// Element/Rotation90 is read, but the turn direction and pivot of a rotated block are not decoded:
+						// pasting it unrotated or with a guessed turn would put another island's coast in the wrong place.
+						infoRotatedSkipped++;
+						continue;
+					}
 					int originX = (int)MathF.Round((layer.CellX - waterPlane.SessionCellX) * 0.5f);
 					int originZ = (int)MathF.Round((layer.CellZ - waterPlane.SessionCellZ) * 0.5f);
 					if (originX < 0 || originZ < 0 || originX >= infoWidth || originZ >= infoHeight)
 					{
+						// The viewer's world starts at the selected island; the engine's grid starts at the session origin,
+						// so a placement below/left of the island has no cell in this grid.
+						infoOutsideSkipped++;
 						continue;
 					}
 					int copyWidth = Math.Min(layerGrid.Width, infoWidth - originX);
@@ -838,7 +858,7 @@ public sealed partial class Dx12Viewer
 					sessionLayers++;
 				}
 			}
-			Console.WriteLine($"water    cWaterInfoMap session grid {infoWidth}x{infoHeight} at 2 WS/cell from .a7tinfo MapTemplate/Size {sessionWidth}x{sessionHeight}, fill (1,1,0,0), island block {grid.Width}x{grid.Height} at local (0,0), {sessionLayers} other session island layer(s) (0x141d18d70)");
+			Console.WriteLine($"water    cWaterInfoMap session grid {infoWidth}x{infoHeight} at 2 WS/cell from .a7tinfo MapTemplate/Size {sessionWidth}x{sessionHeight}, fill (1,1,0,0), island block {grid.Width}x{grid.Height} at local (0,0), {sessionLayers} other session island layer(s) (0x141d18d70); NOT PASTED: {infoRotatedSkipped} rotated placement(s) (Rotation90 turn not decoded), {infoOutsideSkipped} placement(s) below/left of the selected island (no cell in this island-origin grid)");
 		}
 		else
 		{

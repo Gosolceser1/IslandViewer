@@ -50,7 +50,7 @@ internal sealed class SessionDayTime
 	/// </summary>
 	internal readonly record struct SessionPlacement(string Map, int Width, int Height, int CellX, int CellZ);
 
-	internal readonly record struct SessionElement(string Island, int CellX, int CellZ);
+	internal readonly record struct SessionElement(string Island, int CellX, int CellZ, int Rotation90);
 
 	internal SessionPlacement? PlacementOf(string islandBundlePath)
 	{
@@ -225,9 +225,13 @@ internal sealed class SessionDayTime
 				int elementX = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(elementPosition.Content[..4]);
 				int elementZ = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(elementPosition.Content[4..8]);
 				string key = island.Replace('\\', '/');
-				if (!elements.Any(element => string.Equals(element.Island, key, StringComparison.OrdinalIgnoreCase)))
+				// Element/Rotation90: one byte, quarter turns (SessionAudit). A session may place the same island file more
+				// than once (campaign_prologue_colony01 places prologue_deco, m_06 and s_02 twice each), so a placement is
+				// keyed by file + position, not by file alone.
+				int rotation = node.Attribute("Rotation90") is { } rotationAttribute && rotationAttribute.Content.Length == 1 ? rotationAttribute.Content[0] : 0;
+				if (!elements.Any(element => string.Equals(element.Island, key, StringComparison.OrdinalIgnoreCase) && element.CellX == elementX && element.CellZ == elementZ))
 				{
-					elements.Add(new SessionElement(key, elementX, elementZ));
+					elements.Add(new SessionElement(key, elementX, elementZ, rotation));
 				}
 			}
 			if (_sizeOfMap.TryGetValue(map, out (int Width, int Height) size)

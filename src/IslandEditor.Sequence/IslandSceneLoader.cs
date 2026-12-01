@@ -439,7 +439,9 @@ public static class IslandSceneLoader
 			{
 				return;
 			}
-			if (value.EndsWith(".psd", StringComparison.OrdinalIgnoreCase))
+			// Every authoring texture name (.psd / .png / .tga) ships as <stem>_N.dds - the engine texture resolver's rule
+			// (EngineTextureResolver, 0x141ebca50) - so none of them is looked up by its literal name.
+			if (value.EndsWith(".psd", StringComparison.OrdinalIgnoreCase) || value.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || value.EndsWith(".tga", StringComparison.OrdinalIgnoreCase))
 			{
 				if (AddMipChainResolved(source, value[..^4], region, files, seen, mipStems) == 0 && seen.Add(value))
 				{

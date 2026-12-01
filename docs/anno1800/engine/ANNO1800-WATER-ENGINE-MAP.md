@@ -167,3 +167,14 @@ P+0x4c..+0x5c is first filled by `sub_141d157b0` from the 0x14-byte block that `
   - Session cell = (int)World >> 1. The write is skipped if it lands outside the grid.
 - Rotation (`Element/Rotation90`) is therefore carried only by that matrix. For an unrotated placement the rule reduces to a 1:1 cell paste at CellX/2, which is what the viewer does. NOT FOUND: the setter that builds +0x44..+0x58 (and its inverse at +0x5c..+0x70) from Position + Rotation90. A disp8 store scan of 0x141dc0000..0x141df0000 hit only vertex-UV and bake-descriptor code. The viewer skips rotated placements and counts them.
 - Session islands, `campaign_prologue_colony01`: 15 elements, 14 placed, the selected island at 680:504. Three files are placed twice (prologue_deco, colony01_m_06, colony01_s_02). Their terrain is not loaded, so their coast surf and shallow data show on empty sea.
+
+## Surf (physical waves) simulation lifecycle (decoded 2026-12-01)
+
+- `sub_141ec4e80` (per-frame ocean update) calls `sub_141ec5e50` every frame. That call computes the window, the previous origin and the cell shift, and uploads `cSettings0/1` (0x20 bytes). It also flips watermgr+0x1f8.
+- `sub_141ec5410` is the step gate:
+  - t = [[0x1462bc7d0]+0x4d60]+0x34 / [0x14550df10] (game ms → s).
+  - It steps when `[[0x1462bc820]+0xb4] & 2` is set, or when t − [+0x18c] > [0x14550d508] (1/30) / N, with N = int [[0x1462bc5e0]+0x70]. The ZDX ctor `sub_141cd0d80` sets N = 1 (`MOV dword [rcx+0x70],1` at 0x141cd0df4), so the default is 30 steps per second of game time.
+  - On a step: +0x190 = 1, +0x18c = t, and the packed slots at +0x194 rotate (read = previous write, write = the other).
+- `sub_141ec5540` dispatches `csPhysicalWaves` only on step frames and only when not paused (+0x388) and enabled (settings +0xf5). It runs once per view in the view list (`sub_141cdd150`) with (N+7)/8 groups per axis, reading slot (+0x194 & 3) and writing slot ((+0x194 >> 2) & 3) of the two buffer pairs at watermgr +0xd0 / +0xd8.
+- Surf map format: engine enum 0x1b = `RF_R16G16B16A16F` (name→enum map `sub_141eeb3a0`).
+- Viewer before this fix: it stepped on **every rendered frame** (100–160 per second, 3–5× the engine rate). Now it steps by the decoded rule, reading the interval from the exe. INFERRED: which slot the surface binds between steps; the viewer keeps both slots on the newest state.

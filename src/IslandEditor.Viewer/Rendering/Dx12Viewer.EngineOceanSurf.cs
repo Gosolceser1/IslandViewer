@@ -415,8 +415,20 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
+		// sub_141ec5e50 runs every frame (window, previous origin, cSettings), so the settings are written every frame.
 		WriteOceanSurfSettings(frame);
+		// sub_141ec5410: the simulation steps only when game time t ([[0x1462bc7d0]+0x4d60]+0x34 / 1000) has moved past the last
+		// step by more than [0x14550d508] (1/30 s) / N, N = [[0x1462bc5e0]+0x70] (1 from the ZDX ctor, MOV [rcx+0x70],1 at
+		// 0x141cd0df4); only then is +0x190 set so sub_141ec5540 dispatches. A paused or frozen clock never steps.
+		double interval = OceanSurfStepInterval();
+		if (double.IsNaN(interval) || (_oceanSurfLastStep is double last && SceneSeconds - last <= interval && SceneSeconds >= last))
+		{
+			return;
+		}
+		_oceanSurfLastStep = SceneSeconds;
+		_oceanSurfSteps++;
 		ID3D12Resource readState = frame == 0 ? _oceanSurfState0 : _oceanSurfState1;
+		ID3D12Resource readNormal = frame == 0 ? _oceanSurfNormal0 : _oceanSurfNormal1;
 		ID3D12Resource writeState = frame == 0 ? _oceanSurfState1 : _oceanSurfState0;
 		ID3D12Resource writeNormal = frame == 0 ? _oceanSurfNormal1 : _oceanSurfNormal0;
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
@@ -435,15 +447,58 @@ public sealed partial class Dx12Viewer
 			}
 		}
 		_commandList.Dispatch((uint)(OceanSurfEdge / 8), (uint)(OceanSurfEdge / 8), 1);
+		// sub_141ec5410 rotates the slots on each step (read = previous write, write = the other), and between steps the
+		// surface keeps the same maps. The viewer's ocean tables bind the maps per swap-chain slot, so the step's result is
+		// copied into the other parity too: both slots then show the newest state on every frame until the next step, and
+		// the next step still reads the newest state (INFERRED: which slot the engine surface binds between steps).
+		TransitionOceanSurf(writeState, ResourceStates.CopySource);
+		TransitionOceanSurf(writeNormal, ResourceStates.CopySource);
+		TransitionOceanSurf(readState, ResourceStates.CopyDest);
+		TransitionOceanSurf(readNormal, ResourceStates.CopyDest);
+		_commandList.CopyResource(readState, writeState);
+		_commandList.CopyResource(readNormal, writeNormal);
 		// The surface samples both maps from every stage, so they rest in the combined read state.
 		TransitionOceanSurf(writeState, OceanSurfReadState);
 		TransitionOceanSurf(writeNormal, OceanSurfReadState);
+		TransitionOceanSurf(readState, OceanSurfReadState);
+		TransitionOceanSurf(readNormal, OceanSurfReadState);
 		if (!_oceanSurfReported)
 		{
 			_oceanSurfReported = true;
 			Vector2 origin = OceanSurfWindowOrigin();
 			Console.WriteLine($"engine ocean: csPhysicalWaves dispatched {OceanSurfEdge / 8}x{OceanSurfEdge / 8} groups (8x8 block), window {OceanSurfWindowMetres} m at ({origin.X:0.###}, {origin.Y:0.###}), frame {frame} -> state parity {1 - frame}");
 		}
+	}
+
+	private double? _oceanSurfLastStep;
+	private long _oceanSurfSteps;
+	private static double? _oceanSurfStepInterval;
+
+	/// <summary>
+	/// The surf step interval from Anno1800.exe: [0x14550d508] / N, N = the imm32 of MOV dword [rcx+0x70], N at 0x141cd0df4
+	/// (C7 41 70 imm32). NaN when either read fails (then the step is skipped and NF-ENGINE-CONSTANT says why).
+	/// </summary>
+	private static double OceanSurfStepInterval()
+	{
+		if (_oceanSurfStepInterval is double cached)
+		{
+			return cached;
+		}
+		float numerator = IslandEditor.Core.Games.EngineConstant.Float(0x14550d508, "OceanSurfStepSeconds");
+		byte[]? code = IslandEditor.Core.Games.GameExecutable.Anno1800?.Read(0x141cd0df4, 7, out _);
+		double interval;
+		if (code is [0xC7, 0x41, 0x70, ..] && System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(code.AsSpan(3, 4)) is int n and > 0)
+		{
+			interval = numerator / n;
+			Console.WriteLine(FormattableString.Invariant($"engine ocean: csPhysicalWaves steps every {interval:0.#####} s of game time ([0x14550d508] {numerator:0.#####} / N {n} from 0x141cd0df4; sub_141ec5410), not every frame"));
+		}
+		else
+		{
+			Log.NotFound("NF-ENGINE-CONSTANT", "OceanSurfStepDivisor", "0x141cd0df4 is not MOV dword [rcx+0x70], imm32 - the surf step divisor cannot be read, so the surf simulation does not step");
+			interval = double.NaN;
+		}
+		_oceanSurfStepInterval = interval;
+		return interval;
 	}
 
 	private void TransitionOceanSurf(ID3D12Resource resource, ResourceStates after)

@@ -34,6 +34,7 @@ public static class FormatHandlers
 {
 	private static readonly GameId[] Both = [GameId.Anno1800, GameId.Anno117];
 	private static readonly GameId[] Only1800 = [GameId.Anno1800];
+	private static readonly GameId[] Only117 = [GameId.Anno117];
 
 	public static IReadOnlyList<FormatHandler> All { get; } =
 	[
@@ -57,7 +58,8 @@ public static class FormatHandlers
 		new("PHX document", ["(none)"], "binary 50485843", ReadDepth.Partial, "IslandEditor.Sequence.PhxReader", "PHX templates (partial)", Both),
 		new("XML document", [".xml", ".a7me", ".a7te"], "XML/text", ReadDepth.Partial, "per-document readers (assets, ambient, underwater, session, editor level)", "documents the viewer consumes; others unread", Both),
 		new("Engine settings", [".ini"], "text", ReadDepth.Full, "IslandEditor.Core.Games.EngineIni", "engine.ini quality presets", Both),
-		new("Info file", [".ifo"], "XML/text", ReadDepth.AuditOnly, "IslandFileAudit / IslandReferenceAudit", "counted only", Both),
+		new("Info file", [".ifo"], "XML/text", ReadDepth.Header, "IslandEditor.Viewer.ModelInfoBounds (Anno 1800 only)", "Anno 1800: BoundingBox Position/Rotation/Extents parsed; the shipped Extents equal the mesh half-extents on 105/105 compared models (2026-11-30); which engine consumer reads them is NOT traced", Only1800),
+		new("Info file (Anno 117)", [".ifo"], "XML/text", ReadDepth.AuditOnly, "IslandFileAudit / IslandReferenceAudit", "counted only; the Anno 117 content is not decoded (no 117 reader traced, and BN's string list does not index UTF-16, so absence is not established)", Only117),
 		new("Audio", [".wem", ".bnk", ".mem_bnk"], null, ReadDepth.AuditOnly, "IslandFileAudit", "counted only", Both),
 		new("Video", [".bk2"], null, ReadDepth.AuditOnly, "IslandFileAudit", "counted only", Both),
 	];

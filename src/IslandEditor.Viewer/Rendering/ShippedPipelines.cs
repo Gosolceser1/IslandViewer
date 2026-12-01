@@ -201,6 +201,8 @@ internal static class ShippedPipelines
 	/// from the shipped names (cLinearWrapSampler records neither key). A comparison sampler taking the
 	/// comparison filter bit is INFERRED from D3D12's encoding.
 	/// </summary>
+	private static readonly HashSet<string> SamplerReported = [];
+
 	internal static StaticSamplerDescription StaticSampler(FxoSampler sampler)
 	{
 		int filter = Remap(45);
@@ -231,6 +233,12 @@ internal static class ShippedPipelines
 					};
 					break;
 			}
+		}
+		if (SamplerReported.Add(sampler.Name))
+		{
+			// Trace: every shipped sampler's raw state records and what the viewer derives from them, once per name.
+			string raw = string.Join(" ", sampler.States.Select(state => FormattableString.Invariant($"0x{state.Type:x}={state.Value}")));
+			Console.WriteLine(FormattableString.Invariant($"shipped  sampler {sampler.Name} s{sampler.TableOffset}: states [{(raw.Length == 0 ? "none" : raw)}] -> filter {(Filter)filter}, address {(TextureAddressMode)u}/{(TextureAddressMode)v}/{(TextureAddressMode)w}, border {border}"));
 		}
 		return new StaticSamplerDescription((uint)sampler.TableOffset, (Filter)filter, (TextureAddressMode)u, (TextureAddressMode)v, (TextureAddressMode)w,
 			0f, anisotropy, compare, border, 0f, float.MaxValue, ShaderVisibility.All, 0);

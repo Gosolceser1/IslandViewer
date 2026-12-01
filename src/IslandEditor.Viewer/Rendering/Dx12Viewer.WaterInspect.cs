@@ -321,6 +321,60 @@ public sealed partial class Dx12Viewer
 		entries.Add(InfoEntry.Field("forward", V(_camera.Forward)));
 		entries.Add(InfoEntry.Field("view angle to the picked water", $"{N(grazing)} deg below horizontal (90 = straight down)"));
 		entries.Add(InfoEntry.Field("surf window origin", $"{V2(OceanSurfWindowOrigin())} (sub_141ec5e50, follows the camera)"));
+		AppendOceanScreenTexels(entries, hit.Point);
+	}
+
+	/// <summary>
+	/// What the ocean pixel shader reads at the clicked pixel, read back from the GPU now: the scene colour behind the water
+	/// (cColorBufferCopy, the refraction source) and the planar reflection (cReflectionColorMap, sampled near the same screen
+	/// position), plus the seabed depth under the point from the height pages (the water thickness the colour depends on).
+	/// </summary>
+	private void AppendOceanScreenTexels(List<InfoEntry> entries, Vector3 point)
+	{
+		entries.Add(InfoEntry.Section("SCREEN INPUTS AT THE PIXEL (read back now)"));
+		float aspect = (float)_width / _height;
+		Vector4 clip = Vector4.Transform(new Vector4(point, 1f), _camera.ViewProjection(aspect));
+		if (clip.W <= 0f)
+		{
+			entries.Add(new InfoEntry(InfoLineKind.Warn, "pixel", "the point is behind the camera", "gpu"));
+			return;
+		}
+		float ndcX = clip.X / clip.W, ndcY = clip.Y / clip.W;
+		int px = Math.Clamp((int)(((ndcX * 0.5f) + 0.5f) * _width), 0, _width - 1);
+		int py = Math.Clamp((int)(((-ndcY * 0.5f) + 0.5f) * _height), 0, _height - 1);
+		entries.Add(InfoEntry.Field("pixel", FormattableString.Invariant($"({px}, {py}) of {_width}x{_height}")));
+		float seabed = _terrain?.HeightPages is { } pages && pages.TryHeight(point.X, point.Z, out float h) ? h : float.NaN;
+		entries.Add(InfoEntry.Field("seabed height under the point", float.IsNaN(seabed) ? "no height page covers the point (open sea)" : FormattableString.Invariant($"{seabed:0.##} m -> water thickness {Math.Max(0f, -seabed):0.##} m [height pages]")));
+		WaitForFenceValue(_gpuFence.Signal(_queue));
+		void Texel(string name, ID3D12Resource? resource, ResourceStates state)
+		{
+			if (resource == null)
+			{
+				entries.Add(new InfoEntry(InfoLineKind.Warn, name, "not created in this run", "gpu"));
+				return;
+			}
+			ResourceDescription d = resource.Description;
+			if (d.Format != Vortice.DXGI.Format.R16G16B16A16_Float || d.SampleDescription.Count > 1)
+			{
+				entries.Add(new InfoEntry(InfoLineKind.Warn, name, $"{d.Format} x{d.SampleDescription.Count}: this inspector reads single-sample R16G16B16A16_Float only", "gpu"));
+				return;
+			}
+			int x = Math.Clamp((int)((long)px * (long)d.Width / _width), 0, (int)d.Width - 1);
+			int y = Math.Clamp((int)((long)py * d.Height / _height), 0, (int)d.Height - 1);
+			try
+			{
+				byte[] bytes = ReadBackSubresource(resource, 0, state, out uint pitch);
+				int o = (int)(y * pitch) + (x * 8);
+				float C(int i) => (float)BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, o + (i * 2)));
+				entries.Add(new InfoEntry(InfoLineKind.Ok, name, FormattableString.Invariant($"{C(0):0.####}, {C(1):0.####}, {C(2):0.####}, a {C(3):0.###} at ({x}, {y}) of {d.Width}x{d.Height} [GPU: read back now]"), "gpu"));
+			}
+			catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidOperationException)
+			{
+				entries.Add(new InfoEntry(InfoLineKind.Error, name, $"readback failed: {exception.Message}", "gpu"));
+			}
+		}
+		Texel("cColorBufferCopy (refraction source)", _sceneColorCopy, ResourceStates.PixelShaderResource);
+		Texel("cReflectionColorMap (planar reflection)", _reflection?.Color, ResourceStates.PixelShaderResource);
 	}
 
 	private static string V2(Vector2 v) => FormattableString.Invariant($"{v.X:0.###}, {v.Y:0.###}");

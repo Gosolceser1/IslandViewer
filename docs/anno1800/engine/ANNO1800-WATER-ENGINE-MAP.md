@@ -58,7 +58,7 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 
 | constant | source | viewer |
 |---|---|---|
-| cbOceanFFT, cbHeightMapInit | ambient A1 + exe constants (PatchLength 4096, x1e-8, x10 seed) | EXACT |
+| cbOceanFFT, cbHeightMapInit | ambient <Water> (copied to watermgr+0x140, then P[2], P[0x13..0x15,0x17] by sub_141d17630) + exe: writer sub_141d18260 - amplitude x [0x14550d410]=1e-8, seed x 10 (LEA/ADD at 0x141d1836d), minSize P[0x16] = [0x14550f82c]=1000 (init block 0x14550f820 via sub_141ec2550, never overwritten) | EXACT |
 | cbWater colours/depths | ambient A1 | EXACT |
 | cbWaterPhysicalWaves | `sub_141ec5e50` | EXACT formula |
 | cbOceanFFTPerCall (patch origin, cUVBase) | `0x141d1af35..` | CLOSE: root, quadtree, seams recovered (section below); per-patch cull not reproduced |
@@ -100,3 +100,18 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 | Terrain record vector: 0x141ddb400 walks that vector in order and push_backs a 0x120-byte record per material into [terrain+0x2d8 .. +0x2e0] (no sort) | 0x141ddb400 | PROVEN |
 | Bake: records drawn GritEnabled == 0 first (0x141de6f50), GritEnabled == 1 second (0x141de70be); record skipped when +0x84 != 0; drawn only if the chunk mask has bit id (bt [mask+0x40]) | 0x141de6d00 | PROVEN; viewer EXACT since e6ac163 (was ascending ID) |
 | The same vector feeds the prop generator's cMaterials (0x141e945b0, up to 32 ids) | 0x141e945b0 | PROVEN |
+
+## cbHeightMapInit (decoded)
+
+Writer `sub_141d18260`, runs when P+0x68 (dirty) is set:
+
+| Field | Source | Proof |
+|---|---|---|
+| cOceanPatchLength | P[0] | `mov eax,[rsi]` 0x141d1833d |
+| cWaveAmplitude | P[0x13] x [0x14550d410] (1e-8) | MULSS 0x141d1834b |
+| cWaveWindSpeed | P[0x14] | 0x141d18364 |
+| cWaveWindDamping | P[0x15] | 0x141d1835e |
+| cWaveMinSize | P[0x16] | 0x141d18358 |
+| cWaveSeed | P[0x17] x 10 | `lea ecx,[rax+rax*4]; add ecx,ecx` 0x141d1836d |
+
+P+0x4c..+0x5c is first filled by `sub_141d157b0` from the 0x14-byte block that `sub_141ec2550` builds: MOVAPS [0x14550f820] = (0.35, 900, 0.3, 1000) plus imm 13 at 0x141ec2603. Each frame, `sub_141d17630` overwrites P[2] (+0x144 choppiness), P[0x13] (+0x140 WaveAmplitude), P[0x14] (+0x148 WaveSize), P[0x15] (+0x14c WindDamping) and P[0x17] (+0x150 WaveSeed) from the water manager's +0x140 struct. That struct has the same layout as CAmbientSettings+0xB30 `<Water>`: both are initialised by `sub_141c6ea30`, and the CAmbientSettings ctor is `sub_14f906fc0`. P[0x16] (min wave size) is never overwritten, so it stays at 1000.

@@ -138,17 +138,33 @@ public sealed record OceanFftConstants(
 		// texelLengthX2 = P[0] * [0x14550d46c] * 2, uvScale = 1 / (P[0] * P[1]), gridLen = [0x14550ded0] / P[0],
 		// displacementScale = P[1], uvOffset = imm32 at 0x141dab2f8 (MOV [RDI+0xd0], imm at 0x141dab2f2).
 		static float P(ulong address, string name) => IslandEditor.Core.Games.EngineConstant.Float(address, name);
+		// The seed multiply is code, not data: 0x141d1836d = 8D 0C rr (LEA ecx,[rax+rax*2^ss]) then 03 C9 (ADD ecx,ecx),
+		// so the scale is (1 + 2^ss) * 2, read from the SIB byte's scale field.
+		static float SeedScale()
+		{
+			byte[]? code = IslandEditor.Core.Games.GameExecutable.Anno1800?.Read(0x141d1836d, 5, out _);
+			if (code is not [0x8D, 0x0C, var sib, 0x03, 0xC9] || (sib & 7) != 0 || ((sib >> 3) & 7) != 0)
+			{
+				Log.NotFound("NF-ENGINE-CONSTANT", "OceanSeedScale", "0x141d1836d is not LEA ecx,[rax+rax*s]; ADD ecx,ecx - the seed scale cannot be read");
+				return float.NaN;
+			}
+			return (1 + (1 << (sib >> 6))) * 2;
+		}
 		float patchLength = P(0x14550f780, "OceanP0PatchLength");
 		float displacementScale = P(0x14550f784, "OceanP1DisplacementScale");
 		float uvOffset = IslandEditor.Core.Games.GameExecutable.Anno1800?.Float(0x141dab2f8, out _) ?? float.NaN;
 		Vector2 windDirection = ambient.WindDirection ?? ViewerWindDirection;
 		OceanFftConstants block = new(
 			patchLength,
-			amplitude * 1e-8f,                   // DAT_14550d410 = 1e-08
+			// cbHeightMapInit writer sub_141d18260 (0x141d1833d..): amplitude = P[0x13] * [0x14550d410] (MULSS 0x141d1834b),
+			// wind P[0x14], damping P[0x15], minSize P[0x16], seed = P[0x17] * 10 (LEA ecx,[rax+rax*4]; ADD ecx,ecx at 0x141d1836d).
+			// P[0x13..0x15,0x17] are overwritten from the water manager's ambient <Water> copy (sub_141d17630);
+			// P[0x16] keeps its init value: sub_141ec2550 MOVAPS [0x14550f820] -> P+0x4c..+0x58, so minSize = [0x14550f82c].
+			amplitude * P(0x14550d410, "OceanAmplitudeScale"),
 			windSpeed,
 			damping,
-			1000f,                               // sim +0x58
-			(uint)Math.Clamp(seed * 10f, 1f, 4e9f), // sim +0x5c (x10)
+			P(0x14550f82c, "OceanMinWaveSize"),
+			(uint)Math.Clamp(seed * SeedScale(), 1f, 4e9f),
 			choppy,
 			P(0x14550ded0, "OceanFftMapSize") / patchLength, // cGridLen = [0x14550ded0] / P[0]
 			displacementScale,
@@ -164,7 +180,7 @@ public sealed record OceanFftConstants(
 			windDirection,
 			sceneSeconds);
 		Console.WriteLine(
-			$"water    fft cbOceanFFT: patch {block.PatchLength:0}  amplitude {block.WaveAmplitude:0.0########} (= <WaveAmplitude> {amplitude:0.####} x 1e-8)  wind {block.WindSpeed:0.##}  damping {block.WindDamping:0.###}  seed {block.Seed} (= <WaveSeed> {seed:0.###} x 10)  choppy {block.ChoppyScale:0.###}");
+			$"water    fft cbOceanFFT: patch {block.PatchLength:0}  amplitude {block.WaveAmplitude:0.0########} (= <WaveAmplitude> {amplitude:0.####} x [0x14550d410])  wind {block.WindSpeed:0.##}  damping {block.WindDamping:0.###}  seed {block.Seed} (= <WaveSeed> {seed:0.###} x SeedScale 0x141d1836d)  choppy {block.ChoppyScale:0.###}");
 		Console.WriteLine(
 			$"water    fft built-ins: texelLengthX2 {block.TexelLengthX2:0.###}  uvScale {block.UVScale:0.####}  uvOffset {block.UVOffset:0.########}  gridLen {block.GridLength:0.####}  displacementScale {block.DisplacementScale:0.########}  perlinAmplitude ({block.PerlinAmplitude.X:0.##}, {block.PerlinAmplitude.Y:0.##}, {block.PerlinAmplitude.Z:0.##})  perlinOctave ({block.PerlinOctave.X:0.##}, {block.PerlinOctave.Y:0.##}, {block.PerlinOctave.Z:0.##})  perlinGradient ({block.PerlinGradient.X:0.##}, {block.PerlinGradient.Y:0.##}, {block.PerlinGradient.Z:0.##})  perlinSize {block.PerlinSize:0.##}  patchBlend {block.PatchBlendBegin:0}..{block.PatchBlendEnd:0}  (0x141daaf70)");
 		if (ambient.WindDirection is { } shippedWind)

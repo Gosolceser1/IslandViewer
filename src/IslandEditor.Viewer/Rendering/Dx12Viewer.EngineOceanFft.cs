@@ -228,7 +228,7 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>
 	/// cbHeightMapInit from the island's ambient <Water> fields, with the engine's own stores:
-	/// amplitude x 1e-8, seed x 10, and the minimum wave size from the same shipped block.
+	/// amplitude scale [0x14550d410], seed scale (LEA/ADD at 0x141d1836d) and min size [0x14550f82c], read from Anno1800.exe (writer sub_141d18260).
 	/// </summary>
 	private void WriteOceanHeightMapInitBlock(OceanFftConstants fft)
 	{

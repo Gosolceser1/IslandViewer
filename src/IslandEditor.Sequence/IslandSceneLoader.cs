@@ -758,6 +758,10 @@ public static class IslandSceneLoader
 
 		string text = Encoding.UTF8.GetString(source.Read(file));
 		List<IslandMaterial> materials = new();
+		// The level list of each texture comes from the archive index itself (one set, built once), not from a lookup per
+		// <stem>_N.dds until one fails: the engine opens one level per quality (texture resolver 0x141ebca50), so a probe
+		// past the last shipped level is the viewer's listing, not an engine request, and must not trace as a MISS.
+		HashSet<string> index = new(source.Paths, StringComparer.OrdinalIgnoreCase);
 		foreach (string block in Regex.Split(text, "<Material>").Skip(1))
 		{
 			string? idText = Leaf(block, "ID");
@@ -768,7 +772,7 @@ public static class IslandSceneLoader
 			string? terrainFile = NullIfEmpty(Leaf(block, "FileName")?.Replace('\\', '/'));
 			string? objectFile = NullIfEmpty(Leaf(block, "ObjectFileName")?.Replace('\\', '/'));
 			string? groundType = NullIfEmpty(Leaf(block, "GroundType"));
-			materials.Add(new IslandMaterial(id, terrainFile, objectFile, ReadTextures(source, terrainFile), groundType));
+			materials.Add(new IslandMaterial(id, terrainFile, objectFile, ReadTextures(source, index, terrainFile), groundType));
 		}
 		return new IslandMaterialSet(name, file, sourceText, materials);
 	}
@@ -783,7 +787,7 @@ public static class IslandSceneLoader
 		return string.IsNullOrWhiteSpace(value) ? null : value;
 	}
 
-	private static List<IslandTextureMipChain> ReadTextures(IGameDataSource source, string? materialFile)
+	private static List<IslandTextureMipChain> ReadTextures(IGameDataSource source, HashSet<string> index, string? materialFile)
 	{
 		List<IslandTextureMipChain> textures = new();
 		if (materialFile == null || !source.TryFind(materialFile, out _))
@@ -805,9 +809,9 @@ public static class IslandSceneLoader
 			}
 			string stem = sourcePath[..^Path.GetExtension(sourcePath).Length];
 			List<string> files = new();
-			while (source.TryFind($"{stem}_{files.Count}.dds", out GameSourceEntry mip))
+			while (index.Contains($"{stem}_{files.Count}.dds"))
 			{
-				files.Add(mip.Path);
+				files.Add($"{stem}_{files.Count}.dds");
 			}
 			textures.Add(new IslandTextureMipChain(slot, sourcePath, files));
 		}

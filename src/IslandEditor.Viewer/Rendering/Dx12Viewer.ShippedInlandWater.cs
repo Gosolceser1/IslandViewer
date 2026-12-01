@@ -1132,12 +1132,19 @@ public sealed partial class Dx12Viewer
 	/// Draws after the ocean surface, as the engine orders it (frame 100367: ocean, then clear depth, then psRiver).
 	/// The scene target and the frame depth are bound by the caller.
 	/// </summary>
-	private void DrawShippedInland(float aspect, Matrix4x4 viewProjection, CpuDescriptorHandle rtv, CpuDescriptorHandle dsv)
+	/// <summary>
+	/// The inland heap's per-frame setup (tables, globals, frame constants) and the sky cube draw, once per frame. The
+	/// frame calls it before the engine ocean: the render graph hands <c>skyCubeMap</c> to the water passes as an input
+	/// (sub_141c398e0), so the cube must be drawn before any water samples it. It used to run inside the inland draw,
+	/// after the ocean, so the ocean sampled the previous frame's cube (an empty one on the first frame).
+	/// </summary>
+	private void PrepareShippedInlandFrame(float aspect, Matrix4x4 viewProjection)
 	{
-		if (!ShippedInlandActive || _inlandHeap == null)
+		if (!ShippedInlandActive || _inlandHeap == null || _inlandPreparedSerial == _shippedFrameSerial)
 		{
 			return;
 		}
+		_inlandPreparedSerial = _shippedFrameSerial;
 		// A table copies the water pass's view at write time (RecreateSrv). A source the water pass replaces later - the scene
 		// colour copy is a 1x1 placeholder until its first frame-sized copy exists - would leave psRiver sampling the old
 		// resource, so the tables are rewritten whenever a recorded source no longer matches.
@@ -1168,6 +1175,17 @@ public sealed partial class Dx12Viewer
 		CheckInlandSlotSources();
 		_commandList.SetDescriptorHeaps(_inlandHeap);
 		RenderShippedSkyCube();
+	}
+
+	private long _inlandPreparedSerial = -1;
+
+	private void DrawShippedInland(float aspect, Matrix4x4 viewProjection, CpuDescriptorHandle rtv, CpuDescriptorHandle dsv)
+	{
+		if (!ShippedInlandActive || _inlandHeap == null)
+		{
+			return;
+		}
+		PrepareShippedInlandFrame(aspect, viewProjection);
 		_commandList.OMSetRenderTargets(rtv, dsv);
 		_commandList.RSSetViewport(new Vortice.Mathematics.Viewport(0, 0, _width, _height));
 		_commandList.RSSetScissorRect(new Vortice.Mathematics.RectI(0, 0, _width, _height));

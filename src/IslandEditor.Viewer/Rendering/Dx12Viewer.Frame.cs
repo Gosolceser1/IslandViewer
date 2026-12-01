@@ -894,6 +894,13 @@ public sealed partial class Dx12Viewer
 			// stencil reference and the input assembler change. Its two passes (clear the ocean's depth
 			// where the water bit is set, then the ribbon) are issued inside.
 			// Diagnostic only: ISLAND_SHIPPED_DIAG=noocean skips the engine ocean draw so the frame shows what lies under it.
+			// The sky cube is a water input (skyCubeMap): draw it before the ocean samples it.
+			PrepareShippedInlandFrame(aspect, viewProjection);
+			if (_skyCube != null && _inlandHeap == null)
+			{
+				Log.NotFound("NF-WATER-SKY", "water.skycube.noheap", "shipped sky cube: created but not drawn - the cube pass binds through the inland heap, which this island (no rivers/lakes) does not create; the ocean samples an undrawn cube");
+			}
+			_commandList.OMSetRenderTargets(rtv, dsv);
 			if (!ShippedDiag("noocean"))
 			{
 				DrawEngineOcean(aspect, viewProjection, rtv, dsv);

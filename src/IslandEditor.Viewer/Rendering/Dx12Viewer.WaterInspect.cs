@@ -921,7 +921,7 @@ public sealed partial class Dx12Viewer
 	{
 		// The plane's source names the file and the first element it read (e.g. "<Water><WaterColorDeep>"); each FFT row
 		// names its own element below, so only the file path is kept.
-		string doc = ambientPath is { } source ? (source.IndexOf(" <", StringComparison.Ordinal) is int cut and > 0 ? source[..cut] : source) : "the ambient document";
+		string doc = ambientPath is { } ambientText ? (ambientText.IndexOf(" <", StringComparison.Ordinal) is int cut and > 0 ? ambientText[..cut] : ambientText) : "the ambient document";
 		string? source = field switch
 		{
 			"PatchLength" => "[EXE .rdata 0x14550f780 (ocean block P[0])]",

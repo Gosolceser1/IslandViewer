@@ -62,6 +62,9 @@ public sealed partial class Dx12Viewer
 			case 0x76: // F7 load timeline
 				_logPanel.CycleMode(LogPanelMode.Timeline);
 				return true;
+			case 0x78: // F9 engine layers (trace.tsv by layer, every failure)
+				_logPanel.CycleMode(LogPanelMode.Layers);
+				return true;
 			case 0x23: // End
 				_logPanel.JumpToLatest();
 				return true;

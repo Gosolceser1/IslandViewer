@@ -199,7 +199,9 @@ public sealed partial class Dx12Viewer
 			_logPanel.Mode == LogPanelMode.Grouped ? Log.GroupedRows() : [],
 			Log.SubsystemCounts(),
 			_logPanel.Mode == LogPanelMode.Timeline ? LogView.Timeline() : [],
-			_logHoverPath);
+			_logHoverPath,
+			_logPanel.Mode == LogPanelMode.Layers ? Log.TraceLayers() : null,
+			_logPanel.Mode == LogPanelMode.Layers ? Log.TraceFailureList() : null);
 		LogPanelFrame frame = LogPanelLayout.Build(_logPanel, DebugLog.Snapshot(), info, columns, lineCapacity);
 		LogPanelPaint paint = LogPanelPainter.Paint(frame, left, top, width, height, scale, TextAtlas.CellWidth, TextAtlas.CellHeight, fit);
 		_logFrame = frame;

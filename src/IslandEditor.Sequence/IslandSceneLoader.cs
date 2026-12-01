@@ -656,9 +656,11 @@ public static class IslandSceneLoader
 		if (source.TryFind(value, out _))
 		{
 			ResolveStats.Exact++;
+			IslandEditor.Core.Logging.Log.Trace("data", "resolve", "ok", value, caller: "IslandSceneLoader.ResolvePath");
 			return value;
 		}
 		ResolveStats.Missing++;
+		IslandEditor.Core.Logging.Log.Trace("data", "resolve", "MISS", value, detail: "not in the engine index (exact lookup)", caller: "IslandSceneLoader.ResolvePath");
 		return null;
 	}
 

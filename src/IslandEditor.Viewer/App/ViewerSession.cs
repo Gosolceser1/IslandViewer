@@ -64,6 +64,7 @@ internal sealed class ViewerSession : IDisposable
 		RdaFileSystem index = RdaFileSystem.FromFileDatabase(database);
 		RdaFileSystemReader reader = index.OpenReader();
 		GameInstall install = GameInstall.Detect(gameFolder);
+		IslandEditor.Core.Logging.Log.TraceGame = install.Profile.Id.ToString();
 		// The shipped prop-shader path (Dx12Viewer.CreateShippedPlants) needs the raw archive source for
 		// its path list and .fxo reads. It used to open the whole index again, which cost a second
 		// 1.6 s index build; it takes this one instead.

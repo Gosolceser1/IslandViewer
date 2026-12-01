@@ -48,7 +48,7 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 | Planar reflection | RT_REFLECTION_MAP_COLOR/DEPTH (`0x141ec3d44`), water_reflection.fx | cReflectionColorMap / DepthMap | CLOSE: blur viewport per mip INFERRED |
 | Scene colour / depth copy | "Copy Default" | cColorBufferCopy / cDepthBufferCopy | EXACT |
 | Cluster flow map | water_cluster_flow.fx (`FUN_141e41870`) | cInlandWaterClusterFlowTex | CLOSE: per-cluster maps as the engine (sub_141e41870 draws each cluster's type-1 rivers into its own target of size [tex+0xac] lo/hi 16 bits, origin cluster +0x30/+0x38, recip size +0xc8/+0xcc from sub_141e420b0), then one device call per cluster (vtable +0x150, (W,H), 1) = the viewer's single csDilateFlow; no csExpandFlow in the dumped map |
-| Underwater builder | pass 33, gate `0x141da71d0`: session mask bit 13; only mask set is 0x10C1 PROVEN | cUnderwaterHeightMap | EXACT as far as traced: off in normal play (INFERRED: no other sender found) |
+| Underwater builder | pass 33, gate `0x141da71d0` (session mask bit 13, set in a game session by `sub_1408947c0`); in this exe the pass only loads `underwater.xml` (singleton `0x1462bc700` never read, run-time slots are stubs) | cUnderwaterHeightMap = active session `+0xc0` object `+8` (`sub_141d1a460`) | NOT FOUND: no writer of `+8` found; null-bind behaviour not traced; viewer zero neutral is placeholder `NF-OCEAN-UNDERWATER` (ANNO1800-UNDERWATER-BUILDER-GATE.md) |
 | Underwater objects | `underwater.fx` Underwater, positions generated at run time (class 9) | - | MISSING: generator not traced |
 | Prop visibility (building damping) | gameplay PROPGRID_MODIFY (0x7b) | cPropBlurredVisibilityTex | APPROXIMATE: uploaded from the island's PropVisibilityGrid; gameplay writes not modelled |
 | Undiscovered mask | gameplay discovery | cUndiscoveredMask | EXACT for a fully discovered map (null view -> coverage 0) |
@@ -178,3 +178,919 @@ P+0x4c..+0x5c is first filled by `sub_141d157b0` from the 0x14-byte block that `
 - `sub_141ec5540` dispatches `csPhysicalWaves` only on step frames and only when not paused (+0x388) and enabled (settings +0xf5). It runs once per view in the view list (`sub_141cdd150`) with (N+7)/8 groups per axis, reading slot (+0x194 & 3) and writing slot ((+0x194 >> 2) & 3) of the two buffer pairs at watermgr +0xd0 / +0xd8.
 - Surf map format: engine enum 0x1b = `RF_R16G16B16A16F` (name→enum map `sub_141eeb3a0`).
 - Viewer before this fix: it stepped on **every rendered frame** (100–160 per second, 3–5× the engine rate). Now it steps by the decoded rule, reading the interval from the exe. INFERRED: which slot the surface binds between steps; the viewer keeps both slots on the newest state.
+
+## Engine code run from the exe: CEngineSettings, quality rows, ocean node level (2026-12-01)
+
+The viewer no longer types the Water and Terrain quality rows. `ExeX64Runner` (src/IslandEditor.Viewer/Environment) interprets
+a subset of x86-64 straight from Anno1800.exe over a memory image. An instruction outside the subset stops the run and is
+reported NOT FOUND.
+
+- **CEngineSettings** (`EngineSettingsImage`): runs the ctor `sub_141c34cd0`.
+  - The ctor stores option slots `+0x4c..+0x80 = 0x7fffffff` ("not set") and every default, then calls the row
+    appliers on `this`. The interpreter follows those calls, because each comes right after `mov rcx, rdi`.
+  - A player tier (engine.ini preset or override) is written into the slot the applier itself reads: its first
+    `mov edx,[reg+slot]`, which gives Water `+0x4c` and Terrain `+0x58`. That applier then runs again.
+  - PROVEN by run: the Water applier `sub_14f8dc270` gives tiers 0/1/2 = `+0xec/+0xed/+0xf0` 0/0/0.5, 1/0/0.5, 1/1/1.0.
+    At tier 2 it also gives `+0xf8` 2048 and `+0xfc` 128.
+  - The Terrain applier `sub_14f8dd560` at tier 2 gives `+0x164` 209,715,200, `+0x16c` -0.3 and `+0x170` 5, the values
+    read live in the game. The test EngineCodeRunTests / RenderQualityOptionsTests checks this.
+- **Ocean node grid level** (`OceanNodeGridLevel`): runs `sub_141e42170` from 0x141e4219c, which is after its
+  `cvttss2si`, with `r8` = the truncated size. The test checks it against floor-pow2 / clamp 8..128 / log2-3.
+- **Ocean builder and cull values** (`OceanEngineValues`), read from the exe:
+
+  | Value | Source |
+  |---|---|
+  | child size | `size x [0x14550d700]` (0.5) |
+  | level loop | up to `levels + disp8(lea edx,[r8-1])` at 0x141ec7c95 |
+  | error step per level | `x [0x14550dbec]` (4) |
+  | level clamp | `levels + disp8(lea eax,[r8-2])` at 0x141ec7d44 |
+  | cull box edge | `x + size - [0x14550d868]` |
+  | cull box y range | `[0x14550e1b0]` .. imm32 of `mov [rsp+0x24]` at 0x141ec7134 |
+  | grid entry | `dec ecx` at 0x141ec6faa |
+  | sample points | `cmp esi, 9` at 0x141ec70bb |
+
+- **Surf window** (`sub_141ec5e50`), read from the exe: metres per texel `[0x14550d5ac]`, plane / height threshold
+  `[0x14550dc14]`, ray-Y limit `[0x14550e0e4]`, half `[0x14550d700]`, snap `[0x14550dc80]`, and the cSettings1.zw
+  numerator `[0x14550d868]`.
+- **Surf fixes:**
+  - The window settings are written on step frames only. Writing them every frame dropped the moves between steps,
+    so the foam followed the camera.
+  - The surface's `cPhysicalWaves` uses the window the state was simulated in.
+- **Early-call caching:**
+  - `EngineConstant.Float`, `OceanEngineValues` and `EngineSettingsImage` no longer cache a failure from before the
+    session opens the exe.
+  - Before this fix, a load-time call disabled the surf simulation and the grid read for the whole run.
+- **Placeholders:** the typed Terrain rows and grid 128 remain only as RO-PLACEHOLDER-BOUND when CEngineSettings cannot
+  be run, i.e. Anno 117 sessions or a missing exe.
+
+## Planar reflection (decoded 2026-12-01; details in work/water/fresh/ANNO1800-REFLECTION-DECODE.md)
+
+- **Mirror plane:** (0, 1, 0, -0.02) from 0x14550f920 (MOVAPS at 0x141ec2448 in ctor `sub_141ec2320`). The viewer reads
+  it at run time (`ReflectionCamera.ReadMirrorHeight`).
+- **Mirrored camera:** `sub_141c79ff0`, reflection R = I - 2nn^T. The projection is the main camera's, unchanged.
+  The water line is only the culling near plane (`sub_141c7b950`); no GPU clip plane exists.
+- **Terrain in the reflection:**
+  - The terrain uses the shipped `TerrainReflectionSimple`. State block 0 is `sbTerrainReflectionCW` (CullMode CW).
+    Main terrain block 0 is `sbTerrain`, which has no CullMode, so the default CCW applies.
+  - The viewer had drawn terrain CullNone. The mirrored camera then saw the terrain underside, which turned the sea
+    brown over islands. FIXED.
+  - The reflection technique's own recorded root lacks b0 (d3d12:690). It uses TerrainDefault's root, which is the
+    same TerrainRootSignatureTemplate.
+- **Node set:** main-view nodes whose box passes the mirrored frustum (`sub_141de21d0` bit 0x1000).
+- **Blur** (`sub_141dac940`): draws into TEMP subresource 0 at (W>>mip, H>>mip) and copies that region into colour
+  mip `mip`.
+- **OPEN:**
+  - Model, prop, cloth and particle reflection: `EnableReflection` + settings `+0xed`.
+    - Shipped state blocks: `sbModelReflection` / `sbModelAlphaReflection`, `CullMode = MODEL_CULL_MODE_INV` (model_common.fxh:681/695).
+    - cloth.fx has `technique Reflection` (RenderTarget RTT_REFLECTION, cloth.fx:1050).
+    - Each prop/model technique must be drawn a second time through the mirrored camera block, with its reflection state block. Not done.
+    - **Which props reflect (2026-12-01):**
+      - `EnableReflection` is a `.prp` prop field (read by sub_141f05280 at 0x141f05545; 2,809 of 3,405 shipped `.prp` carry it).
+      - In a random sample of 80: 66 are `0` and 11 are `1`, and every `1` is a quay-system piece (quays built during play).
+      - Palms, rocks, shells, benches and tombstones are `0`. prop_plant ships no reflection technique at all; prop_simple_pbr and prop_terrain ship `PropReflection` (vsProp / psProp(true), sbPropReflection).
+      - So on static island files prop reflection draws almost nothing; it matters only for player harbours.
+  - The per-frame setter of `cReflectionColorMap` / `DepthMap` (INFERRED: frame-graph resource "waterReflect").
+  - The selector for the CW/CCW state block slot.
+
+## Rivers and lakes (Anno 1800, 2026-12-01; audit work/water/fresh/ANNO1800-INLAND-WATER-AUDIT.md)
+
+**Applied:**
+- **Draw order:** `sub_141e42910` keeps one list per type. Each list is sorted by RenderOrder (+0x20, `sub_141e771a0`), and
+  the lists are drawn lakes, then rivers (technique table 0x145208c10). Within a list the technique's pass loop is outer
+  (`sub_141cdd240` at 0x141e42ab9): all clear-depth draws come first, then all psRiver draws. Before this, the viewer drew
+  clear+river per object, so a later river erased an earlier one's depth at junctions and falls. FIXED.
+- **Flow clusters** (`sub_141e42f30`):
+  - Every river AABB covers cells `(int)(min x [0x14550d5ac])` .. `(int)((max + [0x14550dc58]) x [0x14550d5ac])`, both
+    ends inclusive, and a shared cell merges two clusters.
+  - The cluster origin uses truncation (CVTTSS2SI at 0x141e41367).
+  - This replaces the viewer's per-point-square overlap rule. FIXED.
+- **Flow build** (`sub_141e41340`): csExpandFlow (technique 1, 0x141e4165e) writes cluster texture -> InlandWater_TempFlowTex,
+  then csDilateFlow (technique 2, 0x141e416f6) writes TempFlowTex -> cluster texture. Covered texels keep the raw raster,
+  and the rim is dilated from the expanded map. This is consistent with frame 100367's dump. FIXED; the earlier "no
+  csExpandFlow" note was wrong.
+- **Defaults read from the exe** (`InlandWaterDefaults`):
+
+  | Default | Source |
+  |---|---|
+  | WaterColor | river imm32 0x140da60ba, lake 0x14105e02a |
+  | RenderFlags | river `lea r9d,[r12+3]` 0x140da60d3 with `xor r12d,r12d` 0x140da60af; lake imm32 0x14105e043 |
+  | RenderOrder | `xor r9d,r9d` 0x140da6620 |
+  | Turbidity | [0x14550d868] |
+  | Minimum points | river `cmp r8d,2` 0x141e4001f, lake `cmp r14d,3` 0x141e3f4ae |
+  | Bounds half-width | [0x14550d700] |
+
+**OPEN:**
+- Lake turbidity: no serializer field and no decoded descriptor builder. It is a PLACEHOLDER: the river default,
+  reported.
+- SSR resolution factor: `[[[0x1462bc798]+0x70]+0xC]`. Its writer is NOT FOUND, so the chain stays off (reported).
+- cWaterQuality 1: the game-state writer is NOT FOUND (reported).
+- The session-space strip frame: INFERRED.
+
+## Waterfalls (Anno 1800, 2026-12-01; audit work/water/fresh/ANNO1800-WATERFALL-AUDIT.md)
+
+**Applied:**
+- **Particle colour byte order:** `sub_141edc110` reads each tick as a little-endian ARGB uint32 (R = byte 2, B = byte 0).
+  The viewer read R from byte 0, so red and blue were swapped on 7 of the 20 waterfall .rdp. FIXED in WaterfallEffect.cs.
+- **cfg defaults** (`WaterfallEngineValues`, from the reset `sub_141cb5ed0`):
+  - An absent DarkenAtNight is 1 (`mov word [rbx+0xd8],0x100` at 0x141cb5f82).
+  - IsEmitterBound is 1, and the other flags are 0 (`mov qword [rbx+0xd0],0x01000000` at 0x141cb5f77).
+  - Before this, absent DarkenAtNight meant false, so those falls drew up to 2.9x too bright at night. FIXED.
+- **ColorBoost:** pow(byte x [0x14550dc58] / [0x14550dde8], [0x14550da78]) + [0x14550d868]. The exponent is 2.2, not
+  2.1. FIXED.
+- **sbParticleAlpha:** read from the shipped particle .fxo (ParticleDefault p0 slot 0): alpha InvDestAlpha/One. The typed
+  One/InvSrcAlpha is now a reported placeholder used only when the .fxo is absent. FIXED.
+- **WaveParticle materials:** technique mode 6 (PARTICLE_WAVE_PARTICLE) writes the physical-wave map, so these are no
+  longer drawn as colour quads. INFERRED routing; the wave-map contribution is NOT built.
+
+**OPEN:**
+- DAYNIGHT_TRANSFORM TimeSlice: what it does is NOT FOUND (its code is in .text1). Both slices draw.
+- The quad pass's own Waterfall.hlsl has no ApplyScattering (the shipped psParticle does). The real fix is to run the
+  shipped particle .fxo for quads, as the volume-line path does.
+- Atlas crop inset (+1/w, +1/h, -2/w, -2/h on the CPU, 0x141d988c3..0x141d98925) and cLinearClampSampler: the viewer clamps
+  in its PS with a wrap sampler instead, a one-texel difference.
+- Per-instance object colour (inst+0x80): NOT FOUND.
+- Age clock: the spawn tick and the inst+0x4c caller are NOT FOUND.
+
+## E. Underwater builder: when the engine runs it
+
+_Merged from `docs/anno1800/engine/ANNO1800-UNDERWATER-BUILDER-GATE.md` on 2026-12-01; content unchanged except heading levels._
+
+Anno 1800 only (Anno1800.exe, Binary Ninja view_3 + Ghidra `field-writers`), decoded 2026-11-30 by Claude.
+Consumer: `vsWaterFFT` samples `cUnderwaterHeightMap` (water_ocean.fx:115-126), the builder's destination.
+
+### Object (PROVEN)
+
+- Manager factory `0x141d1d0b0` (ids 0..0x26) falls through to the pass factory `0x141c3dd70`; case 33 builds the
+  underwater builder: vtable `0x145206678` at +0, vtable `0x1451fa278` at +8.
+- `0x1451fa278` slot 1 = `0x141def130`: the effect-loaded callback (looks up `cUnderwaterTexDst`, `cUnderwaterTexSrc`,
+  ... in `underwater_builder.fx`). Not a dispatch.
+- `0x145206678`: `0x141ec1df0`, `0x141da71d0`, `0x141ec1e50`, `0x141ec1e70`, `0x141e9e380` (ready test: effect +0x151 and
+  +0x18 set), `0x141ec1e80` (debug view: draws the target at (10,10) 384x384 when obj+0x1E0 bit 0 is set).
+
+### Enable gate (PROVEN)
+
+`0x141da71d0`: `((~G[+0x308]) >> 13) & (G[+0x304] >> 13) & 1` with `G = [0x1462d7748]`.
+`G+0x304` is written only by `0x141e965f0` and `0x141e65f90` (field-writers scan, 3 stores), both copying
+`session+0x3F88` when the active session `G+0x4D60` is switched. So the builder runs only when the active session's
+render-feature mask has bit 13 set and `G+0x308` does not mask it.
+
+### Mask source (PROVEN writers, INFERRED conclusion)
+
+`tools/annore/ghidra_scripts/field_stores.py 3f88` (every store to `[reg + 0x3F88]` in the exe): 2 stores.
+
+- `0x1400e4620` (startup): sends game command opcode `0xF` with payload `(0x10C1, -1)` through the command stream at
+  `[..+0x70]` (`vfunc+0x30(0xF)`, `vfunc+0x38(4, &0x10C1)`, `vfunc+0x38(4, &-1)`, `vfunc+0x40(1)`); with no stream it
+  writes `0x10C1` directly.
+- `0x14f8f4e15` (obfuscated region, no .pdata): the command's handler - `session = index < 0 ? [0x1462bc7d0]+0x28 :
+  list[index]` (entry type byte `& 0x1F == 8`), then `[session + 0x3F88] = mask`.
+
+`0x10C1` = bits 0, 6, 7, 12; **bit 13 (0x2000) is not set**. No other constant mask was found. So in normal play the
+underwater builder is disabled (INFERRED: another sender of opcode 0xF with bit 13, e.g. a debug or editor command, is
+not ruled out), and `cUnderwaterHeightMap` is never built by the engine. The viewer's labelled neutral therefore
+matches the game's input as far as traced; what an unbuilt engine target holds (cleared value) is NOT traced.
+
+### Open
+
+- Other senders of command opcode 0xF (renderer feature mask): not enumerated.
+- `G+0x308` writers: none found via the global scan; run `field_stores.py 308` to check `this`-relative stores.
+
+### Correction (2026-12-01, Binary Ninja view_1 = Anno 1800): the builder DOES run in normal play
+
+There are three senders of the stream command opcode `0xF` (`mov edx,0xF` + `call [rax+0x30]`): `0x1400e4652`,
+`0x141c62ca8` (a different stream at `+0x140` with an 8+4-byte payload, so a different command family) and
+`0x14f8e07c4`.
+
+`sub_14f8e07a0` is the generic sender `(mask, sessionIndex)` for the render-feature mask. It has two callers:
+
+- **`sub_1408947c0`** sends the main session's mask (index -1), which is one of:
+  - `0x1041` when `+0x240` or `+0x210` is absent;
+  - otherwise `rax = rcx[1] ? -1 : -0x11`, then `mask = *rcx ? rax : rax & ~2`. That gives `0xFFFFFFFF`,
+    `0xFFFFFFEF`, `0xFFFFFFFD` or `0xFFFFFFED`. **Bit 13 is set in every one of these.**
+- **`sub_1442275e0`** sends `0x14c9` for `scene_rtt_` render-to-texture scenes (UI previews), without bit 13.
+
+So with a game session's settings present, the gate `0x141da71d0` is open (unless `G+0x308` masks bit 13; no writer
+has been found), the underwater builder (pass 33, `underwater_builder.fx`) runs, and `vsWaterFFT` reads a real
+`cUnderwaterHeightMap` (water_ocean.fx:115-126: depth x (1 - underwaterHeight)^4, blended by the island border mask).
+The earlier "not built in normal play" conclusion came from seeing only the startup `0x10C1` and is **wrong**.
+OPEN: what `+0x240` / `+0x210` are (session render settings), and building the map in the viewer.
+
+### Where the ocean's cUnderwaterHeightMap comes from (2026-12-01, Binary Ninja view_1 = Anno1800.exe)
+
+#### Source of the bound texture (PROVEN)
+
+- Ocean effect-loaded callback `sub_141d1bc80` stores the `cUnderwaterHeightMap` handle at ocean object `+0x20`
+  (string LEA `0x141d1bd7e`).
+- Ocean draw setup `sub_141d1a460` (`0x141d1a601`..`0x141d1a616`): `r15 = [[[0x1462bc740]+8]+0xc0]+8` (0 when any link is
+  null), then `handle(+0x20)->Set(r15)` (vtable `+0x10`).
+- `0x1462bc740` is the singleton of pass 7 (factory `0x141c3dd70` case 7 at `0x141c3e7ff`, class BACP, vtable
+  `0x145207358`); its `+8` is the active scene, a `CSession` (`sub_141e96c20` creates it, `sub_141dbd4b0` fills it).
+- `sub_141dbd4b0` allocates the session's `+0xc0` object: `0xa0` bytes, `memset 0`, `+0 = session`. Nothing else is
+  written at creation, so `+8` starts null.
+- The same object feeds `underwater.fx` (`sub_141df0010`, handles from `sub_141def950`): `+8` cUnderwaterHeightTex,
+  `+0x10` SandDiffuse, `+0x18` SandNormal, `+0x20` RockDiffuse, `+0x28` RockNormal, `+0x30` WeedDiffuse,
+  `+0x38` WeedNormal (the same order as `underwater.xml` GroundTextures).
+- The underwater builder's debug view (vtable `0x145206678` slot 8, `sub_141ec1e80`, drawn when builder `+0x1e0` bit 0 is
+  set) shows `[[scene]+0xc0]+8`. So **the builder's output is the session underwater object's `+8`**, and the ocean
+  reads exactly that texture.
+
+#### What the builder does in this exe (PROVEN)
+
+- Object: factory case 33 (`0x141c3e59f`): `0x1e8` bytes, BADL vtable `0x145206678` at `+0`, ZKF sub-object at `+8`
+  (vtable `0x1451fa278`). Sub-object fields: `+8` effect, `+0x10` ready byte, `+0x18` cbUnderwaterBuilder,
+  `+0x20` cUnderwaterTexDst, `+0x28` cUnderwaterTexSrc, `+0x30` cTerrainHeightTex, `+0x38` cChunkIndexMap,
+  `+0x40` cExtractedObjects, `+0x48` cTerrainHeightTexDst (`sub_141def130`); `+0xd0` splat heightmap textures;
+  `+0xe8` two object lists; `+0x118..+0x1d8` the six ground texture names.
+- Vtable `0x145206678` (18 slots): dtor `0x141ec1df0`, gate `0x141da71d0`, create `0x141ec1e50` -> `sub_14f9b9890` ->
+  `sub_141ded750`, release `0x141ec1e70` -> `sub_141ded930`, ready `0x141e9e380`, debug `0x141ec1e80`; **every other
+  slot is a stub**: `0x14004ee00` (ret), `0x14006b010` (`mov al,1; ret`), `0x140068c00` (`xor eax,eax; ret`).
+  Sub-object vtable `0x1451fa278`: effect-unloaded `0x141def0f0`, effect-loaded `0x141def130`, stub.
+- Create `sub_141ded750`: defines (THREAD_GROUPS 16x16, MIN -8, MAX -1), loads `underwater_builder.fx`, then
+  `sub_141dedaa0` parses `data/config/engine/underwater/underwater.xml` (Objects, SplatHeightmaps loaded with
+  `sub_141ebca50` mode 3, GroundTextures kept as names). Its 91 callees are config, string and texture-load helpers;
+  no device, technique (`sub_141cdd150` / `sub_141cdd240`) or dispatch call.
+- The singleton `0x1462bc700` has exactly two references in the whole exe (scan of every ModRM `[rip+disp32]` form,
+  including immediates after the displacement): the factory store `0x141c3e698` and the destructor clear
+  `0x141ec1e10`. **Nothing reads it.**
+
+#### Searched and not found
+
+- No caller of `sub_141cdd150` / `sub_141cdd240` (91 / 88 call sites) binds the builder handles; no function sets all
+  of the builder handle offsets (`tools/re-scan/hset.py`, sub-object and builder-relative offsets).
+- No store to `+8` of an object loaded from `[reg+0xc0]` in the render code (load-then-store chain scan); no function
+  both loads `+0xc0` and stores `+0x10..+0x38`; functions called with a `+0xc0` object in `rcx` are pool code only.
+
+#### Status
+
+- Build schedule of `cUnderwaterHeightMap`: **NOT FOUND** - the shipped exe has no reachable code that runs
+  `underwater_builder.fx` or writes the session underwater object's `+8` as far as these scans reach (INFERRED:
+  the run step is not in this build, and the ocean binds a null `+8`). Not proven: a writer that reaches the
+  object through a path these scans do not cover (another register chain, the obfuscated `.text1` code).
+- What `handle->Set(0)` binds (null descriptor vs a default texture): **NOT traced**. So whether the viewer's all-zero
+  neutral equals the game's input stays open; it remains the tracked placeholder `NF-OCEAN-UNDERWATER`.
+- New scan tools: `tools/re-scan/fgroup32.py` (field-group stores with 32-bit displacements), `tools/re-scan/hset.py`
+  (functions that set a group of effect handles).
+
+## F. Planar water reflection pass decode
+
+_Merged from `work/water/fresh/ANNO1800-REFLECTION-DECODE.md` on 2026-12-01; content unchanged except heading levels._
+
+Read-only RE pass. Labels: PROVEN (read in code at the address) / INFERRED / NOT FOUND.
+Code xrefs were found with a rel32 scan of `tools/Anno1800.exe` (.text/.text1) because the BN MCP
+`bn_data_xrefs_to` returns no code refs for these strings.
+
+### 0. Objects
+- Water settings singleton: `[0x1462bc5e8]` (PROVEN, `0x141ec3b8d`). Fields used here:
+  `+0xec`/`+0xed` (bytes) reflection enable (either creates the RTs, `0x141ec3ba6..0x141ec3bb8`),
+  `+0xf0` (float) reflection resolution scale, `+0xf4/+0xf5` physical waves.
+- Ocean owner (getters `sub_141c3c9e0` -> `+0xc8` = RT_REFLECTION_MAP_COLOR, registered as resource
+  "waterReflect"; `sub_141c3c9f0` -> `+0xe0` = RT_REFLECTION_MAP_TEMP, "tmpWaterReflect") (PROVEN).
+- Render view 8 = reflection view: resources "tmpWaterReflect"/"waterReflect" are declared on view 8
+  in `sub_141c398e0` (lines `sub_141c3db80(arg1, 8, ..., "tmpWaterReflect", 0x2e0)` and `"waterReflect", 0x2e1`);
+  the five "* Reflection" passes are registered on view 8 in `sub_141c389b0` (`lea edx,[rsi+8]`, rsi=0 after the shadow loop) (PROVEN).
+
+### 1. Reflection camera / mirrored view / oblique clip / plane height — NOT FOUND
+- No code building the mirrored view or oblique projection was located this session. Tried: strings
+  (`mirror`, `clip`, `Reflection*`, `WaterReflection`), the ocean module 0x141ec0000-0x141ed0000
+  (functions there are RT/effect setup, ocean mesh build `sub_141ec29b0`, phys-waves binding
+  `sub_141ec58c0`, per-frame window `sub_141ec5e50` — none builds a camera), and the pass callbacks.
+- The view-8 camera is set by whatever fills the per-view camera table (cbCamera binder lookup is
+  `sub_141dac1e0`, stores at `+0x100/+0xf8`; its writer not traced).
+- Mirror height: the engine value/source is still NOT FOUND. The viewer's 0.02 (ReflectionCamera.cs)
+  stays a fitted value. Next lead: find the writer of the view-8 slot of the scene-view array
+  (functions that reference `[0x1462bc5e8]` and test `+0xec/+0xed`: candidate refs
+  `0x141c35180, 0x141c34fa5, 0x141c4266c, 0x141c42695, 0x141c427c9, 0x141c408f9, 0x141c41111, 0x141c41a09, 0x141c458f4`
+  sit in the renderer/view-setup region 0x141c3xxxx-0x141c4xxxx and are the first to decompile).
+
+### 2. Geometry, culling, resolution
+- Passes on view 8 (PROVEN, `sub_141c389b0` @ `0x141c38cc9..`):
+  | pass | draw category (r8b) | callback |
+  |---|---|---|
+  | Model Reflection | 0 | `j_sub_141ed5910` |
+  | Prop Reflection | 2 | `j_sub_141f07c40` |
+  | Terrain Reflection | 1 | `sub_141c39500` |
+  | Cloth Reflection | 5 | `j_sub_141c82610` |
+  | Particle Reflection | 0xa | `sub_141c39540` |
+  So terrain, models, props, cloth and particles are all drawn into the reflection (PROVEN by registration;
+  their per-view culling is the generic view-8 culling — INFERRED).
+- Terrain: `sub_141c39500` calls `sub_141de4c10(ctx, 3, 7)` and `sub_141de4c10(ctx, 4, 8)` (PROVEN).
+  `sub_141de4c10(ctx, bucket, technique)` walks the per-bucket chunk map at `(bucket<<4)+0x118` and draws
+  each chunk list with technique index arg3 (`sub_141de4da0`). Buckets 3/4 with techniques 7/8 are the
+  reflection buckets (shadow uses 5/3 and 6/4, `sub_141c39400`). Which LOD fills buckets 3/4 = NOT FOUND
+  (the filler of the bucket maps is the terrain culling for view 8; not traced).
+- Resolution (PROVEN, `0x141ec3ce5`/`0x141ec3d50`): COLOR and DEPTH descriptors take both size factors
+  from `movss xmm0,[settings+0xf0]` (written to the descriptor's width and height scale), size mode 2
+  (relative to back buffer — INFERRED from the descriptor layout), format id 0x1b (RGBA16F), COLOR mip count 3
+  (`0x141ec3d44`), DEPTH `0x141ec3d73` writes 3 into the format slot. So reflection size = backbuffer × `settings+0xf0`,
+  not necessarily 1.0. The writer/default of `+0xf0` = NOT FOUND (graphics-quality setting; read it at runtime).
+- TEMP (`+0xe0`) is created by `sub_141ebe620(nullptr, &desc, 0, 0xe)` from the same COLOR descriptor (PROVEN `0x141ec3b70` decompile).
+
+### 3. Blur (water_reflection.fx) — PROVEN, `sub_141dac940`
+- Effect loaded in `sub_141ec4c30` into ocean owner `+0x80` (PROVEN). Parameter handles bound in
+  `sub_141dac450`: `+0x4e8` = texture param (name "cTexture0", built inline as 0x6572757478655463+'0'),
+  `+0x4e0` = "cbWaterReflection" (string ref `0x141dac68c`); `+0x4d8` = both found.
+- Draw loop (`0x141dacabc..`):
+  1. `cTexture0` = COLOR resource, set once before the loop (`0x141daca8a`, vtable+0x10, all mips).
+  2. for `mip = 1 .. COLOR.mipCount-1` (`cmp r14d,[rax+0x30]` @ `0x141dacaec`; with 3 mips: mip 1, 2):
+     - `cbWaterReflection.cMipMapLevel = float(mip-1)` (`lea ecx,[r14-1]; cvtsi2ss; movss [rdi+0x4f0]` @ `0x141dacafd..0x141dacb10`) → 0.0, 1.0. Float — matches the viewer.
+     - render target = TEMP (`sub_141db3080(temp, 1, 0, &vp, 1, 0)`) with viewport/size
+       `(COLOR.width >> mip, COLOR.height >> mip)` (`*(+0x50) >> mip`, `*(+0x24) >> mip`) — i.e. TEMP **mip 0**, top-left region of mip size.
+     - per technique pass: `Draw(6, 0)` (vtable+0x98, fullscreen 2 triangles).
+     - copy (vtable+0x140): dst = COLOR, dst subresource = `mip`, src = TEMP (`rcx[1]`), src subresource 0, box = (w>>mip, h>>mip).
+  Correction for the viewer: the engine renders into TEMP mip 0 (region), not TEMP mip 1/2.
+- Mip 0 itself is never blurred; sampling the source with cMipMapLevel = mip-1 reads the previous mip.
+
+### 4. Ocean shader inputs
+- `cReflectionColorMap` / `cReflectionDepthMap` handles are looked up on the ocean effect
+  (`data_1462bc658+0x30`) in `sub_141d1bc80` (string refs `0x141d1be41` / `0x141d1bf01`) (PROVEN lookup).
+  The values bound per frame are COLOR(+0xc8) / DEPTH — the setter call site NOT FOUND (INFERRED from resource registration).
+- `cbWaterReflection` belongs to water_reflection.fx only (blur), single float cMipMapLevel (PROVEN size 4 at `0x141dacb51`). It is not an ocean cbuffer.
+
+### Summary table
+| question | status | evidence |
+|---|---|---|
+| mirror plane height / camera / oblique clip | NOT FOUND | see §1 for next leads |
+| passes drawn | PROVEN | sub_141c389b0 0x141c38cc9.. |
+| terrain buckets/techniques | PROVEN (3→7, 4→8) | sub_141c39500 |
+| terrain LOD / culling | NOT FOUND | |
+| resolution | PROVEN backbuffer × [settings+0xf0] | 0x141ec3ce5 |
+| blur steps | PROVEN | sub_141dac940 |
+| ocean bindings | lookup PROVEN, setter NOT FOUND | sub_141d1bc80 |
+
+### 2026-12-01 follow-up (Anno 1800, BN view_3 + byte scans of tools/Anno1800.exe)
+
+#### A. Mirror camera / plane — PROVEN
+- Reflection object = global `[0x1462bc748]` (class `BADM`/`ZJS`, ctor `sub_141ec2320`). Its vfunc +0x8 is the
+  "reflection active" test used everywhere (`(*(*[0x1462bc748])+8)()`); its `+0xc8` = COLOR RT (bound in `sub_141dabfc0`).
+- **Mirror plane** = `[0x1462bc748]+0x17c` (float4), written only in the ctor:
+  `*(obj+0x17c) = [0x14550f920]` = **(0, 1, 0, -0.02)** (read from .xtext). So the mirror plane is y = **0.02**
+  (PROVEN constant). No other store to `+0x17c` of this object found (byte scan of stores with disp 0x17c in
+  0x141d00000-0x141f00000; the others hit unrelated structs/cbuffers) — runtime overwrite NOT FOUND.
+- **Render-camera build** `sub_141dabfc0` (reflection render): binds COLOR RT (`sub_141db3080(rt,7,...)`), then
+  `sub_141c78f00(&cam)` → `sub_141c79390(&cam, mainCamera)` (copy of the main camera: `[0x1462bc808]+8`) →
+  `cam.flags(+0x6d8) |= 1|2|4`, `cam.plane(+0x6dc) = obj+0x17c` → `sub_141c79ff0` → `sub_141c7b950` →
+  `sub_141e4ddd0(&cam, this+0xf8)` (per-view constants). Same sequence used for culling in `sub_141e96380`.
+- **Mirrored view** (`sub_141c79ff0`, flag bit 1): normalise plane n (+0x6dc..+0x6e4), d (+0x6e8) scaled by 1/|n|;
+  Householder reflection R = I − 2 n nᵀ, translation −2 d n (constants `2.0f`, `-2.0f` = 0xc0000000 in the body),
+  multiplied into the view matrix (+0x150) → reflected view/viewproj (+0x290.., +0x2d0.., +0x310 inverse).
+  Projection (+0x210, `sub_141c6d430`) is taken unchanged from the main camera.
+- **Clip plane** (`sub_141c7b950`, flag bit 4 with bit 1): frustum planes (+0x678, 6×float4) extracted from
+  reflected view×proj; then **plane[0] (near) := mirror plane (+0x6dc)** and all 6 planes negated (handedness flip).
+  This is the CPU culling frustum. A GPU oblique-projection matrix (near plane replaced in the projection)
+  = NOT FOUND (projection is not modified in sub_141c79ff0; no clip-plane cbuffer write found).
+
+#### B. Settings `[0x1462bc5e8]` (CEngineSettings) — PROVEN
+- Ctor `sub_141c34cd0` (string "CEngineSettings", stores the global at `0x141c34fa2`): defaults
+  `+0xec = 1, +0xed = 1` (word 0x101), `+0xf0 = 1.0f`.
+- Quality writer `sub_14f8dc270` (called from the ctor; XOR-obfuscated constants decoded from the file):
+  keyed by `settings+0x4c` (a quality-level int, name NOT FOUND):
+  | +0x4c | +0xec (terrain refl) | +0xed (object refl) | +0xf0 (RT scale) |
+  |---|---|---|---|
+  | 0 | 0 | 0 | 0.5 |
+  | 1 | 1 | 0 | 0.5 |
+  | ≥2 | 1 | 1 | 1.0 |
+  (also +0xf4/+0xf8/+0xfc set; change sets dirty bit 2 in +0x1b0). Constants come from the protected
+  section `0x1526a9f3e..` (values valid if that section is not decrypted at run time — INFERRED).
+- Meaning: `+0xec` gates the terrain reflection frustum test (`sub_141de21d0` @ `0x141de222c`);
+  `+0xed` gates model/object reflection (`sub_141d12e10`, `sub_141d131e0`, `sub_141d82d40`, `sub_141c5f980`).
+
+#### C. Reflection visibility / terrain buckets — PROVEN (bucket index mapping INFERRED)
+- Cull context = `*([0x1462bc7d0]+8)`, filled each frame by `sub_141e96380`:
+  `+0x00` main frustum (6 planes, mask `+0x1a0 = 0x3f`), `+0x60` reflection frustum (from the mirrored cam
+  above, mask `+0x1a4 = 0x3f` only if reflection active, else 0), `+0xc0..` shadow planes (14, mask `+0x1a8`).
+- View bits: 0x4000/0xc000 main, **0x1000 reflection**.
+- Terrain (`sub_141de21d0`, quadtree): each node is AABB-tested against main, shadow (14 planes) and
+  reflection frustum (6 planes, tested only if `settings+0xec` and reflection active) → node mask |= 0x1000.
+  LOD/subdivision uses the main camera position/error metric (same node list for all views) — the reflection
+  does not choose its own LOD (PROVEN: one traversal, one LOD decision; reflection only adds a bit).
+  Buckets 3/4 drawn by `sub_141de4c10` are the 0x1000-tagged chunks (INFERRED; bucket insert not traced).
+- Models (`sub_141d82d40`): bit 0x1000 kept only if the mesh cfg flag `EnableReflection` (+0x21 bit 0x10,
+  parsed in `sub_141f05280`) AND `settings+0xed` AND reflection active AND type (+0x1c==4 or +0x18==6).
+  Generic objects (`sub_141d12e10`/`sub_141d131e0`): `cull+0x1a4 && settings+0xed` → 0x1000, optionally
+  frustum-tested against cull+0x60.
+
+#### D. Ocean binding of cReflectionColorMap / DepthMap — setter NOT FOUND
+- Handles stored by `sub_141d1bc80` into binder object: `+0x18` cWaterFlowMap, `+0x20` cUnderwaterHeightMap,
+  `+0x28` cReflectionColorMap, `+0x30` cReflectionDepthMap (PROVEN). Binders are in a list at
+  `(ocean owner)-0x18..-0x10`, iterated by `sub_141daad20`.
+- No function that reads `[0x1462bc748]+0xc8/+0xd0` besides the reflection render (`sub_141dabfc0`) and blur
+  (`sub_141dac940`) was found, so the ocean likely gets the RT via the frame-graph resource named
+  "waterReflect" (registered in `sub_141c398e0` @ `0x141c3b47a`; "tmpWaterReflect" @ `0x141c3b444`) — INFERRED.
+
+#### Viewer impact
+- Mirror height 0.02 in ReflectionCamera.cs is the engine constant (was "fitted").
+- Engine reflects the full main camera (Householder), keeps the main projection, culls with near = mirror plane.
+- RT scale depends on quality: 0.5 at levels 0/1, 1.0 at ≥2; level 1 has terrain reflection only (no objects).
+
+## G. Planar reflection: the engine's rules by pipeline stage
+
+_Merged from `work/engine/reflection-decode/REFLECTION-ENGINE-RULES.md` on 2026-12-01; content unchanged except heading levels._
+
+Status per rule: **PROVEN** = decompiled/read at the address this session, **INFERRED** = the call
+chain says so but the body was not read, **NOT FOUND** = the rule is still missing.
+Addresses are image addresses (image base `0x140000000`). Decompiles are in this folder.
+
+The four stages are the project's ladder (Reader → Resolver → Relocator → Loader), then the caller.
+A rule is a rule only when it is named at the stage where the engine applies it.
+
+### 0. The object graph the four stages fill
+
+| object | address | fields used by the reflection | status |
+|---|---|---|---|
+| reflection object | `[0x1462bc748]` | `+0x17c` mirror plane, `+0xc8` COLOR RT, `+0xd0` DEPTH RT, `+0xe0` TEMP RT, vfunc `+0x8` = active | PROVEN |
+| per-view camera table | `[0x1462bc808]` | slot **8** = the reflection view | PROVEN |
+| cull context | `*([0x1462bc7d0]+8)` | `+0x00` main frustum, `+0x60` reflection frustum, `+0xc0` shadow frustum | PROVEN |
+| engine settings | `[0x1462bc5e8]` | `+0xec` terrain reflection, `+0xed` object reflection, `+0xf0` RT scale | PROVEN |
+| terrain manager | `arg1` of the terrain passes | bucket records at `(bucket<<4)+0x118` (tree) and `+0x120` (size word) | PROVEN |
+| ocean owner | getters `sub_141c3c9e0` / `sub_141c3c9f0` | `+0xc8` COLOR ("waterReflect"), `+0xe0` TEMP ("tmpWaterReflect") | PROVEN |
+
+### 1. READER — the raw bytes the reflection consumes
+
+**R1.1 The mirror plane is read as raw bytes from the image, not from game data.**
+`sub_141ec2320` copies the float4 at `.xtext` constant `0x14550f920` into `[0x1462bc748]+0x17c`.
+The bytes are `(0, 1, 0, -0.02)`: normal `(0,1,0)`, d = −0.02, i.e. the water line is **y = 0.02**.
+It is a reader of image bytes only; there is no file field, no island value. **PROVEN**
+(`sub_141ec2320`; the constant was read from the image in the previous session's decode).
+
+**R1.2 The reflection's terrain inputs are the island's own node data, not a separate mesh.**
+The box the culler tests is the quadtree node's: per-level node span, and the node's min/max height from
+the island archive's per-level `MinYArray`/`MaxYArray` (rd3d). The terrain loader reads them with the
+terrain pages; the reflection adds no reader of its own. **INFERRED** for the exact reader address
+(NOT FOUND this session); the viewer's `TerrainLevel.MinY/MaxY` are those arrays.
+
+**R1.3 The reflection's render targets are not read; they are derived at load.**
+COLOR/DEPTH descriptors take **both** size factors from `settings+0xf0` (`0x141ec3ce5`/`0x141ec3d50`),
+format id `0x1b` = `R16G16B16A16_FLOAT`, COLOR mip count **3** (`0x141ec3d44`), DEPTH mip count written as
+3 (`0x141ec3d73`). TEMP is created from the *same COLOR descriptor* (`sub_141ebe620(..., 0xe)` at
+`0x141ec3b70`). **PROVEN**
+
+**R1.4 The blur reads the compiled `tWaterReflection`.** Effect loaded from
+`data/shaders/fx/water_reflection.fx`'s `.fxo` by `sub_141ec4c30` into ocean owner `+0x80`; parameter
+handles `+0x4e8` (`cTexture0`) and `+0x4e0` (`cbWaterReflection`) bound in `sub_141dac450`. **PROVEN**
+
+**R1.5 The enable flags and scale are settings bytes, not file fields.** `[0x1462bc5e8]+0xec/+0xed/+0xf0`
+are written by the quality applier `0x14f8dc270`; constructor defaults `1/1/1.0` (`sub_141c34cd0`).
+**PROVEN**
+
+### 2. RESOLVER — references between the objects
+
+**R2.1 The reflection view is resolved from the per-view camera table by the literal slot 8.**
+`sub_141dabfc0` calls `sub_141c79390(&cam, 8)`: the second argument is the render-view index itself.
+The reflection is not a new camera type; it is the slot-8 copy of the main camera. **PROVEN** (today's
+decompile of `sub_141dabfc0`).
+
+**R2.2 The cull context resolves three frusta and three masks.**
+`*([0x1462bc7d0]+8)` holds `+0x00` main (6 planes, mask `+0x1a0 = 0x3f`), `+0x60` reflection (6 planes,
+mask `+0x1a4 = 0x3f` only when the reflection is active, else 0), `+0xc0` shadow (14 planes, mask
+`+0x1a8`). View bits: `0x4000/0xc000` main, **`0x1000` reflection**. **PROVEN**
+
+**R2.3 The reflection pass and its resources are resolved by name on render view 8.**
+`sub_141c398e0` declares `"tmpWaterReflect"` (id `0x2e0`) and `"waterReflect"` (id `0x2e1`) on view 8;
+`sub_141c389b0` registers the five passes on view 8: Model Reflection `j_sub_141ed5910`, Prop Reflection
+`j_sub_141f07c40`, Terrain Reflection `sub_141c39500`, Cloth Reflection `j_sub_141c82610`, Particle
+Reflection `sub_141c39540`. **PROVEN**
+
+**R2.4 The ocean resolves the reflection textures from the resource name, not from a setter.**
+`sub_141d1bc80` stores `cReflectionColorMap` at binder `+0x28`, `cReflectionDepthMap` at `+0x30`; the
+value is the frame-graph resource `"waterReflect"`. The per-frame setter is **NOT FOUND**; the
+frame-graph hand-off is **INFERRED**.
+
+**R2.5 The terrain draw resolves bucket → tree → node list.**
+`sub_141de4c10(ctx, bucket, technique)` reads the tree at `(bucket<<4)+0x118` and tests its size word at
+`+0x120`; the tree nodes carry a draw list at `+0x28` (`i[5] != i[6]`). Terrain Reflection calls
+`sub_141de4c10(ctx, 3, 7)` and `(ctx, 4, 8)` (`sub_141c39500`). **PROVEN** (today's decompiles).
+
+**R2.6 The technique table is resolved by material-set ShaderType** at `0x1451f56f0` → `terrain.fx` /
+`terrain_arctic.fx` / `terrain_africa.fx`; the draw is `sub_141de4da0(terrain, node, bucket+0x28, bucket,
+technique)`. **PROVEN**
+
+### 3. RELOCATOR — addresses that must be rebased
+
+**R3.1 The plane is relocated as a value, not as a pointer.** The ctor stores the four floats from
+`0x14550f920`; nothing keeps the image pointer. A port must carry `(0,1,0,-0.02)` as the value.
+**PROVEN**
+
+**R3.2 The reflection camera is a stack-built object whose view slot is rebased through the per-view
+table.** `sub_141c78f00(&cam)` constructs it, `sub_141c79390(&cam, 8)` fills it from slot 8, the plane
+value goes to `cam+0x6dc`, the derived view to `+0x150`, viewproj to `+0x290`, frustum to `+0x678`, the
+per-view constants to `arg1+0xf8` (`sub_141e4ddd0`). **PROVEN** for the fields' addresses, the per-view
+constant layout at `+0xf8` is **NOT FOUND**.
+
+**R3.3 The three render-target handles are per-device relocations.** `+0xc8/+0xd0/+0xe0` of the
+reflection object and the ocean's `+0xc8` RT are bound by pointer each frame (`sub_141db3080(rt, 7, ...)`
+in the reflection render); they are not file offsets. **PROVEN**
+
+### 4. LOADER — what is constructed, and with which rule
+
+**R4.1 The loader builds the plane and the RTs; it does not build a reflection-specific mesh.**
+Object ctor `sub_141ec2320`; RT creation `sub_141ec3b70`/`0x141ec3ce5`/`0x141ec3d50` (rule R1.3); blur
+effect `sub_141ec4c30`. **PROVEN**
+
+**R4.2 The loader's terrain rule: the reflection draws the *same* quadtree nodes as the main view.**
+`sub_141de21d0` runs **one** traversal; the LOD decision is the main camera's (position, error metric);
+the node is additionally box-tested against the reflection frustum `cull+0x60` when `settings+0xec` is
+set and the reflection is active, and the passing node's mask gets bit `0x1000`. There is no second
+traversal and no reflection-specific LOD. **PROVEN**
+
+**R4.3 The reflection's terrain set is *defined* by the bucket insert, which is still missing.**
+`sub_141c39500` draws buckets 3 and 4; the nodes that fill those buckets are supposed to be the
+`0x1000`-tagged ones, but the insert site (the writer of `(bucket<<4)+0x118`) is **NOT FOUND**. This is
+the one rule that decides the exact chunk set; everything else about the camera is proven.
+
+**R4.4 Object reflection is loaded with its own flags.** A model gets bit `0x1000` only when the mesh
+cfg's `EnableReflection` (`+0x21` bit `0x10`) and `settings+0xed` and the reflection is active and the
+type is `+0x1c==4` or `+0x18==6` (`sub_141d82d40`); generic objects use `sub_141d12e10` /
+`sub_141d131e0` with `cull+0x1a4 && settings+0xed`. **PROVEN**
+
+### 5. CALLER — the pass the rules feed
+
+**R5.1 Reflection render `sub_141dabfc0`:** gate `sub_141dacfc0` → bind COLOR RT
+(`sub_141db3080(rt, 7, 0, nullptr, 1, nullptr)`) → build the camera (R4.2/R3.2) → per-view constants
+(`sub_141e4ddd0`) → mark the view rendered (`sub_141c79250`). **PROVEN**
+
+**R5.2 Mirrored view `sub_141c79ff0`:** normalise the plane normal (`+0x6dc..+0x6e4`), scale `d`
+(`+0x6e8`) by `1/|n|`, Householder `R = I − 2nnᵀ`, translation `−2dn`, multiply it into the view at
+`+0x150`; also produce viewproj `+0x290` and inverse `+0x310`. **The projection `+0x210` is not
+touched.** **PROVEN**
+
+**R5.3 Cull frustum `sub_141c7b950`:** only with flag bit 4. Without mirror bit 1 it extracts the six
+planes from `viewproj+0x2d0` straight into `+0x678`. With mirror bit 1 it computes four planes from the
+mirrored view (`+0x150`) and viewproj (`+0x290`), normalises them into `+0x678` (`sub_141fb2650`), then
+sets **plane[0] (`+0x678`) := the mirror plane (`+0x6dc`)**, and **negates planes 1..5** (every
+component XOR `0x80000000`: `+0x688/+0x68c/+0x690/+0x694`, `+0x698..+0x6a4`, `+0x6a8..+0x6b4`,
+`+0x6b8..+0x6c4`, `+0x6c8..+0x6d4`). Plane 0 keeps the stored orientation of `(0,1,0,-0.02)`; planes 1..5
+end up in the same inside-positive convention as it. **PROVEN** (today's decompile).
+
+**R5.4 Terrain node rule (caller side):** the node box is tested against main (6 planes), reflection
+(6) and shadow (14) in `sub_141de21d0`; the reflection test is skipped unless `settings+0xec` and the
+reflection active. The traversal metric is the main camera's. **PROVEN**
+
+**R5.5 Blur `sub_141dac940`:** `cTexture0` = COLOR (all mips), then for mip 1..2: `cMipMapLevel =
+mip−1`, draw 6 vertices into TEMP subresource 0 at `(W>>mip, H>>mip)`, copy that region into COLOR mip
+`mip`; mip 0 is never blurred. **PROVEN**
+
+### 6. What is still NOT FOUND (the rules that matter next)
+
+1. **The bucket 3/4 insert site** (R4.3) — the reflection's exact chunk list. Until this is read, any
+   viewer-side node filter is a substitute, not the engine's rule.
+2. **The FX `CullMode` → D3D12 rasterizer translation** for `sbTerrainReflectionCW`. The viewer currently
+   maps the block's numeric `CullMode` straight onto `D3D12_CULL_MODE`; an A/B on the same frame left the
+   COLOR map at 3.9 % alpha with `CULL_MODE_FRONT` and 57.1 % with `CULL_MODE_BACK`, so that mapping is
+   not yet verified against the engine's render-state applier.
+3. **The per-view constant block at `+0xf8`** (`sub_141e4ddd0`) — what the reflection draw actually
+   receives besides the camera matrices.
+4. **The ocean's reflection SRV setter** (R2.4) — frame-graph inference only.
+
+## H. Water data trace (files, documents, GPU resources, per-call constants)
+
+_Merged from `work/engine/wd-low.md` on 2026-12-01; content unchanged except heading levels._
+
+Generated: 2026-11-30T20:16:34.5411353-06:00
+Game: `Anno1800`
+
+Status key: **FILE** = a shipped file read from the archive; **RUNTIME** = engine-generated
+this frame; **NEUTRAL** = deliberately null/placeholder because the producer is not implemented;
+**MISSING** = neither file nor producer. A neutral row is not a read failure.
+
+### 1. Ambient document (the per-region rules)
+
+- source: **data/config/engine/ambientsettings/local/Moderate_01.xml <Water><WaterColorDeep>**  (status **FILE**, path is the archive path)
+- deep (linear): `(0.001687, 0.017936, 0.056374)`  shallow (linear): `(0, 0.562703, 0.646235)`
+- ViewDepth `12`  LightDepth `10`  Absorption `3.5`  Caustics `1`
+- cWaterInfoCoord: `(0.000521, 0.000521)` (1/session size from .a7tinfo MapTemplate/Size; session WaterInfos/Flow)
+
+| ambient field | value |
+|---|---|
+| WindStrength | `1.111` |
+| WaveAmplitude | `0.25` |
+| WaveChoppiness | `1.6` |
+| WaveSize | `800` |
+| WindDamping | `0.5` |
+| WaveSeed | `13` |
+| WindDirection | `NOT FOUND` |
+| CausticsIntensity | `1` |
+
+### 2. Ocean FFT constant block (cbOceanFFT / cbHeightMapInit)
+
+| constant | value |
+|---|---|
+| PatchLength | `4096` |
+| WaveAmplitude | `2.5E-09` (ambient x 1e-8) |
+| WindSpeed | `800` (ambient WaveSize) |
+| WindDamping | `0.5` |
+| Seed | `130` (ambient WaveSeed x 10) |
+| ChoppyScale | `1.6` (ambient WaveChoppiness) |
+| UVScale | `0.0625` |
+| UVOffset | `0.000977` |
+| DisplacementScale | `0.00390625` |
+| PerlinSize | `2.6` |
+| PerlinOctave | `(0.45, 0.23, 1.09)` |
+| PerlinAmplitude | `(35, 39, 46)` |
+| PerlinGradient | `(2, 2.2, 2.6)` |
+
+### 3. Shipped ocean pass
+
+- The sea is the engine ocean pass (shipped water_ocean.fx WaterFFT_TriList); its passes, inputs and constants are in section 9.
+
+### 4. Engine water texture files (EngineWaterTextures)
+
+| engine file | resolved archive path | reader/decoder | GPU resource | binding | status |
+|---|---|---|---|---|---|
+| `data/graphics/effects/water/waves_small_xz.dds` | `data/graphics/effects/water/waves_small_xz.dds` | 512x512x48 BC6H_Sf16 1 mip(s), 12,583,060 B, sha256 `A0671C629632E779…` | data/graphics/effects/water/waves_small_xz.dds | `cSmallWaveDisplacementMapXZ` | **FILE** bound by a viewer pass |
+| `data/graphics/effects/water/waves_small_y.dds` | `data/graphics/effects/water/waves_small_y.dds` | 512x512x48 BC6H_Sf16 1 mip(s), 12,583,060 B, sha256 `19AA7A0C5320D0DB…` | data/graphics/effects/water/waves_small_y.dds | `cSmallWaveDisplacementMapY` | **FILE** bound by a viewer pass |
+| `data/graphics/effects/water/caustics.dds` | `data/graphics/effects/water/caustics.dds` | 256x256x1 BC3_UNorm 9 mip(s), 87,536 B, sha256 `B2E18BCBCFADCE90…` | - | `-` | **FILE** not bound (shader does not sample it, or the pass does not draw) |
+| `data/graphics/effects/water/foam01.psd` | `data/graphics/effects/water/foam01_0.dds` | 512x512x1 BC7_UNorm 10 mip(s), 349,700 B, sha256 `AF13173521BEFCEB…` | data/graphics/effects/water/foam01.psd | `cWaterFoamMap` | **FILE** bound by a viewer pass |
+| `data/graphics/effects/noise/perlin_noise.dds` | `data/graphics/effects/noise/perlin_noise.dds` | 64x64x1 R16G16B16A16_Float 7 mip(s), 43,816 B, sha256 `D2E61E0899357AE3…` | data/graphics/effects/noise/perlin_noise.dds | `cPerlinNoiseTex` | **FILE** bound by a viewer pass |
+| `data/graphics/effects/environment/rainsplash2_bump.dds` | `data/graphics/effects/environment/rainsplash2_bump.dds` | 256x256x16 BC3_UNorm 1 mip(s), 1,048,704 B, sha256 `97AA08817B473E22…` | data/graphics/effects/environment/rainsplash2_bump.dds | `cWaterRippleBumpMap` | **FILE** bound by a viewer pass |
+| `data/graphics/effects/water/duckweed.psd` | `data/graphics/effects/water/duckweed_0.dds` | 1024x768x1 BC7_UNorm 10 mip(s), 1,048,756 B, sha256 `CD317BC79673ACA1…` | data/graphics/effects/water/duckweed.psd | `cWaterDuckweedMap` | **FILE** bound by a viewer pass |
+| `data/graphics/effects/water/duckweed_norm.psd` | `data/graphics/effects/water/duckweed_norm_0.dds` | 1024x768x1 BC7_UNorm 10 mip(s), 1,048,756 B, sha256 `5CD616B1EBE2352E…` | data/graphics/effects/water/duckweed_norm.psd | `cWaterDuckweedNormMap` | **FILE** bound by a viewer pass |
+| `data/graphics/effects/water/algae.psd` | `data/graphics/effects/water/algae_0.dds` | 512x512x1 BC7_UNorm 10 mip(s), 349,700 B, sha256 `6D3AEB3A623042EE…` | data/graphics/effects/water/algae.psd | `cWaterAlgaeMap` | **FILE** not bound (shader does not sample it, or the pass does not draw) |
+| `data/graphics/effects/water/algae_norm.psd` | `data/graphics/effects/water/algae_norm_0.dds` | 512x512x1 BC7_UNorm 10 mip(s), 349,700 B, sha256 `E8140CE6C8D3897B…` | data/graphics/effects/water/algae_norm.psd | `cWaterAlgaeNormMap` | **FILE** not bound (shader does not sample it, or the pass does not draw) |
+| `data/graphics/effects/water/particles_spray2.psd` | `data/graphics/effects/water/particles_spray2_0.dds` | 2304x512x1 BC7_UNorm 10 mip(s), 1,573,060 B, sha256 `F36F51A63022B6C6…` | - | `-` | **FILE** not bound (shader does not sample it, or the pass does not draw) |
+| `data/graphics/effects/noise/noise01.png` | `data/graphics/effects/noise/noise01_0.dds` | 128x128x1 BC7_UNorm 1 mip(s), 16,532 B, sha256 `2541F80177235270…` | data/graphics/effects/noise/noise01.png | `cNoiseTex2` | **FILE** bound by a viewer pass |
+| `data/graphics/effects/noise/noise_3d.dds` | `data/graphics/effects/noise/noise_3d.dds` | 64x64x64 R8_UNorm 7 mip(s), 299,721 B, sha256 `7F5116AFD0EB6AB5…` | data/graphics/effects/noise/noise_3d.dds | `cNoiseTex3D` | **FILE** bound by a viewer pass |
+| `data/graphics/effects/noise/noise_tex_3_16.png` | `data/graphics/effects/noise/noise_tex_3_16_0.dds` | 16x16x1 BC7_UNorm 1 mip(s), 404 B, sha256 `1044D5CAB5A6ABC9…` | data/graphics/effects/noise/noise_tex_3_16.png | `cNoiseTex` | **FILE** not bound (shader does not sample it, or the pass does not draw) |
+
+### 5. Gamedata water grids
+
+#### WaterInfos
+
+- source: island `rd3d.data`/`gamedata.data` grid `64x64`, 16,384 B, 1 chunk(s)
+- meaning: r depth/wave-set, g coast waves, b beach-vs-cliff, a static foam
+- GPU: `` 960x960x1 R8G8B8A8_UNorm 1 mip(s), Texture2D
+- CPU samples (first/middle/last): (255, 255, 0, 0) | (0, 255, 0, 0) | (255, 255, 0, 0)
+
+#### WaterFlow
+
+- source: island `rd3d.data`/`gamedata.data` grid `64x64`, 16,384 B, 1 chunk(s)
+- meaning: rg flow direction, b coast distance / open-sea gate, a unused
+- GPU: `` 960x960x1 R8G8B8A8_UNorm 1 mip(s), Texture2D
+- CPU samples (first/middle/last): (133, 133, 255, 0) | (127, 127, 0, 0) | (122, 122, 255, 0)
+
+
+### 6. GPU resources and runtime producers
+
+| resource | value |
+|---|---|
+| WaterInfos texture | `` 960x960x1 R8G8B8A8_UNorm 1 mip(s), Texture2D |
+| WaterFlow texture | `` 960x960x1 R8G8B8A8_UNorm 1 mip(s), Texture2D |
+| Perlin texture | **FILE** data/graphics/effects/noise/perlin_noise.dds (the ocean VS/PS sample it) |
+| Small-wave volume XZ | `` 512x512x48 BC6H_Sf16 1 mip(s), Texture3D |
+| Small-wave volume Y | `` 512x512x48 BC6H_Sf16 1 mip(s), Texture3D |
+| Foam texture | `` 512x512x1 BC7_UNorm 10 mip(s), Texture2D |
+| Noise volume | `` 64x64x64 R8_UNorm 1 mip(s), Texture3D |
+| Ripple volume | `` 256x256x16 BC3_UNorm 1 mip(s), Texture3D |
+| Scene colour copy | `` 1920x1200x1 R16G16B16A16_Float 1 mip(s), Texture2D |
+| Depth copy | `` 1920x1200x1 R32G8X24_Typeless 1 mip(s), Texture2D |
+| Ocean FFT chain | **RUNTIME** shipped InitWaveHeightMap/UpdateWaveSpectrumCS/FftCS1-2/OceanFFTWrapUp/OceanGradients2 (see section 9) |
+| Physical waves pass | **RUNTIME** shipped csPhysicalWaves, 32x32 groups of 8x8 (see section 9) |
+| Physical state map | **RUNTIME** csPhysicalWaves parity map (cPhysicalWavesMap0) |
+| Physical normals map | **RUNTIME** csPhysicalWaves normal/choppy map (cPhysicalWavesMap1) |
+
+### 7. Per-call constants for the current frame
+
+- SceneSeconds `0`  cWaveTime `0`
+- camera eye `(-10.51215, 36.38713, -140.7205)` target `(64, 5.769051, 64)` pitch `0.1396` distance `220`
+- `cbOceanFFT.cPerlinAmplitude = 35, 39, 46`
+- `cbOceanFFT.cTexelLengthX2 = 16`
+- `cbOceanFFT.cPerlinOctave = 0.45, 0.23, 1.09`
+- `cbOceanFFT.cUVScale = 0.0625`
+- `cbOceanFFT.cPerlinGradient = 2, 2.2, 2.6`
+- `cbOceanFFT.cPerlinSize = 2.6`
+- `cbOceanFFT.cUVOffset = 0.000977`
+- `cbOceanFFT.cWaveTime = 0`
+- `cbOceanFFT.cChoppyScale = 1.6`
+- `cbOceanFFT.cGridLen = 0.125`
+- `cbOceanFFT.cDisplacementScale = 0.003906`
+- `cbWater.cWaterColorDeep = 0.001687, 0.017936, 0.056374`
+- `cbWater.cWaterColorShallow = 0, 0.562703, 0.646235`
+- `cbWater.cWaterInfoCoord = 0.000521, 0.000521`
+
+### 8. What this trace means
+
+- A **FILE** row means the archive bytes were read and hashed; the GPU column shows the resource this frame used.
+- A **RUNTIME** row is computed by the engine/viewer each frame, not stored in an archive: the FFT large-wave/gradient maps, scene colour/depth copies, reflection and physical-wave targets.
+- A **NEUTRAL** row is a deliberate null/placeholder. Binding a different resource into it is a guess and is how the grey spray regression happened.
+- The per-region values are in section 1; the same one `water_ocean.fx` consumes them. There is no global water cfg to find.
+### 9. Engine ocean pass (the shipped water_ocean.fx chain)
+
+The sea is the engine's own pass: the shipped `WaterFFT_TriList` technique over the
+`(cells+1)^2` grid, with the FFT chain, the physical-wave simulation and the gradient mip
+chain from the same archive. This section is the troubleshooting view of it.
+
+#### 9.1 Passes
+
+| pass | created | shipped file | technique |
+|---|---|---|---|
+| ocean surface | yes | `WaterFFT_TriList` | WaterFFT_TriList |
+| FFT init/spectrum/radix/wrap-up | yes | `1322b0adf14ac311be950389d1a13dc9_4578c4338e4d8a81d2437cd62a159839_2e859331c1ea4b2c1fce1bdf4b95ee13.fxo` | 6 techniques |
+| OceanGradients (small-wave normals) | yes | `1322b0adf14ac311be950389d1a13dc9_4578c4338e4d8a81d2437cd62a159839_2e859331c1ea4b2c1fce1bdf4b95ee13.fxo` | OceanGradients |
+| csPhysicalWaves (surf) | yes | `1322b0adf14ac311be950389d1a13dc9_ff8667d554d9c5b6ee55bc93fb791c18_0e984165f141e2893870d25a598e65be.fxo` | tPhysicalWavesSimulation |
+| generate_mips (gradient LOD chain) | yes | `1322b0adf14ac311be950389d1a13dc9_c3fe42e9fe94a7f48be68a110d63612d_b61dc3997615cdfc7ef72139786e37c3.fxo` | GenerateMipsTex2D |
+
+Camera eye `(-10.51215, 36.38713, -140.7205)` target `(64, 5.769051, 64)`; surf window origin `(-94.75, -149.125)` (256 m); FFT dispatches so far `10`; surf dispatched `True`; mips dispatched `True`.
+
+#### 9.2 Inputs, by the name the shader reflects
+
+| input | what the viewer bound |
+|---|---|
+| `cLargeWaveDisplacementMap` | **BOUND** the FFT wrap-up output - `cLargeWaveDisplacementMap` 512x512x1 R16G16B16A16_Float 1 mip(s), Texture2D |
+| `cLargeWaveGradientMap` | **BOUND** OceanGradients2 output - `cLargeWaveGradientMap` 512x512x1 R16G16B16A16_Float 6 mip(s), Texture2D |
+| `cSmallWaveGradientMap` | **BOUND** OceanGradients output - `cSmallWaveGradientMap` 512x512x1 R16G16B16A16_Float 6 mip(s), Texture2D |
+| `cSmallWaveDisplacementMapXZ` | **BOUND** water pass slot 163 - `` 512x512x48 BC6H_Sf16 1 mip(s), Texture3D |
+| `cSmallWaveDisplacementMapY` | **BOUND** water pass slot 164 - `` 512x512x48 BC6H_Sf16 1 mip(s), Texture3D |
+| `cWaterInfoMap` | **BOUND** water pass slot 162 - `` 960x960x1 R8G8B8A8_UNorm 1 mip(s), Texture2D |
+| `cWaterFlowMap` | **BOUND** water pass slot 166 - `` 960x960x1 R8G8B8A8_UNorm 1 mip(s), Texture2D |
+| `cWaterFoamMap` | **BOUND** water pass slot 165 - `` 512x512x1 BC7_UNorm 10 mip(s), Texture2D |
+| `cNoiseTex3D` | **BOUND** water pass slot 167 - `` 64x64x64 R8_UNorm 1 mip(s), Texture3D |
+| `cPerlinNoiseTex` | **BOUND** the shipped perlin_noise.dds - `` 64x64x1 R16G16B16A16_Float 7 mip(s), Texture2D |
+| `cColorBufferCopy` | **BOUND** water pass slot 179 - `` 1920x1200x1 R16G16B16A16_Float 1 mip(s), Texture2D |
+| `cDepthBufferCopy` | **BOUND** the single-sample copy of this frame's MSAA depth - `` 1920x1200x1 R32_Float 1 mip(s), Texture2D |
+| `cReflectionColorMap` | **BOUND** water pass slot 185 - `` 1920x1200x1 R16G16B16A16_Float 3 mip(s), Texture2D |
+| `cReflectionDepthMap` | **BOUND** water pass slot 186 - `` 1920x1200x1 R32_Typeless 1 mip(s), Texture2D |
+| `cSkyRenderTarget` | **BOUND** the shipped sky cube - `` 64x64x6 R16G16B16A16_Float 3 mip(s), Texture2D |
+| `cSkyBoxNight` | **BOUND** the night sky cube - `` 2048x2048x6 BC3_UNorm 12 mip(s), Texture2D |
+| `cCloudBoxDense` | **NULL** the ambient preset's sky box did not resolve; a null cube view is bound |
+| `cCloudBoxSparse` | **BOUND** the sparse cloud cube - `` 2048x2048x6 BC3_UNorm 12 mip(s), Texture2D |
+| `cPropBlurredVisibilityTex` | **BOUND** the PropVisibilityGrid upload - `` 128x128x1 R8G8B8A8_UNorm 1 mip(s), Texture2D |
+| `cPhysicalWavesMap0` | **RUNTIME** csPhysicalWaves state map, parity 0 (bound in the ocean table) |
+| `cPhysicalWavesMap1` | **RUNTIME** csPhysicalWaves normal/choppy map, parity 0 (bound in the ocean table) |
+| `cUnderwaterHeightMap` | **NEUTRAL** the underwater builder has no dispatch; a labelled 1x1 neutral is bound |
+| `cUndiscoveredMask` | **MISSING** no producer in the archive (gameplay discovery state, not a shipped texture) |
+| `cTerrainHeightTex` | **RUNTIME** the shared global table's terrain height texture |
+| `cShadowMap` | **RUNTIME** the shadow pass' depth map (global table) |
+| `cNoiseTex2` | **FILE** data/graphics/effects/noise/noise01 (global table) |
+
+#### 9.3 Constants written this frame
+
+| constant | value |
+|---|---|
+| `cbHeightMapInit` | patch 4096 amplitude 2.5E-09 wind 800 damping 0.5 minSize 1000 seed 130 |
+| `cbOceanFFT.cChoppyScale` | 1.6 |
+| `cbOceanFFT.cDisplacementScale` | 0.003906 |
+| `cbOceanFFT.cGridLen` | 0.125 |
+| `cbOceanFFT.cPerlinAmplitude` | 35, 39, 46 |
+| `cbOceanFFT.cPerlinGradient` | 2, 2.2, 2.6 |
+| `cbOceanFFT.cPerlinOctave` | 0.45, 0.23, 1.09 |
+| `cbOceanFFT.cPerlinSize` | 2.6 |
+| `cbOceanFFT.cTexelLengthX2` | 16 |
+| `cbOceanFFT.cUVOffset` | 0.000977 |
+| `cbOceanFFT.cUVScale` | 0.0625 |
+| `cbOceanFFT.cWaveTime` | 0 |
+| `cbOceanFFTPerCall.cLocalEye` | 771.0474, 36.38713, 773.103 |
+| `cbOceanFFTPerCall.cMtxOceanLocal.scale` | 12.02399, 0, 12.02399 |
+| `cbOceanFFTPerCall.cPerlinMovement` | -0, 0 |
+| `cbOceanFFTPerCall.cUVBase` | -127.0034, -148.4963 |
+| `cbOceanFFTPerCall.gridOrigin` | -781.5596, 0, -913.8235 |
+| `cbWater.cWaterColorDeep` | 0.001687, 0.017936, 0.056374 |
+| `cbWater.cWaterColorShallow` | 0, 0.562703, 0.646235 |
+| `cbWater.cWaterInfoCoord` | 0.000521, 0.000521 |
+| `cbWaterPhysicalWaves.cSettings0` | -94.75, -149.125, 256, 256 |
+| `cbWaterPhysicalWaves.cSettings1` | 0, 0, 0.00048828, 0.00048828 |
+
+#### 9.4 Creation notes
+
+- OceanGradients variant ``1322b0adf14ac311be950389d1a13dc9_4578c4338e4d8a81d2437cd62a159839_2e859331c1ea4b2c1fce1bdf4b95ee13.fxo``: CS_BLOCK_SIZE_X=16 CS_BLOCK_SIZE_Y=16 COHERENCY_GRANULARITY=128 FFT_MAP_SIZE=512.000000 FFT_MAP_SIZE_DIV=256.000000 ACTUAL_DIM=512 IN_WIDTH=516 OUT_WIDTH=512 OUT_HEIGHT=512 ADDRESS_OFFSET_DX=262144 ADDRESS_OFFSET_DY=524288 PATCH_BLEND_BEGIN=35.000000 PATCH_BLEND_END=320.000000 FFT_WRAPUP_THREAD_GROUPS=32 FFT_GRADIENTS_THREAD_GROUPS=16 PHYSICAL_WAVES_ENABLED=
+- FFT variant ``1322b0adf14ac311be950389d1a13dc9_4578c4338e4d8a81d2437cd62a159839_2e859331c1ea4b2c1fce1bdf4b95ee13.fxo``: CS_BLOCK_SIZE_X=16 CS_BLOCK_SIZE_Y=16 COHERENCY_GRANULARITY=128 FFT_MAP_SIZE=512.000000 FFT_MAP_SIZE_DIV=256.000000 ACTUAL_DIM=512 IN_WIDTH=516 OUT_WIDTH=512 OUT_HEIGHT=512 ADDRESS_OFFSET_DX=262144 ADDRESS_OFFSET_DY=524288 PATCH_BLEND_BEGIN=35.000000 PATCH_BLEND_END=320.000000 FFT_WRAPUP_THREAD_GROUPS=32 FFT_GRADIENTS_THREAD_GROUPS=16 PHYSICAL_WAVES_ENABLED=; 3 root table(s) on the wrap-up; cbFFTPerCall 6 block(s), thread count 98,304
+- surf variant ``1322b0adf14ac311be950389d1a13dc9_ff8667d554d9c5b6ee55bc93fb791c18_0e984165f141e2893870d25a598e65be.fxo``: PHYSWAVES_THREAD_GROUPS_X=8 PHYSWAVES_THREAD_GROUPS_Y=8; 4 root table(s)
+- generate_mips variant ``1322b0adf14ac311be950389d1a13dc9_c3fe42e9fe94a7f48be68a110d63612d_b61dc3997615cdfc7ef72139786e37c3.fxo``: 512..16, 6 level(s)
+
+#### 9.5 If something is wrong, look here first
+
+- A **MISSING** row in 9.2 with `no descriptor was written` means the pass that owns it is not created: check its row in 9.1 and the matching `-creation` note in 9.4 (the `NOT FOUND` code names the exact stage).
+- A MISSING `cLargeWave*` row means the FFT chain did not build: the `NF-OCEAN-FFT` lines in the run log carry the failing technique or PSO and the reason.
+- A MISSING `cPhysicalWaves*` row means the surf pass did not build: the `NF-OCEAN-SURF` lines name the variant, the root signature or the missing input.
+- A MISSING `cSmallWaveGradientMap` row means the OceanGradients pass did not build, which needs the two 512x512x48 wave volumes (section 3 of this report).
+- A neutral that should be real is a chain that ran but produced nothing: `ISLAND_SHIPPED_DIAG=oceanfft` reads the three 512x512 maps back and prints min/max/mean/non-zero/NaN per channel.
+- A wrong image with every row present is a constant problem: 9.3 prints what the surface received this frame; compare `cbOceanFFT.cWaveTime`, `cUVBase`, `cPerlinMovement` and the surf window against this island's ambient document (section 1).
+
+## I. Inland water (rivers, lakes) audit
+
+_Merged from `work/water/fresh/ANNO1800-INLAND-WATER-AUDIT.md` on 2026-12-01; content unchanged except heading levels._
+
+Anno 1800 only (Anno1800.exe, Binary Ninja view_3, byte scans of `tools/Anno1800.exe`). Read-only audit of
+`Rendering/Dx12Viewer.ShippedInlandWater.cs`, `Dx12Viewer.ShippedInlandSsr.cs`, `Water/*.cs` (river/lake parts),
+`Rendering/Dx12Viewer.Water*.cs`, `Passes/WaterPass.cs` (inland parts), `Environment/WaterPlane.cs`,
+`Sequence/IslandWater.cs` and what they call. Shipped shader text was read from the game archive
+(`data/shaders/fx/water_inland_water.fx`, `water_cluster_flow.fx`, extracted with `SequenceCore --archive-cat`).
+Written 2026-12-01 by Claude.
+
+Status: **PROVEN** = instruction or constant seen in the exe (or text seen in the shipped shader); **INFERRED** = reason
+given; **NOT FOUND** = no source located. Instruction addresses are the first byte of the instruction; bytes follow.
+`.xtext` constants are the 0x14550xxxx floats (that section holds them in this build, not `.rdata`).
+"Read" column: `EC.Float(a)` = `EngineConstant.Float(a, name)`, `EC.Imm(a, form, n)` = `EngineConstant.Immediate(a, form, n, name)`,
+`EC.Is(a, bytes)` = `EngineConstant.Is`.
+
+Order: rows where the viewer differs from the engine come first, by how much of a river/lake image they change; then
+values the viewer already matches but types by hand (same image today, still a hardcode), then diagnostics-only code.
+
+| file:line | literal/rule | meaning | engine source (address or data path) | status | how to read it at run time |
+|---|---|---|---|---|---|
+| Rendering/Dx12Viewer.ShippedInlandSsr.cs:37 (+ :187-203, :296-299) | `ScreenReflectResFactor = 0f`; SSR chain off, `cScreenReflectMap`/normal cleared to 0 every frame | `cbPerFrame.cScreenReflectResFactor`; psRiver/psLake add the screen-space reflection by its alpha, so every river and lake loses its SSR reflection (frame 100367 binds 0.5) | `sub_141e678a0`: 0x141e680dd `48 8B 1D B4 46 45 04` RBX=[0x1462bc798]; 0x141e680e4 `48 8B 43 70` RAX=[RBX+0x70]; 0x141e680e8 `80 78 08 00` enabled byte +8; 0x141e6810c `8B 40 0C` + 0x141e6810f `89 87 08 01 00 00` factor = [[[0x1462bc798]+0x70]+0xC] -> cbPerFrame+0x108. The singleton ctor `sub_141e77c20` (global store 0x141e77e9c) leaves +0x70 = 0; the writer of +0x70 (a settings object) is NOT FOUND | path PROVEN; value NOT FOUND | Read [[[0x1462bc798]+0x70]+0xC] once the +0x70 writer is decoded; until then the 0 is a placeholder and must be registered (RO-PLACEHOLDER-BOUND) |
+| Rendering/Dx12Viewer.ShippedInlandWater.cs:1239-1269 (inner `foreach pass` at :1262) | object-major draw: for each river, clear-depth pass then psRiver pass | river B's clear-depth (stencil EQUAL 4, ZFunc ALWAYS, ZWrite) resets depth where river A already wrote stencil 4, so B always overdraws A at junctions, waterfalls and overlaps | `sub_141e42910`: pass count `sub_141cdd150` (call 0x141e42a5a), each pass begun by `sub_141cdd240` (call 0x141e42ab9), and **inside** each pass every object of the type list is drawn (Draw +0x98 / DrawIndexed +0xa8). Pass-major: all clear-depths, then all rivers. State blocks: sbInlandWaterClearDepthOnOcean / sbInlandWater (ZWrite TRUE, stencil REPLACE 4), water_inland_water.fx | engine PROVEN; viewer rule differs | Structural (loop order); no constant |
+| ShippedInlandWater.cs:419 + :1239-1271; ShippedInlandSsr.cs:248-270 | one list of rivers and lakes, sorted together by RenderOrder and drawn interleaved (also for the SSR pass) | which surface blends over which where a river meets a lake | `sub_141e771a0`: frustum test `sub_141fb4b90` (call 0x141e77273), visible objects appended to per-type lists ((type+2)*3), each list sorted by +0x20 (RenderOrder) with `sub_141f28cd0` (call 0x141e772e5). `sub_141e42270` draws type 0, 1, 2 in that order with technique = table .rdata 0x145208c10 = {0, 1, 2} (LEA RDI at 0x141e422d6, call 0x141e422fa): LakeDefault (all lakes), RiverDefault (all rivers), SwampDefault (all swamps); optional RiverFlowDebug (3). SSR: `sub_141e42360` same type loop, technique 4, or 5 for type 1 | PROVEN; viewer rule differs | Read the 3-dword table at 0x145208c10; draw per type in order 0, 1, 2, each sorted by RenderOrder |
+| ShippedInlandWater.cs:571-625 (`SquaresOverlap`, union-find) | a cluster = rivers whose per-point w x w squares overlap | which rivers share one flow texture, its extent and origin; at junctions a river samples only its own cluster's texture | `sub_141e42f30`: for every type-1 object with a non-empty VB, cells x0=(int)(minX*0.125), z0=(int)(minZ*0.125), x1=(int)((maxX+7)*0.125), z1=(int)((maxZ+7)*0.125) over its AABB (+0x24/+0x2c/+0x30/+0x38); a cell already owned merges the clusters (8 m AABB-cell rule, not per-point squares). MOVSS [0x14550d5ac]=0.125 at 0x141e42fa1, [0x14550dc58]=7.0 at 0x141e42fa9; add + bounds union `sub_141e41770` (calls 0x141e432c3, 0x141e434e3); cluster sized by `sub_141e41340` (call 0x141e436dc) | PROVEN; viewer rule differs (the "captured 251x477" match is one island, not the rule) | EC.Float(0x14550d5ac), EC.Float(0x14550dc58); rule is code |
+| Dx12Viewer.ShippedPlants.cs:849 | `cWaterQuality = 1f` | lerp(POLLUTED_WATER_COLOR (0.25, 0.188, 0), cInlandWaterColor, q) and absorption lerp(35, cAbsorption, q) in psRiver and psLake (water_inland_water.fx:25-26, 478-479, 904-905) | `sub_141e678a0`: game state [[0x1462bc7d0]+0x4d60]+0x4d2c / [0x14550dde8] (100) (lead from ANNO1800-WATER-ENGINE-MAP.md, not re-verified here); the gameplay writer of +0x4d2c is NOT FOUND | NOT FOUND (writer); 1 INFERRED (every capture binds 1) | Not readable offline (pollution state); keep labelled |
+| ShippedInlandWater.cs:413 (lakes take the same `?? 1f`) | lake `cInlandWaterTurbidity = 1.0` | psLake: refraction lerp `saturate(pow(viewDepth,0.08)*turbidity)` and shore opacity `*8*turbidity` (fx:489, 583) | CPropertyLake serializer `sub_14105e000` has no Turbidity field: LakeType +0x14 (XOR R9D at 0x14105e01e), WaterColor +0x18, RenderFlags +0x1c only. The render object's +0x1c is copied from the gameplay descriptor (`sub_141e3e3e0` copies 32 bytes to +0x10..+0x2f), whose packer (caller of `sub_141c65c70` at 0x141c4d5c2 in `sub_141c46150`) is NOT FOUND. The ctor default 1.0 (`sub_141e77310`, 0x141e773e0 `48 C7 47 1C 00 00 80 3F`) is overwritten by that copy | NOT FOUND | Needs the descriptor packer; the capture m01_frame52352 (only psLake draw) would show the bound value |
+| ShippedInlandWater.cs:32, :219, :350-363, :1049-1059, :1065-1113 | no csExpandFlow; raster copied into the flow map, then csDilateFlow reading the raw raster | the 1-texel rim around each river raster (psRiver 2x2 flow fetch at the banks: direction, speed, foam) | `sub_141e41340` after the raster pass `sub_141e41870` (whose device call vtable+0x150 at 0x141e41ded writes the cluster texture [cluster+0x28]; INFERRED: copy from the InlandWaterFlowMRT target) runs **two** compute passes via `sub_141e41e70`: technique 1 ExpandFlow (`45 8D 47 01` at 0x141e4165e, call 0x141e41665; functor vtable 0x145202fc8 `sub_141f31620` binds cExpandFlowSrc = cluster texture, cExpandFlowDst = "InlandWater_TempFlowTex") then technique 2 Dilate (`45 8D 47 02` at 0x141e416f6, call 0x141e416fa; functor 0x145203000 `sub_141f31590` binds Src = TempFlowTex, Dst = cluster texture). Names registered at 0x141e7787b / 0x141e77934 / 0x141e779f4. Technique index = .fx order (same rule proven for water_inland_water: table {0,1,2}, SSR 4/5). Result: covered texels keep the raster (Expand keeps alpha, Dilate returns on alpha > 0); the rim is dilated from the **expanded** map | PROVEN (both dispatches, bindings); +0x150 = copy INFERRED | Structural; the existing doc line "no csExpandFlow in the dumped map" is wrong for the rim |
+| ShippedInlandWater.cs:437 (strip built from island-local knots) | river/lake vertices in island-local metres | every world-space-sampled input of psRiver/psLake (cNoiseTex, caustics, small waves, foam) gets a different phase than in the game | Engine strip is in session space; trunk WATER.md §2 gives x_s = (x - pos.x) + (pos.x + 1600) from vertex bytes, the code that does it is NOT FOUND | INFERRED (lead, bytes only) | Needs the session placement of the island (offset + 1600) |
+| ShippedInlandWater.cs:413; RiverMesh.cs:131 | river `Turbidity ?? 1.0` | psRiver shore opacity `length * 6 * turbidity` (fx:1036) and refraction lerp (fx:980); 263 of 521 shipped rivers store none | CPropertyRiver `sub_140da6080`: +0x20 is written only when abs(t - 1.0) > 2 * 2^-23 * max(abs(t), 1): MOVSS [0x14550d868]=1.0 at 0x140da60f7, MULSS [0x14550d418]=2^-23 at 0x140da6151. So an absent field means 1.0 on the write side; the CPropertyRiver ctor (read side) is not traced | PROVEN (write-skip) / read default INFERRED | EC.Float(0x14550d868) |
+| RiverMesh.cs:142 (used ShippedInlandWater.cs:387, WaterInspect.cs:462) | `DefaultWaterColorArgb = 0xFF0A5596` | cInlandWaterColor for objects with no `<WaterColor>` (4 of 6 shipped lakes) | `sub_140da6080`: 0x140da60ba `41 B9 96 55 0A FF` MOV R9D, field +0x18 "WaterColor"; `sub_14105e000`: 0x14105e02a `41 B9 96 55 0A FF`. (The render-object ctor default 0xFF031C32 at 0x141e773d2 `C7 47 14 32 1C 03 FF` is overwritten by the descriptor copy, so it is not the document default) | PROVEN | EC.Imm(0x140da60ba, "41B9", 4) (lake: 0x14105e02a) |
+| WaterPlane.cs:46-48; ShippedInlandWater.cs:1300 | `cWaterInfoCoord = 1/SessionWidth` (.a7tinfo MapTemplate/Size), else `1/max(1, island span)` | cWaterInfoMap lookup in psRiver/psLake (r shrinks view depth by 0.8, b duckweed, a painted foam) | `sub_141daaf70`: 0x141dab070 `48 8B 48 08`, 0x141dab07f `48 8B 89 80 00 00 00`, 0x141dab08b `8B 41 08` -> CVTSI2SS, 1/x at 0x141dab0a1; same for +0xC: (1/[[[0x1462bc740]+8]+0x80]+8, 1/..+0xC). The same map's +8/+0xC sizes the session grid (`sub_141d18d70`, `8B 42 08` at 0x141d18dab, then `99 / 2B C2 / D1 F8` = signed /2) | engine PROVEN; .a7tinfo size = map +8 INFERRED; `max(1, ..)` fallback is a viewer rule | Keep the data path; drop or label the fallback |
+| Rendering/Dx12Viewer.Water.cs:811-816 and :404-409 | session fills (255,255,0,0) and (127,127,255,0) typed | cWaterInfoMap / cWaterFlowMap background around and between islands | `sub_141d18d70`: 0x141d18dd4 `C7 45 30 FF FF 00 00`; 0x141d18ed3 `C7 45 30 7F 7F FF 00` | PROVEN (values equal) | EC.Imm(0x141d18dd4, "C74530", 4), EC.Imm(0x141d18ed3, "C74530", 4) |
+| Dx12Viewer.Water.cs:428-433, 835-840; :435-436, 842-843; :461-478, 868-885 | rotated session placements not pasted; offset (CellX - SessionCellX) * 0.5; island-only fallback overwrites the island's own 1-texel border with the fill | infos/flow under neighbouring islands; island border texels when no MapTemplate/Size | `sub_141d19000` pastes per cell through the island 2x3 matrix at island +0x44..+0x58 (lead, ENGINE-MAP); the matrix setter is NOT FOUND | viewer rules (labelled); matrix NOT FOUND | Needs the matrix setter |
+| ShippedInlandWater.cs:412 | `RenderFlags ?? 3` | cInlandWaterFlags: IWF_BLEND_AT_START (1) / END (2) fade the strip ends (fx:630-638) | `sub_140da6080`: 0x140da60d3 `45 8D 4C 24 03` LEA R9D,[R12+3] with R12D = 0, field +0x1c; lake `sub_14105e000`: 0x14105e043 `41 B9 03 00 00 00` | PROVEN | EC.Imm(0x140da60d3, "458D4C24", 1); lake EC.Imm(0x14105e043, "41B9", 4) |
+| ShippedInlandWater.cs:595-597 | origin = floor(min), size = ceil(max) - origin | cluster texture origin/size (cClusterFlowOriginWS / TextureSize) | `sub_141e41340`: 0x141e41367 `F3 0F 2C 39` CVTTSS2SI EDI,[RCX] and 0x141e4136e CVTTSS2SI R13D,[RCX+4] (truncation, not floor); ceilf at 0x141e4137d / 0x141e4138a then CVTTSS2SI 0x141e4138f / 0x141e41394; recSize 1/W, 1/H, or 1.0 when 0 (MOVSS [0x14550d868] at 0x141e414a1) | PROVEN; floor == trunc only for min >= 0 (engine is in session space, min > 0; viewer island-local can go below 0 at an island edge) | Use truncation |
+| ShippedInlandWater.cs:697 | `cClusterFlowRecTerrainSize = 1/GridWorldX, 1/GridWorldZ` (0 when unknown) | terrain height under the flow raster (water_cluster_flow.fx:150) | `sub_141e420b0`: 1.0 / [[obj]+0x80]+8 and +0xC -> cbuffer +0xc8/+0xcc; binds that map's +0x80 as cFlowTerrainHeightTex | INFERRED: engine = session terrain size; viewer = its island-local height texture's size, consistent with the texture it binds; the 0 fallback is a viewer rule | From the bound height texture's world size |
+| ShippedInlandWater.cs:390 | river knots kept only when `Width > 0` | knots without a width are dropped before the strip | Knot serializer `sub_141fb5480` writes "w" (+0x2c) only when non-zero (epsilon compare), so an absent w is 0.0; `sub_141e3fff0` takes every 0x1c-byte point (x,y,z,w,u0[3]) with no width test; the gameplay packer of those points is NOT FOUND | INFERRED viewer rule (no shipped river has an absent/zero width, trunk census) | Keep the knot with w = 0 to match |
+| RiverMesh.cs:689-797 (EarClip: zero-area 1e-6 :698, convex >= -1e-6 :746, inside-or-on-edge 1e-6 :773, MostConvex fallback :780, no vertex merge) | lake triangulation | lake triangles (same area for simple polygons; differs only for degenerate/self-intersecting rings) | `sub_141e3f440`: orientation from summed signed acos turning angles clamped to [-1, 1] ([0x14550e1b0] = -1 at 0x141e3f78e, [0x14550d868] = 1 at 0x141e3f62c); vertex merge 1e-6 ([0x14550d424] at 0x141e3fbe2, [0x14550e074] = -1e-6 at 0x141e3fbd9), reuse within 0.001 ([0x14550d460] at 0x141e3fbeb); ear test per trunk WATER.md §4 (not re-verified) | viewer epsilons/fallback NOT FOUND in the engine (viewer rule); engine constants PROVEN | EC.Float(0x14550d424 / 0x14550e074 / 0x14550d460) |
+| ShippedInlandWater.cs:419 | `List.Sort` (unstable) by Order | order of equal RenderOrder | `sub_141f28cd0` is std::sort (introsort, also unstable), comparator `[a+0x20] < [b+0x20]` | INFERRED (tie order NOT FOUND for both) | none |
+| InlandWaterVertex117.cs:73, :181-182 | `Unorm8 = (int)((v*0.5+0.5)*255+0.5)`; shores `p +/- B*(w*0.5)` | strip N/T/B bytes and shore positions | `sub_141e3fff0`: MOVSS [0x14550d700] = 0.5 at 0x141e40333 / 0x141e40809, [0x14550de68] = 255 at 0x141e4036d / 0x141e40380 / 0x141e40812 | PROVEN (values equal) | EC.Float(0x14550d700), EC.Float(0x14550de68) |
+| InlandWaterVertex117.cs:64-70 (used :164, :171, :184) | flags RightShore 1, Start 2, End 4 | vertex Flags (start/end fade, flow IsStartEnd) | `sub_141e3fff0`: `C7 44 24 4C xx 00 00 00` at 0x141e404d4 (2), 0x141e40556 (3), 0x141e409af (4), 0x141e40a34 (5); interior 0/1 | PROVEN | EC.Imm(0x141e404d4, "C744244C", 4) etc. |
+| ShippedInlandWater.cs:391 (InlandWaterVertex117.cs:133) | river < 2 points, lake < 3 points: no mesh | | river 0x141e4001f `41 83 F8 02` CMP R8D,2 / JB (`sub_141e3fff0`); lake 0x141e3f4ae `41 83 FE 03` CMP R14D,3 / JB (`sub_141e3f440`) | PROVEN | EC.Imm(0x141e4001f, "4183F8", 1), EC.Imm(0x141e3f4ae, "4183FE", 1) |
+| ShippedInlandWater.cs:396-403 | bounds: river p +/- w*0.5 in x/z, lake the points | cluster AABB | `sub_141e3e3e0`: init 0x7f7fffff / 0xff7fffff; type 1 MOVSS [0x14550d700] = 0.5 at 0x141e3e4d0 on x, y and z; other types the points. Type 1 -> strip, types 0/2 -> `sub_141e3f440` | PROVEN (viewer omits y; unused by clusters) | EC.Float(0x14550d700) |
+| ShippedInlandWater.cs:456 | lake vertex N = +Y, T = +X, B = -Z, uv/flow/flags 0 (typed vectors) | packs to 80 FF 80 00 / 80 80 FF 00 / 00 80 80 00 | `sub_141e3f440`: 0x141e3f560 `C7 45 84 80 FF 80 00`, 0x141e3f567 `C7 45 88 80 80 FF 00`, 0x141e3f56e `48 C7 45 8C 00 80 80 00` | PROVEN (bytes equal) | EC.Imm(0x141e3f560, "C74584", 4), (0x141e3f567, "C74588", 4), (0x141e3f56e, "48C7458C", 4); write the bytes, not vectors |
+| ShippedInlandWater.cs:677 | `cInlandWaterHeightOffset = 0` | vertical offset of every river/lake | Render-object ctor `sub_141e77310` zero-fills +0x40..+0x6b: 0x141e7743a `44 89 7F 68` MOV [RDI+0x68], R15D (R15 = 0); packed by `sub_141e42910` 0x141e42be3 `8B 47 68` / 0x141e42be6 `89 46 7C`. Changes only via MoveRiverLevel (ENGINE-MAP lead) | PROVEN (corrects "ctor NOT FOUND" in ANNO1800-WATER-ENGINE-MAP.md) | EC.Is(0x141e7743a, "44897F68") |
+| ShippedInlandWater.cs:389 | colour = ((c>>16)&255, (c>>8)&255, c&255) / 255f | cInlandWaterColor, no sRGB | `sub_141e42910`: MOVSS [0x14550de68] = 255 at 0x141e42a8c, per-channel divide; flags +0x18 -> +0x74, turbidity +0x1c -> +0x78 (0x141e42bdd `8B 47 1C` / 0x141e42be0 `89 46 78`) | PROVEN | EC.Float(0x14550de68) |
+| ShippedInlandWater.cs:408 | `RenderOrder ?? 0` | draw / flow order | `sub_140da6080`: 0x140da661c `4D 8D 46 24` LEA R8,[R14+0x24], 0x140da6620 `45 33 C9` XOR R9D,R9D, "RenderOrder" 0x1451286e0 (LEA 0x140da6623) | PROVEN | EC.Is(0x140da6620, "4533C9") |
+| ShippedInlandWater.cs:1112 | groups (W+15)/16, (H+15)/16 | csDilateFlow dispatch | `sub_141e41e70`: 0x141e41e8f `41 8D 41 0F`, 0x141e41e93 `C1 E8 04`; H 0x141e41ea1 `83 C0 0F`, 0x141e41ea4 `C1 E8 04`; dispatch CALL [RAX+0xC8] at 0x141e42004; numthreads(16,16,1) water_cluster_flow.fx:184, :290 | PROVEN | EC.Imm(0x141e41e8f, "418D41", 1), EC.Imm(0x141e41e93, "C1E8", 1) |
+| ShippedInlandWater.cs:598-599, :1038 | flow raster R8G8B8A8_UNorm, cleared to 0 | | ClusterFlow `RenderTarget = R8G8B8A8` (water_cluster_flow.fx:345); "InlandWaterCluster_FlowTex" format code 6 at 0x141e413ed `C7 45 9F 06 00 00 00`; target begun by `sub_141db3080` (call 0x141e41939) with viewport (0,0,W,H,0,1); clear colour NOT FOUND | format PROVEN (shader); clear 0 INFERRED | Enum 6 through the name map `sub_141eeb3a0` |
+| Water/EngineWaterTextures.cs:40-43 | cNoiseTex = noise_tex_3_16.png "INFERRED from load order" | psRiver cNoiseTex (t5) | `sub_141e66650`: the slot found by name "cNoiseTex" (0x14520aa20, LEA 0x141e668e7) is bound with the handle loaded from 0x14520aaa0 (LEA RDX at 0x141e6672b) | PROVEN (comment understates it) | Read the UTF-16 string at 0x14520aaa0 |
+| Water/EngineWaterTextures.cs:27-43 | texture paths typed next to their string VAs | noise / duckweed / foam inputs of psRiver/psLake | strings verified: 0x14520aaa0, 0x14520ab00, 0x14520ab50, 0x14520d480, 0x14520d530 (LEA 0x141ec38bf), 0x14520d590 (LEA 0x141ec3936), 0x14520d6b0 | PROVEN | Read UTF-16 at each VA instead of typing the text |
+| ShippedInlandWater.cs:662-668 | lakes get zeroed cluster fields | none (psLake reads no flow) | `sub_141e42910` keeps the previous object's cluster fields when an object has no cluster; texture size defaults to (1,1,1,1) [0x14550f640] at 0x141e42c39 | PROVEN; no visual | none |
+| Water/RiverFlowMap.cs:52 (WaterInspect.cs:506) | `MaxWaterHeight = 8f` | flow .b scale (CPU map and inspector only) | `#define MAX_WATER_HEIGHT 8.0` water_cluster_flow.fx:10 (shipped shader, not the exe) | PROVEN (shader text) | Parse the define from the shipped .fx |
+| Water/RiverFlowMap.cs:49 | `MaxRiverFlowSpeed = EC.Float(0x145207e0c)` | flow speed clamp/scale | [0x145207e0c] = 0x41000000 = 8.0; `sub_141e76f30` LEA R9 at 0x141e76f5d | PROVEN (address right) | already read |
+| Water/RiverSpline.cs:46, :49, :56; RiverMesh.cs:315-423; WaterPass.cs:903-923 | ported ribbon: flattened Bezier (EC 0x14550d460 = 0.001, 0x14550d580 = 0.1, both verified), MaxDepth 24, 1e-8 / 1e-12 fallbacks, fade flags | no image: `WaterPass.RiverPipeline` is never assigned in src/, so `HasRivers` is false and `DrawRivers` draws nothing; the mesh feeds reports and the inspector only | engine draws stored knots only (`sub_141e3fff0`, no Bezier evaluation) | viewer rule, no visual | none |
+| Water/RiverFlowMap.cs:199-212, :581, :641 | CPU flow map: one union map, 0.125 back-offset, 1/256 snap | uploaded to WaterPass t58, which no drawn pass reads; inspector only | 0.125 from water_cluster_flow.fx:150 (shader); 1/256 = D3D subpixel (device); union map = viewer rule (engine: per cluster) | INFERRED / viewer rule, no visual | none |
+| Water/WaterStencil.cs:61-71 | Anno 1800 stencil WaterRef 4, cut-out 1, ocean ref 5 typed | decal gating; the shipped inland PSOs take the compiled state blocks | defines.fxh:71 WATER_CUTOUT_STENCIL_REF 0x01, :73 WATER_STENCIL_REF 0x04 (shipped shader) | PROVEN (shader text) | Parse defines.fxh |
+| Water/WaterfallScene.cs:289; Rendering/Dx12Viewer.WaterfallVolumeLines.cs:494 | ColorBoost = pow(b*0.07, 2.1) + 1 | waterfall particle brightness | cited `FUN_141ede090`: no pdata function at 0x141ede090 in this exe, no RIP constant there, and 0.07 (0x3d8f5c29) is in neither .xtext nor .rdata | NOT FOUND (by this audit) | none until re-located |
+| Water/WaterfallTextures.cs:56 | 2*pi/255 (then *0.5) | waterfall rotation decode | `sub_141edba50`: [0x14550dc44] = 2*pi at 0x141edbb06, [0x14550de68] = 255 at 0x141edbb0e, [0x14550d700] = 0.5 at 0x141edbb16 | PROVEN | EC.Float of the three |
+| Rendering/Dx12Viewer.WaterfallVolumeLines.cs:660-661; Passes/WaterfallPass.cs:355-356 | age desync 0, loop guard 0.0001 | waterfall loop phase | engine (ptr & 0xfff) % 37 / 37 of the effect heap address (0x141cb48f0, ENGINE-MAP lead): not derivable from data | viewer rule (labelled) | none |
+| Rendering/Dx12Viewer.ShippedModelWater.cs:598-606 | model water (canals, fountains, pools) instance word: colour nibbles *15, y = (y+4)*512, EffectsEnabled bit 16 = 1, atlas 0 | object water placement and effects flag | layout model_base.fxh:98-111, :179-213 (shipped shader); exe packer NOT FOUND; EffectsEnabled = 1 means "no sequence running" | layout PROVEN (shader); bit 16 INFERRED | none |
+| Sequence/IslandWater.cs:234; :341-357 | knots of every `<Path>` concatenated; hex `WaterColor` read little-endian | spline input; 2 lake colours | data (island document, FileDB raw bytes); BezierPath serializer `sub_140d01120` per trunk (not re-verified) | INFERRED (data rules) | data |
+
+### Corrections to existing notes found while auditing
+
+- ANNO1800-WATER-ENGINE-MAP.md "Cluster flow map": "then one device call per cluster (vtable +0x150) = the viewer's single
+  csDilateFlow; no csExpandFlow" is wrong. The +0x150 call (0x141e41ded) only writes the cluster texture; `sub_141e41340`
+  then dispatches technique 1 (ExpandFlow) and technique 2 (Dilate) ping-ponging through "InlandWater_TempFlowTex".
+- ANNO1800-WATER-ENGINE-MAP.md "cInlandWaterHeightOffset": the initial 0 is set by the render-object ctor `sub_141e77310`
+  (0x141e7743a, zero fill of +0x40..+0x6b).
+- EngineWaterTextures.cs: the cNoiseTex pairing is PROVEN by `sub_141e66650`, not only inferred from order.
+- The viewer's cluster rule (per-point squares) is not the engine's; the engine groups rivers by 8 m cells of their AABBs.
+
+## J. Waterfall audit
+
+_Merged from `work/water/fresh/ANNO1800-WATERFALL-AUDIT.md` on 2026-12-01; content unchanged except heading levels._
+
+Read-only audit, 2026-12-01. Scope: `src/IslandEditor.Viewer/Passes/WaterfallPass.cs`, `src/IslandEditor.Viewer/Rendering/Dx12Viewer.Waterfalls.cs`, `src/IslandEditor.Sequence/WaterfallEffect.cs`, and what they call for waterfalls: `Water/WaterfallScene.cs`, `Water/WaterfallTextures.cs`, `Rendering/Dx12Viewer.WaterfallVolumeLines.cs`, `IslandEditor.Rendering/Shaders/Waterfall.hlsl`, `Sequence/PlacedParticleEffect.cs`, `Sequence/IslandPlacementAssets.cs` (placement transform), `App/Program.Viewer.cs` (load and log).
+
+Evidence: Anno1800.exe in Binary Ninja (view_3) and the `tools/re-scan` byte scanners; shipped `data/shaders/fx/particle.fx` (extracted from the install with `SequenceCore --archive-cat`), `work/engine/fx/functions_particle.fxh`, `constants_particle.fxh`, `functions.fxh`, `defines.fxh`; the six shipped waterfall `.cfg` and all 20 waterfall `.rdp` documents, extracted from the install. Addresses are Anno1800.exe virtual addresses. A `[0x1455…]` value is a `.xtext` data constant. Rows are ordered by visual impact, highest first.
+
+| file:line | literal/rule | meaning | engine source | status | how to read it at run time |
+|---|---|---|---|---|---|
+| WaterfallEffect.cs:576-580, WaterfallTextures.cs:147-151 (also drawn by Dx12Viewer.WaterfallVolumeLines.cs:151) | `T_Colors` bytes decoded as R=byte0, G=byte1, B=byte2, A=byte3 | per-tick particle RGBA | colour bake `sub_141edc110`: `mov edx,[r8+rcx*4]` 0x141edc238 (one LE uint32 per tick); A=`edx>>24` 0x141edc24f; R=`(edx>>16)&0xff` 0x141edc260 `c1e810`/0x141edc263 `0fb6c0`; G=`(edx>>8)&0xff` 0x141edc274; B=`dl` 0x141edc286; stored R,G,B,A at 0x141edc295..0x141edc2a7; /255 `[0x14550de68]` 0x141edc181. Data: 7 of 20 waterfall `.rdp` have byte0 != byte2 (`waterfall_foam` first tick `ea 69 0a`: engine RGB 0.04/0.41/0.92, viewer 0.92/0.41/0.04). `waterfall_foam`/`_foam_02` are placed by `animated/waterfall_01.cfg`. Every other particle stream this pass draws has the same swap | PROVEN, MISMATCH (red and blue swapped) | decode each tick as LE uint32 ARGB: R=byte2, G=byte1, B=byte0, A=byte3 |
+| WaterfallScene.cs:176-290 (entries drawn), :313-316 (omission) | `DAYNIGHT_TRANSFORM` is read but not applied, so every PARTICLE entry draws at all times | `waterfall_01.cfg` and dlc06 `waterfall_01_darker.cfg` ship `waterfall_falling_white_new.rdp` twice at the same ORIENTATION_TRANSFORM (0, 4.195239, 0): entry 0 is TimeSlice 4 with Color (3,3,3); entry 4 is TimeSlice 1 with Color (0.733,0.745,0.769); both have FadeTime 3. The viewer draws both, so the main curtain gets a 3x-colour copy over the 0.75 copy | reader `sub_14f91acf0`: Conditions +0x18, FadeTime +0x20 (ref 0x14f91ad26), ApplyRandomOffset +0x24, TimeSlice byte +0x25 (`sub_141c24310`, ref 0x14f91ad4f). The only pointers to the reader are vtable slots in the protected `.text1` (0x14d7ce954, 0x151603722); the code that consumes +0x25 was not reached | reader PROVEN; TimeSlice meaning and fade NOT FOUND | trace the DAYNIGHT transformer's update vfunc that reads +0x25. Until then, drawing both copies is a viewer rule; report it as a tracked placeholder |
+| WaterfallScene.cs:284 (`emitter.DarkenAtNight ?? false`); feeds WaterfallPass.cs:387 and Dx12Viewer.WaterfallVolumeLines.cs:226 | DarkenAtNight defaults to false when the key is absent | night darkening `1 - cDayNight.y*0.65*DarkenAtNight` (particle.fx:890) | PARTICLE cfg reset `sub_141cb5ed0`: `66 c7 83 d8 00 00 00 00 01` at 0x141cb5f82 sets AlwaysVisible(+0xd8)=0 and DarkenAtNight(+0xd9)=1. Reader `sub_141cb6070` 0x141cb61ec reads `DarkenAtNight` into +0xd9 with `sub_140077d90`, which does not write the field when the key is absent. Data: `waterfall_02_bttm.cfg` (bottom_vapor) and `animated/waterfall_01.cfg` (3 entries) omit the key | PROVEN, MISMATCH (engine default 1) | absent DarkenAtNight = 1, read from the reset function (the same table as EngineConfigSchema.cs:74-75). Night brightness of those falls is otherwise up to 1/0.35 = 2.9x too high |
+| Waterfall.hlsl:353-487 (no `ComputeScattering`/`ApplyScattering`), WaterfallPass.cs (no inscattering input) | quad-pass particles get no aerial extinction or inscattering | psParticle calls `ApplyScattering(output.Color.rgb, Extinction, Inscattering, PositionWS)` (particle.fx:949); the VS scales Inscattering by `ParticleInscatteringFactor` | per-draw-call buffer in `sub_141d985a0`: InscatteringFactor = draw-call byte5 bit0 (Additive) ? 0 : 1, at 0x141d9947f..0x141d99494 (`shr rax,0x28; test al,1`; xmm6=0 or xmm14=1.0), written to `[r15+rsi*8+8]` | PROVEN (engine); the viewer's omission is a viewer rule | run the shipped particle `.fxo` for the quad pass, as Dx12Viewer.WaterfallVolumeLines.cs already does for line streams; factor = Additive ? 0 : 1 |
+| WaterfallScene.cs:260-290, WaterfallPass.cs:226-244 | a `WaveParticle 1` material is drawn as a visible colour quad | `waterfall_foam_wave.rdp` (WaveParticle 1, `animated/waterfall_01.cfg` entry 2) | material reader `sub_141edc370` stores WaveParticle at record +0x13 (`lea r8,[rbp+0x33]` 0x141edcb0d). `sub_141ede250` splits draw calls on +0x13 and keeps it as draw-call byte 0, and wave draws are excluded from the soft flag (0x141d994d0 `test r13b,r13b`). Technique builder `sub_141cb6f40` mode 6 pushes `PARTICLE_WAVE_PARTICLE`. particle.fx:228-235 (WAVE branch) writes PositionPS into `cParticlePhysicalWavesArea` space, which is the wave map, not the colour target | reader and define PROVEN; the routing of mode 6 out of the colour pass is INFERRED | WaterfallEffect.cs:786 already reads Material/WaveParticle. Route such streams to the physical-waves pass and do not draw them in the colour pass |
+| WaterfallPass.cs:355-366, Dx12Viewer.WaterfallVolumeLines.cs:660-668, Waterfall.hlsl:141 | age = frac(sceneSeconds / loop); desync 0; per-instance multiplier 1; every stream wraps | particle age in [0,1) | `sub_141cb48f0`: age = elapsed / (FrameCount[rdp+4] * FrameTime[rdp+8] * TimeScale[cfg+0xcc] * inst[+0x4c]) (0x141cb4939..0x141cb4956; `f3410f5982cc000000` mulss [r10+0xcc]; `f30f59414c` mulss [rcx+0x4c]). If Looped: `+ ((ptr & 0xfff) % 37) * [0x14550d4f8]=1/37` (0x141cb495f `81e1ff0f0000`, 0x141cb497a `6bc025`, 0x141cb4986). Wraps only when Looped and age > `[0x14550d868]`=1.0 (0x141cb4997). Elapsed = gameTime[(*0x4d60)+0x34] - inst+0x48 (`sub_141cb49d0`); inst+0x4c is set to 1.0 at 0x141cb3aff `c7424c0000803f` and also written at 0x141cb48c0 | formula PROVEN; TimeScale multiplies the period: EXACT. Instance pointer, spawn tick and the caller that writes +0x4c: NOT FOUND | keep the 0 desync as a tracked placeholder (already logged). Do not wrap streams with Looped 0 |
+| WaterfallPass.cs:87 | alpha pipeline blend typed as `BlendDescription(SourceAlpha, InverseSourceAlpha, One, InverseSourceAlpha)` | sbParticleAlpha | particle.fx:1126-1132 `sbParticleAlpha` = `STANDARD_ALPHA_BLEND_STATES` (defines.fxh:258-263: SrcBlend SRC_ALPHA, DstBlend INV_SRC_ALPHA, SrcBlendAlpha INV_DST_ALPHA, DstBlendAlpha ONE); ParticleDefault p0 slot 0 (particle.fx:1201) | PROVEN. Colour equation EXACT, alpha equation MISMATCH | read state block slot 0 from the particle `.fxo` with `ShippedPipelines.TargetBlend(document, pass, 0)`, as the additive pipeline already does for slot 2 (Dx12Viewer.WaterfallVolumeLines.cs:329) |
+| WaterfallScene.cs:289, Dx12Viewer.WaterfallVolumeLines.cs:494 (comment WaterfallScene.cs:61) | ColorBoost factor `pow(byte * 0.07, 2.1) + 1`; the comment says "literal 0x400ccccd = 2.1" | material colour boost (ParticleMaterialParams.y) | `sub_14f9c75a0` (via `j_` 0x141ede090): exponent xmm1 = `[0x14550da78]` = 0x400ccccd = **2.2** (0x14f9c75b4 `f30f100dbc64b4f5`); byte * `[0x14550dc58]`=7.0 (0x14f9c75ea) / `[0x14550dde8]`=100.0 (0x14f9c75f2); powf `sub_1443fe4c0`; + `[0x14550d868]`=1.0 (0x14f9c75ff); stored to record+0x54. Data: only `waterfall_bottom_fog` ships ColorBoost 14 (1.9584 in the viewer, 1.9565 in the engine) | PROVEN, MISMATCH (exponent is 2.2) | `EngineConstant.Float(0x14550da78)`, `(0x14550dc58)`, `(0x14550dde8)` |
+| Waterfall.hlsl:194/210 and WaterfallPass.cs:376 (the quad path ignores IsEmitterBound); Dx12Viewer.WaterfallVolumeLines.cs:222 (`IsEmitterBound == true`, so absent = unbound) | the emitter matrix is always the full placement quaternion; an absent flag counts as unbound | emitter-bound vs per-tick emitter history | reset 0x141cb5f77 `48 c7 83 d0 00 00 00 00 00 00 01` sets IsEmitterBound(+0xd3)=1 by default. Flag bit1 comes from `[rbx+0xd3]` at 0x141d9949b..0x141d994a7. The unbound path `sub_141cb52f0` writes per-tick (pos, yaw) with a yaw-only extraction (atan2, singularity thresholds ±0.449), which drops pitch and roll | PROVEN. All six waterfall cfgs ship IsEmitterBound 1, so waterfalls are EXACT. The rule is wrong for unbound streams the same pass draws | honour the flag in the quad path; an absent key means 1 |
+| Waterfall.hlsl:381-387 (PS clamp one texel inside the cell), WaterfallPass.cs:472 (s0 linear-wrap for t5) | atlas cell inset done by clamping UVs, with a wrap sampler | crop inset and atlas addressing | `sub_141d985a0` crop loop: when MovieFPS == `[0x14550e1b0]`=-1, record+0x18 (mesh) is null and the texture exists, the crop is shrunk on the CPU: x += 1/w, y += 1/h, z += -2/w, w += -2/h (0x141d988c3..0x141d98925; -2.0 from `[0x14550e200]`; w/h = u16 at tex+0xac/+0xae). psParticle samples `cParticleMaterialTex` with `cLinearClampSampler` (particle.fx:844) | PROVEN. Viewer rule differs (clamp vs remap, wrap vs clamp); about 1 texel at cell edges | apply the inset in BuildCrops (Dx12Viewer.Waterfalls.cs:300), drop the PS clamp, bind a linear-clamp sampler for t5 |
+| WaterfallTextures.cs:100-123 (outside the life: position = neutral centre 0.5, rotation = previous q, scale w = material) | texels outside a particle's life | track values sampled by linear filtering at birth and death, and by the marching volume line behind the head | position bake `sub_141edb4b0` writes no texel outside the life for non-line streams. When any material has LineType 1 (loop over record+0x58), it writes the nearer endpoint sample (start or last). Scale bake `sub_141edbe70` writes (0,0,0,0) including w (material 0). Rotation bake `sub_141edba50` writes only the life columns | PROVEN. Viewer rule; matters most for the LineType-1 streams sent to the volume line | for line streams copy the nearer endpoint sample; write w=0 outside the life |
+| WaterfallScene.cs:218-233, 278-279, 289; WaterfallPass.cs:378-389 | stream ViewAligned, Additive and ColorBoost taken from the first particle's material; one blend per stream | per-material parameters | `sub_141d985a0`: ParticleMaterialParams[i].x = record+0x10 (ViewAligned) 0x141d989aa..0x141d989ba; .y = record+0x54 0x141d989c0. Draw calls split per material run on Additive/Refractive/Wave/LineType/textures (`sub_141ede250`) | PROVEN. No shipped waterfall stream mixes values, so EXACT for waterfalls | upload params per material into the t6 row (Dx12Viewer.WaterfallVolumeLines.cs:493-496 already does) |
+| WaterfallPass.cs:368-373, Dx12Viewer.WaterfallVolumeLines.cs:651-654, Waterfall.hlsl:157 | ParticleColor = (cfg Color, cfg Alpha) | per-config colour | `sub_141d985a0` 0x141d990e3..0x141d9917b: ParticleColor = (inst+0x80 packed ARGB: R=byte2, G=byte1, B=byte0, A=byte3, each /255) * (Color.x[cfg+0xe0], .y[+0xe4], .z[+0xe8], Alpha[+0xec]). inst+0x80 is the render object's packed colour, whose alpha `sub_141cb49d0` fades with the 1200.0 and 1500.0 visibility timers | cfg part PROVEN EXACT; per-instance colour NOT FOUND (its source for static island objects) | find the object colour source; until then 0xFFFFFFFF as a tracked placeholder |
+| WaterfallScene.cs:269-271; omission text :298 ("the engine's default is not recovered") | absent Color = (1,1,1), Alpha = 1, TimeScale = 1 | cfg defaults | reset `sub_141cb5ed0`: Color (1,1,1) 0x141cb5f2d..0x141cb5f56 (`[0x14550d868]` and imm 0x3f800000); TimeScale 0x141cb5f6d `c783cc0000000000803f`; Alpha 0x141cb5f91 `c783ec0000000000803f`; WindImpact 0 at 0x141cb5f8b | PROVEN EXACT; the log text is stale | cite the reset addresses instead of logging an omission |
+| WaterfallScene.cs:282-283, 285-286 | absent UseDepthBias, UseVeryHighDepthBias, ReceiveShadows and SoftParticles default to false | cfg flag defaults | the same reset qword at 0x141cb5f77 leaves +0xd0..+0xd7 = 0 except +0xd3. Reader offsets (`sub_141cb6070`): ReceiveShadows +0xd0, SoftParticlesEnabled +0xd1, EarlyPass +0xd2, IsEmitterBound +0xd3, UseDepthBias +0xd4, UseVeryHighDepthBias +0xd5, AdaptTerrainHeight +0xd6, DelayFadeOut +0xd7 | PROVEN EXACT | as above |
+| Waterfall.hlsl:458-481, WaterfallPass.cs:393-394 | soft fade gated by the cfg flag and by the depth copy being valid | ParticleFlags bit4 | 0x141d994ab..0x141d994fe: bit4 = SoftParticlesEnabled[+0xd1] && arg4 == 3 && no mesh && (vcall false or not WaveParticle). arg4 is the list index passed by `sub_141d96c80` (3 for the +0xf8 list). Other bits: bit1 IsEmitterBound, bit3 UseDepthBias [+0xd4], bit5 DarkenAtNight [+0xd9], bit6 UseVeryHighDepthBias [+0xd5], bit2 sorting (0x141d99500..0x141d99535) | bits PROVEN; the meaning of list 3 is INFERRED (the main list, not EarlyPass) | none for waterfalls (EarlyPass 0) |
+| WaterfallEffect.cs:429, 432, 435, 438 (ANNO1800-HARDCODE-AUDIT.tsv:209-212) | PositionStride 6, RotationStride 3, ScaleStride 3, ColorStride 4 | bytes per tick of the T_ streams | `sub_141edb0f0`: T_Positions length == TotalTickCount*6 (0x141edb15d `438d0476` lea eax,[r14+r14*2]; 0x141edb161 `03c0` add eax,eax; compared at 0x141edb1b2 `394318`); T_Rotations == *3 (0x141edb1d0 `478d3c76`, cmp 0x141edb1ff `44397b18`); T_Scales == *3 (cmp 0x141edb23f `44397b18`); T_Colors == *4 (0x141edb25e `468d34b500000000`) | PROVEN EXACT | the strides are format facts; the checks mirror the exe |
+| WaterfallEffect.cs:441 (ANNO1800-HARDCODE-AUDIT.tsv:213) | OcclusionStride 4 | T_Occlusion bytes per tick | the exe has no `T_Occlusion` string (`sref.py T_Occlusion` finds none). The stream is not baked by `sub_141edb0f0`. Only `waterfall_stream_top.rdp` ships it, and no waterfall cfg places that document | NOT FOUND (the engine never reads it) | data-measured only; keep it as an unread field |
+| WaterfallEffect.cs:450, 559-570 (ANNO1800-HARDCODE-AUDIT.tsv:214) | PositionDivisor 32767 | int16 to box coordinate | `sub_141edb4b0`: `movss xmm10,[0x14550d434]` = 3.0518509e-05 = 1/32767 (0x141edb577 `f3440f1015b41e6303`), then *0.5+0.5 with `[0x14550d700]` (0x141edb580); world = raw*(1/32767)*Extents[rdp+0x20] + Center[rdp+0x14] | PROVEN EXACT | `EngineConstant.Float(0x14550d434)` |
+| WaterfallEffect.cs:571-574, WaterfallTextures.cs:140-144 | scale byte/255; material stored in w as the raw byte | scale track | `sub_141edbe70`: /255 `[0x14550de68]` (0x141edbee0); w = material * `[0x14550d480]` = 1/256 (0x141edbee8) | PROVEN. A raw byte gives the same UNORM8 result for material < 128 | `EngineConstant.Float(0x14550de68)`, `(0x14550d480)` |
+| WaterfallTextures.cs:56-62 (ANNO1800-HARDCODE-AUDIT.tsv:698) | `TwoPiOver255`, half angles, composition qY(-2h1)*qZ(-2h2)*qX(-2h0) | T_Rotations decode | `sub_141edba50`: 2pi `[0x14550dc44]` (0x141edbb06 `f30f100d36216303`), 255 `[0x14550de68]` (0x141edbb0e), 0.5 `[0x14550d700]` (0x141edbb16). Hemisphere flip with -1.0 `[0x14550e1b0]` (0x141edbb1f) when the xyz dot with the previous tick is < 0, skipped for the first tick | constants and flip PROVEN EXACT; axis order and signs INFERRED (the doc's exhaustive search; not re-derived from the sin/cos products here) | `EngineConstant.Float` for the three constants |
+| WaterfallTextures.cs:43 (ANNO1800-HARDCODE-AUDIT.tsv:696) | PositionBytesPerTexel 8 (R16G16B16A16_FLOAT) | position texture format | `sub_141edb4b0` sets the texture desc format enum to 0x1f; the bake buffer is (w*h)<<2 bytes (`sub_141edb0f0`), so 4 bytes per texel | engine enum and 4 B PROVEN; enum 0x1f = R10G10B10A2 INFERRED (doc) | a viewer deviation (same decode, more precision); keep it tracked |
+| WaterfallTextures.cs:46 (ANNO1800-HARDCODE-AUDIT.tsv:697) | ColourBytesPerTexel 4 | rotation, scale, colour and born texel size | format enum 6 set by `sub_141edba50`/`sub_141edbe70`/`sub_141edc110`/`sub_141ede840`; 4 bytes per texel | PROVEN (size); enum 6 = R8G8B8A8_UNORM INFERRED | - |
+| WaterfallTextures.cs:160-167 | born row = (start/255, round(j/N*255)/255, min(lifetime,255)/255, 1) | cParticleBornTex | `sub_141ede840`: R = low byte of start (0x141edea84 `movzx r10d, byte`); G = **trunc**(min(j/N*255, 255)) (`cvttss2si` 0x141edeac8); B = lifetime with 256→255 (0x141edeae1 `cmp ecx,0x100`, cmove 0xff); A = 1.0 (0x141edeb37); /255 `[0x14550de68]` (0x141edea71) | PROVEN. G rounds in the viewer and truncates in the exe (at most 1/255 of a tick) | truncate |
+| WaterfallEffect.cs:453 (TickSeconds = FrameTime/1000) | FrameTime is in milliseconds | tick length | `sub_141cb48f0` divides an integer elapsed (`cvtsi2ss` 0x141cb4934) taken from gameTime[(*0x4d60)+0x34] by FrameCount*FrameTime*...; `sub_141cb49d0` compares the same elapsed against 1200.0/1500.0 fade times | INFERRED (an ms integer clock) | - |
+| WaterfallEffect.cs:631-632 | Lifetime = ((end - start + FC) % FC) + 1 | samples per particle | `sub_141edba50` (life = end-start, or FC-start+end; count = life+1); `sub_141ede840` 0x141edeacd..0x141edeadf | PROVEN EXACT | - |
+| WaterfallEffect.cs:603, 606, 607 (`Looped`/`SelfOcclusion`/`Lighting ?? false`) | absent flag = false | rdp header defaults | `sub_141edac80` ANDs these readers' results into the document ok-flag (0x141edaf4b..0x141edaf84 `and byte [rbp+0x48],al`), so a missing key fails the load. DoSort (+0xd) and Invincible (+0xe) are optional and default to 0 (0x141edaede `mov word [r12+0xd],0`). Offsets: FrameCount +4, FrameTime +8, Looped +0xc, MaxScale +0x10, Center +0x14, Extents +0x20, Lighting +0x40, SelfOcclusion +0x41, MaxSH +0x44 | PROVEN. A viewer default for required keys is a viewer rule (all shipped docs carry them) | refuse the document like the exe |
+| WaterfallEffect.cs:489, WaterfallTextures.cs:164 | no FrameCount upper bound; start frame clamped to 255 | frame limit | `sub_141edac80` rejects FrameCount > 256 (0x141edb004 `4181f800010000` cmp r8d,0x100; ja) | PROVEN; the viewer lacks the check | reject > 256 |
+| WaterfallTextures.cs:178 (SafeExtent: abs(e) > 1e-6 ? abs(e) : 1) | degenerate extent guard | Extents | `sub_141edac80` clamps Extents to max(e, `[0x14550d424]`=1e-6) at 0x141edb00d..0x141edb02b | PROVEN; the viewer's fallback of 1 differs (degenerate input only) | `EngineConstant.Float(0x14550d424)` |
+| Dx12Viewer.Waterfalls.cs:136, 296 (movie row = (MovieFPS/frames, frames, 0, 0)); comment :285-286 ("the exe's material table has no such key") | movie factors in ParticleMaterialCropsOrMovieSpeed | movie particle | `sub_141d985a0` 0x141d98937..0x141d98973: frames = u16 width / u16 height (`div`); x = MovieFPS/frames (0x141d98955); z = motion texture (+0x48) ? -1 : 0; w = -max(MovieMotionMultiplier[+0x34], 0). MovieMotionMultiplier exists (read at 0x141edcfbe) with default 1.0 (0x141edcfaa `c745540000803f`); MovieMotionPath is read at 0x141edd2be; MovieFPS defaults to -1 (0x141edceb1 `c74550000080bf`) | PROVEN. x, y, z EXACT; the viewer's w=0 against the engine's -1 has no visual effect (no motion texture ships). The code comment is wrong | read MovieMotionMultiplier and write -max(m,0) |
+| Dx12Viewer.Waterfalls.cs:300, WaterfallEffect.cs:771-779 | crop row = (x, y, z, w) of `cropUVWH` | atlas cell (origin .rg, size .ba) | `sub_141cef030`/`sub_14008d760`: "w" (0x1450509fc) → +0xc, "x" (0x1450509b8) → +0, "y" (0x1450509bc) → +4, "z" (0x145050a00) → +8 | PROVEN EXACT | - |
+| Dx12Viewer.Waterfalls.cs:308, 364-365 | a missing `cropUVWH` gives (0,0,1,1) and is logged as NOT FOUND | crop default | the material record is initialised from `[0x14550f5d0]` = (0, 0, 1, 1) | PROVEN EXACT | `EngineConstant` vector at 0x14550f5d0, then the inset row above |
+| Dx12Viewer.WaterfallVolumeLines.cs:495 | stepsizeTS = LineLength / segments (the variant's `PARTICLE_LINE_SEGMENT_COUNT`) | VolumeLineStepsizeTS | `sub_14f9c75a0`: record+0x5c = LineType == 1 ? LineLength[+0xc8] * `[0x14550d54c]`=0.0625 : 0 (0x14f9c76ca..0x14f9c76e3; mulss at 0x14f9c76db). The shipped variants define PARTICLE_LINE_SEGMENT_COUNT=16 (viewer log) | PROVEN. Numerically EXACT (1/16), but taken from the define, not the exe constant | `EngineConstant.Float(0x14550d54c)` |
+| Dx12Viewer.WaterfallVolumeLines.cs:478 | material cap 8 | PARTICLE_MAX_MATERIAL_COUNT | crop loop bound `cmp r9,0x340` (8 x 0x68-byte records) at 0x141d989ec | PROVEN EXACT | - |
+| Dx12Viewer.WaterfallVolumeLines.cs:671-673 | ParticleNormalEnabled 0, InstanceIDOffset 0 and InscatteringFactor 1 typed | per-draw-call values | 0x141d99443..0x141d9945f: NormalEnabled = rdp+0x38 (NormalMapPath texture) != null; InstanceIDOffset = the draw call's first particle (0x141d99469..0x141d99478); Inscattering = Additive ? 0 : 1 (0x141d9947f..0x141d99494). No waterfall `.rdp` ships NormalMapPath | PROVEN. EXACT for the shipped waterfall streams but typed (an additive stream would need 0) | compute each from the rdp and material |
+| WaterfallPass.cs:446-448 | depth LessEqual, write off | sbParticleAlpha depth | particle.fx:1126-1132: ZEnable TRUE, ZWriteEnable FALSE; ZFunc is not set (engine default) | write-off PROVEN EXACT; compare function NOT FOUND | read the state block from the `.fxo` |
+| Waterfall.hlsl:96-103 (SOFT 0.2, NORMAL_CURVATURE 0.8, SELF_OCCL 1.0, SHADOWMAP 0.9, DIFFUSE 1.0, AMBIENT 0.7), :175 (0.02), :225 (8*o^2), :256 (18/1), :399/:410/:425 (0.65, 0.3), :422 (0.4), :442 (2.5), :332-333 (5, 12), :350 (2.2), :479 (5.0), :482 (0.002) | shader literals copied into a hand-written port | psParticle and vsParticle constants | shipped particle.fx:2, 5, 8, 11, 16, 17, 206, 194, 218, 890, 935, 881, 917, 905, 869 (GammaToLinear, functions.fxh:109), 875; functions_particle.fxh:691 | PROVEN (shipped source), but the quad pass runs a port, not the shipped `.fxo`. The port also omits wind (WindImpact is 0 in all 6 cfgs: no effect), ApplyScattering (row 4), ApplyUndiscoveredAlpha and CompressLDR (identity under HDR) | run the shipped particle `.fxo` variant through the FxoFamily loader the volume-line path uses |
+| WaterfallPass.cs:34, 39-42 (ANNO1800-HARDCODE-AUDIT.tsv:401-405) | StreamSrvCount 7, CameraFloats 112, CameraSlotBytes 512, EmitterFloats 48, ConstantSlotBytes 256 | layout of the viewer's own Waterfall.hlsl | the engine binds StructuredBuffers cParticlePerConfigData (304 B), cParticlePerConfig (128 B) and cParticlePerDrawCall (16 B) plus the root constant cParticleOffsets (constants_particle.fxh:23-71). 256 is the D3D12 CBV alignment | NOT FOUND (no engine counterpart) | these go away when the shipped `.fxo` is run; otherwise derive them from `.fxo` reflection |
+| WaterfallPass.cs:290, Waterfall.hlsl:135-137 | `DrawInstanced(6, ParticleCount)` from SV_VertexID; corners ±0.5 in XZ; uv = (0.5,0.5) + (x,-y) | quad geometry | particle.fx:714-718 (±0.5 corners), :758-760 (positionOffsetPreOS (x,0,y); `texCoords = mad(pos, (1,-1), 0.5)`) | corners and UV PROVEN; drawing without a vertex buffer is a viewer rule (the engine's quad vertex buffer generator is NOT FOUND) | - |
+| Dx12Viewer.Waterfalls.cs:113, Dx12Viewer.WaterfallVolumeLines.cs:244 | texture candidates `<stem>_0.dds`, `<stem>.dds`, authored name | `.psd` path to shipped DDS | the engine loads TexturePath through `sub_141ebca50`/`sub_141ebc9f0` (TexturePath read at 0x141edc404); the `.psd`→`_0.dds` mapping was not traced | INFERRED (same rule as the props) | trace the path mapping in `sub_141ebc9f0` |
+| WaterfallScene.cs:274 | TextureAtlas ?? TexturePath | which atlas the crop indexes | `sub_141d985a0` 0x141d987f2..0x141d9880a: texture = cfg[+0x110] (the TextureAtlas resource; string at +0xf0), else rdp[+0x30] (the TexturePath resource) | PROVEN EXACT | - |
+| WaterfallScene.cs:171 | a non-uniform Mesh/Scale uses X | the particle emitter scale is one float | ParticleScale = inst+0x78 (per-config +0x70 at 0x141d99180), copied from the render object in `sub_141cb49d0`; which axis of a non-uniform scale feeds it is not known | NOT FOUND | - |
+| WaterfallScene.cs:213-214, PlacedParticleEffect.cs:94-97 | composition: parent.Offset + parent.Rot*(child.Offset*parent.Scale); rotation parent*child; scales multiply; absent = identity | ORIENTATION_TRANSFORM chain | the ORIENTATION_TRANSFORM string (0x1451ea958) has no LEA reference in `.text` (the reader is in the protected region); the composition code was not located | INFERRED | - |
+| IslandPlacementAssets.cs:255-276 | rotation = Mesh/Orientation, else yaw(-Direction) about +Y; scale defaults to 1 | placement transform (shared with props) | not traced in this audit; the code cites only viewer code (IslandGameObject.Read) | INFERRED (lead) | - |
+| Program.Viewer.cs:537-538 | the log says copies are "desynced by a stable function of the placement" | waterfall clock omission text | WaterfallPass.cs:357-366 uses 0 (no placement hash) | stale text (no engine value) | fix the message |
+| ParticleGate.cs:54 | placed object state (Conditions 0, CurrentSequence -1) | gate defaults | the code cites 0x141cca420/0x141c952b0; not re-verified in this audit | INFERRED (lead) | - |

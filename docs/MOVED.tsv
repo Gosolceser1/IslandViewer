@@ -885,3 +885,23 @@ docs/anno1800/evidence/custom-npc-nightmare-face.jpg	docs/evidence/1800/custom-n
 docs/anno1800/evidence/custom-npc-rival-selection.jpg	docs/evidence/1800/custom-npc/custom-npc-rival-selection.jpg	move	2026-11-27-1800-audit-data
 docs/anno1800/evidence/custom-npc-selection-card.jpg	docs/evidence/1800/custom-npc/custom-npc-selection-card.jpg	move	2026-11-27-1800-audit-data
 docs/anno1800/evidence/custom-npc-session-start.jpg	docs/evidence/1800/custom-npc/custom-npc-session-start.jpg	move	2026-11-27-1800-audit-data
+docs/anno1800/engine/ANNO1800-LOAD-REQUEST-FUNCTIONS.md	docs/anno1800/engine/ANNO1800-FILE-TYPE-ENGINE-MAP.md	merged	2026-12-01-md-refactor
+docs/evidence/ANNO1800-CAMPAIGN-STAGES-2026-11-29.md	docs/anno1800/engine/ANNO1800-FILE-TYPE-ENGINE-MAP.md	merged	2026-12-01-md-refactor
+docs/anno1800/engine/ANNO1800-MODEL-LOD-STREAMING.md	docs/anno1800/engine/ANNO1800-FILE-TYPE-ENGINE-MAP.md	merged	2026-12-01-md-refactor
+docs/anno1800/engine/ANNO1800-PROP-DOCUMENT-LOADERS.md	docs/anno1800/engine/ANNO1800-FILE-TYPE-ENGINE-MAP.md	merged	2026-12-01-md-refactor
+work/engine/ANNO1800-READER-BACKLOG.md	docs/anno1800/engine/ANNO1800-FILE-TYPE-ENGINE-MAP.md	merged	2026-12-01-md-refactor
+docs/anno1800/engine/ANNO1800-UNDERWATER-BUILDER-GATE.md	docs/anno1800/engine/ANNO1800-WATER-ENGINE-MAP.md	merged	2026-12-01-md-refactor
+work/water/fresh/ANNO1800-REFLECTION-DECODE.md	docs/anno1800/engine/ANNO1800-WATER-ENGINE-MAP.md	merged	2026-12-01-md-refactor
+work/engine/reflection-decode/REFLECTION-ENGINE-RULES.md	docs/anno1800/engine/ANNO1800-WATER-ENGINE-MAP.md	merged	2026-12-01-md-refactor
+work/engine/wd-low.md	docs/anno1800/engine/ANNO1800-WATER-ENGINE-MAP.md	merged	2026-12-01-md-refactor
+work/water/fresh/ANNO1800-INLAND-WATER-AUDIT.md	docs/anno1800/engine/ANNO1800-WATER-ENGINE-MAP.md	merged	2026-12-01-md-refactor
+work/water/fresh/ANNO1800-WATERFALL-AUDIT.md	docs/anno1800/engine/ANNO1800-WATER-ENGINE-MAP.md	merged	2026-12-01-md-refactor
+work/engine/audit/AUDIT-viewer-rendering-A.md	docs/engine/ANNO1800-ANNO117-VIEWER-HARDCODE-AUDIT-2026-11-30.md	merged	2026-12-01-md-refactor
+work/engine/audit/AUDIT-viewer-rendering-B.md	docs/engine/ANNO1800-ANNO117-VIEWER-HARDCODE-AUDIT-2026-11-30.md	merged	2026-12-01-md-refactor
+work/engine/audit/AUDIT-viewer-app.md	docs/engine/ANNO1800-ANNO117-VIEWER-HARDCODE-AUDIT-2026-11-30.md	merged	2026-12-01-md-refactor
+work/engine/audit/AUDIT-core-formats-sequence.md	docs/engine/ANNO1800-ANNO117-VIEWER-HARDCODE-AUDIT-2026-11-30.md	merged	2026-12-01-md-refactor
+work/engine/audit/AUDIT-SUMMARY.md	docs/engine/ANNO1800-ANNO117-VIEWER-HARDCODE-AUDIT-2026-11-30.md	merged	2026-12-01-md-refactor
+docs/anno1800/engine/RUNTIME-ARCHITECTURE-PLAN.md	docs/engine/ANNO1800-ANNO117-RUNTIME-ARCHITECTURE-PLAN.md	move	2026-12-01-md-refactor
+work/engine/ANNO1800-OCEAN-HANDOFF-2026-12-01.md	work/archive/ANNO1800-OCEAN-HANDOFF-2026-12-01.md	archived	2026-12-01-md-refactor
+work/engine/ANNO1800-LOG-TRIAGE-2026-11-30.md	work/archive/ANNO1800-LOG-TRIAGE-2026-11-30.md	archived	2026-12-01-md-refactor
+work/engine/REVIEW-DEEPSEEK-LEDGER-BATCH1.md	work/archive/REVIEW-DEEPSEEK-LEDGER-BATCH1.md	archived	2026-12-01-md-refactor

@@ -454,8 +454,6 @@ src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	582	SHADER	MaterialMapSlots	4 * 
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	625	SHADER	CDarkeningFactor	1f	posteffect_aa_bloom.fx:461
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOcean.cs	38	NONE	EngineOceanWaterBlockBytes	512	
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOcean.cs	40	SHADER	EngineOceanPerCallBytes	256	RDEF
-src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOcean.cs	518	EXE	PerlinMovementSign	-1.0f	.rdata
-src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOcean.cs	519	EXE	PerlinMovementSpeed	0.3f	.rdata
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanFft.cs	46	NONE	OceanFftEdge	512	
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanFft.cs	49	NONE	OceanFftInputWidth	OceanFftEdge + 4	
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanFft.cs	52	NONE	OceanFftInputElements	OceanFftInputWidth * (OceanFftEdge + 1)	
@@ -467,11 +465,8 @@ src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanGradients.cs	45	NONE	Oce
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanGradients.cs	48	NONE	OceanGradientSlotsPerFrame	4	
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanMips.cs	29	EXE	OceanMipLevels	6	sub_14
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanMips.cs	31	NONE	OceanMipBlock	8	
-src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	28	EXE	OceanMinPatch	4096f * (1f / 256f)	.rdata
-src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	29	NONE	OceanSplitThreshold	16f	
-src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	30	EXE	OceanPatchPad	1.4f	sub_14
-src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	33	NONE	OceanPatchCapacity	4096	
-src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	143	NONE	X	0, Y = 0	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	30	NONE	OceanPatchCapacity	4096	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	125	NONE	X	0, Y = 0	
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanSurf.cs	41	EXE	OceanSurfMetresPerTexel	0.125f	0x141ec5e50
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanSurf.cs	49	NONE	OceanSurfDepthSourceSlot	WaterPass.DepthSrvSlot	
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs	1054	VIEWER	FenceTimeoutMs	120_000	Viewer rule
@@ -551,7 +546,7 @@ src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainCompress.cs	45	EXE	Co
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainDraw.cs	72	NONE	TerrainNodeConstantBytes	256	
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainDraw.cs	75	NONE	TerrainNodeTableSlots	2, TerrainWaterTableSlots = 2	
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainDraw.cs	80	NONE	TerrainWaterBlockBytes	512	
-src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainDraw.cs	580	NONE	D3D12MaxTextureEdge	16384	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainDraw.cs	584	NONE	D3D12MaxTextureEdge	16384	
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedWaterEffects.cs	56	NONE	WaterEffectsBlockBytes	256	
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.Terrain.cs	1273	EXE	EngineSliceSetBytes	425984	0x141eb9dc0
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.Terrain.cs	1280	EXE	EngineBakeLimitBypass	0x270f	0x141da64b0

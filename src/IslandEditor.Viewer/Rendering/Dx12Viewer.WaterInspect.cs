@@ -69,7 +69,7 @@ public sealed partial class Dx12Viewer
 			case "wf" when _inspectWaterfalls is { } falls && n >= 0 && n < falls.Emitters.Count:
 				WaterfallEmitterInstance e = falls.Emitters[n];
 				point = Vector3.Transform(e.System.Center, Matrix4x4.CreateScale(e.Scale) * Matrix4x4.CreateFromQuaternion(e.Rotation) * Matrix4x4.CreateTranslation(e.Position));
-				what = $"waterfall emitter {n} {e.ConfigPath}";
+				what = $"particle stream {Path.GetFileName(e.System.Path)} {n} in {e.ConfigPath}";
 				break;
 			case "mw" when _propScene is { } scene && n >= 0:
 				int[] water = Enumerable.Range(0, scene.Instances.Count).Where(i => scene.Instances[i].FileIndex >= 0 && scene.Instances[i].FileIndex < scene.Models.Count && scene.Models[scene.Instances[i].FileIndex].ModelWaterMaterial != null).ToArray();
@@ -687,7 +687,9 @@ public sealed partial class Dx12Viewer
 	private void DescribeWaterfall(WaterHit hit, List<InfoEntry> entries, List<string> logKeys)
 	{
 		WaterfallEmitterInstance e = _inspectWaterfalls!.Emitters[hit.Index];
-		entries.Add(new InfoEntry(InfoLineKind.Title, $"Waterfall {Path.GetFileName(e.ConfigPath)}", "water"));
+		// Named by what it is: the stream's own .rdp particle system, placed by its .cfg (the quad pass draws every placed
+		// particle stream - smoke, fire, steam, waterfalls - not only waterfalls).
+		entries.Add(new InfoEntry(InfoLineKind.Title, $"Particle effect {Path.GetFileNameWithoutExtension(e.System.Path)}", $"in {Path.GetFileName(e.ConfigPath)}"));
 		Pick(entries, hit);
 		entries.Add(InfoEntry.Section("EFFECT"));
 		entries.Add(InfoEntry.Field(".cfg", e.ConfigPath));
@@ -695,7 +697,7 @@ public sealed partial class Dx12Viewer
 		entries.Add(InfoEntry.Field(".rdp systems", string.Join("; ", e.Effect.ParticlePaths)));
 		entries.Add(InfoEntry.Field("this stream", e.System.Path));
 		bool volumeLine = _vlDraws.Any(draw => ReferenceEquals(draw.Emitter, e));
-		entries.Add(InfoEntry.Field("pass", volumeLine ? "shipped volume line (LineType 1)" : "waterfall quad pass"));
+		entries.Add(InfoEntry.Field("pass", volumeLine ? "shipped volume line (LineType 1)" : "particle quad pass (WaterfallPass, every placed particle stream)"));
 		entries.Add(InfoEntry.Field("placement", $"{V(e.Position)}, scale {N(e.Scale)}"));
 		entries.Add(InfoEntry.Field("box", $"centre {V(e.System.Center)}, half extent {V(e.System.Extent)}"));
 

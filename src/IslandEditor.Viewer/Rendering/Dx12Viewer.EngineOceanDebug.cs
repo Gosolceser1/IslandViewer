@@ -78,7 +78,7 @@ public sealed partial class Dx12Viewer
 			"cUndiscoveredMask" => "**MISSING** no producer in the archive (gameplay discovery state, not a shipped texture)",
 			"cTerrainHeightTex" => "**RUNTIME** the shared global table's terrain height texture",
 			"cShadowMap" => "**RUNTIME** the shadow pass' depth map (global table)",
-			"cNoiseTex2" => "**FILE** data/graphics/effects/noise/noise01 (global table)",
+			"cNoiseTex2" => _noiseTex2 != null ? "**FILE** data/graphics/effects/noise/noise01.png (resolved slice, water slot 174)" : "**PLACEHOLDER** noise01 did not resolve (NF-WATER-NOISE2)",
 			_ => $"**MISSING** nothing in this build produced it (no descriptor was written for the {kind} register)",
 		};
 	}

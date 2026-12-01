@@ -325,6 +325,23 @@ public sealed partial class Dx12Viewer
 			foam = Placeholder2D("cWaterFoamMap", "foam01 did not resolve; one zero BC7 block", new byte[16], 4, 4, Format.BC7_UNorm, true, 16, ResourceStates.AllShaderResource);
 		}
 
+		// cNoiseTex2: data/graphics/effects/noise/noise01.png (UTF-16 0x14520ab00, loaded at 0x141e6679a, registered as
+		// cNoiseTex2 at 0x141e66983), resolved by the engine texture resolver to its shipped slice. Read by csPhysicalWaves
+		// (foam noise, water_physical_waves.fx) and the shipped prop wind (functions_prop.fxh:240-266). It used to be a
+		// placeholder in every consumer: nothing uploaded it.
+		byte[]? noise01Bytes = EngineWaterTextures.Read(textureReader, EngineWaterTextures.Noise01, out string noise01Path);
+		if (noise01Bytes != null && RawDds.TryParse(noise01Bytes, out RawDds? noise01Dds) && noise01Dds != null && noise01Dds.Depth == 1
+			&& TexelLayout(noise01Dds.Format) is (bool block, int unit))
+		{
+			_noiseTex2 = Upload2D(noise01Bytes, noise01Dds.Width, noise01Dds.Height, noise01Dds.Levels, noise01Dds.Format, noise01Dds.Offsets[0], block, unit, ResourceStates.AllShaderResource);
+			_noiseTex2Format = noise01Dds.Format;
+			Console.WriteLine($"water    cNoiseTex2 <- {noise01Path}  {noise01Dds.Width}x{noise01Dds.Height} {noise01Dds.Format}  {noise01Dds.Levels} mip(s)  (EngineWaterTextures.Noise01)");
+		}
+		else
+		{
+			Log.NotFound("NF-WATER-NOISE2", "water.noise2", $"{noise01Path} did not resolve to a readable 2D DDS; cNoiseTex2 stays the labelled surf-neutral placeholder");
+		}
+
 		// Noise: data/graphics/effects/noise/noise_3d.dds, the 64^3 R8 volume the foam bubbles and the
 		// normal turbulence read (:272, :650). Level 0 only (the shader samples LOD 0).
 		ID3D12Resource? noise = null;
@@ -498,6 +515,19 @@ public sealed partial class Dx12Viewer
 	/// (Invalid) differs from that expected by shader ... at register 54"). The terrain height stays the
 	/// real map when the prop path built one: it is the same field the vertex stage damps the waves by.
 	/// </summary>
+	private ID3D12Resource? _noiseTex2;
+	private Format _noiseTex2Format;
+
+	/// <summary>Block-compressed or not, and bytes per block / texel, for a DDS format this upload path handles; null otherwise.</summary>
+	private static (bool Block, int Unit)? TexelLayout(Format format) => format switch
+	{
+		Format.BC1_UNorm or Format.BC1_UNorm_SRgb or Format.BC4_UNorm or Format.BC4_SNorm => (true, 8),
+		Format.BC2_UNorm or Format.BC3_UNorm or Format.BC3_UNorm_SRgb or Format.BC5_UNorm or Format.BC5_SNorm or Format.BC6H_Uf16 or Format.BC6H_Sf16 or Format.BC7_UNorm or Format.BC7_UNorm_SRgb => (true, 16),
+		Format.R8G8B8A8_UNorm or Format.B8G8R8A8_UNorm or Format.R8G8B8A8_UNorm_SRgb or Format.B8G8R8A8_UNorm_SRgb => (false, 4),
+		Format.R8_UNorm => (false, 1),
+		_ => null,
+	};
+
 	private void WriteSurfNeutrals()
 	{
 		if (_water == null)
@@ -508,7 +538,7 @@ public sealed partial class Dx12Viewer
 		_surfNeutralHeight ??= Placeholder2D("surf-neutral-height", "surf terrain height not produced", new byte[4], 1, 1, Format.R32_Float, false, 4, ResourceStates.AllShaderResource);
 		_surfNeutral16 ??= Placeholder2D("surf-neutral-rgba16f", "surf state not produced", new byte[8], 1, 1, Format.R16G16B16A16_Float, false, 8, ResourceStates.AllShaderResource);
 		EnsurePropHeightTexture();
-		_water.WriteSurfInputSrvs(_srvHeap, _surfNeutral8, Format.R8G8B8A8_UNorm, _propHeightTexture ?? _surfNeutralHeight);
+		_water.WriteSurfInputSrvs(_srvHeap, _noiseTex2 ?? _surfNeutral8, _noiseTex2 != null ? _noiseTex2Format : Format.R8G8B8A8_UNorm, _propHeightTexture ?? _surfNeutralHeight);
 		_water.WritePhysicalWaveSrvs(_srvHeap, _surfNeutral16, _surfNeutral16, _surfNeutral16);
 		// This keeps the OLD water-pass table valid (that pass is no longer drawn for the sea); the engine
 		// ocean's own table binds the real shipped csPhysicalWaves state/normal maps (EngineOceanSurf).

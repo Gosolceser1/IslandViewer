@@ -301,12 +301,29 @@ public sealed partial class Dx12Viewer
 		return Provenance.Tag(LiveTrace.Append(entries));
 	}
 
-	private static void Pick(List<InfoEntry> entries, WaterHit hit)
+	private void Pick(List<InfoEntry> entries, WaterHit hit)
 	{
 		entries.Add(InfoEntry.Section("PICK"));
 		entries.Add(InfoEntry.Field("position", V(hit.Point)));
 		entries.Add(InfoEntry.Field("distance", N(hit.Distance)));
+		// The camera at the click: everything view-dependent (reflection, fresnel, surf window, terrain LOD) follows it.
+		const float Deg = 180f / MathF.PI;
+		Vector3 eye = _camera.Position;
+		Vector3 toPoint = hit.Point - eye;
+		float grazing = toPoint.LengthSquared() > 0f ? MathF.Asin(Math.Clamp(-toPoint.Y / toPoint.Length(), -1f, 1f)) * Deg : 0f;
+		entries.Add(InfoEntry.Section("CAMERA"));
+		entries.Add(InfoEntry.Field("eye", V(eye)));
+		entries.Add(InfoEntry.Field("target", V(_camera.Target)));
+		entries.Add(InfoEntry.Field("yaw / pitch", $"{N(_camera.Yaw * Deg)} deg / {N(_camera.Pitch * Deg)} deg"));
+		entries.Add(InfoEntry.Field("zoom distance", N(_camera.Distance)));
+		entries.Add(InfoEntry.Field("eye height above sea", N(eye.Y)));
+		entries.Add(InfoEntry.Field("field of view", $"{N(_camera.FieldOfView * Deg)} deg"));
+		entries.Add(InfoEntry.Field("forward", V(_camera.Forward)));
+		entries.Add(InfoEntry.Field("view angle to the picked water", $"{N(grazing)} deg below horizontal (90 = straight down)"));
+		entries.Add(InfoEntry.Field("surf window origin", $"{V2(OceanSurfWindowOrigin())} (sub_141ec5e50, follows the camera)"));
 	}
+
+	private static string V2(Vector2 v) => FormattableString.Invariant($"{v.X:0.###}, {v.Y:0.###}");
 
 	private void DescribeInland(WaterHit hit, List<InfoEntry> entries, List<string> logKeys)
 	{

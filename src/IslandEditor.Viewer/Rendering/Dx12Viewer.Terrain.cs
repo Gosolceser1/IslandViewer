@@ -389,12 +389,16 @@ public sealed partial class Dx12Viewer
 		bool diagnosticOff = ShippedDiag("nowetness");
 		if (bound && _waterPlane is { } plane)
 		{
+			// The bound texture is the session-wide grid (island block at local (0,0)) when the .a7tinfo places the island,
+			// so the lookup is the engine's: positionWS.xz * (1 / session size), origin 0 - the same cWaterInfoCoord the ocean,
+			// shipped terrain and inland passes upload. Only without a session grid is it the island block over its footprint.
+			bool session = plane.SessionWidth > 0f && plane.SessionHeight > 0f;
 			float spanX = plane.MaxX - plane.MinX;
 			float spanZ = plane.MaxZ - plane.MinZ;
-			_scattering[55] = spanX > 0f ? 1f / spanX : 0f;
-			_scattering[56] = spanZ > 0f ? 1f / spanZ : 0f;
-			_scattering[57] = plane.MinX;
-			_scattering[58] = plane.MinZ;
+			_scattering[55] = session ? plane.InfoReciprocal.X : spanX > 0f ? 1f / spanX : 0f;
+			_scattering[56] = session ? plane.InfoReciprocal.Y : spanZ > 0f ? 1f / spanZ : 0f;
+			_scattering[57] = session ? 0f : plane.MinX;
+			_scattering[58] = session ? 0f : plane.MinZ;
 			_scattering[59] = !diagnosticOff && _scattering[55] > 0f && _scattering[56] > 0f ? 1f : 0f;
 		}
 		else

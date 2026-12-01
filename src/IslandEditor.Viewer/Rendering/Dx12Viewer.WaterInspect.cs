@@ -625,7 +625,8 @@ public sealed partial class Dx12Viewer
 				}
 				if (property.GetIndexParameters().Length == 0)
 				{
-					entries.Add(InfoEntry.Field(property.Name, Convert.ToString(property.GetValue(fft), CultureInfo.InvariantCulture) ?? ""));
+					string value = Convert.ToString(property.GetValue(fft), CultureInfo.InvariantCulture) ?? "";
+					entries.Add(InfoEntry.Field(property.Name, FftFieldSource(property.Name, value, _waterPlane?.Source, _waterPlane?.Document?.WindDirection is not null)));
 				}
 			}
 		}
@@ -639,7 +640,7 @@ public sealed partial class Dx12Viewer
 			// <WaveSize> -> cWaveWindSpeed, <WaveChoppiness> -> cChoppyScale, <WindDamping> ->
 			// cWaveWindDamping. Printing the authored values beside them keeps a scaled number
 			// (2.5E-09, seed 130) from reading as a reader error when the document says 0.25 / 13.
-			entries.Add(Note("authored <Water>", "the document values the derived FFT block above was built from; the exe's own scales are <WaveAmplitude> x 1e-8, <WaveSeed> x 10, <WaveSize> -> cWaveWindSpeed, <WaveChoppiness> -> cChoppyScale, <WindDamping> -> cWaveWindDamping"));
+			entries.Add(Note("authored <Water>", "the document values the derived FFT block above was built from; the scales are read from Anno1800.exe (amplitude x [0x14550d410], seed x the LEA/ADD at 0x141d1836d, writer sub_141d18260); <WaveSize> -> cWaveWindSpeed, <WaveChoppiness> -> cChoppyScale, <WindDamping> -> cWaveWindDamping"));
 			entries.Add(InfoEntry.Field("<WaveAmplitude>", authored.WaveAmplitude is { } amplitude ? N(amplitude) : "NOT FOUND"));
 			entries.Add(InfoEntry.Field("<WaveSize>", authored.WaveSize is { } wind ? N(wind) : "NOT FOUND"));
 			entries.Add(InfoEntry.Field("<WaveChoppiness>", authored.WaveChoppiness is { } choppy ? N(choppy) : "NOT FOUND"));
@@ -819,5 +820,38 @@ public sealed partial class Dx12Viewer
 			entries.Add(Note("more", $"{volume.Instances.Count - 16} further placement(s)"));
 		}
 		logKeys.AddRange([volume.MeshPath, volume.ConfigPath, "cutout"]);
+	}
+
+	/// <summary>
+	/// The source of one cbOceanFFT / cbHeightMapInit field: the exe address it is read from, or the ambient document
+	/// element (its path makes Provenance tag the row with that file's live trace).
+	/// </summary>
+	private static string FftFieldSource(string field, string value, string? ambientPath, bool documentWind)
+	{
+		string doc = ambientPath ?? "the ambient document";
+		string? source = field switch
+		{
+			"PatchLength" => "[EXE .rdata 0x14550f780 (ocean block P[0])]",
+			"WaveAmplitude" => $"= <WaveAmplitude> of {doc} x [EXE 0x14550d410]",
+			"WindSpeed" => $"= <WaveSize> of {doc}",
+			"WindDamping" => $"= <WindDamping> of {doc}",
+			"MinWaveSize" => "[EXE .rdata 0x14550f82c (P[0x16], never overwritten)]",
+			"Seed" => $"= <WaveSeed> of {doc} x [EXE LEA/ADD 0x141d1836d]",
+			"ChoppyScale" => $"= <WaveChoppiness> of {doc}",
+			"GridLength" => "[EXE 0x14550ded0 / P[0]]",
+			"DisplacementScale" => "[EXE .rdata 0x14550f784 (P[1])]",
+			"UVScale" => "[EXE 1 / (P[0] x P[1]), 0x141dab309]",
+			"UVOffset" => "[EXE imm32 0x141dab2f8]",
+			"TexelLengthX2" => "[EXE P[0] x 0x14550d46c x 2]",
+			"PerlinAmplitude" => "[EXE .rdata 0x14550f7e4 (P[5..7])]",
+			"PerlinOctave" => "[EXE .rdata 0x14550f1fc / 0x14550d610 / 0x14550d894 (P[11..13])]",
+			"PerlinGradient" => "[EXE .rdata 0x14550f1f0 (P[8..10])]",
+			"PerlinSize" => "[EXE .rdata 0x14550f78c (P[3])]",
+			"PatchBlendBegin" => "[EXE 0x14550dd64 (define, loader 0x141daa8e5)]",
+			"PatchBlendEnd" => "[EXE 0x14550de88 (define, loader 0x141daa923)]",
+			"WindDirection" => documentWind ? $"= <WindDirection> of {doc}" : "[EXE weather ctor initial wind, imm at 0x141e7376a; live angle NOT FOUND]",
+			_ => null,
+		};
+		return source is null ? value : $"{value} {source}";
 	}
 }

@@ -46,6 +46,8 @@ public sealed partial class Dx12Viewer
 	private int _oceanPatchesSkipped;
 	private int _oceanPatchesCulled;
 	private int _oceanPatchesLand;
+	// False until the writer that clears the water bits of the island ocean-block bitset is decoded (see BuildOceanPatches).
+	private static readonly bool OceanLandBitsDecoded = false;
 	private double _oceanPatchLogTime = double.NegativeInfinity;
 
 
@@ -252,7 +254,10 @@ public sealed partial class Dx12Viewer
 		// to (+0xa4 x +0xb0 / 8, +0xa8 x +0xb0 / 8) and filled with 0xFFFFFFFF (0x141dd674c..0x141dd6776). No other terrain code
 		// writes it, so every 8 m block inside the island footprint blocks the ocean. sub_141dd9610 tests the bit; the world
 		// map sub_141dcde40 records the island per 8 m cell. The footprint here is the shipped grid (GridWidth/Height x UnitScale).
-		bool haveIsland = _terrain is { } landTerrain && landTerrain.IslandMax.X > landTerrain.IslandMin.X;
+		// OFF: the all-set fill is only the load-time state. The run of 2026-11-30 (colony01_3rdparty04_01) showed the ocean
+		// missing over the whole footprint and cut on straight lines, while the game draws water inside the footprint, so some
+		// later code clears the water bits. That writer is NOT FOUND, so the land test is disabled and every patch goes to the view box.
+		bool haveIsland = OceanLandBitsDecoded && _terrain is { } landTerrain && landTerrain.IslandMax.X > landTerrain.IslandMin.X;
 		float islandMinX = _terrain?.IslandMin.X ?? 0f, islandMinZ = _terrain?.IslandMin.Z ?? 0f;
 		float islandMaxX = _terrain?.IslandMax.X ?? 0f, islandMaxZ = _terrain?.IslandMax.Z ?? 0f;
 		int root = Subdivide(x, z, size);

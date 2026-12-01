@@ -148,4 +148,4 @@ P+0x4c..+0x5c is first filled by `sub_141d157b0` from the 0x14-byte block that `
   - the island's bit is clear (`sub_141dd9610`: bitset terrain +0x2b0, dims +0x2a0/+0x2a4, word stride +0x2a8, cell = (local + 7·sign) >> 3).
 - If all 9 points are blocked, the patch is dropped.
 - Bitset fill: `sub_141dd5f60` resizes the YSZ at terrain +0x298 to (+0xa4·+0xb0 >> 3, +0xa8·+0xb0 >> 3) via `sub_141f7a980` and memsets it to 0xFFFFFFFF (0x141dd674c..0x141dd6776). It is the only `LEA rcx,[reg+0x298]` in terrain code, so every block inside the island footprint blocks the ocean.
-- Viewer: `AllLand` in Dx12Viewer.EngineOceanPatches.cs, footprint = IslandMin/IslandMax (GridWidth/Height · UnitScale). Not yet checked in a run.
+- WRONG CONCLUSION, corrected 2026-11-30: the all-set fill is only the load-time state. The run on colony01_3rdparty04_01 culled the ocean over the whole footprint (straight water edges, pale gap), while the game shows water inside it. So bits are cleared later by a writer that the `LEA [reg+0x298]` scan does not reach (`sub_141ddba60` after the fill only loads textures). The viewer's `AllLand` is disabled until that writer is decoded.

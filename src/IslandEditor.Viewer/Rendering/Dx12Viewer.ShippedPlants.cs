@@ -843,12 +843,14 @@ public sealed partial class Dx12Viewer
 		Vector2 surfWindow = OceanSurfWindowOrigin();
 		Set(buffers, "cbPerFrame", perFrame, "cPhysicalWaves", surfWindow.X, surfWindow.Y, 1f / OceanSurfWindowMetres, 1f / OceanSurfWindowMetres);
 		// cWaterQuality (constants.fxh:205) lerps POLLUTED_WATER_COLOR/ABSORPTION -> the region's water: 1 in every
-		// Anno 1800 capture (anno-editor-trunk FRAME.md:822, "gameplay: 1 (clean)"); its writer is NOT FOUND, printed once.
+		// Anno 1800 capture (anno-editor-trunk FRAME.md:822, "gameplay: 1 (clean)"). The cbPerFrame filler sub_141e678a0 writes it
+		// as game state [[0x1462bc7d0]+0x4d60]+0x4d2c / [0x14550dde8] (100.0), beside cAirQuality = +0x4d28 / 100 (sign = rain
+		// tint flag +0x129). The percentage is gameplay pollution state with no file source; 1 = 100 %, as captured.
 		Set(buffers, "cbPerFrame", perFrame, "cWaterQuality", 1f);
 		if (!_waterQualityReported)
 		{
 			_waterQualityReported = true;
-			Log.Omission("RO-WATER", "water.quality", "cbPerFrame cWaterQuality = 1 (clean water): the value every Anno 1800 capture binds (anno-editor-trunk FRAME.md:822); the gameplay writer that would lower it is NOT FOUND");
+			Log.Omission("RO-WATER", "water.quality", "cbPerFrame cWaterQuality = 1 (clean water): the value every Anno 1800 capture binds (anno-editor-trunk FRAME.md:822); decoded as game state +0x4d2c / 100 (sub_141e678a0, divisor [0x14550dde8]); that percentage is island pollution state, not in any file, and its writer is NOT FOUND");
 		}
 		// The set's grit/cliff layer values (cbPerFrame +0x1C4..+0x1D8, constants.fxh), read by the terrain effects.
 		Set(buffers, "cbPerFrame", perFrame, "cGritTilingRec", _gritTilingRec);

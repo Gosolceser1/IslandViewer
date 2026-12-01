@@ -1,0 +1,78 @@
+# Anno 1800 water: every file, reader, producer and input, by engine layer
+
+Anno 1800 only (Anno1800.exe). Built 2026-11-30 by Claude from the game data and the exe, after
+`SequenceCore --water-read` (all 301 islands, 116 ambient documents), the water-term scan of the exe
+(`ext_refs.py --substring`, 25 water file paths), the water debugger (`--water-debug`) and today's decodes.
+
+Labels: **PROVEN** (exe code / shipped file), **INFERRED** (reason given), **UNKNOWN**, **MISSING** (the engine has it,
+the viewer does not). Viewer status: EXACT / CLOSE / APPROXIMATE / MISSING / UNKNOWN.
+Layers: data -> reader -> caller -> resolver -> cache -> loader -> fallback -> consumer.
+
+## A. Files and documents
+
+| # | data | reader | caller | resolver | cache | loader | fallback | consumer | viewer |
+|---|---|---|---|---|---|---|---|---|---|
+| A1 | ambient `<Water>` (11 tags) in `data/config/engine/ambientsettings/**.xml` | `sub_141c70b20` PROVEN (state dwords 0x2cc..0x2d8) | ambient load: document enumeration **UNKNOWN** | none (document path) | CAmbientSettings state | FileDB/XML | missing tag keeps previous/default value PROVEN (16 docs miss one) | cbWater, cbOceanFFT, cbHeightMapInit | EXACT read; enumeration UNKNOWN |
+| A2 | ambient `<WindDirection>` / `<WindStrength>` | ambient reader (7 of 116 docs carry WindDirection) | - | - | weather `+0x2C/+0x30` live wind | - | live wind simulation **UNKNOWN** (obfuscated) | cbPerFrame.cWindDirection, Phillips spectrum | APPROXIMATE: neutral (1,0) when absent |
+| A3 | `data/config/engine/underwater/underwater.xml` | `sub_141dedaa0` PROVEN | `0x145202648` literal | textures via `sub_141ebca50` mode 3 | texture manager | split `_N.dds` | resolver fallback `G+0x70` | underwater pass | read EXACT (7 objects, 4 heightmaps, 6 ground textures) |
+| A4 | island WaterInfos grid (`rd3d.data`/`gamedata.data`) | island document reader | session load | - | session grid, pre-filled (1,1,0,0) `0x141d18d70` PROVEN | upload RGBA8 | session fill | `cWaterInfoMap` (ocean, inland, terrain, effects) | CLOSE: island block + one-texel fill ring (session grid built by the viewer) |
+| A5 | island WaterFlow grid | same | same | - | session fill (127,127,255,0) `0x141d18ed3` PROVEN | upload RGBA8 | session fill | `cWaterFlowMap` | CLOSE (as A4) |
+| A6 | River / Lake splines (`BezierCurve` p/i/o/w/u0) | island document | - | - | - | strip builder `FUN_141e3fff0`, tessellator `0x141fb71d0` PROVEN | spline < 2 width knots skipped, counted | inland passes `RiverDefault` / `LakeDefault` | CLOSE: leaf endpoints only (control points INFERRED) |
+| A7 | Coastline splines | island document | - | - | - | gameplay shoreline, no water mesh PROVEN | - | gameplay | EXACT (not drawn, as in the engine) |
+| A8 | 11 water textures (table below) | - | `sub_141ec3510` (water object +0x88..+0x1d8) PROVEN | `sub_141ebca50` PROVEN | texture manager `TM+0x48` | `%ls_%u.dds` `sub_141ec11f0`, slice `sub_141ec1750` | `G+0x70` (path UNKNOWN) | see table | EXACT resolver; per texture below |
+| A9 | `waves_small_xz.dds`, `waves_small_y.dds` | - | `0x141d16933` / `0x141d169a0` PROVEN | `sub_141ebca50` | TM | as named | - | `cSmallWaveDisplacementMapXZ/Y` | EXACT (512x512x48 BC6H) |
+| A10 | noise `noise_tex_3_16.png`, `noise01.png`, `noise_3d.dds` | - | `0x141e6672b` / `0x141e6679a` / `0x141e66807` PROVEN | `sub_141ebca50` | TM | split / as named | - | `cNoiseTex` (psRiver), `cNoiseTex2` (physical waves, prop wind), `cNoiseTex3D` | EXACT (cNoiseTex2 uploaded since `9ebb450`) |
+| A11 | water shaders: water_ocean, water_inland_water, water_cluster_flow, water_effects, water_physical_waves, water_reflection, underwater, underwater_builder, model_water, model_planet_water (+ constants_water/_inland_water.fxh) | shader loader | literal paths / ShaderID PROVEN | - | shader cache (`.fxo` by MD5 family) | compiled `.fxo` | - | the passes in C | EXACT for drawn passes; model_planet_water not used on islands |
+| A12 | waterfall / spray effect configs (`data/graphics/effects/water/waterfall_*.cfg`) | particle-stream config reader | placement | `.cfg` resolver `0x141e59210` | - | - | - | particle passes | APPROXIMATE: fields kept but not interpreted (RO-WATER), age desync (RO-WATERFALL) |
+
+Water textures by literal path (`sub_141ec3510`), resolved 11/11:
+
+| file | object slot | shader input | viewer |
+|---|---|---|---|
+| caustics.dds | +0x88 | none (cWaterCausticsMap commented out) | EXACT (not bound, as in the shaders) |
+| foam01.psd | +0x90 | cWaterFoamMap | EXACT |
+| perlin_noise.dds | +0x98 | cPerlinNoiseTex | EXACT |
+| rainsplash2_bump.dds | +0xa0 | cWaterRippleBumpMap | EXACT (read only when cRainDensity > 0) |
+| duckweed.psd / _norm | +0xa8 / +0xb0 | cWaterDuckweedMap / NormMap (psLake) | EXACT |
+| algae.psd / _norm | +0xb8 / +0xc0 | none (ComputeAlgae commented out) | EXACT (not bound) |
+| particles_spray2.psd | +0x1d8 | cDiffuseMap0 of psWaterEffectsRender | CLOSE: pairing INFERRED (9x2 frame layout) |
+
+## B. Runtime producers (engine passes that make water inputs)
+
+| producer | engine | output | viewer |
+|---|---|---|---|
+| Ocean FFT chain (H0, spectrum, radix FFT, wrap-up) | shipped water_ocean.fx CS, schedule `sub_141d14ae0` PROVEN | cLargeWaveDisplacementMap | EXACT chain; shared to every consumer since `d58208d` |
+| OceanGradients / OceanGradients2 + generate_mips | shipped CS | cLarge/SmallWaveGradientMap (6 mips) | CLOSE: mip dispatch timing is the viewer's |
+| Physical waves | `csPhysicalWaves`, window `sub_141ec5e50`, map N = Water option (`0x14f8dc270`) PROVEN | cPhysicalWavesMap0/1 | CLOSE: screen-centre ray = camera forward INFERRED; format 0x1b mapping INFERRED |
+| Sky cube | `RT_SKY_CUBEMAP` 64x64x6 3 mips `sub_141eae440`, sky.fx SkyCubeMap PROVEN | cSkyRenderTarget | EXACT size/pass; drawn before water since `3761005`; also on river-less islands since `0124f9a` |
+| Planar reflection | RT_REFLECTION_MAP_COLOR/DEPTH (`0x141ec3d44`), water_reflection.fx | cReflectionColorMap / DepthMap | CLOSE: blur viewport per mip INFERRED |
+| Scene colour / depth copy | "Copy Default" | cColorBufferCopy / cDepthBufferCopy | EXACT |
+| Cluster flow map | water_cluster_flow.fx (`FUN_141e41870`) | cInlandWaterClusterFlowTex | CLOSE: no csExpandFlow pass; union map instead of per-cluster |
+| Underwater builder | pass 33, gate `0x141da71d0`: session mask bit 13; only mask set is 0x10C1 PROVEN | cUnderwaterHeightMap | EXACT as far as traced: off in normal play (INFERRED: no other sender found) |
+| Underwater objects | `underwater.fx` Underwater, positions generated at run time (class 9) | - | MISSING: generator not traced |
+| Prop visibility (building damping) | gameplay PROPGRID_MODIFY (0x7b) | cPropBlurredVisibilityTex | APPROXIMATE: uploaded from the island's PropVisibilityGrid; gameplay writes not modelled |
+| Undiscovered mask | gameplay discovery | cUndiscoveredMask | EXACT for a fully discovered map (null view -> coverage 0) |
+| Shadow map + taps | shadow pass; `psShadow2Obj(8,10)` offsets `cShadowSampleOffsets` | cShadowMap | UNKNOWN offsets (runtime state, writer not found) |
+
+## C. Constants
+
+| constant | source | viewer |
+|---|---|---|
+| cbOceanFFT, cbHeightMapInit | ambient A1 + exe constants (PatchLength 4096, x1e-8, x10 seed) | EXACT |
+| cbWater colours/depths | ambient A1 | EXACT |
+| cbWaterPhysicalWaves | `sub_141ec5e50` | EXACT formula |
+| cbOceanFFTPerCall (patch origin, cUVBase) | `0x141d1af35..` | CLOSE: cascade extent (watermgr+0x1fc) not recovered; dry-patch cull predicate NOT FOUND |
+| cWaterQuality | gameplay pollution | APPROXIMATE: 1 (clean), writer NOT FOUND |
+| cWaterCausticsOffset, cWaterInfoDebugMode | writers not traced | UNKNOWN (0) |
+| cWindDirection | A2 | APPROXIMATE |
+
+## D. Open items (work order)
+
+1. A1: the ambient document enumeration (which document the engine picks per session/region).
+2. A2: live wind when `<WindDirection>` is absent (weather +0x2C/+0x30; obfuscated writer).
+3. B: underwater object position generator (`underwater.fx`, class 9).
+4. B: `cShadowSampleOffsets` writer.
+5. C: ocean cascade extent (watermgr+0x1fc) and dry-patch predicate.
+6. C: `cWaterQuality`, `cWaterCausticsOffset` writers.
+7. A12: waterfall/spray config fields and effect start time.
+8. B: cluster flow expand pass and per-cluster maps.

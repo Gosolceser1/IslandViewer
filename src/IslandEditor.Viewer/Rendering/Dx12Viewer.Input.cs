@@ -354,6 +354,9 @@ public sealed partial class Dx12Viewer
 		}
 		described = AppendRenderState(described, index);
 		described = AppendGround(described, instance);
+		// Everything the object comes with, from its own declared documents, judged by this run's trace.
+		string root = _propScene.Models[instance.FileIndex].DescriptorPath ?? _propScene.Models[instance.FileIndex].DeclaredPath;
+		described = LiveTrace.AppendDependencies(described, root, _textureReader);
 		PublishSelection(Provenance.Tag(LiveTrace.Append(described)));
 	}
 

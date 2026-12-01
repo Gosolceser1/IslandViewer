@@ -15,6 +15,92 @@ internal static partial class LiveTrace
 	[GeneratedRegex(@"data/[\w./\-]+?\.(dds|tmc|ctt|xml|cfg|prp|brp|rdm|psd|png|tga|a7m|a7minfo|fxo|rdp|ifo|fc|cdf|rd3d\.data)(\|rd3d\.data)?", RegexOptions.IgnoreCase)]
 	private static partial Regex GamePath();
 
+	[GeneratedRegex(@"data[\\/][\w./\\\-]+?\.(dds|xml|cfg|prp|brp|rdm|psd|png|tga|rdp|ifo|fc|cdf|anm|rdl|rdx|fxo|txt)\b", RegexOptions.IgnoreCase)]
+	private static partial Regex DeclaredPath();
+
+	private static readonly string[] Followed = [".cfg", ".prp", ".fc", ".cdf"];
+
+	/// <summary>
+	/// OBJECT DEPENDENCIES: every file the object's own documents declare (read from the archive at the click, nested
+	/// .cfg / .prp / .fc / .cdf followed), each judged by this run's trace: loaded (OK), requested but missed or found
+	/// but never read (ERROR), or never requested at all (WARN). Nothing the object comes with is skipped.
+	/// </summary>
+	public static List<InfoEntry> AppendDependencies(IReadOnlyList<InfoEntry> entries, string rootDocument, Func<string, byte[]?>? read)
+	{
+		List<InfoEntry> result = [.. entries, InfoEntry.Section("OBJECT DEPENDENCIES (declared by its own files, checked against this run)")];
+		if (read == null)
+		{
+			result.Add(new InfoEntry(InfoLineKind.Error, rootDocument, "no archive reader in this run, so the object's documents cannot be read", "read"));
+			return result;
+		}
+		SortedDictionary<string, string> declared = new(StringComparer.OrdinalIgnoreCase);
+		Queue<(string Path, int Depth)> documents = new([(rootDocument.Replace('\\', '/'), 0)]);
+		HashSet<string> opened = new(StringComparer.OrdinalIgnoreCase);
+		while (documents.TryDequeue(out (string Path, int Depth) doc))
+		{
+			if (!opened.Add(doc.Path) || read(doc.Path) is not { } bytes)
+			{
+				continue;
+			}
+			string text = System.Text.Encoding.UTF8.GetString(bytes);
+			foreach (Match match in DeclaredPath().Matches(text))
+			{
+				string path = match.Value.Replace('\\', '/');
+				declared.TryAdd(path, doc.Path);
+				if (doc.Depth < 3 && Followed.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
+				{
+					documents.Enqueue((path, doc.Depth + 1));
+				}
+			}
+		}
+		int ok = 0, missing = 0, never = 0;
+		foreach ((string path, string from) in declared)
+		{
+			(InfoLineKind kind, string verdict) = Judge(path);
+			ok += kind == InfoLineKind.Ok ? 1 : 0;
+			missing += kind == InfoLineKind.Error ? 1 : 0;
+			never += kind == InfoLineKind.Warn ? 1 : 0;
+			result.Add(new InfoEntry(kind, path, $"{verdict} | declared in {from} [TRACE]", "dependency"));
+		}
+		result.Add(new InfoEntry(missing > 0 ? InfoLineKind.Error : never > 0 ? InfoLineKind.Warn : InfoLineKind.Ok, "dependencies",
+			$"{declared.Count} file(s) declared by {opened.Count} document(s): {ok} loaded, {missing} missed or never read, {never} never requested by the viewer [TRACE]", "dependency"));
+		return result;
+	}
+
+	/// <summary>The trace's verdict on one declared file (an authoring .psd / .png / .tga is judged by its shipped &lt;stem&gt;_N.dds).</summary>
+	private static (InfoLineKind Kind, string Verdict) Judge(string path)
+	{
+		string extension = Path.GetExtension(path);
+		List<(string File, IReadOnlyList<Log.TraceRecord> Records)> files = [(path, Log.TraceFor(path))];
+		if (extension is ".psd" or ".png" or ".tga")
+		{
+			string stem = path[..^extension.Length];
+			for (int level = 0; level < 8; level++)
+			{
+				files.Add(($"{stem}_{level}.dds", Log.TraceFor($"{stem}_{level}.dds")));
+			}
+		}
+		Log.TraceRecord? failure = files.SelectMany(f => f.Records).FirstOrDefault(r => Log.IsTraceFailure(r.Result));
+		(string File, Log.TraceRecord Record)? loaded = files.SelectMany(f => f.Records.Select(r => (f.File, Record: r)))
+			.Where(x => x.Record.Category is "data" && x.Record.Op == "read" && x.Record.Result == "ok" || x.Record.Category == "texture" && x.Record.Op.StartsWith("decode", StringComparison.Ordinal))
+			.Select(x => ((string File, Log.TraceRecord Record)?)x).FirstOrDefault();
+		bool touched = files.Any(f => f.Records.Count > 0);
+		if (loaded is { } hit)
+		{
+			return (InfoLineKind.Ok, string.Create(CultureInfo.InvariantCulture, $"LOADED: {hit.File} {hit.Record.Category}/{hit.Record.Op} at {hit.Record.AtMs:0} ms{(hit.Record.Bytes > 0 ? $", {hit.Record.Bytes:N0} B" : "")}{(hit.Record.Caller.Length > 0 ? " by " + hit.Record.Caller : "")}"));
+		}
+		if (failure != null)
+		{
+			return (InfoLineKind.Error, $"FAILED: {failure.Category}/{failure.Op} {failure.Result}{(failure.Detail.Length > 0 ? " - " + failure.Detail : "")}");
+		}
+		if (touched)
+		{
+			Log.TraceRecord last = files.SelectMany(f => f.Records).Last();
+			return (InfoLineKind.Error, $"NOT LOADED: found ({last.Category}/{last.Op} {last.Result}) but never read in full - the object draws without it");
+		}
+		return (InfoLineKind.Warn, "NEVER REQUESTED: the object declares it, the viewer never asked for it");
+	}
+
 	public static List<InfoEntry> Append(IReadOnlyList<InfoEntry> entries)
 	{
 		List<InfoEntry> result = [.. entries, InfoEntry.Section("LIVE TRACE (this run's operations on the files above)")];

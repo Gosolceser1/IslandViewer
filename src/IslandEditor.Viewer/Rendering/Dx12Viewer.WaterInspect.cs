@@ -294,6 +294,10 @@ public sealed partial class Dx12Viewer
 				DescribeCutout(hit, entries, logKeys);
 				break;
 		}
+		if (hit.Kind == WaterHitKind.Waterfall && _inspectWaterfalls is { } streams && (uint)hit.Index < (uint)streams.Emitters.Count)
+		{
+			entries = LiveTrace.AppendDependencies(entries, streams.Emitters[hit.Index].ConfigPath, _textureReader);
+		}
 		return Provenance.Tag(LiveTrace.Append(entries));
 	}
 

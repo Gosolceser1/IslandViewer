@@ -47,7 +47,7 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 | Sky cube | `RT_SKY_CUBEMAP` 64x64x6 3 mips `sub_141eae440`, sky.fx SkyCubeMap PROVEN | cSkyRenderTarget | EXACT size/pass; drawn before water since `3761005`; also on river-less islands since `0124f9a` |
 | Planar reflection | RT_REFLECTION_MAP_COLOR/DEPTH (`0x141ec3d44`), water_reflection.fx | cReflectionColorMap / DepthMap | CLOSE: blur viewport per mip INFERRED |
 | Scene colour / depth copy | "Copy Default" | cColorBufferCopy / cDepthBufferCopy | EXACT |
-| Cluster flow map | water_cluster_flow.fx (`FUN_141e41870`) | cInlandWaterClusterFlowTex | CLOSE: no csExpandFlow pass; union map instead of per-cluster |
+| Cluster flow map | water_cluster_flow.fx (`FUN_141e41870`) | cInlandWaterClusterFlowTex | CLOSE: per-cluster maps as the engine (sub_141e41870 draws each cluster's type-1 rivers into its own target of size [tex+0xac] lo/hi 16 bits, origin cluster +0x30/+0x38, recip size +0xc8/+0xcc from sub_141e420b0), then one device call per cluster (vtable +0x150, (W,H), 1) = the viewer's single csDilateFlow; no csExpandFlow in the dumped map |
 | Underwater builder | pass 33, gate `0x141da71d0`: session mask bit 13; only mask set is 0x10C1 PROVEN | cUnderwaterHeightMap | EXACT as far as traced: off in normal play (INFERRED: no other sender found) |
 | Underwater objects | `underwater.fx` Underwater, positions generated at run time (class 9) | - | MISSING: generator not traced |
 | Prop visibility (building damping) | gameplay PROPGRID_MODIFY (0x7b) | cPropBlurredVisibilityTex | APPROXIMATE: uploaded from the island's PropVisibilityGrid; gameplay writes not modelled |
@@ -72,13 +72,13 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 ## D. Open items (work order)
 
 1. A1: the ambient document enumeration (which document the engine picks per session/region).
-2. A2: live wind when `<WindDirection>` is absent (weather +0x2C/+0x30; obfuscated writer).
+2. A2: live wind - decoded (section "Wind"): (cos, sin) of game-state angle +0xbc8; the angle's writer is NOT FOUND.
 3. B: underwater object position generator (`underwater.fx`, class 9).
 4. ~~B: `cShadowSampleOffsets` writer~~ done: `0x141ea0830` (commit 45bbbae).
 5. ~~C: ocean cascade extent and dry-patch predicate~~ done: section "Ocean patch cascade".
-6. C: `cWaterQuality`, `cWaterCausticsOffset` writers.
-7. A12: waterfall/spray config fields and effect start time.
-8. B: cluster flow expand pass and per-cluster maps.
+6. ~~C: `cWaterQuality`, `cWaterCausticsOffset` writers~~ done: caustics (commit a3ea364); water quality = game state +0x4d2c / [0x14550dde8] (100) in `sub_141e678a0` - the percentage itself is pollution gameplay, NOT FOUND.
+7. A12: waterfall/spray config fields and effect start time. Desync is `(ptr & 0xfff) % 37 / 37` of the effect's heap address (0x141cb48f0), so it cannot come from data; the viewer uses a labelled per-placement rule.
+8. ~~B: cluster flow expand pass and per-cluster maps~~ done: per-cluster maps, one post call per cluster (row "Cluster flow map").
 
 ## Ocean patch cascade (Anno 1800, BN view_3)
 

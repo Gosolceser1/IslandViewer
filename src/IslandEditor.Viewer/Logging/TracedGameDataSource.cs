@@ -16,14 +16,32 @@ internal sealed class TracedGameDataSource(IGameDataSource inner) : IGameDataSou
 	/// <summary>An expected-maybe-absent existence check (GameDataProbe): traced as probe ok / absent, never MISS.</summary>
 	public bool Probe(string path, out GameSourceEntry entry)
 	{
-		bool found = inner.TryFind(path, out entry);
+		ArchiveGameDataSource.EnterWrapper();
+		bool found;
+		try
+		{
+			found = inner.TryFind(path, out entry);
+		}
+		finally
+		{
+			ArchiveGameDataSource.ExitWrapper();
+		}
 		Log.Trace("data", "probe", found ? "ok" : "absent", path, found ? entry.Size : -1, detail: found ? $"archive {entry.Archive} offset {entry.Offset}" : "expected-maybe-absent check, not a request", caller: Caller(2));
 		return found;
 	}
 
 	public bool TryFind(string path, out GameSourceEntry entry)
 	{
-		bool found = inner.TryFind(path, out entry);
+		ArchiveGameDataSource.EnterWrapper();
+		bool found;
+		try
+		{
+			found = inner.TryFind(path, out entry);
+		}
+		finally
+		{
+			ArchiveGameDataSource.ExitWrapper();
+		}
 		Log.Trace("data", "find", found ? "ok" : "MISS", path, found ? entry.Size : -1, detail: found ? $"archive {entry.Archive} offset {entry.Offset}" : "", caller: Caller());
 		return found;
 	}
@@ -38,7 +56,16 @@ internal sealed class TracedGameDataSource(IGameDataSource inner) : IGameDataSou
 		long start = Stopwatch.GetTimestamp();
 		try
 		{
-			byte[] bytes = read();
+			ArchiveGameDataSource.EnterWrapper();
+			byte[] bytes;
+			try
+			{
+				bytes = read();
+			}
+			finally
+			{
+				ArchiveGameDataSource.ExitWrapper();
+			}
 			Log.LastRead = path;
 			if (op == "read")
 			{

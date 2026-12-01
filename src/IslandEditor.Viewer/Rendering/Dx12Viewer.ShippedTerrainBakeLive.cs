@@ -22,6 +22,7 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
+	private int _liveBakeFallbacks;
 	/// <summary>
 	/// The shipped terrain effect is opt-in until its own blockers are closed: a default-on A/B on
 	/// 2026-11-11 rendered a washed-out surface and drew a large bright band across the water and up
@@ -177,13 +178,71 @@ public sealed partial class Dx12Viewer
 		int budget = screenshot || _bakeLimitBypass ? EngineBakeLimitBypass : TerrainQuality.Active.BakesPerFrame;
 		List<(TerrainNodeSelection.Node Node, int Slot)> toBake = _liveBakePool.Assign(nodes, _camera.Position, budget);
 		_liveBakeVisible.Clear();
+		// CreateTerrainQuadNode 0x141de21d0: a node is replaced by its children only when all of them are ready; until then the
+		// parent (its own chunk and bake) is drawn. Here: a selected node whose bake has not run yet (5 per frame) falls back
+		// to its nearest ancestor that still owns a baked slice, and the ancestor's baked descendants are not drawn that frame,
+		// so a camera move never leaves a hole for the frames the new bakes take.
+		List<TerrainNodeSelection.Node> fallbacks = [];
+		List<TerrainNodeSelection.Node> childFallbacks = [];
 		foreach (TerrainNodeSelection.Node node in nodes)
 		{
-			if (_liveBakePool.TryGetSlot(node, out int slot))
+			if (_liveBakePool.IsBaked(node))
+			{
+				continue;
+			}
+			// Zooming out: the coarse node is new, its four children still own their bakes - keep drawing them.
+			if (node.Level > 0)
+			{
+				float half = node.Size * 0.5f;
+				TerrainNodeSelection.Node[] children =
+				[
+					new(node.Level - 1, node.X, node.Z, half, node.P), new(node.Level - 1, node.X + half, node.Z, half, node.P),
+					new(node.Level - 1, node.X, node.Z + half, half, node.P), new(node.Level - 1, node.X + half, node.Z + half, half, node.P),
+				];
+				if (children.All(c => _liveBakeChunks.ContainsKey(ChunkKey(c)) && _liveBakePool.IsBaked(c)))
+				{
+					childFallbacks.AddRange(children);
+					continue;
+				}
+			}
+			TerrainNodeSelection.Node ancestor = node;
+			for (int up = 0; up < 8; up++)
+			{
+				float span = ancestor.Size * 2f;
+				ancestor = new TerrainNodeSelection.Node(ancestor.Level + 1, MathF.Floor(ancestor.X / span) * span, MathF.Floor(ancestor.Z / span) * span, span, ancestor.P);
+				if (_liveBakeChunks.ContainsKey(ChunkKey(ancestor)) && _liveBakePool.IsBaked(ancestor))
+				{
+					if (!fallbacks.Any(f => f.Level == ancestor.Level && f.X == ancestor.X && f.Z == ancestor.Z))
+					{
+						fallbacks.Add(ancestor);
+					}
+					break;
+				}
+			}
+		}
+		foreach (TerrainNodeSelection.Node child in childFallbacks)
+		{
+			if (_liveBakePool.TryGetSlot(child, out int childSlot))
+			{
+				_liveBakeVisible.Add((child, childSlot));
+			}
+		}
+		foreach (TerrainNodeSelection.Node ancestor in fallbacks)
+		{
+			if (_liveBakePool.TryGetSlot(ancestor, out int slot))
+			{
+				_liveBakeVisible.Add((ancestor, slot));
+			}
+		}
+		foreach (TerrainNodeSelection.Node node in nodes)
+		{
+			bool covered = fallbacks.Any(f => node.X >= f.X && node.Z >= f.Z && node.X < f.X + f.Size && node.Z < f.Z + f.Size);
+			if (!covered && _liveBakePool.TryGetSlot(node, out int slot))
 			{
 				_liveBakeVisible.Add((node, slot));
 			}
 		}
+		_liveBakeFallbacks = fallbacks.Count + (childFallbacks.Count / 4);
 		if (toBake.Count > 0)
 		{
 			uint rtvIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
@@ -206,7 +265,7 @@ public sealed partial class Dx12Viewer
 		if (now - _liveBakeLogTime >= 2.0 || screenshot)
 		{
 			_liveBakeLogTime = now;
-			Console.WriteLine($"shipped  bake live: {selected.Count} node(s) selected, {nodes.Count} with a shipped chunk ({_liveBakeUnmatched} without), {nodes.Count(_liveBakePool.IsBaked)} baked, {toBake.Count} this frame, pool {_liveBakePool.InUse}/{_liveBakeSlices}, {_liveBakeTotal} bake(s) so far");
+			Console.WriteLine($"shipped  bake live: {selected.Count} node(s) selected, {nodes.Count} with a shipped chunk ({_liveBakeUnmatched} without), {nodes.Count(_liveBakePool.IsBaked)} baked, {toBake.Count} this frame, pool {_liveBakePool.InUse}/{_liveBakeSlices}, {_liveBakeTotal} bake(s) so far, {_liveBakeFallbacks} parent fallback(s) while children bake (0x141de21d0)");
 		}
 	}
 

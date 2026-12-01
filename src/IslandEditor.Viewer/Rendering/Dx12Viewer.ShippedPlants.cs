@@ -42,13 +42,17 @@ public sealed partial class Dx12Viewer
 
 	private const int PropFlagAdaptTerrainHeight = 0x01, PropFlagNoVisibilityCheck = 0x08, PropFlagIsTree = 0x40;
 
-	/// <summary>Cascade radius kernel of <c>cShadowSampleOffsets</c> (<c>0x14550e0f8</c>, ENGINE-SHADOWS.md 6.8), each divided by 2048 by the engine.</summary>
+	/// <summary>
+	/// The 16 Poisson-disc <c>cShadowSampleOffsets</c>, PROVEN in the shadow pass writer <c>0x141ea0830</c>: entry i is written
+	/// as (x / shadowMapWidth, y / shadowMapHeight, 0) at pass+0x78 + 16 i (width/height = pass+0x1E4/+0x1E8). Entry 16's x was a
+	/// typo here (-0.297710) until 2026-11-30; the exe multiplies 0.991559 into +0x168.
+	/// </summary>
 	private static readonly float[] ShippedShadowOffsets =
 	[
 		-0.326212f, -0.405810f, -0.840144f, -0.073580f, -0.695914f, 0.457137f, -0.203345f, 0.620716f,
 		0.962340f, -0.194983f, 0.473434f, -0.480026f, 0.519456f, 0.767022f, 0.185461f, -0.893124f,
 		0.507431f, 0.064425f, 0.896420f, 0.412458f, -0.321940f, -0.932615f, -0.791559f, -0.597710f,
-		-0.591559f, -0.397710f, -0.753430f, 0.597710f, 0.151559f, 0.297710f, -0.297710f, -0.297710f,
+		-0.591559f, -0.397710f, -0.753430f, 0.597710f, 0.151559f, 0.297710f, 0.991559f, -0.297710f,
 	];
 
 	private static ShippedRootLayout ReadRootLayout(FxoTechnique technique)

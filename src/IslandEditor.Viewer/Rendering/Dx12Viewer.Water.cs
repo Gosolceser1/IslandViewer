@@ -117,8 +117,8 @@ public sealed partial class Dx12Viewer
 			{
 				// t46 is its own R32_Float view of the same shadow map (no descriptor copy).
 				WriteShadowMapSrv(WaterPass.ShadowSrvSlot, _shadowPass.Map!);
-				Log.Omission("RO-WATER-SHADOW-TAPS", "water.shadow.taps",
-					"water shadow: psShadow2Obj(8, 10) takes 10 taps at cShadowSampleOffsets (water_ocean.fx:432, functions_shadow.fxh:64); the offsets are runtime state in no shipped file (NOT FOUND), so one centre tap is taken");
+				Log.Info("water.shadow.taps",
+					"water shadow: the engine ocean reads cShadowSampleOffsets from the shared cbShadow, written by the shadow pass 0x141ea0830 (16 Poisson-disc offsets / shadow map size); this old water-pass table is used only by the ported river path");
 			}
 			else
 			{

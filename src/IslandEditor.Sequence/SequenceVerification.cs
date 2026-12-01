@@ -66,8 +66,8 @@ public static class SequenceVerification
 		string? ambientFile = null;
 		if (namesOk)
 		{
-			string candidate = paths.GamePath(paths.AmbientLocalFile(ambient!));
-			ambientFile = index.TryFind(candidate, out _) ? candidate : null;
+			// The engine's lookup by AmbientArea/Name (AmbientDocumentIndex, sub_141dfc590 / sub_141dfdb50).
+			ambientFile = AmbientDocumentIndex.LocalPath(index.Files.Select(f => f.Path), p => TryRead(index, reader, p), paths, ambient!);
 		}
 		checks.Add(new SequenceCheck("7. ambient name resolves to its file", ambientFile != null, ambientFile ?? $"NOT FOUND for '{ambient}'"));
 

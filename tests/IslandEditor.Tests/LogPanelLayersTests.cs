@@ -31,4 +31,15 @@ public sealed class LogPanelLayersTests
 	[InlineData("Split", false)]
 	[InlineData("ok", false)]
 	public void FailureResults(string result, bool failed) => Assert.Equal(failed, Log.IsTraceFailure(result));
+
+	[Fact]
+	public void SearchFiltersTheFailuresByPath()
+	{
+		LogPanelInfo info = new("s", false, "", "", [], [], [], "", [],
+			[new TraceFailure("Anno1800", "data", "find", "MISS", "data/x/a.rdm", "A", ""), new TraceFailure("Anno1800", "data", "find", "MISS", "data/y/b.dds", "B", "")]);
+		List<string> text = LogPanelLayout.LayerLines(info, 200, "b.dds").Select(l => l.Text).ToList();
+		Assert.Contains(text, t => t.Contains("1 matching 'b.dds'"));
+		Assert.Contains(text, t => t.Contains("NOT DISCOVERED") && t.Contains("data/y/b.dds"));
+		Assert.DoesNotContain(text, t => t.Contains("data/x/a.rdm"));
+	}
 }

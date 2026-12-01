@@ -506,13 +506,13 @@ public static class LogPanelLayout
 	};
 
 	/// <summary>Builds the F9 rows: one per (layer, category/op, result) with counts, then every failure.</summary>
-	public static List<LogPanelLine> LayerLines(LogPanelInfo info, int columns)
+	public static List<LogPanelLine> LayerLines(LogPanelInfo info, int columns, string search = "")
 	{
 		List<LogPanelLine> lines = [];
 		IReadOnlyList<TraceLayerRow> layers = info.Layers ?? [];
 		IReadOnlyList<TraceFailure> failures = info.Failures ?? [];
 		uint bad = LogView.Rgb(LogSeverity.Error);
-		lines.Add(new LogPanelLine().Add(1, "layer", LogView.TextTertiary).Add(12, "game", LogView.TextTertiary).Add(22, "category/op", LogView.TextTertiary).Add(44, "result", LogView.TextTertiary)
+		lines.Add(new LogPanelLine().Add(1, "layer", LogView.TextTertiary).Add(12, "game", LogView.TextTertiary).Add(22, "category/op", LogView.TextTertiary).Add(44, "result / status", LogView.TextTertiary)
 			.Add(56, "count".PadLeft(10), LogView.TextTertiary).Add(68, "bytes".PadLeft(14), LogView.TextTertiary).Add(84, "ms".PadLeft(10), LogView.TextTertiary));
 		foreach (TraceLayerRow row in layers.OrderBy(r => r.Game, StringComparer.Ordinal).ThenBy(r => LayerOf(r.Op).Order).ThenBy(r => r.Category, StringComparer.Ordinal).ThenBy(r => r.Op, StringComparer.Ordinal).ThenByDescending(r => r.Count))
 		{
@@ -521,7 +521,7 @@ public static class LogPanelLayout
 				.Add(1, LayerOf(row.Op).Layer, LogView.TextSecondary)
 				.Add(12, Fit(row.Game.Length > 0 ? row.Game : "(none)", 9), LogView.TextSecondary)
 				.Add(22, Fit($"{row.Category}/{row.Op}", 21), LogView.TextPrimary)
-				.Add(44, Fit(row.Result, 11), failed ? bad : LogView.Rgb(LogSeverity.Pass))
+				.Add(44, Fit($"{row.Result} {Log.StatusOf(row.Op, row.Result)}", 11), failed ? bad : LogView.Rgb(LogSeverity.Pass))
 				.Add(56, row.Count.ToString("N0", CultureInfo.InvariantCulture).PadLeft(10), failed ? bad : LogView.TextPrimary)
 				.Add(68, row.Bytes.ToString("N0", CultureInfo.InvariantCulture).PadLeft(14), LogView.TextSecondary)
 				.Add(84, row.Milliseconds.ToString("N0", CultureInfo.InvariantCulture).PadLeft(10), LogView.TextSecondary));
@@ -530,10 +530,13 @@ public static class LogPanelLayout
 		{
 			lines.Add(new LogPanelLine().Add(1, "no trace operations recorded (no run folder, or nothing loaded yet)", LogView.TextTertiary));
 		}
-		lines.Add(new LogPanelLine().Add(0, $"failed operations: {failures.Count:N0}  (subject <- caller: detail)", failures.Count > 0 ? bad : LogView.TextSecondary));
-		foreach (TraceFailure f in failures)
+		// The panel's search box (/) filters the failures by path, caller or reason, so one file's history is found directly.
+		List<TraceFailure> shown = search.Length == 0 ? [.. failures] : [.. failures.Where(f =>
+			f.Subject.Contains(search, StringComparison.OrdinalIgnoreCase) || f.Caller.Contains(search, StringComparison.OrdinalIgnoreCase) || f.Detail.Contains(search, StringComparison.OrdinalIgnoreCase))];
+		lines.Add(new LogPanelLine().Add(0, $"failed operations: {failures.Count:N0}{(search.Length > 0 ? $", {shown.Count:N0} matching '{search}'" : "")}  (status, subject <- caller: detail; per-file history: SequenceCore --resource)", failures.Count > 0 ? bad : LogView.TextSecondary));
+		foreach (TraceFailure f in shown)
 		{
-			string text = $"{f.Game} {f.Category}/{f.Op} {f.Result}  {f.Subject}" + (f.Caller.Length > 0 ? $"  <- {f.Caller}" : "") + (f.Detail.Length > 0 ? $": {f.Detail}" : "");
+			string text = $"{f.Game} {Log.StatusOf(f.Op, f.Result)} {f.Category}/{f.Op} {f.Result}  {f.Subject}" + (f.Caller.Length > 0 ? $"  <- {f.Caller}" : "") + (f.Detail.Length > 0 ? $": {f.Detail}" : "");
 			lines.Add(new LogPanelLine().Add(1, Fit(text, columns - 1), bad));
 		}
 		return lines;
@@ -541,7 +544,7 @@ public static class LogPanelLayout
 
 	private static void BuildLayers(LogPanelFrame frame, LogPanelState state, LogPanelInfo info, int columns, int capacity)
 	{
-		List<LogPanelLine> lines = LayerLines(info, columns);
+		List<LogPanelLine> lines = LayerLines(info, columns, state.Filter.Search);
 		frame.Lines.Add(new LogPanelLine().Add(0, "engine layers  (trace.tsv: every asset operation of the run, by layer; failures listed in full below)", LogView.TextTertiary));
 		frame.Total = lines.Count;
 		frame.Capacity = capacity;

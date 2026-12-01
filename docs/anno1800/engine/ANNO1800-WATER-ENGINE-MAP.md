@@ -156,3 +156,14 @@ P+0x4c..+0x5c is first filled by `sub_141d157b0` from the 0x14-byte block that `
   - Height is `sub_141dccf90`: [0x14550e26c] (−12) where no island covers the point, else the island terrain height (`sub_141dd87c0`).
   - Cull level: node +0x20 = log2(c) − 3, where c = size floored to a power of two, clamped 8..128 (`sub_141e42170`, De Bruijn table 0x1451f5790); the cull uses entry max(0, +0x20 − 1).
   - Viewer: `OceanWaterGrid` in Dx12Viewer.EngineOceanPatches.cs (heights from HeightPages, else the coarse map).
+
+## Session WaterInfos / WaterFlow composite (decoded 2026-12-01)
+
+- `sub_141d18d70` sizes the session grids from the world extent: W = (x1 − x0) >> 1, H = (z1 − z0) >> 1, which is 2 WS per cell. Infos are filled with 0xffff, giving the (1,1,0,0) fill; flow is filled with 0xff7f7f, giving (127,127,255,0). `sub_141d193b0` uploads infos as "SessionWater m_pWaterInfoTex"; `sub_141d19620` does the same for flow.
+- `sub_141d19000(grid, w, h, infos, wf, hf, flow, island, upload)` pastes one island. For each island cell (bx, bz):
+  - p = (2·bx + 0.5, 2·bz + 0.5) in island-local WS.
+  - Kept only if the island ocean-block bit is set (`sub_141dd9610`).
+  - World X = a1·px + a2·pz + a3 and World Z = b0·px + b1·pz + b2, using the island's 2×3 matrix at island +0x44..+0x4c and +0x50..+0x58.
+  - Session cell = (int)World >> 1. The write is skipped if it lands outside the grid.
+- Rotation (`Element/Rotation90`) is therefore carried only by that matrix. For an unrotated placement the rule reduces to a 1:1 cell paste at CellX/2, which is what the viewer does. NOT FOUND: the setter that builds +0x44..+0x58 (and its inverse at +0x5c..+0x70) from Position + Rotation90. A disp8 store scan of 0x141dc0000..0x141df0000 hit only vertex-UV and bake-descriptor code. The viewer skips rotated placements and counts them.
+- Session islands, `campaign_prologue_colony01`: 15 elements, 14 placed, the selected island at 680:504. Three files are placed twice (prologue_deco, colony01_m_06, colony01_s_02). Their terrain is not loaded, so their coast surf and shallow data show on empty sea.

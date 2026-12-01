@@ -46,8 +46,7 @@ public sealed partial class Dx12Viewer
 	private int _oceanPatchesSkipped;
 	private int _oceanPatchesCulled;
 	private int _oceanPatchesLand;
-	// False until the writer that clears the water bits of the island ocean-block bitset is decoded (see BuildOceanPatches).
-	private static readonly bool OceanLandBitsDecoded = false;
+	private OceanWaterGrid? _oceanWaterGrid;
 	private double _oceanPatchLogTime = double.NegativeInfinity;
 
 
@@ -250,16 +249,11 @@ public sealed partial class Dx12Viewer
 		];
 		_oceanPatchesCulled = 0;
 		_oceanPatchesLand = 0;
-		// Land half of sub_141ec6e50. The island's ocean-block bitset (terrain +0x298, YSZ) is sized at load by sub_141dd5f60
-		// to (+0xa4 x +0xb0 / 8, +0xa8 x +0xb0 / 8) and filled with 0xFFFFFFFF (0x141dd674c..0x141dd6776). No other terrain code
-		// writes it, so every 8 m block inside the island footprint blocks the ocean. sub_141dd9610 tests the bit; the world
-		// map sub_141dcde40 records the island per 8 m cell. The footprint here is the shipped grid (GridWidth/Height x UnitScale).
-		// OFF: the all-set fill is only the load-time state. The run of 2026-11-30 (colony01_3rdparty04_01) showed the ocean
-		// missing over the whole footprint and cut on straight lines, while the game draws water inside the footprint, so some
-		// later code clears the water bits. That writer is NOT FOUND, so the land test is disabled and every patch goes to the view box.
-		bool haveIsland = OceanLandBitsDecoded && _terrain is { } landTerrain && landTerrain.IslandMax.X > landTerrain.IslandMin.X;
-		float islandMinX = _terrain?.IslandMin.X ?? 0f, islandMinZ = _terrain?.IslandMin.Z ?? 0f;
-		float islandMaxX = _terrain?.IslandMax.X ?? 0f, islandMaxZ = _terrain?.IslandMax.Z ?? 0f;
+		// Land half of sub_141ec6e50. Each sample point first reads the water grid of the world terrain manager
+		// ([[0x1462bc740]+8]+0x90, built by sub_141d19b80 from sub_141dbf970). A nonzero byte keeps the patch. Only a zero byte
+		// ("every sample of the cell is land") goes on to the island lookup and the island bit (all set at load, sub_141dd5f60),
+		// and then the point is blocked. A patch is dropped when all 9 points are blocked.
+		OceanWaterGrid? waterGrid = OceanWaterGridFor();
 		int root = Subdivide(x, z, size);
 		if (root < 0)
 		{
@@ -352,16 +346,23 @@ public sealed partial class Dx12Viewer
 		// dropped only when every point is blocked by island land (0x141ec6e50 returns 0 after 9 blocked points).
 		bool AllLand(float px, float pz, float s)
 		{
-			if (!haveIsland)
+			if (waterGrid is null)
 			{
 				return false;
 			}
+			// Grid level: node +0x20 = log2(c) - 3 with c = size floored to a power of two, clamped 8..128 (sub_141e42170);
+			// the cull reads entry max(0, that - 1), so the cell is 8 << max(0, log2(c) - 4).
+			int c = Math.Clamp((int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)Math.Max(1f, s)), 8, 128);
+			if (c > s && c > 8)
+			{
+				c >>= 1;
+			}
+			int level = Math.Max(0, System.Numerics.BitOperations.Log2((uint)c) - 4);
 			float cx = px + (s * 0.5f), cz = pz + (s * 0.5f), x2 = px + s - 1f, z2 = pz + s - 1f;
 			ReadOnlySpan<(float X, float Z)> points = [(cx, cz), (px, pz), (x2, z2), (px, z2), (x2, pz), (px, cz), (x2, cz), (cx, pz), (cx, z2)];
 			foreach ((float x, float z) in points)
 			{
-				float rx = MathF.Round(x), rz = MathF.Round(z);
-				if (rx < islandMinX || rx >= islandMaxX || rz < islandMinZ || rz >= islandMaxZ)
+				if (waterGrid.KeepsOcean(level, x, z))
 				{
 					return false;
 				}
@@ -416,5 +417,113 @@ public sealed partial class Dx12Viewer
 			}
 			return best * engine.ErrorFinal;
 		}
+	}
+
+	/// <summary>
+	/// The engine's ocean water grid (sub_141d19b80) over the island, built once per terrain. Level k has cells of 8 &lt;&lt; k m.
+	/// At level 0 a cell is water (1) when it reaches past the world, or when any sample at (x0 + a, z0 + b), a, b = 0..cell,
+	/// has height &lt;= [0x14550d4f0] (0.1), testing (x + h, z + h), h = [0x14550d700] (0.5), as well when the integer sample is above it.
+	/// Height is sub_141dccf90: -12 where no island covers the point, else the island terrain height.
+	/// Higher levels are the OR of their 2x2 children.
+	/// </summary>
+	private OceanWaterGrid? OceanWaterGridFor()
+	{
+		if (_terrain is not { } terrain || terrain.IslandMax.X <= terrain.IslandMin.X)
+		{
+			return null;
+		}
+		if (_oceanWaterGrid is { } cached && ReferenceEquals(cached.Terrain, terrain))
+		{
+			return cached;
+		}
+		TerrainHeightPages? pages = terrain.HeightPages;
+		float minX = terrain.IslandMin.X, minZ = terrain.IslandMin.Z, maxX = terrain.IslandMax.X, maxZ = terrain.IslandMax.Z;
+		float noIsland = IslandEditor.Core.Games.EngineConstant.Float(0x14550e26c, "OceanGridNoIslandHeight"); // sub_141dccf90 0x141dccffe
+		float threshold = IslandEditor.Core.Games.EngineConstant.Float(0x14550d4f0, "OceanWaterGridThreshold"); // MOVSS xmm8 at 0x141d19cea
+		float halfStep = IslandEditor.Core.Games.EngineConstant.Float(0x14550d700, "OceanWaterGridHalfStep"); // MOVSS xmm9 at 0x141d19cfc
+		float Height(float x, float z)
+		{
+			if (x < minX || z < minZ || x >= maxX || z >= maxZ)
+			{
+				return noIsland;
+			}
+			if (pages != null && pages.TryHeight(x, z, out float h))
+			{
+				return h;
+			}
+			return GroundHeight(x, z, out float g) ? g : noIsland;
+		}
+		_oceanWaterGrid = OceanWaterGrid.Build(terrain, maxX, maxZ, threshold, halfStep, Height);
+		Console.WriteLine(FormattableString.Invariant($"engine ocean: water grid (sub_141d19b80) {_oceanWaterGrid.Describe()} over 0..{maxX:0} x 0..{maxZ:0}, threshold {threshold}"));
+		return _oceanWaterGrid;
+	}
+
+	private sealed class OceanWaterGrid
+	{
+		public required object Terrain { get; init; }
+		private readonly List<(int Cell, int Width, int Height, byte[] Bytes)> _levels = [];
+
+		public static OceanWaterGrid Build(object terrain, float worldW, float worldH, float threshold, float halfStep, Func<float, float, float> height)
+		{
+			OceanWaterGrid grid = new() { Terrain = terrain };
+			for (int k = 0; k < 4; k++)
+			{
+				int cell = 8 << k;
+				int w = (int)MathF.Ceiling(worldW / cell), h = (int)MathF.Ceiling(worldH / cell);
+				byte[] bytes = new byte[w * h];
+				for (int row = 0; row < h; row++)
+				{
+					for (int col = 0; col < w; col++)
+					{
+						bool water;
+						if ((col * cell) + cell > worldW || (row + 1) * cell > worldH)
+						{
+							water = true;
+						}
+						else if (k == 0)
+						{
+							water = false;
+							for (int b = 0; b <= cell && !water; b++)
+							{
+								for (int a = 0; a <= cell && !water; a++)
+								{
+									float x = (col * cell) + a, z = (row * cell) + b;
+									water = height(x, z) <= threshold || height(x + halfStep, z + halfStep) <= threshold;
+								}
+							}
+						}
+						else
+						{
+							(int pc, int pw, int ph, byte[] prev) = grid._levels[k - 1];
+							water = false;
+							for (int j = row * 2; j < Math.Min(ph, (row * 2) + 2) && !water; j++)
+							{
+								for (int i = col * 2; i < Math.Min(pw, (col * 2) + 2) && !water; i++)
+								{
+									water = prev[(j * pw) + i] != 0;
+								}
+							}
+						}
+						bytes[(row * w) + col] = water ? (byte)1 : (byte)0;
+					}
+				}
+				grid._levels.Add((cell, w, h, bytes));
+			}
+			return grid;
+		}
+
+		/// <summary>sub_141ec6e50 for one point: outside the grid or a nonzero byte keeps the ocean.</summary>
+		public bool KeepsOcean(int level, float x, float z)
+		{
+			(int cell, int w, int h, byte[] bytes) = _levels[Math.Min(level, _levels.Count - 1)];
+			if (x < 0f || z < 0f || x >= w * cell || z >= h * cell)
+			{
+				return true;
+			}
+			int index = ((int)(z / cell) * w) + (int)(x / cell);
+			return index >= bytes.Length || bytes[index] != 0;
+		}
+
+		public string Describe() => string.Join(", ", _levels.Select(l => FormattableString.Invariant($"{l.Cell} m: {l.Bytes.Count(b => b == 0)}/{l.Bytes.Length} land")));
 	}
 }

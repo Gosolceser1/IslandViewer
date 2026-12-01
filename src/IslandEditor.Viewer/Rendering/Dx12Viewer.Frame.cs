@@ -893,7 +893,11 @@ public sealed partial class Dx12Viewer
 			// The river ribbons share the water stencil bit and the depth copy; only the PSO, the
 			// stencil reference and the input assembler change. Its two passes (clear the ocean's depth
 			// where the water bit is set, then the ribbon) are issued inside.
-			DrawEngineOcean(aspect, viewProjection, rtv, dsv);
+			// Diagnostic only: ISLAND_SHIPPED_DIAG=noocean skips the engine ocean draw so the frame shows what lies under it.
+			if (!ShippedDiag("noocean"))
+			{
+				DrawEngineOcean(aspect, viewProjection, rtv, dsv);
+			}
 			_gpu.Mark(GpuMark.WaterOcean);
 			// Default (ISLAND_SHIPPED_INLAND=0 for the port): the engine's own inland passes (compiled RiverDefault/LakeDefault, GPU flow map)
 			// replace the viewer's ported river shading.

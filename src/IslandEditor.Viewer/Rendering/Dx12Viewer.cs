@@ -1734,6 +1734,17 @@ public sealed partial class Dx12Viewer : IDisposable
 	{
 		// Resolved-but-never-loaded files once the session ends (prop textures can stream in after the load end).
 		IslandEditor.Core.Logging.LoadUse.Report("at exit");
+		// Everything every placed object declares, judged by this run's trace (dependencies.tsv in the run folder).
+		try
+		{
+			IEnumerable<string> roots = (_propScene?.Models.Select(model => model.DescriptorPath ?? model.DeclaredPath) ?? [])
+				.Concat(_inspectWaterfalls?.Emitters.Select(emitter => emitter.ConfigPath) ?? []);
+			LiveTrace.AuditScene(roots, _textureReader);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			IslandEditor.Core.Logging.Log.NotFound("NF-OBJECT-DEPENDENCY", "dependencies.write", $"object dependencies: dependencies.tsv was not written ({exception.Message})");
+		}
 		DisposeFrameCap();
 		long shutdownStarted = Environment.TickCount64;
 		long shutdownIdleMs = 0;

@@ -67,6 +67,58 @@ internal static partial class LiveTrace
 		return result;
 	}
 
+	/// <summary>
+	/// The same check for every object root of the scene, at the end of the session: writes dependencies.tsv (root,
+	/// declaring document, file, verdict, detail) to the run folder and logs one summary per verdict and file type.
+	/// </summary>
+	public static void AuditScene(IEnumerable<string> roots, Func<string, byte[]?>? read)
+	{
+		if (read == null || Log.RunDirectory is not { } folder)
+		{
+			return;
+		}
+		Dictionary<string, (InfoLineKind Kind, string Verdict, string From)> files = new(StringComparer.OrdinalIgnoreCase);
+		Dictionary<string, HashSet<string>> rootsOf = new(StringComparer.OrdinalIgnoreCase);
+		int rootCount = 0;
+		foreach (string root in roots.Where(r => !string.IsNullOrEmpty(r)).Distinct(StringComparer.OrdinalIgnoreCase))
+		{
+			rootCount++;
+			foreach (InfoEntry entry in AppendDependencies([], root, read))
+			{
+				if (entry.Stage != "dependency" || entry.Term == "dependencies")
+				{
+					continue;
+				}
+				string from = entry.Value.Contains("| declared in ", StringComparison.Ordinal) ? entry.Value[(entry.Value.IndexOf("| declared in ", StringComparison.Ordinal) + 14)..].Replace(" [TRACE]", "") : "";
+				files.TryAdd(entry.Term, (entry.Kind, entry.Value.Split(" | ")[0], from));
+				(rootsOf.TryGetValue(entry.Term, out HashSet<string>? set) ? set : rootsOf[entry.Term] = new(StringComparer.OrdinalIgnoreCase)).Add(root);
+			}
+		}
+		string tsv = Path.Combine(folder, "dependencies.tsv");
+		using (StreamWriter writer = new(tsv))
+		{
+			writer.WriteLine("verdict\tfile\textension\tobjects\tfirst_object\tdeclared_in\tdetail");
+			foreach ((string file, (InfoLineKind kind, string verdict, string from)) in files.OrderBy(pair => pair.Value.Kind).ThenBy(pair => pair.Key, StringComparer.Ordinal))
+			{
+				string word = verdict.Split(':')[0];
+				writer.WriteLine(string.Join('\t', word, file, Path.GetExtension(file).ToLowerInvariant(), rootsOf[file].Count, rootsOf[file].First(), from, verdict.Replace('\t', ' ')));
+			}
+		}
+		var groups = files.GroupBy(pair => (Verdict: pair.Value.Verdict.Split(':')[0], Ext: Path.GetExtension(pair.Key).ToLowerInvariant()))
+			.OrderBy(group => group.Key.Verdict).ThenByDescending(group => group.Count());
+		string summary = string.Join("; ", groups.Select(group => $"{group.Key.Verdict} {group.Key.Ext} {group.Count()}"));
+		int bad = files.Count(pair => pair.Value.Kind != InfoLineKind.Ok);
+		string text = $"object dependencies: {rootCount} object root(s) declare {files.Count:N0} distinct file(s), {bad:N0} not loaded by this run - {summary} -> {tsv}";
+		if (bad > 0)
+		{
+			Log.NotFound("NF-OBJECT-DEPENDENCY", "dependencies.scene", text);
+		}
+		else
+		{
+			Log.Info("dependencies.scene", text);
+		}
+	}
+
 	/// <summary>The trace's verdict on one declared file (an authoring .psd / .png / .tga is judged by its shipped &lt;stem&gt;_N.dds).</summary>
 	private static (InfoLineKind Kind, string Verdict) Judge(string path)
 	{

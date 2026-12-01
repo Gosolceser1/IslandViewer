@@ -768,7 +768,10 @@ public sealed partial class Dx12Viewer
 			entries.Add(InfoEntry.Section("OCEAN SHADER INPUTS"));
 			foreach ((string name, string bound) in EngineOceanBindings.OrderBy(pair => pair.Key, StringComparer.Ordinal))
 			{
-				entries.Add(bound.StartsWith("**NULL**", StringComparison.Ordinal) ? Error(name, bound, "bind")
+				// A null whose reason is that the game data itself has no file (NOT PRESENT) is what the engine binds too:
+				// a note, not an error. Any other null is a viewer gap.
+				entries.Add(bound.StartsWith("**NULL**", StringComparison.Ordinal) && bound.Contains("NOT PRESENT in game data", StringComparison.Ordinal) ? Note(name, bound + " - same as the engine, not a viewer gap")
+					: bound.StartsWith("**NULL**", StringComparison.Ordinal) ? Error(name, bound, "bind")
 					: bound.StartsWith("**NEUTRAL**", StringComparison.Ordinal) ? Warn(name, bound, "bind")
 					: Ok(name, bound, "bind"));
 			}

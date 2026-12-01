@@ -400,7 +400,8 @@ internal sealed class PostChain : IDisposable
 		[
 			_postBlur,            // post0.x cPostBlur        (constants_posteffect.fxh:15, CAmbientSettings+0xc0c)
 			_bloomBias,           // post0.y cBloomBias       (:16, CAmbientSettings+0xc20)
-			_bloomBrightness,     // post0.z cBloomBrightness (:17, CAmbientSettings+0xc24)
+			// Diagnostic A/B only (ISLAND_SHIPPED_DIAG=nobloom): zero bloom, to test whether the bloom spreads ground colour over the sea.
+			ViewerSwitches.ShippedDiagnostics.Contains("nobloom", StringComparison.Ordinal) ? 0f : _bloomBrightness,     // post0.z cBloomBrightness (:17, CAmbientSettings+0xc24)
 			// DecompressLDR is the identity under HDR_ENABLED (include/functions.fxh:90), the branch the game runs.
 			1f,                   // post0.w
 			tail.Exposure,            // post1.x cExposure        (constants.fxh, ambient <Exposure>)

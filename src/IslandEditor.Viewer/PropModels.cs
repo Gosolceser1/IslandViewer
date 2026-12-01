@@ -255,7 +255,7 @@ public sealed partial class PropScene
 		if (!DescriptorSubstitutionsDropped.IsEmpty)
 		{
 			Log.Omission("RO-PROP-DESCRIPTOR-RULE", "prop.descriptor-rule",
-				$"{DescriptorSubstitutionsDropped.Count:N0} prop request(s) the removed viewer rule 'open the same-stem .prp' answered differently from the engine resolver (not drawn; how the engine reads such a declaration is not traced): " + string.Join("; ", DescriptorSubstitutionsDropped));
+				$"{DescriptorSubstitutionsDropped.Count:N0} prop request(s) the removed viewer rule 'open the same-stem .prp' answered differently from the engine resolver (not drawn: the engine requests a declared .brp as kind 0 into its text prop loader 0x141f04220, which finds no Prop root and reads no MeshFileName, so it has no display mesh either - INFERRED, docs/anno1800/engine/ANNO1800-PROP-DOCUMENT-LOADERS.md): " + string.Join("; ", DescriptorSubstitutionsDropped));
 		}
 		if (cfgDocuments > 0)
 		{

@@ -295,7 +295,7 @@ public sealed partial class Dx12Viewer
 				break;
 		}
 		AppendLog(entries, DebugLog.Snapshot(), logKeys);
-		return entries;
+		return Provenance.Tag(entries, Provenance.WaterSources);
 	}
 
 	private static void Pick(List<InfoEntry> entries, WaterHit hit)

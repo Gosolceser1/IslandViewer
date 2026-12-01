@@ -23,6 +23,19 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
+	/// <summary>The source of each terrain-click section (Provenance): what is parsed from game files, read back or the viewer's.</summary>
+	private static readonly Dictionary<string, string> TerrainSources = new(StringComparer.Ordinal)
+	{
+		["PICK"] = Provenance.ViewerState + " (ray against the viewer's built terrain mesh)",
+		["GRID"] = Provenance.GameFile + " (island rd3d Terrain header, .tmc / .ctt pages)",
+		["TERRAIN DRAW"] = Provenance.ViewerState + " (what the viewer bound for the shipped terrain.fx draw)",
+		["BAKED ALBEDO"] = Provenance.Gpu,
+		["MATERIAL"] = Provenance.GameFile + " (MaterialIDs2 + material set .xml + .dds)",
+		["COVERAGE"] = Provenance.GameFile + " (rd3d Terrain/GritMap2)",
+		["WATER INFOS"] = Provenance.GameFile + " (rd3d WaterInfos / WaterFlow)",
+		["RUN LOG"] = Provenance.LogLine,
+	};
+
 	private IReadOnlyList<InfoEntry> DescribeTerrainPoint(Vector3 point)
 	{
 		List<InfoEntry> entries = [.. ObjectInspector.DescribeTerrainEntries(point)];
@@ -78,7 +91,7 @@ public sealed partial class Dx12Viewer
 		AppendTerrainMaterial(entries, terrain, point, inside);
 		AppendTerrainCoverage(entries, terrain, point, inside);
 		AppendWaterInfos(entries, point);
-		return ObjectInspector.WithTerrainLog(entries, DebugLog.Snapshot());
+		return Provenance.Tag(ObjectInspector.WithTerrainLog(entries, DebugLog.Snapshot()), TerrainSources);
 	}
 
 	private void AppendTerrainMaterial(List<InfoEntry> entries, TerrainMesh terrain, Vector3 point, bool inside)

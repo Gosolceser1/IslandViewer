@@ -242,20 +242,22 @@ public sealed partial class PropScene
 
 		Console.WriteLine($"props    PropGrid {scene.PropFiles.Count} prop file(s), {descriptors} descriptor(s), {meshes} .rdm mesh(es), {scene.PropInstances.Count:N0} instance(s)");
 		// Engine request rule (BN re-check of 0x141e91ed0, 2026-11-30): the resolver always requests the
-		// declared descriptor AND a .brp companion (the text .prp for display, the binary .brp beside it),
-		// with no "only when absent" condition. The viewer instead resolves one descriptor with .prp
+		// declared descriptor AND a .brp companion, with no "only when absent" condition. What each of the
+		// two files is for beyond being requested is not shown by the code (INFERRED: IslandFileAudit
+		// calls the .brp a binary prop document). The viewer instead resolves one descriptor with .prp
 		// preferred and reads a .brp only when it is the descriptor itself (the probe-grid path reads .brp
 		// separately), so this stage is APPROXIMATE, not the engine's two-request behaviour.
 		Log.Omission("RO-PROP-COMPANION", "prop.companion",
 			$"prop descriptor stage: the engine's resolver 0x141e91ed0 always requests the declared descriptor and a .brp companion; the viewer resolves one descriptor (.prp preferred, then the declared file, then the same-stem .brp) and reads a .brp only as that descriptor or through the probe-grid path, so {brpOnlyProps:N0} prop(s) of {scene.PropFiles.Count:N0} resolved to a .brp-only descriptor and no prop issues the engine's second request (APPROXIMATE)");
 		if (cfgDocuments > 0)
 		{
-			// Engine request rule for 117 configs (BN re-check of 0x141e59210, 2026-11-30): the resolver
-			// always requests the .cfg AND a .bfg companion (binary config, the baked voxel GI the text
-			// document does not carry). The viewer reads the text .cfg only; IslandFileAudit records the
-			// .bfg as "not needed" for the mesh tree, which leaves the baked GI unread.
+			// Anno 117 config companion: the request rule is NOT traced in Anno117.exe (no ".cfg"/".bfg"
+			// extension string is indexed in that database and no resolver was located). The install ships
+			// 19,469 .bfg beside 19,444 .cfg (archive inventory, 2026-11-30), which is consistent with a
+			// companion request but does not prove one. The viewer reads the text .cfg only; what the .bfg
+			// additionally carries is INFERRED at most (IslandFileAudit calls it a binary config).
 			Log.Omission("RO-CFG-COMPANION", "cfg.companion",
-				$"117 model config stage: the engine's resolver 0x141e59210 always requests the .cfg and a .bfg companion; the viewer reads {cfgDocuments:N0} text .cfg document(s) and never requests the .bfg, so its baked voxel GI stays unread (APPROXIMATE; the mesh tree itself comes from the .cfg, docs/anno1800/island/PROP-MODELS.md)");
+				$"117 model config stage: whether the engine requests a .bfg companion beside the .cfg is UNKNOWN (no resolver traced in Anno117.exe; the install ships 19,469 .bfg beside 19,444 .cfg). The viewer reads {cfgDocuments:N0} text .cfg document(s) and never requests a companion, so any companion data stays unread");
 		}
 		if (cfgDocuments > 0)
 		{

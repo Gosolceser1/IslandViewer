@@ -12,7 +12,8 @@ namespace IslandEditor.Viewer;
 /// <summary>
 /// The engine's physical-wave simulation (<c>csPhysicalWaves</c>,
 /// <c>data/shaders/fx/water_physical_waves.fx</c>, technique <c>tPhysicalWavesSimulation</c>): one
-/// compute pass per frame over a 256×256 world-space window that follows the camera, writing the two
+/// compute pass per frame over an N x N map (N from the Water option, settings+0xf8) covering an N/8 m window
+/// placed by the engine rule of sub_141ec5e50, writing the two
 /// <c>cPhysWavesRT</c> maps the surface reads as <c>cPhysicalWavesMap0</c> (height/foam state) and
 /// <c>cPhysicalWavesMap1</c> (Sobel normal + choppy offset).
 ///
@@ -26,15 +27,21 @@ namespace IslandEditor.Viewer;
 ///
 /// <para>
 /// Ping-pong: frame slot <c>f</c> reads state map <c>f</c> and writes state map <c>1-f</c> plus the
-/// matching normal map; the surface binds the map that frame slot wrote. The window is the 256 m
-/// square whose min corner is the camera XZ floored to a metre, so the same
-/// <c>cPhysicalWaves = (minX, minZ, 1/256, 1/256)</c> that goes into cbPerFrame (the surface's
-/// <c>ComputePhysicalWaves</c>) also goes into the settings block here.
+/// matching normal map; the surface binds the map that frame slot wrote. The surface's cbPerFrame
+/// <c>cPhysicalWaves = (minX, minZ, 1/W, 1/W)</c> uses the same window as the settings block
+/// (see <see cref="OceanSurfWindowOrigin"/>).
 /// </para>
 /// </summary>
 public sealed partial class Dx12Viewer
 {
-	private const int OceanSurfEdge = 256;
+	/// <summary>Physical-wave map edge N (texels) from the Water option: <see cref="WaterQuality.PhysicalWavesMapSize"/>.</summary>
+	private static int OceanSurfEdge => WaterQuality.PhysicalWavesMapSize(WaterQuality.Tier);
+
+	/// <summary>World metres per texel: the window is N x 0.125 m (0x141ec5e50: cvtsi2ss of the target's width x 0.125, constant 0x14550d5ac).</summary>
+	private const float OceanSurfMetresPerTexel = 0.125f;
+
+	/// <summary>The window's edge in world metres, N x 0.125.</summary>
+	private static float OceanSurfWindowMetres => OceanSurfEdge * OceanSurfMetresPerTexel;
 
 	private const string OceanSurfEffect = "data/shaders/fx/water_physical_waves.fx";
 
@@ -64,16 +71,36 @@ public sealed partial class Dx12Viewer
 	private bool _oceanSurfReported;
 	private static readonly ResourceStates OceanSurfReadState = ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource;
 
+	/// <summary>The window origin and width of the last simulation step (pass +0x1a8 / +0x1b0); null before the first.</summary>
+	private Vector2? _oceanSurfPreviousOrigin;
+	private float _oceanSurfPreviousWidth;
+
 	/// <summary>
-	/// The simulation window's min corner: a 256 m square centred on the camera's target (the water the
-	/// shot is about), snapped to 1 m. The engine's own window rule is not decoded; an eye-centred square
-	/// leaves the shoreline outside the window whenever the camera is further than 128 m from it, which is
-	/// exactly where the shader injects its coastal waves, so it is reported as a viewer choice.
+	/// The simulation window's min corner, Anno 1800 <c>sub_141ec5e50</c> (PROVEN): with the camera position P and
+	/// forward F, and width W = N x 0.125 m, when P.y &gt; 5.0 (0x14550dc14) and the screen-centre ray's normalised
+	/// Y &lt; -0.26 (0x14550e0e4) the centre is where P + tF meets the plane y = 5.0, t = (5 - P.y) / F.y; otherwise
+	/// it is P.xz + F.xz x W/2. The corner is centre - W/2, snapped as floor(v x 8) x 0.125 + 0.5.
+	/// INFERRED: the screen-centre ray (the engine unprojects NDC (0,0,0) and (0,0,1)) is the camera forward for the
+	/// viewer's symmetric projection.
 	/// </summary>
 	private Vector2 OceanSurfWindowOrigin()
 	{
-		Vector3 focus = _camera.Target;
-		return new Vector2(MathF.Floor(focus.X - (OceanSurfEdge * 0.5f)), MathF.Floor(focus.Z - (OceanSurfEdge * 0.5f)));
+		Vector3 p = _camera.Position;
+		Vector3 f = _camera.Forward;
+		float half = OceanSurfWindowMetres * 0.5f;
+		float cx, cz;
+		if (p.Y > 5.0f && f.Y < -0.26f)
+		{
+			float t = (5.0f - p.Y) / f.Y;
+			cx = p.X + f.X * t;
+			cz = p.Z + f.Z * t;
+		}
+		else
+		{
+			cx = p.X + f.X * half;
+			cz = p.Z + f.Z * half;
+		}
+		return new Vector2(MathF.Floor((cx - half) * 8f) * 0.125f + 0.5f, MathF.Floor((cz - half) * 8f) * 0.125f + 0.5f);
 	}
 
 	/// <summary>
@@ -85,6 +112,12 @@ public sealed partial class Dx12Viewer
 	{
 		if (_water == null)
 		{
+			return;
+		}
+		if (OceanSurfEdge == 0)
+		{
+			// Water tier 0: the applier 0x14f8dc270 writes settings+0xf8 = 0, so the engine creates no map.
+			Log.Omission("RO-OCEAN-SURF", "ocean.surf.off", "engine ocean: Water tier 0 sets the physical-wave map size settings+0xf8 to 0 (0x14f8dc270); csPhysicalWaves does not run, cPhysicalWavesMap0/1 stay labelled neutrals");
 			return;
 		}
 		if (ShippedDiag("nosurf"))
@@ -156,9 +189,9 @@ public sealed partial class Dx12Viewer
 			WriteOceanSurfDescriptors(tableSlots);
 			step = "ready";
 			_oceanSurfReady = true;
-			Console.WriteLine($"engine ocean: physical waves <- {Path.GetFileName(path)} ({pass!.ComputeShader}), 256x256 window, {OceanSurfEdge / 8}x{OceanSurfEdge / 8} groups of 8x8 (PHYSWAVES_THREAD_GROUPS 8/8), 2 state + 2 normal map(s) ping-ponged by frame slot; root signature from the shipped .fxo ({technique.Parameters.Count} table(s), {tableSlots} descriptor(s) per frame), bindings by reflected name");
+			Console.WriteLine($"engine ocean: physical waves <- {Path.GetFileName(path)} ({pass!.ComputeShader}), {OceanSurfEdge}x{OceanSurfEdge} map over a {OceanSurfWindowMetres} m window (Water option -> settings+0xf8, 0x14f8dc270), {OceanSurfEdge / 8}x{OceanSurfEdge / 8} groups of 8x8 (PHYSWAVES_THREAD_GROUPS 8/8), 2 state + 2 normal map(s) ping-ponged by frame slot; root signature from the shipped .fxo ({technique.Parameters.Count} table(s), {tableSlots} descriptor(s) per frame), bindings by reflected name");
 			Log.Omission("RO-OCEAN-SURF", "ocean.surf.window",
-				$"engine ocean: the physical-wave window is a 256 m square centred on the camera target's XZ, floored to 1 m (the engine's dynamic window rule is not decoded; the surface's cPhysicalWaves uses the same min corner, so the simulation and the sampling agree)");
+				$"engine ocean: physical-wave window per sub_141ec5e50 ({OceanSurfEdge} texels x 0.125 m, camera ray / plane y=5 origin, texel-offset scroll); INFERRED: the screen-centre ray is the camera forward; the target format (engine enum 0x1b) is R16G16B16A16_Float here, its DXGI mapping is not traced; cbPerFrame.cPhysicalWaves.zw = 1/W follows the surface shader's mapping (its writer is not traced)");
 		}
 		catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidOperationException)
 		{
@@ -166,10 +199,10 @@ public sealed partial class Dx12Viewer
 		}
 	}
 
-	/// <summary>A zero-initialised 256² RGBA16F target with ALLOW_UNORDERED_ACCESS, via the upload rule.</summary>
+	/// <summary>A zero-initialised N x N RGBA16F target with ALLOW_UNORDERED_ACCESS, via the upload rule.</summary>
 	private ID3D12Resource CreateOceanSurfTarget(string name)
 	{
-		ResourceDescription description = ResourceDescription.Texture2D(Format.R16G16B16A16_Float, OceanSurfEdge, OceanSurfEdge, 1, 1);
+		ResourceDescription description = ResourceDescription.Texture2D(Format.R16G16B16A16_Float, (uint)OceanSurfEdge, (uint)OceanSurfEdge, 1, 1);
 		description.Flags = ResourceFlags.AllowUnorderedAccess;
 		ID3D12Resource texture = _device.CreateCommittedResource(
 			new HeapProperties(HeapType.Default), HeapFlags.None, description, ResourceStates.CopyDest, null);
@@ -355,12 +388,22 @@ public sealed partial class Dx12Viewer
 		Vector2 origin = OceanSurfWindowOrigin();
 		Span<byte> block = _oceanSurfSettings!.Map<byte>(0, 256 * FrameCount).Slice(frame * 256, 256);
 		block.Clear();
-		// cSettings0 = [position x, position z, width in WS, height in WS].
-		SetFloats(block, 0, origin.X, origin.Y, OceanSurfEdge, OceanSurfEdge);
-		// cSettings1 = [offset u, offset v, reciprocal width, reciprocal height]; the map is the window.
-		SetFloats(block, 16, 0f, 0f, 1f / OceanSurfEdge, 1f / OceanSurfEdge);
-		EngineOceanConstants["cbWaterPhysicalWaves.cSettings0"] = $"{origin.X:0.##}, {origin.Y:0.##}, {OceanSurfEdge}, {OceanSurfEdge}";
-		EngineOceanConstants["cbWaterPhysicalWaves.cSettings1"] = $"0, 0, {1f / OceanSurfEdge:0.######}, {1f / OceanSurfEdge:0.######}";
+		// cSettings0 = [origin x, origin z, W, W] and cSettings1 = [offset u, offset v, 1/N, 1/N] (sub_141ec5e50,
+		// PROVEN): the offset is floor((origin - previous origin) / previous W x N), the window's move in texels,
+		// which csPhysicalWaves adds to the read coordinate (water_physical_waves.fx:39).
+		float width = OceanSurfWindowMetres;
+		int n = OceanSurfEdge;
+		Vector2 shift = Vector2.Zero;
+		if (_oceanSurfPreviousOrigin is Vector2 previous && _oceanSurfPreviousWidth > 0f)
+		{
+			shift = new Vector2(MathF.Floor((origin.X - previous.X) / _oceanSurfPreviousWidth * n), MathF.Floor((origin.Y - previous.Y) / _oceanSurfPreviousWidth * n));
+		}
+		_oceanSurfPreviousOrigin = origin;
+		_oceanSurfPreviousWidth = width;
+		SetFloats(block, 0, origin.X, origin.Y, width, width);
+		SetFloats(block, 16, shift.X, shift.Y, 1f / n, 1f / n);
+		EngineOceanConstants["cbWaterPhysicalWaves.cSettings0"] = $"{origin.X:0.###}, {origin.Y:0.###}, {width}, {width}";
+		EngineOceanConstants["cbWaterPhysicalWaves.cSettings1"] = $"{shift.X:0}, {shift.Y:0}, {1f / n:0.########}, {1f / n:0.########}";
 		_oceanSurfSettings.Unmap(0, null);
 	}
 
@@ -399,7 +442,7 @@ public sealed partial class Dx12Viewer
 		{
 			_oceanSurfReported = true;
 			Vector2 origin = OceanSurfWindowOrigin();
-			Console.WriteLine($"engine ocean: csPhysicalWaves dispatched {OceanSurfEdge / 8}x{OceanSurfEdge / 8} groups (8x8 block), window 256 m at ({origin.X:0}, {origin.Y:0}), frame {frame} -> state parity {1 - frame}");
+			Console.WriteLine($"engine ocean: csPhysicalWaves dispatched {OceanSurfEdge / 8}x{OceanSurfEdge / 8} groups (8x8 block), window {OceanSurfWindowMetres} m at ({origin.X:0.###}, {origin.Y:0.###}), frame {frame} -> state parity {1 - frame}");
 		}
 	}
 

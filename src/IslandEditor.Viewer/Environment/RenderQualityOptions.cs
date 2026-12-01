@@ -71,6 +71,19 @@ internal static class WaterQuality
 		2 => 128,
 		_ => 128,
 	};
+
+	/// <summary>
+	/// <c>settings+0xf8</c>, the physical-wave map edge N in texels (PROVEN, Anno1800.exe): the Water applier
+	/// <c>0x14f8dc270</c> writes 0 for tier 0 (no simulation), 0x600 for tier 1 and 0x800 for every other value.
+	/// With no preset the CEngineSettings ctor <c>0x141c34cd0</c> leaves the option at 0x7fffffff, so the applier
+	/// takes its default branch: 0x800. The pass creates two N x N targets from it (<c>0x141ec4440</c>).
+	/// </summary>
+	public static int PhysicalWavesMapSize(int? tier) => tier switch
+	{
+		0 => 0,
+		1 => 0x600,
+		_ => 0x800,
+	};
 }
 
 /// <summary>

@@ -318,6 +318,12 @@ internal sealed class WaterPass : IDisposable
 	public bool OceanRemoved { get; set; }
 
 	/// <summary>
+	/// The old patch cascade (Water/OceanPatchMesh) is not drawn: the frame draws the engine ocean (Dx12Viewer.EngineOcean)
+	/// and calls only DrawRivers here. Its load-time omissions and dry-cull wiring describe no on-screen surface, so they are off.
+	/// </summary>
+	private static readonly bool OldCascadeDrawn = false;
+
+	/// <summary>
 	/// True once the planar reflection map and its depth are bound and sampled at t9/t10. It is the
 	/// shader's <c>waterEdge.y</c> flag (<c>water_ocean.fx:403</c> <c>#ifdef ENABLE_REFLECTION_MAP</c>):
 	/// false keeps the sky-scattering reflection and the omission that says so.
@@ -371,7 +377,10 @@ internal sealed class WaterPass : IDisposable
 		_writePatch = (list, patch) => WritePatchMatrix(list, patch.LocalToWorld);
 		_constants = GpuUpload.CreateBuffer(_device, FrameSlotBytes * FrameCount);
 		_camera = GpuUpload.CreateBuffer(_device, CameraBlockBytes * FrameCount);
-		ReportPatchOmissions();
+		if (OldCascadeDrawn)
+		{
+			ReportPatchOmissions();
+		}
 	}
 
 	/// <summary>
@@ -397,6 +406,11 @@ internal sealed class WaterPass : IDisposable
 	public void SetIslandFootprint(TerrainMesh terrain)
 	{
 		_footprint = new Vector4(0f, 0f, terrain.GridWorldX, terrain.GridWorldZ);
+		// The old cascade below is not drawn any more (see Load); its dry-cull wiring and omissions are skipped.
+		if (!OldCascadeDrawn)
+		{
+			return;
+		}
 		// The ocean cascade's dry-patch cull, in three arms:
 		// 1. default — the island's own terrain heights (WaterDryCells, a viewer rendering rule: the
 		//    engine's dry predicate is NOT FOUND, ANNO1800-WATER.md §A13.3 records only that patches

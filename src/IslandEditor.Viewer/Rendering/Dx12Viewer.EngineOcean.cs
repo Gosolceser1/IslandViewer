@@ -262,8 +262,9 @@ public sealed partial class Dx12Viewer
 		Log.NotFound("NF-OCEAN-FFT", "ocean.cLargeWaveDisplacementMap", "engine ocean: cLargeWaveDisplacementMap (VS t0) - the FFT chain (UpdateWaveSpectrumCS/FftCS1/FftCS2/OceanFFTWrapUp) is not run; no large-wave displacement");
 		Log.NotFound("NF-OCEAN-FFT", "ocean.cLargeWaveGradientMap", "engine ocean: cLargeWaveGradientMap (PS t4) - OceanGradients is not run; no large-wave normals/folding");
 		}
-		Log.NotFound("NF-OCEAN-UNDERWATER", "ocean.cUnderwaterHeightMap", "engine ocean: cUnderwaterHeightMap (VS t7) - NOT traced: cUnderwaterHeightMap is the underwater_builder output. Ghidra (Anno1800.exe): its bind function 0x141def130 is slot 1 of the vtable at 0x1451fa278, which the pass factory 0x141c3dd70 stores in its case 33 (0x141c3e5cc) and the destructor 0x141ded6e0 restores; the factory is reached only through pointers (0x141d1d416 / 0x141d37db7, type from a register), so whether pass type 33 is ever requested is not traced. No viewer producer: the map is a labelled neutral and the underwater depth correction is absent");
-		Log.NotFound("NF-OCEAN-UNDISCOVERED", "ocean.cUndiscoveredMask", "engine ocean: cUndiscoveredMask (space1 t15) - no producer; the global table leaves it null; no undiscovered fade");
+		// cUnderwaterHeightMap: the gate is decoded (RO-OCEAN ocean.unbound.cUnderwaterHeightMap / docs ANNO1800-UNDERWATER-BUILDER-GATE.md):
+		// pass 33 is not built in normal play (INFERRED), so the labelled neutral is what the engine binds too - no NotFound.
+		Log.Info("ocean.cUndiscoveredMask", "engine ocean: cUndiscoveredMask (space1 t15) is the gameplay discovery mask; the viewer shows a fully discovered map, for which the shader's null view gives coverage 0 (no fade) - the documented EXACT case (ANNO1800-WATER-ENGINE-MAP.md B); a partially discovered session has no source here");
 		Log.Info("ocean.perlinmovement", "engine ocean: cPerlinMovement = (cWaveTime x -1.0 (0x14550e1b0) x 0.3 (ocean params +0x10, .rdata 0x14550f7e0, copied by sub_141ec2550 -> sub_141d157b0), 0) - Ghidra on Anno1800.exe; the time source [0x1462bc658]+0x40 is taken as cWaveTime (measured 159.0618 -> -47.7233), its writer is not traced");
 	}
 
@@ -412,7 +413,8 @@ public sealed partial class Dx12Viewer
 			"cPerlinNoiseTex" => "perlin_noise.dds did not upload",
 			"cPropBlurredVisibilityTex" => "the PropVisibilityGrid was not uploaded",
 			"cSkyRenderTarget" => "the shipped sky cube was not created",
-			"cSkyBoxNight" or "cCloudBoxDense" or "cCloudBoxSparse" => "the ambient preset's sky box did not resolve",
+			"cCloudBoxDense" => "<CloudBoxDensePath> is empty in every shipped ambient document (RO-SKY), so there is no file for the engine either (NOT PRESENT in game data); the shader weight saturate((cSkyCloudDensity - 0.5) * 2) is 0 while density <= 0.5",
+			"cSkyBoxNight" or "cCloudBoxSparse" => "the ambient preset's sky box did not resolve",
 			_ => "no viewer resource is wired to this name",
 		};
 		if (name is "cSkyRenderTarget" or "cSkyBoxNight" or "cCloudBoxDense" or "cCloudBoxSparse")

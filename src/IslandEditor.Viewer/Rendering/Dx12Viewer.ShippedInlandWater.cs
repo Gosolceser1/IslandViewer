@@ -882,7 +882,17 @@ public sealed partial class Dx12Viewer
 				return;
 			case "cPhysicalWavesMap0":
 			case "cPhysicalWavesMap1":
-				ReportInlandUnbound(name, "the shipped csPhysicalWaves pass is not dispatched, so no physical-wave state/normals map exists");
+				// The engine ocean runs the shipped csPhysicalWaves (EngineOceanSurf); bound per frame slot exactly as the ocean
+				// and the water effects bind it (frame f samples the parity frame f's step wrote, 1 - f).
+				ID3D12Resource? physical = name == "cPhysicalWavesMap0"
+					? (frame == 0 ? _oceanSurfState1 : _oceanSurfState0)
+					: (frame == 0 ? _oceanSurfNormal1 : _oceanSurfNormal0);
+				if (physical != null)
+				{
+					ShippedSrv(handle, physical);
+					return;
+				}
+				ReportInlandUnbound(name, "the engine ocean's csPhysicalWaves pass did not build in this run (see NF-OCEAN-SURF / RO-OCEAN-SURF)");
 				WriteNullTexture2DSrv(handle);
 				return;
 			case "cNoiseTex3D":
@@ -943,7 +953,8 @@ public sealed partial class Dx12Viewer
 		{
 			"cScreenReflectMap" or "cScreenReflectNormalMap" => "the inland SSR passes (ScreenSpaceReflectTriStrip + posteffect_ssr) were not created",
 			"cSkyRenderTarget" => "the shipped sky cube (sky.fx SkyCubeMap) was not created",
-			"cSkyBoxNight" or "cCloudBoxDense" or "cCloudBoxSparse" => "the ambient preset's sky box (SkyBoxPath / CloudBoxDensePath / SkyBoxPathNight) did not resolve in the sky pass",
+			"cCloudBoxDense" => "<CloudBoxDensePath> is empty in every shipped ambient document (RO-SKY), so there is no file for the engine either (NOT PRESENT in game data); the shader weight saturate((cSkyCloudDensity - 0.5) * 2) is 0 while density <= 0.5",
+			"cSkyBoxNight" or "cCloudBoxSparse" => "the ambient preset's sky box (SkyBoxPath / CloudBoxDensePath / SkyBoxPathNight) did not resolve in the sky pass",
 			_ => "no viewer resource is wired to this name",
 		});
 		WriteNullTexture2DSrv(handle);

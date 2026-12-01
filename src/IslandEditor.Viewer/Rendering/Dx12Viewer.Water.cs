@@ -134,7 +134,14 @@ public sealed partial class Dx12Viewer
 			UploadWaterInfos(terrain.WaterInfos);
 			// The two shipped volumes are read from maindata through the session's own reader.
 			step = "waves";
-			UploadWaves(textureReader);
+			// The zero-block placeholder is bound only when the shipped pair does not upload (it used to be bound first and
+			// overwritten in the same load, which printed a placeholder report for a slot no frame ever read it from).
+			if (!UploadWaves(textureReader))
+			{
+				_waveFallback = PlaceholderVolume("water-wave-volume", "no shipped wave volume uploaded; one zero BC6H block", new byte[16], Format.BC6H_Sf16, 4, 4, 1);
+				_water.WriteWaveSrvs(_srvHeap, _waveFallback, _waveFallback, Format.BC6H_Sf16);
+				_water.SetWaveVolumes(null, null, 1f);
+			}
 			step = "prop-visibility";
 			UploadPropVisibility(terrain);
 			step = "fft";
@@ -171,7 +178,7 @@ public sealed partial class Dx12Viewer
 	/// Z coordinate) and binds them at t41/t42. Both must resolve; a miss keeps the 1x1 fallback and
 	/// prints the omission.
 	/// </summary>
-	private void UploadWaves(Func<string, byte[]?>? textureReader)
+	private bool UploadWaves(Func<string, byte[]?>? textureReader)
 	{
 		// The session's own engine names (EngineWaterTextures keeps 1800's; the profile row is the game's):
 		// Anno 117 names only waves_small_y.dds, so its XZ row is null and the pair cannot run. The 117
@@ -190,7 +197,7 @@ public sealed partial class Dx12Viewer
 			_waveVolumeY?.Dispose();
 			_waveVolumeXZ = null;
 			_waveVolumeY = null;
-			return;
+			return false;
 		}
 		ID3D12Resource? xz = UploadWaveVolume(textureReader, pathXZ, out int width);
 		ID3D12Resource? y = UploadWaveVolume(textureReader, pathY, out _);
@@ -200,7 +207,7 @@ public sealed partial class Dx12Viewer
 				$"{pathXZ} / {pathY} did not resolve, so cSmallWaveDisplacementMapXZ/_Y are 1x1x1 volumes and the sea has no wave displacement or wave normal (water_ocean.fx:870-877)");
 			xz?.Dispose();
 			y?.Dispose();
-			return;
+			return false;
 		}
 		_waveVolumeXZ?.Dispose();
 		_waveVolumeY?.Dispose();
@@ -208,6 +215,7 @@ public sealed partial class Dx12Viewer
 		_waveVolumeY = y;
 		_water?.WriteWaveSrvs(_srvHeap, xz, y, Format.BC6H_Sf16);
 		_water?.SetWaveVolumes(xz, y, 1f / width);
+		return true;
 	}
 
 	/// <summary>

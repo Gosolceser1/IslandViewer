@@ -375,6 +375,26 @@ public sealed partial class Dx12Viewer
 		}
 		Texel("cColorBufferCopy (refraction source)", _sceneColorCopy, ResourceStates.PixelShaderResource);
 		Texel("cReflectionColorMap (planar reflection)", _reflection?.Color, ResourceStates.PixelShaderResource);
+		// The depth the ocean reconstructs the scene behind the water from (water_ocean.fx:470-500): open sea must read the
+		// cleared far depth (1.0) so viewDepth saturates to 1 and the refraction (here the sky) is not mixed in.
+		if (_depthSampleZero?.Target is { } depth && depth.Description.Format == Vortice.DXGI.Format.R32_Float)
+		{
+			try
+			{
+				byte[] bytes = ReadBackSubresource(depth, 0, ResourceStates.PixelShaderResource, out uint pitch);
+				float z = BitConverter.ToSingle(bytes, (int)(py * pitch) + (px * 4));
+				entries.Add(new InfoEntry(z >= 0.9999f ? InfoLineKind.Ok : InfoLineKind.Warn, "cDepthBufferCopy (scene depth behind the water)",
+					FormattableString.Invariant($"{z:0.#######} at ({px}, {py}) {(z >= 0.9999f ? "(far: open sea reads deep)" : "(not far: the ocean treats the water here as this thick only)")} [GPU: read back now]"), "gpu"));
+			}
+			catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidOperationException)
+			{
+				entries.Add(new InfoEntry(InfoLineKind.Error, "cDepthBufferCopy", $"readback failed: {exception.Message}", "gpu"));
+			}
+		}
+		else
+		{
+			entries.Add(new InfoEntry(InfoLineKind.Warn, "cDepthBufferCopy", "the single-sample R32 depth copy does not exist in this run (no MSAA?) - not read back", "gpu"));
+		}
 	}
 
 	private static string V2(Vector2 v) => FormattableString.Invariant($"{v.X:0.###}, {v.Y:0.###}");
@@ -899,16 +919,18 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private static string FftFieldSource(string field, string value, string? ambientPath, bool documentWind)
 	{
-		string doc = ambientPath ?? "the ambient document";
+		// The plane's source names the file and the first element it read (e.g. "<Water><WaterColorDeep>"); each FFT row
+		// names its own element below, so only the file path is kept.
+		string doc = ambientPath is { } source ? (source.IndexOf(" <", StringComparison.Ordinal) is int cut and > 0 ? source[..cut] : source) : "the ambient document";
 		string? source = field switch
 		{
 			"PatchLength" => "[EXE .rdata 0x14550f780 (ocean block P[0])]",
-			"WaveAmplitude" => $"= <WaveAmplitude> of {doc} x [EXE 0x14550d410]",
-			"WindSpeed" => $"= <WaveSize> of {doc}",
-			"WindDamping" => $"= <WindDamping> of {doc}",
+			"WaveAmplitude" => $"= <Water><WaveAmplitude> of {doc} x [EXE 0x14550d410]",
+			"WindSpeed" => $"= <Water><WaveSize> of {doc}",
+			"WindDamping" => $"= <Water><WindDamping> of {doc}",
 			"MinWaveSize" => "[EXE .rdata 0x14550f82c (P[0x16], never overwritten)]",
-			"Seed" => $"= <WaveSeed> of {doc} x [EXE LEA/ADD 0x141d1836d]",
-			"ChoppyScale" => $"= <WaveChoppiness> of {doc}",
+			"Seed" => $"= <Water><WaveSeed> of {doc} x [EXE LEA/ADD 0x141d1836d]",
+			"ChoppyScale" => $"= <Water><WaveChoppiness> of {doc}",
 			"GridLength" => "[EXE 0x14550ded0 / P[0]]",
 			"DisplacementScale" => "[EXE .rdata 0x14550f784 (P[1])]",
 			"UVScale" => "[EXE 1 / (P[0] x P[1]), 0x141dab309]",

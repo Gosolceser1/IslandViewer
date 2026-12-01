@@ -54,6 +54,10 @@ public sealed partial class Dx12Viewer
 	private int _oceanTableSlots;
 	private bool _oceanTablesStale = true;
 	private bool _oceanGlobalsWritten;
+	/// <summary>The shadow map the space-1 global table was written with; null until the first write.</summary>
+	private ID3D12Resource? _oceanShadowSource;
+	/// <summary>Set once the per-frame constants/origin line has printed.</summary>
+	private bool _oceanGridReported;
 	private bool _oceanDrawReported;
 
 	private bool EngineOceanActive => _oceanPass != null && _oceanHeap != null;
@@ -145,18 +149,24 @@ public sealed partial class Dx12Viewer
 		_oceanHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)((ShippedGlobalSlots + _oceanTableSlots) * FrameCount), DescriptorHeapFlags.ShaderVisible);
 		_oceanWaterBlocks = CreateUploadBuffer((ulong)(EngineOceanWaterBlockBytes * FrameCount));
 		_oceanPerCall = CreateUploadBuffer((ulong)(EngineOceanPerCallBytes * FrameCount));
+		// The shipped OceanGradients dispatch writes cSmallWaveGradientMap from the wave volumes; it needs
+		// the cbOceanFFT block above, so it is created here, after the blocks exist.
+		CreateOceanSmallWaveGradients(document, effect, path);
+		// The shipped FFT chain (H0 -> Ht -> radix FFT -> wrap-up -> gradients2) supplies the two
+		// large-wave maps; it needs the same cbOceanFFT block and the shared frame block (cWindDirection).
+		CreateOceanFft(document, effect, path);
+		// The physical-wave simulation (csPhysicalWaves) supplies cPhysicalWavesMap0/1; it is created
+		// from its own effect family and lists the shipped water_physical_waves.fx variant.
+		CreateOceanSurf(source);
+		// The gradient maps get the engine's own mip chain (generate_mips.fx) so their LOD sampling matches.
+		CreateOceanMipChain(source);
 		Console.WriteLine($"engine ocean: heap {ShippedGlobalSlots} global + {_oceanTableSlots} table slot(s) per frame x {FrameCount}");
 		ReportOceanMissingProducers();
 		// The neutrals are uploaded here, not at table-write time (an upload inside the frame's recording fails).
 		foreach ((string name, string why) in new[]
 		{
-			("cLargeWaveDisplacementMap", "the FFT chain is not run"),
-			("cLargeWaveGradientMap", "OceanGradients is not run"),
-			("cSmallWaveGradientMap", "OceanGradients2 is not run"),
-			("cPhysicalWavesMap0", "csPhysicalWaves is not dispatched"),
-			("cPhysicalWavesMap1", "csPhysicalWaves is not dispatched"),
 			("cUnderwaterHeightMap", "the underwater builder has no dispatch"),
-		})
+		}.Concat(OceanFftActive ? [] : new[] { ("cLargeWaveDisplacementMap", "the FFT chain is not run"), ("cLargeWaveGradientMap", "OceanGradients2 is not run") }))
 		{
 			_oceanNeutrals[name] = PlaceholderFlat("ocean." + name, $"engine ocean: {name} - {why}", Format.R16G16B16A16_Float, 8);
 		}
@@ -203,15 +213,16 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>The producers this build does not have; one NOT FOUND each, with the shading term it costs.</summary>
-	private static void ReportOceanMissingProducers()
+	private void ReportOceanMissingProducers()
 	{
+		if (!OceanFftActive)
+		{
 		Log.NotFound("NF-OCEAN-FFT", "ocean.cLargeWaveDisplacementMap", "engine ocean: cLargeWaveDisplacementMap (VS t0) - the FFT chain (UpdateWaveSpectrumCS/FftCS1/FftCS2/OceanFFTWrapUp) is not run; no large-wave displacement");
 		Log.NotFound("NF-OCEAN-FFT", "ocean.cLargeWaveGradientMap", "engine ocean: cLargeWaveGradientMap (PS t4) - OceanGradients is not run; no large-wave normals/folding");
-		Log.NotFound("NF-OCEAN-FFT", "ocean.cSmallWaveGradientMap", "engine ocean: cSmallWaveGradientMap (PS t13) - OceanGradients2 is not run; no small-wave normals");
-		Log.NotFound("NF-OCEAN-PHYS", "ocean.cPhysicalWavesMap", "engine ocean: cPhysicalWavesMap0/1 (VS t2/t3, PS t7/t8) - csPhysicalWaves is not dispatched; no physical foam/turbulence");
-		Log.NotFound("NF-OCEAN-UNDERWATER", "ocean.cUnderwaterHeightMap", "engine ocean: cUnderwaterHeightMap (VS t7) - the underwater builder has no dispatch; no underwater depth correction");
+		}
+		Log.NotFound("NF-OCEAN-UNDERWATER", "ocean.cUnderwaterHeightMap", "engine ocean: cUnderwaterHeightMap (VS t7) - NOT traced: cUnderwaterHeightMap is the underwater_builder output. Ghidra (Anno1800.exe): its bind function 0x141def130 is slot 1 of the vtable at 0x1451fa278, which the pass factory 0x141c3dd70 stores in its case 33 (0x141c3e5cc) and the destructor 0x141ded6e0 restores; the factory is reached only through pointers (0x141d1d416 / 0x141d37db7, type from a register), so whether pass type 33 is ever requested is not traced. No viewer producer: the map is a labelled neutral and the underwater depth correction is absent");
 		Log.NotFound("NF-OCEAN-UNDISCOVERED", "ocean.cUndiscoveredMask", "engine ocean: cUndiscoveredMask (space1 t15) - no producer; the global table leaves it null; no undiscovered fade");
-		Log.NotFound("NF-OCEAN-PERLINMOVE", "ocean.cPerlinMovement.y", "engine ocean: cPerlinMovement.y - writer 0x141d1af67 multiplies by xmm15, whose source is not traced; written 0 (.x = -0.3 x cWaveTime per 0x141d1af5f)");
+		Log.Info("ocean.perlinmovement", "engine ocean: cPerlinMovement = (cWaveTime x -1.0 (0x14550e1b0) x 0.3 (ocean params +0x10, .rdata 0x14550f7e0, copied by sub_141ec2550 -> sub_141d157b0), 0) - Ghidra on Anno1800.exe; the time source [0x1462bc658]+0x40 is taken as cWaveTime (measured 159.0618 -> -47.7233), its writer is not traced");
 	}
 
 	/// <summary>Fills the per-frame tables (p3..p6) by reflected name. Written at the first draw: the sky boxes load after create.</summary>
@@ -290,6 +301,7 @@ public sealed partial class Dx12Viewer
 					Shader4ComponentMapping = 5768,
 					Texture2D = new Texture2DShaderResourceView { MostDetailedMip = 0, MipLevels = 1, PlaneSlice = 0 },
 				}, handle);
+				Record(name, _depthSampleZero.Target, "the single-sample copy of this frame's MSAA depth");
 				return;
 			case "cDepthBufferCopy":
 				_device.CreateShaderResourceView(_depthCopy, new ShaderResourceViewDescription
@@ -299,24 +311,55 @@ public sealed partial class Dx12Viewer
 					Shader4ComponentMapping = 5768,
 					Texture2D = new Texture2DShaderResourceView { MostDetailedMip = 0, MipLevels = 1, PlaneSlice = 0 },
 				}, handle);
+				Record(name, _depthCopy, "this frame's depth copy");
 				return;
 			case "cPerlinNoiseTex" when _oceanPerlin != null:
 				ShippedSrv(handle, _oceanPerlin);
+				Record(name, _oceanPerlin, "the shipped perlin_noise.dds");
 				return;
 			case "cPropBlurredVisibilityTex" when _propVisibilityTexture != null:
 				ShippedSrv(handle, _propVisibilityTexture);
+				Record(name, _propVisibilityTexture, "the PropVisibilityGrid upload");
 				return;
 			case "cSkyRenderTarget" when _skyCube != null:
 				WriteCubeSrv(handle, 0, _skyCube, SkyCubeFormat, SkyCubeMips);
+				Record(name, _skyCube, "the shipped sky cube");
 				return;
 			case "cCloudBoxSparse" when _skyPass?.CloudBoxSparseTexture is { } sparse:
 				WriteCubeSrv(handle, 0, sparse, sparse.Description.Format, (int)sparse.Description.MipLevels);
+				Record(name, sparse, "the sparse cloud cube");
 				return;
 			case "cCloudBoxDense" when _skyPass?.CloudBoxDenseTexture is { } dense:
 				WriteCubeSrv(handle, 0, dense, dense.Description.Format, (int)dense.Description.MipLevels);
+				Record(name, dense, "the dense cloud cube");
 				return;
 			case "cSkyBoxNight" when _skyPass?.NightSkyBoxTexture is { } night:
 				WriteCubeSrv(handle, 0, night, night.Description.Format, (int)night.Description.MipLevels);
+				Record(name, night, "the night sky cube");
+				return;
+			case "cSmallWaveGradientMap" when _oceanSmallGradient != null:
+				// The shipped OceanGradients dispatch writes this map every frame (EngineOceanGradients).
+				ShippedSrv(handle, _oceanSmallGradient);
+				Record(name, _oceanSmallGradient, "OceanGradients output");
+				return;
+			case "cLargeWaveDisplacementMap" when _oceanDisplacement != null:
+				// The shipped FFT chain's wrap-up output (EngineOceanFft).
+				ShippedSrv(handle, _oceanDisplacement);
+				Record(name, _oceanDisplacement, "the FFT wrap-up output");
+				return;
+			case "cLargeWaveGradientMap" when _oceanLargeGradient != null:
+				// The shipped OceanGradients2 dispatch's output (EngineOceanFft).
+				ShippedSrv(handle, _oceanLargeGradient);
+				Record(name, _oceanLargeGradient, "OceanGradients2 output");
+				return;
+			case "cPhysicalWavesMap0" when _oceanSurfState0 != null:
+				// csPhysicalWaves writes state parity (1 - frame); bind what this frame slot wrote.
+				EngineOceanBindings["cPhysicalWavesMap0"] = $"**RUNTIME** csPhysicalWaves state map, parity {1 - frame} (bound in the ocean table)";
+				ShippedSrv(handle, frame == 0 ? _oceanSurfState1 : _oceanSurfState0);
+				return;
+			case "cPhysicalWavesMap1" when _oceanSurfNormal0 != null:
+				EngineOceanBindings["cPhysicalWavesMap1"] = $"**RUNTIME** csPhysicalWaves normal/choppy map, parity {1 - frame} (bound in the ocean table)";
+				ShippedSrv(handle, frame == 0 ? _oceanSurfNormal1 : _oceanSurfNormal0);
 				return;
 		}
 		string reason = name switch
@@ -333,6 +376,7 @@ public sealed partial class Dx12Viewer
 		if (name is "cSkyRenderTarget" or "cSkyBoxNight" or "cCloudBoxDense" or "cCloudBoxSparse")
 		{
 			OceanReport(name, reason + "; bound as a null cube view");
+			EngineOceanBindings[name] = $"**NULL** {reason}; a null cube view is bound";
 			_device.CreateShaderResourceView(null, new ShaderResourceViewDescription
 			{
 				Format = Format.R16G16B16A16_Float,
@@ -350,7 +394,9 @@ public sealed partial class Dx12Viewer
 			if (!_water.RecreateSrv(slot, handle))
 			{
 				BindNeutral(name!, $"the water pass holds no view at slot {slot}");
+				return;
 			}
+			Record(name!, _water.ViewResource(slot), $"water pass slot {slot}");
 		}
 
 		void BindNeutral(string key, string why)
@@ -358,11 +404,25 @@ public sealed partial class Dx12Viewer
 			if (_oceanNeutrals.TryGetValue(key, out ID3D12Resource? neutral))
 			{
 				OceanReport(key, why + "; bound as a labelled 1x1 neutral");
+				EngineOceanBindings[key] = $"**NEUTRAL** {why}; a labelled 1x1 neutral is bound";
 				ShippedSrv(handle, neutral);
 				return;
 			}
 			OceanReport(key, why + "; bound as a null view (reads 0)");
+			EngineOceanBindings[key] = $"**NULL** {why}; a null view is bound (reads 0)";
 			WriteNullTexture2DSrv(handle);
+		}
+
+		// What the descriptor really points at: a registered placeholder means the game file or producer behind the
+		// slot failed (its placeholder.created line names why), which a success return alone would hide.
+		void Record(string key, ID3D12Resource? resource, string what)
+		{
+			string? placeholder = Placeholders.NameOf(resource);
+			EngineOceanBindings[key] = resource == null
+				? $"**MISSING** {what}: null resource"
+				: placeholder != null
+					? $"**PLACEHOLDER** {what} holds the registered placeholder '{placeholder}' - the file or producer behind it failed (see its placeholder.created line)"
+					: $"**BOUND** {what} - {DescribeResource(resource)}";
 		}
 	}
 
@@ -383,7 +443,11 @@ public sealed partial class Dx12Viewer
 		IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> layout = _oceanBuffers!;
 		byte[] fft = new byte[256], waterBlock = new byte[256];
 		Vector2 info = _waterPlane?.InfoReciprocal ?? Vector2.Zero;
-		_water!.WriteShippedWaterBlocks((buffer, name, values) => Set(layout, buffer, buffer == "cbOceanFFT" ? fft : waterBlock, name, values), SceneSeconds, info);
+		_water!.WriteShippedWaterBlocks((buffer, name, values) =>
+		{
+			EngineOceanConstants[$"{buffer}.{name}"] = string.Join(", ", values.Select(value => value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)));
+			Set(layout, buffer, buffer == "cbOceanFFT" ? fft : waterBlock, name, values);
+		}, SceneSeconds, info);
 		Span<byte> blocks = _oceanWaterBlocks!.Map<byte>(0, EngineOceanWaterBlockBytes * FrameCount).Slice(_frameIndex * EngineOceanWaterBlockBytes, EngineOceanWaterBlockBytes);
 		fft.CopyTo(blocks);
 		waterBlock.CopyTo(blocks[256..]);
@@ -396,20 +460,57 @@ public sealed partial class Dx12Viewer
 		float sea = GameProfiles.Anno1800.Engine.SeaLevelWorldMetres;
 		Vector3 origin = new(MathF.Floor((eye.X - (extent * 0.5f)) / cell) * cell, sea, MathF.Floor((eye.Z - (extent * 0.5f)) / cell) * cell);
 		float uvScale = _waterPlane?.Fft?.UVScale ?? 0f, perlinSize = _waterPlane?.Fft?.PerlinSize ?? 0f;
+		float displacementScale = _waterPlane?.Fft?.DisplacementScale ?? 0f, patchLength = _waterPlane?.Fft?.PatchLength ?? 0f;
+		// The engine's rule (0x141d1af47/0x141d1af4f): cUVBase = patchOrigin / (cDisplacementScale * cOceanPatchLength) * cPerlinSize.
+		// The telescoped form origin * cUVScale * cPerlinSize is only equal while cUVScale = 1 / (cDisplacementScale * cOceanPatchLength)
+		// (0.0625 == 1/16 for the shipped table); use the decoded rule and fall back only when its inputs are absent.
+		float metresPerUv = displacementScale * patchLength;
+		Vector2 uvBase = metresPerUv > 0f
+			? new Vector2(origin.X, origin.Z) / metresPerUv * perlinSize
+			: new Vector2(origin.X * uvScale * perlinSize, origin.Z * uvScale * perlinSize);
 		float waveTime = (float)(SceneSeconds * OceanFftConstants.WaveTimeScale);
 		Span<byte> perCall = _oceanPerCall!.Map<byte>(0, EngineOceanPerCallBytes * FrameCount).Slice(_frameIndex * EngineOceanPerCallBytes, EngineOceanPerCallBytes);
 		perCall.Clear();
 		SetMatrix(layout, "cbOceanFFTPerCall", perCall, "cMtxOceanLocal", Matrix4x4.CreateScale(cell, 0f, cell));
 		SetMatrix(layout, "cbOceanFFTPerCall", perCall, "cMtxOceanWorld", Matrix4x4.CreateTranslation(origin));
-		Set(layout, "cbOceanFFTPerCall", perCall, "cUVBase", origin.X * uvScale * perlinSize, origin.Z * uvScale * perlinSize);
-		// 0x141d1af5f: x = cWaveTime * data_14550e1b0 (-0.3, measured 159.0618 -> -47.7233); y NOT FOUND (see NF-OCEAN-PERLINMOVE).
-		Set(layout, "cbOceanFFTPerCall", perCall, "cPerlinMovement", -0.3f * waveTime, 0f);
+		Set(layout, "cbOceanFFTPerCall", perCall, "cUVBase", uvBase.X, uvBase.Y);
+		// sub_141d1aa10 writes the block at rdi+0x88 (cMtxOceanLocal), so +0x110/+0x114 = cPerlinMovement.x/.y.
+		// x (0x141d1af57..0x141d1af7e) = [[0x1462bc658]+0x40] * [0x14550e1b0] (-1.0) * P[+0x10], P = [[0x1462bc748]+0x4680], the ocean
+		// parameter block sub_141d157b0 copies from the caller's stack image (sub_141ec2550 0x141ec25b6: .rdata 0x14550f7e0 -> P+0x10 = 0.3).
+		// The time value is taken as cWaveTime (the measured 159.0618 -> -47.7233 fits); its writer is not traced. All addresses: Ghidra, Anno1800.exe.
+		// y (0x141d1af67/0x141d1af86) = cWaveTime * xmm15, and xmm15 is 0 on every path there: zeroed at 0x141d1ab07, re-zeroed at
+		// 0x141d1b422 before both loop back-jumps (0x141d1b728, 0x141d1b7a5), no branch between its write at 0x141d1afea and 0x141d1b422.
+		const float PerlinMovementSign = -1.0f;   // .rdata 0x14550e1b0 (0xbf800000)
+		const float PerlinMovementSpeed = 0.3f;   // ocean params +0x10, .rdata 0x14550f7e0 (0x3e99999a)
+		Set(layout, "cbOceanFFTPerCall", perCall, "cPerlinMovement", waveTime * PerlinMovementSign * PerlinMovementSpeed, 0f);
 		Set(layout, "cbOceanFFTPerCall", perCall, "cLocalEye", eye.X - origin.X, eye.Y - origin.Y, eye.Z - origin.Z);
+		EngineOceanConstants["cbOceanFFTPerCall.cUVBase"] = string.Join(", ", new[] { uvBase.X, uvBase.Y }.Select(value => value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)));
+		EngineOceanConstants["cbOceanFFTPerCall.cPerlinMovement"] = string.Join(", ", new[] { waveTime * PerlinMovementSign * PerlinMovementSpeed, 0f }.Select(value => value.ToString("G6", System.Globalization.CultureInfo.InvariantCulture)));
+		EngineOceanConstants["cbOceanFFTPerCall.cLocalEye"] = string.Join(", ", new[] { eye.X - origin.X, eye.Y - origin.Y, eye.Z - origin.Z }.Select(value => value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)));
+		EngineOceanConstants["cbOceanFFTPerCall.cMtxOceanLocal.scale"] = string.Join(", ", new[] { cell, 0f, cell }.Select(value => value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)));
+		EngineOceanConstants["cbOceanFFTPerCall.gridOrigin"] = string.Join(", ", new[] { origin.X, origin.Y, origin.Z }.Select(value => value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)));
 		_oceanPerCall.Unmap(0, null);
-		if (!_oceanDrawReported)
+		if (!_oceanGridReported)
 		{
-			Console.WriteLine(FormattableString.Invariant($"engine ocean: grid origin ({origin.X:0.##}, {origin.Y:0.##}, {origin.Z:0.##}), {cell:0.###} m/cell, extent {extent:0.#} m (viewer budget 2 x far plane {_camera.FarPlane:0.#}); sea level {sea} from GameEngineConstants.SeaLevelWorldMetres (INFERRED); cUVScale {uvScale}, cPerlinSize {perlinSize} from the ambient Water document"));
+			_oceanGridReported = true;
+			Console.WriteLine(FormattableString.Invariant($"engine ocean: grid origin ({origin.X:0.##}, {origin.Y:0.##}, {origin.Z:0.##}), {cell:0.###} m/cell, extent {extent:0.#} m (viewer budget 2 x far plane {_camera.FarPlane:0.#}); sea level {sea} from GameEngineConstants.SeaLevelWorldMetres (INFERRED); cUVScale {uvScale}, cPerlinSize {perlinSize} from the ambient Water document; cUVBase ({uvBase.X:0.####}, {uvBase.Y:0.####}) by {(metresPerUv > 0f ? $"the engine rule origin / (cDisplacementScale {displacementScale:0.####} x cOceanPatchLength {patchLength:0}) x cPerlinSize" : "origin x cUVScale x cPerlinSize - cDisplacementScale or cOceanPatchLength is absent, reported above")}"));
 		}
+	}
+
+	/// <summary>
+	/// The water phase's simulation half, recorded right after the depth copy and before the frame DSV
+	/// is bound again: this frame's cbOceanFFT/cbOceanFFTPerCall, the shipped FFT chain, the physical-wave
+	/// simulation (which reads the live depth, still in NON_PIXEL_SHADER_RESOURCE there) and the small-wave
+	/// gradient dispatch. The surface draw then only binds tables and draws.
+	/// </summary>
+	private void DispatchOceanSimulation(float aspect, Matrix4x4 viewProjection)
+	{
+		WriteShippedFrameOnce(aspect, viewProjection);
+		WriteOceanConstants();
+		DispatchOceanFft();
+		DispatchOceanSurf(_frameIndex);
+		DispatchOceanSmallWaveGradients();
+		DispatchOceanMips();
 	}
 
 	/// <summary>Draws the sea at GpuMark.WaterOcean: frame depth in DEPTH_WRITE, scene target and DSV bound by the caller.</summary>
@@ -425,9 +526,18 @@ public sealed partial class Dx12Viewer
 		_oceanTablesStale = true;
 		}
 		WriteShippedFrameOnce(aspect, viewProjection);
+		// The space-1 global table copies the shadow map's SRV; a map that appears (or is replaced) after
+		// the first write would otherwise leave a stale descriptor for the rest of the run.
+		ID3D12Resource? shadowMap = _shadowPass is { IsInitialized: true } ? _shadowPass.Map : null;
+		if (_oceanGlobalsWritten && !ReferenceEquals(_oceanShadowSource, shadowMap))
+		{
+			WaitForGpuIdle();
+			_oceanGlobalsWritten = false;
+		}
 		if (!_oceanGlobalsWritten)
 		{
 			_oceanGlobalsWritten = true;
+			_oceanShadowSource = shadowMap;
 			WriteShippedGlobalTables(_oceanHeap!.GetCPUDescriptorHandleForHeapStart(), ShippedGlobalSlots * FrameCount, terrain: false);
 		}
 		if (_oceanTablesStale)
@@ -435,7 +545,6 @@ public sealed partial class Dx12Viewer
 			_oceanTablesStale = false;
 			WriteOceanTables();
 		}
-		WriteOceanConstants();
 		InlandPass pass = _oceanPass!;
 		int frame = _frameIndex;
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
@@ -499,6 +608,10 @@ public sealed partial class Dx12Viewer
 
 	private void DisposeEngineOcean()
 	{
+		DisposeOceanSurf();
+		DisposeOceanMips();
+		DisposeOceanSmallWaveGradients();
+		DisposeOceanFft();
 		_oceanPass?.Pipeline.Dispose();
 		_oceanPass?.Root.Dispose();
 		_oceanHeap?.Dispose();

@@ -438,8 +438,10 @@ public sealed partial class Dx12Viewer
 		// The only frame-timing hook in this file: FrameStats accumulates the frame's interval and the
 		// CPU time of its named stages, and prints one line every 120 frames (Rendering/FrameStats.cs).
 		FrameStats.FrameBegin();
-		// Anno 117 renders on the game clock's game time (speed-scaled, 100 ms ticks, pausable); 1800
-		// keeps the viewer wall clock. See Dx12Viewer.AdvanceGameClock117 / GameClock117.
+		// Anno 1800 animates from its own world clock at the shipped 1x speed (AdvanceWorldClock1800:
+		// cTimer and cWaveTime = world x 0.1 read the same seconds). Anno 117 keeps its game clock with
+		// speed levels; the two paths are independent and each only runs for its own game.
+		AdvanceWorldClock1800();
 		AdvanceGameClock117();
 		// This slot's GPU timestamps are final now: every caller waits on _frameFenceValues[frameIndex]
 		// before RecordFrame, and that fence covers the resolve this method recorded for the slot, so
@@ -847,6 +849,10 @@ public sealed partial class Dx12Viewer
 			// cDepthBufferCopy (constants.fxh:302), the same "Copy Default" pass' depth half: the surface
 			// samples it at t7, so the frame depth itself can stay a DSV for the draws below.
 			CopyDepthForWater();
+			// The ocean simulation runs here, in the engine's order: the depth is still a shader resource
+			// (the surf step samples it), the RTV has no DSV yet, and the FFT/surf/gradient dispatches
+			// write the maps the surface then samples. The DSV is bound again below.
+			DispatchOceanSimulation(aspect, viewProjection);
 			// The surf step reads the live depth (it runs before the water draws and writes no stencil),
 			// so the depth is in NON_PIXEL_SHADER_RESOURCE for the dispatches. The surf step is the
 			// shipped order: depth prepass, surf dispatch, then the ocean draws (events 7794 / 9801 / 18847).
@@ -1111,6 +1117,7 @@ public sealed partial class Dx12Viewer
 		DumpWaterEffectsGate();
 		DumpInlandFlowMaps();
 		DumpOceanFlowMap();
+		DumpOceanFftMaps();
 		DumpReflectionColor();
 
 		Span<byte> mapped = _readback!.Map<byte>(0, (int)_readbackBytes);

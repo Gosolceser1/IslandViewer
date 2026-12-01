@@ -486,8 +486,8 @@ public sealed partial class Dx12Viewer
 		// The surface's table spans t52..t56; a descriptor that was never written is undefined behaviour
 		// at the draw (d3d12:1023), so the neutral 1x1 views are written for every slot the surf step owns.
 		WriteSurfNeutrals();
-		Log.NotFound("NF-WATER-SURF", "water.surf.producer",
-			"water surf: csPhysicalWaves (data/shaders/fx/water_physical_waves.fx, technique tPhysicalWavesSimulation) is not dispatched; the effect loads at 0x141ec4c30 and its resources bind at 0x141ec58c0, but the pass executor is not wired, so cPhysicalWavesMap0/1 and the normals are neutral 1x1 views (no breaking crests, no physical foam, no turbulence roughness)");
+		Log.Info("water.surf.slots",
+			"water surf: the water pass' own surf slots (t52..t56) hold neutral 1x1 views for its tables; the engine ocean dispatches the shipped csPhysicalWaves itself (Dx12Viewer.EngineOceanSurf) and binds its maps, which reports NF-OCEAN-SURF if it cannot");
 	}
 
 	/// <summary>
@@ -510,7 +510,9 @@ public sealed partial class Dx12Viewer
 		EnsurePropHeightTexture();
 		_water.WriteSurfInputSrvs(_srvHeap, _surfNeutral8, Format.R8G8B8A8_UNorm, _propHeightTexture ?? _surfNeutralHeight);
 		_water.WritePhysicalWaveSrvs(_srvHeap, _surfNeutral16, _surfNeutral16, _surfNeutral16);
-		Console.WriteLine("water    surf: NOT FOUND - t52..t56 are the neutral 1x1 (no cNoiseTex2, no state maps), so the surface's table is valid without the surf step");
+		// This keeps the OLD water-pass table valid (that pass is no longer drawn for the sea); the engine
+		// ocean's own table binds the real shipped csPhysicalWaves state/normal maps (EngineOceanSurf).
+		Console.WriteLine("water    surf: the retired water-pass table keeps neutral 1x1 at t52..t56 (it is not drawn); the engine ocean binds the shipped csPhysicalWaves maps to cPhysicalWavesMap0/1 instead");
 	}
 
 	/// <summary>

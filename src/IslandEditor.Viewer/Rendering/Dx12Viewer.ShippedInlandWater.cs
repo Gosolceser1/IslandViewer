@@ -842,10 +842,8 @@ public sealed partial class Dx12Viewer
 				Recreate(WaterPass.ReflectionDepthSrvSlot);
 				return;
 			case "cUnderwaterHeightMap":
-				// The engine's cUnderwaterHeightMap is the underwater_builder destination. Bounded negative:
-				// the builder has no dispatch slot/reachable dispatch, RTT_UNDERWATER_BUILDER (25) is never
-				// registered, and builder+0xb8 / scene+0xc0 have no writer in the examined direct flow.
-				ReportInlandUnbound(name, "the underwater_builder destination is not generated; builder+0xb8/scene+0xc0 have no writer and RTT_UNDERWATER_BUILDER is never registered in the examined build");
+				// The engine's cUnderwaterHeightMap is the underwater_builder destination; its requester is not traced (see NF-OCEAN-UNDERWATER).
+				ReportInlandUnbound(name, "NOT traced: cUnderwaterHeightMap is the underwater_builder output. Ghidra (Anno1800.exe): its bind function 0x141def130 is slot 1 of the vtable at 0x1451fa278, which the pass factory 0x141c3dd70 stores in its case 33 (0x141c3e5cc) and the destructor 0x141ded6e0 restores; the factory is reached only through pointers (0x141d1d416 / 0x141d37db7, type from a register), so whether pass type 33 is ever requested is not traced. No viewer producer: the map is bound as a null view here and the underwater depth correction is absent");
 				WriteNullTexture2DSrv(handle);
 				return;
 			case "cPropBlurredVisibilityTex":

@@ -102,7 +102,7 @@ public sealed partial class Dx12Viewer
 
 		report.AppendLine("## 3. Shipped ocean pass");
 		report.AppendLine();
-		report.AppendLine("- **NOT FOUND** the ocean pass is removed: the viewer's ocean path (patch cascade, per-call constants, sky cube, planar reflection, FFT) is not the engine's pass, so no table is written and no sea is drawn");
+		report.AppendLine("- The sea is the engine ocean pass (shipped water_ocean.fx WaterFFT_TriList); its passes, inputs and constants are in section 9.");
 		report.AppendLine();
 		report.AppendLine("## 4. Engine water texture files (EngineWaterTextures)");
 		report.AppendLine();
@@ -130,7 +130,7 @@ public sealed partial class Dx12Viewer
 		report.AppendLine("|---|---|");
 		report.AppendLine($"| WaterInfos texture | {DescribeResource(_waterInfoTexture)} |");
 		report.AppendLine($"| WaterFlow texture | {DescribeResource(_waterFlowTexture)} |");
-		report.AppendLine("| Perlin texture | **MISSING** no FFT chain (removed with the viewer ocean path) |");
+		report.AppendLine($"| Perlin texture | {(_oceanPerlin != null ? "**FILE** data/graphics/effects/noise/perlin_noise.dds (the ocean VS/PS sample it)" : "**MISSING** perlin_noise.dds did not resolve")} |");
 		report.AppendLine($"| Small-wave volume XZ | {DescribeResource(_waveVolumeXZ)} |");
 		report.AppendLine($"| Small-wave volume Y | {DescribeResource(_waveVolumeY)} |");
 		report.AppendLine($"| Foam texture | {DescribeResource(_waterFoamTexture)} |");
@@ -138,10 +138,10 @@ public sealed partial class Dx12Viewer
 		report.AppendLine($"| Ripple volume | {DescribeResource(_rippleVolume)} |");
 		report.AppendLine($"| Scene colour copy | {DescribeResource(_sceneColorCopy)} |");
 		report.AppendLine($"| Depth copy | {DescribeResource(_depthCopy)} |");
-		report.AppendLine("| Ocean FFT chain | **MISSING** removed with the viewer ocean path |");
-		report.AppendLine("| Physical waves pass | **MISSING** the shipped csPhysicalWaves pass is not dispatched |");
-		report.AppendLine("| Physical state map | **MISSING** neutral 1x1 view (no producer) |");
-		report.AppendLine("| Physical normals map | **MISSING** neutral 1x1 view (no producer) |");
+		report.AppendLine($"| Ocean FFT chain | {(_oceanFftReady ? "**RUNTIME** shipped InitWaveHeightMap/UpdateWaveSpectrumCS/FftCS1-2/OceanFFTWrapUp/OceanGradients2 (see section 9)" : "**MISSING** the chain did not build (see section 9.4)")} |");
+		report.AppendLine($"| Physical waves pass | {(_oceanSurfReady ? "**RUNTIME** shipped csPhysicalWaves, 32x32 groups of 8x8 (see section 9)" : "**MISSING** the surf pass did not build (see section 9.4)")} |");
+		report.AppendLine($"| Physical state map | {(_oceanSurfState0 != null ? "**RUNTIME** csPhysicalWaves parity map (cPhysicalWavesMap0)" : "**MISSING** no producer")} |");
+		report.AppendLine($"| Physical normals map | {(_oceanSurfNormal0 != null ? "**RUNTIME** csPhysicalWaves normal/choppy map (cPhysicalWavesMap1)" : "**MISSING** no producer")} |");
 		report.AppendLine();
 
 		report.AppendLine("## 7. Per-call constants for the current frame");
@@ -167,6 +167,7 @@ public sealed partial class Dx12Viewer
 		report.AppendLine("- A **RUNTIME** row is computed by the engine/viewer each frame, not stored in an archive: the FFT large-wave/gradient maps, scene colour/depth copies, reflection and physical-wave targets.");
 		report.AppendLine("- A **NEUTRAL** row is a deliberate null/placeholder. Binding a different resource into it is a guess and is how the grey spray regression happened.");
 		report.AppendLine("- The per-region values are in section 1; the same one `water_ocean.fx` consumes them. There is no global water cfg to find.");
+		AppendEngineOceanDebug(report);
 
 		File.WriteAllText(full, report.ToString());
 		return $"water debug -> {full}  ({new FileInfo(full).Length:N0} B, {report.ToString().Count(c => c == '\n'):N0} line(s))";
@@ -198,7 +199,7 @@ public sealed partial class Dx12Viewer
 		}
 		if (name.Contains("LargeWave", StringComparison.Ordinal) || name.Contains("SmallWaveGradient", StringComparison.Ordinal))
 		{
-			return "**MISSING** the ocean FFT chain is removed with the viewer ocean path";
+			return _oceanFftReady ? "**RUNTIME** the shipped FFT chain (EngineOceanFft)" : "**MISSING** the FFT chain did not build (see section 9)";
 		}
 		if (name == "cColorBufferCopy")
 		{

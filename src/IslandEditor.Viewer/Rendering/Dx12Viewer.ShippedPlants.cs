@@ -833,6 +833,11 @@ public sealed partial class Dx12Viewer
 			Set(buffers, "cbPerFrame", perFrame, "cWaterLightDepth", lightDepth);
 			Set(buffers, "cbPerFrame", perFrame, "cWaterViewDepth", viewDepth);
 		}
+		// cPhysicalWaves (constants.fxh): the surf simulation window the surface maps a world position into
+		// (functions_water.fxh ComputePhysicalWaves: (pos.xz - xy) * zw). It must be the same window the
+		// csPhysicalWaves dispatch uses (cbWaterPhysicalWaves.cSettings0/1), so both call one helper.
+		Vector2 surfWindow = OceanSurfWindowOrigin();
+		Set(buffers, "cbPerFrame", perFrame, "cPhysicalWaves", surfWindow.X, surfWindow.Y, 1f / 256f, 1f / 256f);
 		// cWaterQuality (constants.fxh:205) lerps POLLUTED_WATER_COLOR/ABSORPTION -> the region's water: 1 in every
 		// Anno 1800 capture (anno-editor-trunk FRAME.md:822, "gameplay: 1 (clean)"); its writer is NOT FOUND, printed once.
 		Set(buffers, "cbPerFrame", perFrame, "cWaterQuality", 1f);

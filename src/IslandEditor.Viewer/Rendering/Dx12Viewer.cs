@@ -187,14 +187,47 @@ public sealed partial class Dx12Viewer : IDisposable
 	{
 		_frozenSceneSeconds = seconds;
 		// The 117 clock starts at the requested instant, so the frozen frame's animated inputs are the
-		// same on every run (<c>--scene-time</c>).
-		_gameClock117 = new GameClock117(seconds * 1000.0);
+		// same on every run (<c>--scene-time</c>). Anno 1800 needs no clock object: its world clock is
+		// the frozen value itself (WorldSeconds1800, hardcoded 1x).
+		if (_renderPath.Game == GameId.Anno117)
+		{
+			_gameClock117 = new GameClock117(seconds * 1000.0);
+		}
 	}
 	/// <summary>The scene instant a non-interactive screenshot renders (<c>--scene-time</c>); 0 when absent.</summary>
 	internal double? ScreenshotSceneSeconds { get; set; }
-	/// <summary>Seconds of scene time this frame represents: the frozen value, else the 117 game clock's game time, else wall time.</summary>
+	/// <summary>
+	/// Anno 1800's world clock in seconds, at the shipped 1x speed: real time since the viewer started.
+	/// Every animated water input reads it (cTimer, cWaveTime = world x 0.1, cPerlinMovement), so no
+	/// speed path can rescale the sea. <see cref="SceneSeconds"/> is frozen for screenshots (<c>--scene-time</c>).
+	/// </summary>
+	internal double WorldSeconds1800 => _sceneClock.Elapsed.TotalSeconds;
+	/// <summary>Seconds of scene time this frame represents: the frozen value, else the 1800 world clock, else the 117 game clock, else wall time.</summary>
 	internal double SceneSeconds => _frozenSceneSeconds
-		?? (_gameClock117 is { } clock117 ? clock117.GameMilliseconds / 1000.0 : _sceneClock.Elapsed.TotalSeconds);
+		?? (_renderPath.Game == GameId.Anno1800
+			? WorldSeconds1800
+			: _gameClock117 is { } clock117 ? clock117.GameMilliseconds / 1000.0 : _sceneClock.Elapsed.TotalSeconds);
+
+	/// <summary>
+	/// Advances Anno 1800's world clock one frame and prints the one-time bind line. The viewer runs it at
+	/// <b>1x, hardcoded</b>: the game's <c>rdgs::CPauseManager</c> levels are 0.5/1/2/5x with level 2 = pause
+	/// (CONFIRMED, docs/anno1800/ENGINE.md "Game speed"), but applying them needs a gameplay speed source the
+	/// viewer has no reader for, so the clock stays at the shipped 1x default rather than risk a wrong speed
+	/// breaking every animated input. The wave clock is still the engine rule: cWaveTime = world x 0.1
+	/// (CONFIRMED over 15 captures, WATER.md), so waves advance with the world clock at the shipped rate.
+	/// </summary>
+	private void AdvanceWorldClock1800()
+	{
+		if (_renderPath.Game != GameId.Anno1800 || _worldClock1800Reported)
+		{
+			return;
+		}
+		_worldClock1800Reported = true;
+		Console.WriteLine($"clock    1800 world clock: 1x speed (hardcoded), scene {(SceneSeconds):0.###} s -> cWaveTime {(SceneSeconds * 0.1):0.####} (world x 0.1, the engine rate), cTimer from the same clock; {(_frozenSceneSeconds is null ? "advancing in real time" : "frozen by --scene-time")}");
+		Log.Omission("RO-CLOCK1800", "clock.1800.speed",
+			"clock 1800: the world clock runs at 1x (hardcoded). The shipped CPauseManager speed levels 0.5/1/2/5x and pause (docs/anno1800/ENGINE.md, CONFIRMED) are not applied because the viewer has no reader for the session's requested speed; waves, cTimer and every animated water input still advance at the shipped 1x rate, so no speed path can rescale them wrongly");
+	}
+	private bool _worldClock1800Reported;
 
 	/// <summary>
 	/// Advances the 117 game clock one frame (real delta → speed-scaled game time, 100 ms game ticks) and

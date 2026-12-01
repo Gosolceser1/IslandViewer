@@ -88,3 +88,12 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 | Records: 36 bytes {x, z, size, level, child[4] (-1 = culled), mip}; parents appended after children; draw walker sub_141d1aa10 draws records whose 4 children are all -1 | sub_141ec7a50 tail, sub_141d1aa10 | PROVEN, viewer EXACT (leaf = all children absent) |
 | Seams sub_141ec76d0: neighbour = sub_141ec75e0 descent at minPatch/2 past each edge midpoint (L, R, -z, +z); code = neighbour cell / own cell > 3.999 -> 2, > 1.999 -> 1, when neighbour size > own*0.999; set = watermgr+0x200 + 24*((((level*3+L)*3+R)*3+B)*3+T) | sub_141ec76d0, sub_141ec75e0 | PROVEN, viewer EXACT |
 | Index sets sub_141ec29b0: per level 0..levels-2 and edge divisors {cL, cL/2, cL/4}: entry {vcount, strip prims, strip start, vcount, list tris, list start}; inner strip sub_141ec6cb0 over [a?1:0, c?1:0]..[b?cL-1:cL, d?cL-1:cL]; stitched edge list sub_141ec6530 over [0,0]..[cL,cL]; one OceanIB | sub_141ec29b0, sub_141ec6cb0, sub_141ec6530 | PROVEN, viewer CLOSE (same triangles; strip expanded to list, one draw per leaf instead of strip+list) |
+
+## Terrain material splat order (Anno 1800, BN view_3) - not water, recorded here with the terrain fix
+
+| Step | Evidence | Status |
+| --- | --- | --- |
+| Material set parse: `<Material>` child nodes walked in document order (linked list), each parsed by 0x141d0a770 (Type, FileName, Repetition, AlphaSharpness, GroundType, ObjectFileName, GritEnabled, GritDirection, GritSlopeThreshold), push_back into a 0x80-byte descriptor vector | 0x141d0ae60 (called from 0x141d0b460 <- 0x141ddb400) | PROVEN |
+| Terrain record vector: 0x141ddb400 walks that vector in order and push_backs a 0x120-byte record per material into [terrain+0x2d8 .. +0x2e0] (no sort) | 0x141ddb400 | PROVEN |
+| Bake: records drawn GritEnabled == 0 first (0x141de6f50), GritEnabled == 1 second (0x141de70be); record skipped when +0x84 != 0; drawn only if the chunk mask has bit id (bt [mask+0x40]) | 0x141de6d00 | PROVEN; viewer EXACT since e6ac163 (was ascending ID) |
+| The same vector feeds the prop generator's cMaterials (0x141e945b0, up to 32 ids) | 0x141e945b0 | PROVEN |

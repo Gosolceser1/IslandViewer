@@ -243,7 +243,9 @@ public sealed partial class Dx12Viewer
 		// walked twice - GritEnabled == 0 first (0x141de6f50, test [rec+0xf0] at 0x141de6f59), then GritEnabled == 1
 		// (0x141de70be) - each record drawn only when the chunk's mask has its id bit (bt [mask+0x40], id at 0x141de6f76).
 		// The composite is a sequential "over", so the order decides which material shows. SplatOrder is the material set's
-		// document order split the same way (TerrainMaterialColors). INFERRED: the vector is filled in document order.
+		// document order split the same way (TerrainMaterialColors). PROVEN: the set parser 0x141d0ae60 walks the <Material>
+		// nodes in document order (linked list, push_back into 0x80-byte descriptors via 0x141d0a770), and 0x141ddb400 copies
+		// that vector in order into [terrain+0x2d8] (push_back, [terrain+0x2e0] += 0x120) - no sort anywhere.
 		int[] ids = materials.SplatOrder.Where(materials.Surfaces.ContainsKey).ToArray();
 
 		// Material textures as the engine creates them: one Texture2D per map, the shipped map or the default one.
@@ -362,7 +364,7 @@ public sealed partial class Dx12Viewer
 		}
 		constants.Unmap(0, null);
 		Console.WriteLine($"shipped  bake setup: {ids.Length} material(s), {maps.Count - defaulted} shipped map(s), {defaulted} engine default map(s), {edge}^2 targets, {Path.GetFileName(variant.Path)}");
-		Log.Omission("RO-SHIPPED-BAKE-STAGES", "shipped.bake.stages", "shipped bake: TerrainBakeGritSplat, TerrainBakeDecal, TerrainGenerateMip and the BC1/BC4 compression are not run yet; materials are drawn in the material set's document order, non-grit then grit (the engine's two record loops 0x141de6f50 / 0x141de70be; that the record vector is in document order is INFERRED); material mips are the viewer's box chain cut to the engine's 4 levels, not the .dds levels");
+		Log.Omission("RO-SHIPPED-BAKE-STAGES", "shipped.bake.stages", "shipped bake: TerrainBakeGritSplat, TerrainBakeDecal, TerrainGenerateMip and the BC1/BC4 compression are not run yet; materials are drawn in the material set's document order, non-grit then grit (the engine's two record loops 0x141de6f50 / 0x141de70be over the record vector 0x141ddb400 fills in document order - PROVEN); material mips are the viewer's box chain cut to the engine's 4 levels, not the .dds levels");
 		return new ShippedBakeSetup { Variant = variant, Heap = heap, MaterialIds = ids, PerMaterial = perMaterial, Edge = edge, Owned = owned };
 	}
 

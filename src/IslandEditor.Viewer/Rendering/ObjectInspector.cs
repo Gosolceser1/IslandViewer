@@ -392,6 +392,40 @@ public static class ObjectInspector
 		return result;
 	}
 
+	/// <summary>
+	/// The terrain pick plus every omission / not-found / error line of this run in the F1 "Terrain" group (and the shipped
+	/// terrain/bake codes), so the panel shows the terrain's open items instead of an empty, falsely green check list.
+	/// </summary>
+	public static IReadOnlyList<InfoEntry> WithTerrainLog(IReadOnlyList<InfoEntry> entries, IReadOnlyList<LogEntry> log)
+	{
+		List<InfoEntry> result = [.. entries, InfoEntry.Section("TERRAIN LOG")];
+		int matched = 0;
+		foreach (LogEntry line in log)
+		{
+			if (line.Kind is not (LogKind.Omission or LogKind.NotFound or LogKind.Error))
+			{
+				continue;
+			}
+			string code = line.Code ?? (line.Kind switch
+			{
+				LogKind.Omission => Log.OmissionCode(line.Text),
+				LogKind.NotFound => Log.NotFoundCode(line.Text),
+				_ => "ERROR",
+			});
+			if (Log.SubsystemOf(code) != "Terrain" && !code.Contains("TERRAIN", StringComparison.Ordinal) && !code.Contains("BAKE", StringComparison.Ordinal))
+			{
+				continue;
+			}
+			result.Add(new InfoEntry(line.Kind == LogKind.Error ? InfoLineKind.Error : InfoLineKind.Warn, code, line.Text, line.Kind.ToString()));
+			matched++;
+		}
+		if (matched == 0)
+		{
+			result.Add(new InfoEntry(InfoLineKind.Note, "none", "no omission, not-found or error line of this run is in the Terrain group", "log"));
+		}
+		return result;
+	}
+
 	/// <summary>The terrain pick as entries: a position is a fact, not a check.</summary>
 	public static IReadOnlyList<InfoEntry> DescribeTerrainEntries(Vector3 point) =>
 	[

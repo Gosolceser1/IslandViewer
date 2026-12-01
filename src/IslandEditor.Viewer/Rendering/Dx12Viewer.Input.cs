@@ -500,7 +500,7 @@ public sealed partial class Dx12Viewer
 			Vector3 point = origin + direction * terrainDistance;
 			_statusSelection = $"terrain {point.X:0}, {point.Z:0}";
 			Console.WriteLine($"select   terrain ({point.X:0.##}, {point.Y:0.##}, {point.Z:0.##})");
-			PublishSelection(ObjectInspector.DescribeTerrainEntries(point));
+			PublishSelection(ObjectInspector.WithTerrainLog(ObjectInspector.DescribeTerrainEntries(point), DebugLog.Snapshot()));
 		}
 	}
 

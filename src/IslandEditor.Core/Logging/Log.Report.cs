@@ -22,6 +22,9 @@ public static partial class Log
 	/// Subsystem of a record code, for grouping only. The codes are assigned by
 	/// <see cref="OmissionCode"/> / <see cref="NotFoundCode"/>; this orders them for reading.
 	/// </summary>
+	/// <summary>The F1 log group of a record code (public form of <see cref="Subsystem"/>).</summary>
+	public static string SubsystemOf(string code) => Subsystem(code);
+
 	internal static string Subsystem(string code)
 	{
 		if (code.StartsWith("CLAMP-", StringComparison.Ordinal) || code.StartsWith("INV-", StringComparison.Ordinal)) return "Checks and metrics";

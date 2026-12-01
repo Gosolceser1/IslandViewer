@@ -333,9 +333,13 @@ public static class ObjectInfoWindow
 				"the object is not fully readable or drawable")
 			: warnings.Count > 0
 				? (Warn, "⚠", Plural(warnings.Count, "warning"), "the object is drawn, but at least one resource is degraded or unused")
+				: checkRows.Count == 0
+					// Nothing was checked for this pick: never report success from an empty list.
+					? (Warn, "?", "no resource is checked for this object",
+						"this panel lists no reader, decoder or resolver for it, so nothing here is verified - its open items are in the engine log (F1) under its group")
 				: known.Count > 0
-					? (Ok, "✔", "no delivery failure", $"{Plural(known.Count, "known limitation")} listed below (data-gated at this object state or not implemented)")
-					: (Ok, "✔", "all checked resources are reached", "every reader, decoder and resolver in the list delivered");
+					? (Ok, "✔", "no delivery failure", $"{Plural(checkRows.Count, "resource")} checked; {Plural(known.Count, "known limitation")} listed below (data-gated at this object state or not implemented)")
+					: (Ok, "✔", $"all {Plural(checkRows.Count, "checked resource")} reached", "every reader, decoder and resolver in the list delivered");
 
 		Border card = new()
 		{

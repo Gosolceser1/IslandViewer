@@ -82,8 +82,8 @@ public sealed partial class PropScene
 	{
 		int staticPropInstances = Math.Min(propGridInstances ?? scene.PropInstances.Count, scene.PropInstances.Count);
 		scene = AddVegetationFiles(scene, source, out List<List<int>>? vegetationModels);
-		TextureRelocations.Clear();
-		_ddsByName = null;
+		TextureMisses.Clear();
+		TextureGame = profile.Id;
 		PropDescriptor.ResetReports();
 		List<PropModel> models = new();
 		List<string> unresolved = new();
@@ -899,59 +899,32 @@ public sealed partial class PropScene
 		return levels;
 	}
 
-	/// <summary>Resolves a shipped <c>.psd</c>/<c>.png</c> material path to its <c>_0.dds</c>.</summary>
+	/// <summary>
+	/// Resolves a material texture path the way the engine does (<see cref="EngineTextureResolver"/>): Anno 1800's
+	/// decoded resolver + loader rules (named file, else the <c>_N.dds</c> slice for the quality index
+	/// <see cref="TextureQuality.StartLevel"/>, else the engine's fallback texture, whose path is not decoded), and for
+	/// Anno 117 the labelled data-inferred lookup. The former "unique basename anywhere in the archive" relocation is
+	/// gone: the engine never does it. Every request that ends in a fallback or a rejection is recorded and printed.
+	/// </summary>
 	internal static string? ResolveTexture(IGameDataSource source, string? path)
 	{
 		if (string.IsNullOrWhiteSpace(path))
 		{
 			return null;
 		}
-		string stem = path[..^Path.GetExtension(path).Length].Replace('\\', '/');
-		string? level = TextureQuality.Resolve(stem, TextureQuality.StartLevel, candidate => source.TryFind(candidate, out _));
-		if (level != null)
+		TextureResolution resolution = EngineTextureResolver.Resolve(TextureGame, path, candidate => source.TryFind(candidate, out _), TextureQuality.StartLevel);
+		Log.Trace("texture", "resolve", resolution.Status.ToString(), path, detail: resolution.Trace);
+		if (!resolution.Found)
 		{
-			return level;
+			TextureMisses.Add($"{path} [{resolution.Status}] {resolution.Trace}");
 		}
-		string dds = stem + "_0.dds";
-		// A shipped .cfg can name a directory the install no longer carries because the asset moved
-		// between patches (campaign_moderate_enemy01_01: world_fair_02_diff.psd under
-		// buildings/public/world_fair, shipped under campaign/buildings/tunnel/maps). When exactly
-		// one shipped .dds carries the declared basename, use it and print the substitution; an
-		// ambiguous or absent stem stays unresolved. This is a viewer resolution rule, not a
-		// shipped mapping.
-		_ddsByName ??= BuildDdsNameIndex(source);
-		string name = Path.GetFileName(dds);
-		if (_ddsByName.TryGetValue(name, out List<string>? matches) && matches.Count == 1)
-		{
-			string used = matches[0];
-			TextureRelocations.Add($"{dds} -> {used}");
-			return used;
-		}
-		return null;
+		return resolution.Path;
 	}
 
-	private static Dictionary<string, List<string>>? _ddsByName;
-	private static readonly List<string> TextureRelocations = new();
+	/// <summary>The game whose resolver rules apply; set by <see cref="Load"/> from the session's profile.</summary>
+	internal static GameId TextureGame { get; set; } = GameId.Anno1800;
 
-	private static Dictionary<string, List<string>> BuildDdsNameIndex(IGameDataSource source)
-	{
-		Dictionary<string, List<string>> index = new(StringComparer.OrdinalIgnoreCase);
-		foreach (string path in source.Paths)
-		{
-			if (!path.EndsWith(".dds", StringComparison.OrdinalIgnoreCase))
-			{
-				continue;
-			}
-			string name = Path.GetFileName(path);
-			if (!index.TryGetValue(name, out List<string>? list))
-			{
-				list = new List<string>();
-				index[name] = list;
-			}
-			list.Add(path);
-		}
-		return index;
-	}
+	private static readonly List<string> TextureMisses = new();
 
 	/// <summary>
 	/// One draw model of a 117 <c>.cfg</c> prop document and the transform the document authors for

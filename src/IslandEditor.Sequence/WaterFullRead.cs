@@ -267,48 +267,18 @@ public static class WaterFullRead
 	private static TextureRecord Resolve(ArchiveGameDataSource source, string[] allPaths, HashSet<string> pathSet, string enginePath)
 	{
 		TextureRecord record = new() { EnginePath = enginePath, LoadedBy = EngineTextureLoaders.GetValueOrDefault(enginePath) };
-		// Resolver sub_141ebca50: lowercase (unless a drive path), '\' -> '/', leading '/' stripped unless "//".
-		string normal = enginePath.Length > 1 && enginePath[1] == ':' ? enginePath.Replace('\\', '/') : enginePath.ToLowerInvariant().Replace('\\', '/');
-		if (!normal.StartsWith("//", StringComparison.Ordinal))
+		// The shared engine resolver (IslandEditor.Core.Games.EngineTextureResolver): Anno 1800's decoded rules, one
+		// implementation for every caller. The water reader reports slice 0 (High) as the existence proof and lists
+		// every present slice; the slice a session opens depends on its Texture quality.
+		TextureResolution resolution = EngineTextureResolver.Resolve(GameId.Anno1800, enginePath, pathSet.Contains, 0);
+		record.NormalizedPath = resolution.Normalized;
+		record.Slices = [.. resolution.SlicesPresent];
+		record.Resolution = $"{resolution.Status}: {resolution.Trace}";
+		if (resolution.Path != null)
 		{
-			normal = normal.TrimStart('/');
+			record.ResolvedPath = resolution.Path;
+			record.Bytes = source.Read(resolution.Path).Length;
 		}
-		record.NormalizedPath = normal;
-		// sub_141ebca50 returns null for a request that names a split slice directly.
-		if (normal.EndsWith("_0.dds", StringComparison.Ordinal) || normal.EndsWith("_1.dds", StringComparison.Ordinal) || normal.EndsWith("_2.dds", StringComparison.Ordinal))
-		{
-			record.Resolution = "REJECTED (sub_141ebca50 returns null for a name ending _0/_1/_2.dds)";
-			return record;
-		}
-		if (pathSet.Contains(normal))
-		{
-			record.ResolvedPath = normal;
-			record.Bytes = source.Read(normal).Length;
-			record.Resolution = "file as named";
-			return record;
-		}
-		// Loader name rule sub_141ec11f0: the path up to its last '.' + "_%u.dds"; the resolver accepts the request when
-		// slice 0 exists (0x141ebd3d0). The object keeps 5 slice slots (+0x38) and the loader picks the highest present
-		// slice at or below a quality index (sub_141ec1750 / sub_141ec1830); that index's source is NOT decoded, so every
-		// present slice is listed and slice 0 is reported as the existence proof.
-		int dot = normal.LastIndexOf('.');
-		if (dot > 0)
-		{
-			string stem = normal[..dot];
-			List<int> slices = Enumerable.Range(0, 5).Where(n => pathSet.Contains($"{stem}_{n}.dds")).ToList();
-			record.Slices = slices;
-			if (slices.Contains(0))
-			{
-				string slice0 = $"{stem}_0.dds";
-				record.ResolvedPath = slice0;
-				record.Bytes = source.Read(slice0).Length;
-				record.Resolution = $"split files {stem}_N.dds, slices present [{string.Join(",", slices)}]; the slice used depends on the quality index (NOT decoded)";
-				return record;
-			}
-		}
-		// Neither the file nor slice 0: the engine substitutes its fallback texture (G+0x70, G=[0x1462d7748]) when that
-		// setting is non-empty - silently. The fallback's path is NOT decoded yet.
-		record.Resolution = "NOT FOUND -> the engine would bind its FALLBACK texture (G+0x70; path NOT decoded)";
 		return record;
 	}
 

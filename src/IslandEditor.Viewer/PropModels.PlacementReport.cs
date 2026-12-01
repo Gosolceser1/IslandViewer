@@ -83,13 +83,13 @@ public sealed partial class PropScene
 		}
 		Console.WriteLine($"placement .cfg material: {diffuseBound} mesh(es) bound their own <cModelDiffTex> (_0.dds), {placementDiffuseMissing} cModelDiffTex NOT FOUND, {diffuseDisabled} with DIFFUSE_ENABLED=0 (the model shader's (0.5,0.5,0.5,1) constant), {normalBound} bound <cModelNormalTex>");
 		Console.WriteLine($"placement terrain material: cPropTerrainDiffuseTex {placementTerrainDiffuseResolved} resolved / {placementTerrainDiffuseMissing} NOT FOUND / {placementTerrainDiffuseNoKey} no key, cPropTerrainNormalTex {placementTerrainNormalResolved} resolved / {placementTerrainNormalMissing} NOT FOUND / {placementTerrainNormalNoKey} no key; a placed Terrain .prp engages the tri-planar material only when both resolve and its diffuse binds (prop_terrain.fx:112-118,416-491)");
-		if (TextureRelocations.Count > 0)
+		if (TextureMisses.Count > 0)
 		{
 			Console.WriteLine(
-				$"RenderOmission  placement material relocated: {TextureRelocations.Count} declared texture path(s) " +
-				"name a directory the install does not carry; exactly one shipped .dds has the declared stem and is " +
-				"used instead (viewer resolution rule, not a shipped mapping)");
-			foreach (string line in TextureRelocations)
+				$"RenderOmission  material textures the engine resolver does not open: {TextureMisses.Count} request(s) " +
+				"(Anno 1800: Fallback = neither the file nor its _0.dds slice ships, the engine binds its fallback texture G+0x70 whose path is not decoded; " +
+				"Rejected = the name is a _0/_1/_2.dds slice; Anno 117: NotTraced lookup found nothing). The viewer binds no texture for them");
+			foreach (string line in TextureMisses.Distinct().Take(40))
 			{
 				Console.WriteLine($"           {line}");
 			}

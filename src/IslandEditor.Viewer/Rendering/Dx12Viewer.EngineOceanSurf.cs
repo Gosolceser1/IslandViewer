@@ -191,7 +191,7 @@ public sealed partial class Dx12Viewer
 			_oceanSurfReady = true;
 			Console.WriteLine($"engine ocean: physical waves <- {Path.GetFileName(path)} ({pass!.ComputeShader}), {OceanSurfEdge}x{OceanSurfEdge} map over a {OceanSurfWindowMetres} m window (Water option -> settings+0xf8, 0x14f8dc270), {OceanSurfEdge / 8}x{OceanSurfEdge / 8} groups of 8x8 (PHYSWAVES_THREAD_GROUPS 8/8), 2 state + 2 normal map(s) ping-ponged by frame slot; root signature from the shipped .fxo ({technique.Parameters.Count} table(s), {tableSlots} descriptor(s) per frame), bindings by reflected name");
 			Log.Omission("RO-OCEAN-SURF", "ocean.surf.window",
-				$"engine ocean: physical-wave window per sub_141ec5e50 ({OceanSurfEdge} texels x 0.125 m, camera ray / plane y=5 origin, texel-offset scroll); INFERRED: the screen-centre ray is the camera forward; the target format (engine enum 0x1b) is R16G16B16A16_Float here, its DXGI mapping is not traced; cbPerFrame.cPhysicalWaves.zw = 1/W follows the surface shader's mapping (its writer is not traced)");
+				$"engine ocean: physical-wave window per sub_141ec5e50 ({OceanSurfEdge} texels x 0.125 m, camera ray / plane y=5 origin, texel-offset scroll); INFERRED: the screen-centre ray is the camera forward; the target format engine enum 0x1b = RF_R16G16B16A16F (name->enum map sub_141eeb3a0, 0x141eeb819/0x141eeb833), created here as R16G16B16A16_Float; cbPerFrame.cPhysicalWaves.zw = 1/W follows the surface shader's mapping (its writer is not traced)");
 		}
 		catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidOperationException)
 		{

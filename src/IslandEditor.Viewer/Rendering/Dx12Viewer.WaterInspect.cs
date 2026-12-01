@@ -375,6 +375,41 @@ public sealed partial class Dx12Viewer
 		}
 		Texel("cColorBufferCopy (refraction source)", _sceneColorCopy, ResourceStates.PixelShaderResource);
 		Texel("cReflectionColorMap (planar reflection)", _reflection?.Color, ResourceStates.PixelShaderResource);
+		// The breaking-wave (surf) simulation at the point: both parity buffers, so a state that blew up (huge or NaN values)
+		// or one frame's buffer differing from the other's shows directly. Window: sub_141ec5e50 origin, OceanSurfEdge texels.
+		Vector2 surfOrigin = OceanSurfWindowOrigin();
+		float sx = (point.X - surfOrigin.X) / OceanSurfWindowMetres, sz = (point.Z - surfOrigin.Y) / OceanSurfWindowMetres;
+		entries.Add(InfoEntry.Field("surf window uv at the point", FormattableString.Invariant($"{sx:0.###}, {sz:0.###} (inside 0..1 = simulated; outside = border 0)")));
+		if (sx is >= 0f and < 1f && sz is >= 0f and < 1f)
+		{
+			void SurfTexel(string name, ID3D12Resource? resource)
+			{
+				if (resource == null)
+				{
+					entries.Add(new InfoEntry(InfoLineKind.Warn, name, "not created", "gpu"));
+					return;
+				}
+				int edge = (int)resource.Description.Width;
+				int x = Math.Clamp((int)(sx * edge), 0, edge - 1), y = Math.Clamp((int)(sz * edge), 0, edge - 1);
+				try
+				{
+					byte[] bytes = ReadBackSubresource(resource, 0, OceanSurfReadState, out uint pitch);
+					int o = (int)(y * pitch) + (x * 8);
+					float C(int i) => (float)BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, o + (i * 2)));
+					float c0 = C(0), c1 = C(1), c2 = C(2), c3 = C(3);
+					bool bad = !float.IsFinite(c0) || !float.IsFinite(c1) || !float.IsFinite(c2) || !float.IsFinite(c3) || MathF.Abs(c0) > 100f || MathF.Abs(c1) > 100f || MathF.Abs(c2) > 100f;
+					entries.Add(new InfoEntry(bad ? InfoLineKind.Error : InfoLineKind.Ok, name, FormattableString.Invariant($"{c0:0.####}, {c1:0.####}, {c2:0.####}, {c3:0.####} at ({x}, {y}) of {edge}{(bad ? " - NOT FINITE / OUT OF RANGE" : "")} [GPU: read back now]"), "gpu"));
+				}
+				catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidOperationException)
+				{
+					entries.Add(new InfoEntry(InfoLineKind.Error, name, $"readback failed: {exception.Message}", "gpu"));
+				}
+			}
+			SurfTexel("cPhysicalWavesMap0 parity 0 (state)", _oceanSurfState0);
+			SurfTexel("cPhysicalWavesMap0 parity 1 (state)", _oceanSurfState1);
+			SurfTexel("cPhysicalWavesMap1 parity 0 (normal/choppy)", _oceanSurfNormal0);
+			SurfTexel("cPhysicalWavesMap1 parity 1 (normal/choppy)", _oceanSurfNormal1);
+		}
 		// The depth the ocean reconstructs the scene behind the water from (water_ocean.fx:470-500): open sea must read the
 		// cleared far depth (1.0) so viewDepth saturates to 1 and the refraction (here the sky) is not mixed in.
 		if (_depthSampleZero?.Target is { } depth && depth.Description.Format == Vortice.DXGI.Format.R32_Float)

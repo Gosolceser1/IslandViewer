@@ -139,7 +139,14 @@ internal static class AmbientDocumentFields
 		List<string> unread = [];
 		foreach (Field f in fields)
 		{
+			// A component (r/g/b/a, x/y/z/w) is read through its element (Rgb("AmbientVariance"), Vector("LightDirection")), so
+			// it counts as read when its direct parent element was asked for. Section-level reads do not credit whole blocks.
 			string? reader = AmbientFieldUse.ReaderOf(f.Name);
+			string[] segments = f.Path.Split('/');
+			if (reader == null && f.Name is "r" or "g" or "b" or "a" or "x" or "y" or "z" or "w" && segments.Length >= 2)
+			{
+				reader = AmbientFieldUse.ReaderOf(segments[^2]);
+			}
 			if (reader != null)
 			{
 				read++;

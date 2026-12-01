@@ -43,7 +43,7 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 |---|---|---|---|
 | Ocean FFT chain (H0, spectrum, radix FFT, wrap-up) | shipped water_ocean.fx CS, schedule `sub_141d14ae0` PROVEN | cLargeWaveDisplacementMap | EXACT chain; shared to every consumer since `d58208d` |
 | OceanGradients / OceanGradients2 + generate_mips | shipped CS | cLarge/SmallWaveGradientMap (6 mips) | CLOSE: mip dispatch timing is the viewer's |
-| Physical waves | `csPhysicalWaves`, window `sub_141ec5e50`, map N = Water option (`0x14f8dc270`) PROVEN | cPhysicalWavesMap0/1 | CLOSE: screen-centre ray = camera forward INFERRED; format 0x1b mapping INFERRED |
+| Physical waves | `csPhysicalWaves`, window `sub_141ec5e50`, map N = Water option (`0x14f8dc270`) PROVEN | cPhysicalWavesMap0/1 | CLOSE: screen-centre ray = camera forward INFERRED; format 0x1b = RF_R16G16B16A16F PROVEN (sub_141eeb3a0) |
 | Sky cube | `RT_SKY_CUBEMAP` 64x64x6 3 mips `sub_141eae440`, sky.fx SkyCubeMap PROVEN | cSkyRenderTarget | EXACT size/pass; drawn before water since `3761005`; also on river-less islands since `0124f9a` |
 | Planar reflection | RT_REFLECTION_MAP_COLOR/DEPTH (`0x141ec3d44`), water_reflection.fx | cReflectionColorMap / DepthMap | CLOSE: blur viewport per mip INFERRED |
 | Scene colour / depth copy | "Copy Default" | cColorBufferCopy / cDepthBufferCopy | EXACT |

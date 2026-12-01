@@ -670,12 +670,14 @@ public sealed partial class Dx12Viewer
 			SetUInt(layout, "cbInlandWater", block, "cInlandWaterFlags", item.Flags);
 			// Diagnostic only: ISLAND_SHIPPED_DIAG=inlandturb0 writes turbidity 0, so psRiver shows refraction * absorption alone.
 			Set(layout, "cbInlandWater", block, "cInlandWaterTurbidity", ShippedDiag("inlandturb0") ? 0f : item.Turbidity);
-			// Object +0x68 (FUN_141e42910): 0 in all 96 inland draws of frame 100367; its runtime source (the river-level
-			// animation, CurrentOffset/SetMoveRiverLevel) is NOT FOUND, so the neutral 0 is written and printed.
+			// River object +0x68, copied to the block's +0x7c by sub_141e42910. It only changes through the synced game command
+			// "MoveRiverLevel"(level, ms): sender sub_141b851c0 (string 0x1451d9f28, single reference), and its only caller is the
+			// script binding River.SetMoveRiverLevel (0x1412416f2), used by debug-menu strings only. With no script issuing it,
+			// the value is the object's initial 0, which all 96 inland draws of capture frame 100367 show.
 			Set(layout, "cbInlandWater", block, "cInlandWaterHeightOffset", 0f);
 		}
 		_inlandObjectConstants.Unmap(0, null);
-		Log.Omission("RO-WATER", "water.inland.heightoffset", "shipped inland: cInlandWaterHeightOffset = 0 (object +0x68; 0 in every captured inland draw, its runtime writer - the river-level animation - is NOT FOUND)");
+		Log.Omission("RO-WATER", "water.inland.heightoffset", "shipped inland: cInlandWaterHeightOffset = 0 (river object +0x68 -> block +0x7c, sub_141e42910; it moves only through the scripted MoveRiverLevel command, sender sub_141b851c0 called only by the River.SetMoveRiverLevel binding 0x1412416f2; no script issues it in a still scene; 0 in all 96 captured inland draws). The river object ctor that sets the initial 0 is not located");
 	}
 
 	private void WriteClusterConstants()

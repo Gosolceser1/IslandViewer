@@ -132,3 +132,9 @@ P+0x4c..+0x5c is first filled by `sub_141d157b0` from the 0x14-byte block that `
   - Every 2000 ms (imm 0x7d0) the previous and next snapshots are rotated into +0x34/+0x40.
 - NOT FOUND: the writer of game-state +0xbc8 / +0xbcc. A disp32 store scan found only stack locals and unrelated classes, so it is filled by a block copy or a parser. Shipped ambient documents carry only `<WindStrength>` (and 7 carry `<WindDirection>`).
 - cWaterQuality: still 1 (clean). Its gameplay writer is not decoded.
+
+## cInlandWaterHeightOffset (decoded chain)
+
+- `sub_141e42910` copies river render object +0x68 to cbInlandWater +0x7c (`cInlandWaterHeightOffset`). The same function packs colour +0x14 (RGB / 255 into +0x68..+0x70), +0x18 and +0x1c.
+- The level only changes through the synced command "MoveRiverLevel"(float level, uint ms). The sender is `sub_141b851c0`, whose string 0x1451d9f28 has one reference. Its only caller is the script binding `River.SetMoveRiverLevel` (registered at 0x1412416f2 → 0x141b851c0), and the exe uses it only in debug-menu strings (±4 / 0 over 30000 ms).
+- Still scene: 0. That is the initial value, confirmed by all 96 inland draws of capture frame 100367. NOT FOUND: the river object ctor that sets the initial 0, and the command handler that interpolates the level.

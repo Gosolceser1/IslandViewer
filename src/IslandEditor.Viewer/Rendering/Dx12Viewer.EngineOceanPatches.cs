@@ -47,6 +47,7 @@ public sealed partial class Dx12Viewer
 	private int _oceanPatchesCulled;
 	private int _oceanPatchesLand;
 	private OceanWaterGrid? _oceanWaterGrid;
+	private static readonly bool OceanLandCullOn = System.Environment.GetEnvironmentVariable("ISLAND_OCEAN_LANDCULL") == "1";
 	private double _oceanPatchLogTime = double.NegativeInfinity;
 
 
@@ -253,7 +254,10 @@ public sealed partial class Dx12Viewer
 		// ([[0x1462bc740]+8]+0x90, built by sub_141d19b80 from sub_141dbf970). A nonzero byte keeps the patch. Only a zero byte
 		// ("every sample of the cell is land") goes on to the island lookup and the island bit (all set at load, sub_141dd5f60),
 		// and then the point is blocked. A patch is dropped when all 9 points are blocked.
-		OceanWaterGrid? waterGrid = OceanWaterGridFor();
+		// Built and logged every run, but applied only when ISLAND_OCEAN_LANDCULL=1: on 2026-11-30 the grid marked open sea of
+		// campaign_colony01_prologue as land (pale blocks), so the viewer's height source does not yet match sub_141dccf90.
+		OceanWaterGrid? builtGrid = OceanWaterGridFor();
+		OceanWaterGrid? waterGrid = OceanLandCullOn ? builtGrid : null;
 		int root = Subdivide(x, z, size);
 		if (root < 0)
 		{
@@ -454,6 +458,22 @@ public sealed partial class Dx12Viewer
 			return GroundHeight(x, z, out float g) ? g : noIsland;
 		}
 		_oceanWaterGrid = OceanWaterGrid.Build(terrain, maxX, maxZ, threshold, halfStep, Height);
+		// Diagnostic: the same grid from the coarse map alone, and the height range the pages report over the footprint.
+		OceanWaterGrid coarse = OceanWaterGrid.Build(terrain, maxX, maxZ, threshold, halfStep,
+			(x, z) => x < minX || z < minZ || x >= maxX || z >= maxZ ? noIsland : GroundHeight(x, z, out float g) ? g : noIsland);
+		float lo = float.MaxValue, hi = float.MinValue;
+		for (float z = minZ; z < maxZ; z += 8f)
+		{
+			for (float x = minX; x < maxX; x += 8f)
+			{
+				if (pages != null && pages.TryHeight(x, z, out float h))
+				{
+					lo = Math.Min(lo, h);
+					hi = Math.Max(hi, h);
+				}
+			}
+		}
+		Console.WriteLine(FormattableString.Invariant($"engine ocean: water grid check - height pages {(pages == null ? "absent" : $"{lo:0.##}..{hi:0.##}")} over the footprint; coarse-map grid {coarse.Describe()}; land cull {(OceanLandCullOn ? "ON" : "OFF (ISLAND_OCEAN_LANDCULL=1 enables)")}"));
 		Console.WriteLine(FormattableString.Invariant($"engine ocean: water grid (sub_141d19b80) {_oceanWaterGrid.Describe()} over 0..{maxX:0} x 0..{maxZ:0}, threshold {threshold}"));
 		return _oceanWaterGrid;
 	}

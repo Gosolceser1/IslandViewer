@@ -1246,7 +1246,12 @@ def open_session(project: str | None = None, program: str | None = None,
 
     project_dir = os.path.abspath(
         project if os.path.isdir(project) else os.path.join(root, project))
-    project_name = find_project_name(project_dir)
+    if not os.path.isdir(project_dir) and os.path.isfile(os.path.join(root, project + ".gpr")):
+        # Loose layout: <root>\<project>.gpr + .rep (e.g. ghproj_117 created with analyzeHeadless <root> ghproj_117).
+        project_dir = os.path.abspath(root)
+        project_name = project
+    else:
+        project_name = find_project_name(project_dir)
 
     t0 = time.time()
     proj = open_project_locked(pyghidra, project_dir, project_name)

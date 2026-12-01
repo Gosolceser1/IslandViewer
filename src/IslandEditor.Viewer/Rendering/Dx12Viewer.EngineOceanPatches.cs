@@ -19,8 +19,8 @@ namespace IslandEditor.Viewer;
 /// log2(cells), <c>sub_141ec29b0</c> 0x141ec2c46..0x141ec2c60). Leaf draw scale = size / (cells &gt;&gt; level)
 /// (<c>sub_141d1aa10</c>).</item>
 /// </list>
-/// NOT reproduced: the per-patch cull <c>sub_141ec6e50</c> (9 points against the island height grid + view box
-/// <c>sub_141fb4b90</c>) - every leaf is drawn - and the 4 neighbour fields / seam draws.
+/// Per-patch cull <c>sub_141ec6e50</c>: 9 points against the island ocean-block bitset (all set over the footprint) + view box
+/// <c>sub_141fb4b90</c>), both reproduced.
 /// screenW * screenH: TLS+0x1560 -&gt; +0x28 -&gt; +0x118 * +0x11C, taken as the render target size (INFERRED).
 /// </summary>
 public sealed partial class Dx12Viewer
@@ -45,6 +45,7 @@ public sealed partial class Dx12Viewer
 	private (int Start, int Count)[] _oceanSetRanges = [];
 	private int _oceanPatchesSkipped;
 	private int _oceanPatchesCulled;
+	private int _oceanPatchesLand;
 	private double _oceanPatchLogTime = double.NegativeInfinity;
 
 
@@ -246,6 +247,14 @@ public sealed partial class Dx12Viewer
 			new(vp.M14 - vp.M13, vp.M24 - vp.M23, vp.M34 - vp.M33, vp.M44 - vp.M43),
 		];
 		_oceanPatchesCulled = 0;
+		_oceanPatchesLand = 0;
+		// Land half of sub_141ec6e50. The island's ocean-block bitset (terrain +0x298, YSZ) is sized at load by sub_141dd5f60
+		// to (+0xa4 x +0xb0 / 8, +0xa8 x +0xb0 / 8) and filled with 0xFFFFFFFF (0x141dd674c..0x141dd6776). No other terrain code
+		// writes it, so every 8 m block inside the island footprint blocks the ocean. sub_141dd9610 tests the bit; the world
+		// map sub_141dcde40 records the island per 8 m cell. The footprint here is the shipped grid (GridWidth/Height x UnitScale).
+		bool haveIsland = _terrain is { } landTerrain && landTerrain.IslandMax.X > landTerrain.IslandMin.X;
+		float islandMinX = _terrain?.IslandMin.X ?? 0f, islandMinZ = _terrain?.IslandMin.Z ?? 0f;
+		float islandMaxX = _terrain?.IslandMax.X ?? 0f, islandMaxZ = _terrain?.IslandMax.Z ?? 0f;
 		int root = Subdivide(x, z, size);
 		if (root < 0)
 		{
@@ -318,7 +327,7 @@ public sealed partial class Dx12Viewer
 
 		// sub_141ec6e50 tail: box [x - P[2], -1, z - P[2]] .. [x + s - 1 + P[2], 1, z + s - 1 + P[2]] (P[2] from Anno1800.exe;
 		// engine sea plane y = 0 -> the viewer's sea level) against the view planes (sub_141fb4b90: n.p + d < 0 for the
-		// positive vertex = outside); outside -> the record is not appended (-1). The land test before it is NOT reproduced.
+		// positive vertex = outside); outside -> the record is not appended (-1). The land test before it is AllLand.
 		bool Visible(float px, float pz, float s)
 		{
 			Vector3 min = new(px - OceanPatchPad, sea - 1f, pz - OceanPatchPad);
@@ -334,8 +343,34 @@ public sealed partial class Dx12Viewer
 			return true;
 		}
 
+		// sub_141ec6e50 sample points: centre, the four corners (far edge x + s - 1) and the four edge midpoints. A patch is
+		// dropped only when every point is blocked by island land (0x141ec6e50 returns 0 after 9 blocked points).
+		bool AllLand(float px, float pz, float s)
+		{
+			if (!haveIsland)
+			{
+				return false;
+			}
+			float cx = px + (s * 0.5f), cz = pz + (s * 0.5f), x2 = px + s - 1f, z2 = pz + s - 1f;
+			ReadOnlySpan<(float X, float Z)> points = [(cx, cz), (px, pz), (x2, z2), (px, z2), (x2, pz), (px, cz), (x2, cz), (cx, pz), (cx, z2)];
+			foreach ((float x, float z) in points)
+			{
+				float rx = MathF.Round(x), rz = MathF.Round(z);
+				if (rx < islandMinX || rx >= islandMaxX || rz < islandMinZ || rz >= islandMaxZ)
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
 		int Subdivide(float px, float pz, float s)
 		{
+			if (AllLand(px, pz, s))
+			{
+				_oceanPatchesLand++;
+				return -1;
+			}
 			if (!Visible(px, pz, s))
 			{
 				_oceanPatchesCulled++;

@@ -138,3 +138,14 @@ P+0x4c..+0x5c is first filled by `sub_141d157b0` from the 0x14-byte block that `
 - `sub_141e42910` copies river render object +0x68 to cbInlandWater +0x7c (`cInlandWaterHeightOffset`). The same function packs colour +0x14 (RGB / 255 into +0x68..+0x70), +0x18 and +0x1c.
 - The level only changes through the synced command "MoveRiverLevel"(float level, uint ms). The sender is `sub_141b851c0`, whose string 0x1451d9f28 has one reference. Its only caller is the script binding `River.SetMoveRiverLevel` (registered at 0x1412416f2 → 0x141b851c0), and the exe uses it only in debug-menu strings (±4 / 0 over 30000 ms).
 - Still scene: 0. That is the initial value, confirmed by all 96 inland draws of capture frame 100367. NOT FOUND: the river object ctor that sets the initial 0, and the command handler that interpolates the level.
+
+## Ocean patch cull, land half (decoded)
+
+- `sub_141ec6e50` samples 9 points per patch: centre (x+s/2, z+s/2), the corners (x | x+s-1, z | z+s-1) and the edge midpoints.
+- A point keeps the patch (and the view-box test `sub_141fb4b90` decides) if any of these holds:
+  - it is outside the world grid;
+  - the world map byte is 0xFF (no island; built by `sub_141dcde40` at 8 m cells);
+  - the island's bit is clear (`sub_141dd9610`: bitset terrain +0x2b0, dims +0x2a0/+0x2a4, word stride +0x2a8, cell = (local + 7·sign) >> 3).
+- If all 9 points are blocked, the patch is dropped.
+- Bitset fill: `sub_141dd5f60` resizes the YSZ at terrain +0x298 to (+0xa4·+0xb0 >> 3, +0xa8·+0xb0 >> 3) via `sub_141f7a980` and memsets it to 0xFFFFFFFF (0x141dd674c..0x141dd6776). It is the only `LEA rcx,[reg+0x298]` in terrain code, so every block inside the island footprint blocks the ocean.
+- Viewer: `AllLand` in Dx12Viewer.EngineOceanPatches.cs, footprint = IslandMin/IslandMax (GridWidth/Height · UnitScale). Not yet checked in a run.

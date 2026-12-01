@@ -63,6 +63,7 @@ internal sealed record BloomSettings(string DocumentPath, float? Bias, float? Br
 	/// </summary>
 	private static float? Number(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "BloomSettings");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + ">([^<]*)</>",

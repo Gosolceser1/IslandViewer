@@ -549,6 +549,7 @@ public sealed partial class Dx12Viewer
 		if (oceanNow - _oceanPatchLogTime >= 5.0)
 		{
 			_oceanPatchLogTime = oceanNow;
+			ReportFullAmbientOnce();
 			Console.WriteLine(FormattableString.Invariant($"engine ocean: frame patches - root size {extent:0} m, {_oceanPatches.Count} leaf draw(s), {_oceanPatchesCulled} record(s) culled by the view box (sub_141ec6e50 -> sub_141fb4b90), eye ({eye.X:0}, {eye.Y:0}, {eye.Z:0})"));
 		}
 		if (!_oceanGridReported)
@@ -711,5 +712,28 @@ public sealed partial class Dx12Viewer
 		{
 			neutral.Dispose();
 		}
+	}
+
+	private bool _ambientFullReported;
+
+	/// <summary>
+	/// Once, after every ambient reader has run (first 5-second ocean log): the session's whole ambient document as a
+	/// table (AmbientDocumentFields) - every field, its exe offset, and whether the viewer read it.
+	/// </summary>
+	private void ReportFullAmbientOnce()
+	{
+		if (_ambientFullReported)
+		{
+			return;
+		}
+		_ambientFullReported = true;
+		string? source = _waterPlane?.Source;
+		string? path = source is null ? null : (source.IndexOf(" <", StringComparison.Ordinal) is int cut and > 0 ? source[..cut] : source);
+		if (path is null || _textureReader?.Invoke(path) is not { } bytes)
+		{
+			Log.NotFound("NF-AMBIENT-FULL", "ambient.full", $"the session ambient document ({path ?? "no path"}) could not be re-read for the full field table");
+			return;
+		}
+		AmbientDocumentFields.Report(path, System.Text.Encoding.UTF8.GetString(bytes));
 	}
 }

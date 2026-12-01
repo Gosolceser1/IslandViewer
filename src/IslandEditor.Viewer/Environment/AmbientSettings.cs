@@ -583,6 +583,7 @@ public sealed record AmbientSettings(
 	/// </summary>
 	internal static string? Section(string text, string name)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(name, "AmbientSettings");
 		Match open = Regex.Match(text, "<" + Regex.Escape(name) + ">", RegexOptions.CultureInvariant);
 		if (!open.Success)
 		{
@@ -721,6 +722,7 @@ public sealed record AmbientSettings(
 		// The block is a run of leaf children closed by the parent's bare </>: matching
 		// `<Name>(<x>..</><y>..</>...)` stops at the parent close, where a non-greedy
 		// `(.*?)</>` would stop at the first child's own close.
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark("CloudShadowParams", "AmbientSettings");
 		Match block = Regex.Match(text, "<CloudShadowParams>((?:\\s*<[xyzw]>\\s*[^<]*</>)+)", RegexOptions.CultureInvariant);
 		if (!block.Success)
 		{
@@ -741,6 +743,7 @@ public sealed record AmbientSettings(
 	/// <summary>One named number, or null when the document does not carry it (never a substituted 0).</summary>
 	internal static float? ParseNumber(string text, string name)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(name, "AmbientSettings");
 		Match match = Regex.Match(text, "<" + Regex.Escape(name) + ">([^<]*)</>", RegexOptions.CultureInvariant);
 		return match.Success && float.TryParse(match.Groups[1].Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
 			? value
@@ -790,6 +793,7 @@ public sealed record AmbientSettings(
 	/// <summary>Parses an <c>&lt;r&gt;/&lt;g&gt;/&lt;b&gt;</c> colour block (the ambient document uses r,g,b,a).</summary>
 	private static Vector3? Rgb(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientSettings");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + @">\s*<r>([^<]*)</>\s*<g>([^<]*)</>\s*<b>([^<]*)</>",
@@ -810,6 +814,7 @@ public sealed record AmbientSettings(
 	/// <summary>Reads a plain <c>&lt;Name&gt;value&lt;/&gt;</c> leaf (the FileDB dialect closes with <c>&lt;/&gt;</c>).</summary>
 	private static string? Leaf(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientSettings");
 		Match match = Regex.Match(text, "<" + Regex.Escape(element) + ">([^<]*)</>", RegexOptions.CultureInvariant);
 		return match.Success ? match.Groups[1].Value.Trim() : null;
 	}
@@ -825,6 +830,7 @@ public sealed record AmbientSettings(
 	/// </summary>
 	private static LightingGraph? Graph(string text, string element, string next)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientSettings");
 		int start = text.IndexOf("<" + element + ">", StringComparison.Ordinal);
 		if (start < 0)
 		{
@@ -845,6 +851,7 @@ public sealed record AmbientSettings(
 
 	private static Vector3? Vector(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientSettings");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + @">\s*<x>([^<]*)</>\s*<y>([^<]*)</>\s*<z>([^<]*)</>",
@@ -858,6 +865,7 @@ public sealed record AmbientSettings(
 
 	private static float? Number(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientSettings");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + ">([^<]*)</>",

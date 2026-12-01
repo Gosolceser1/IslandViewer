@@ -214,6 +214,7 @@ public sealed record AmbientWater(
 	/// <summary>Parses a <c>&lt;x&gt;/&lt;y&gt;</c> pair (the ambient document's 2-vectors).</summary>
 	private static Vector2? Vector2OrNull(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientWater");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + @">\s*<x>([^<]*)</>\s*<y>([^<]*)</>",
@@ -228,6 +229,7 @@ public sealed record AmbientWater(
 	/// <summary>Parses a <c>&lt;x&gt;/&lt;y&gt;/&lt;z&gt;</c> colour block.</summary>
 	private static Vector3? Rgb(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientWater");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + @">\s*<x>([^<]*)</>\s*<y>([^<]*)</>\s*<z>([^<]*)</>",
@@ -243,6 +245,7 @@ public sealed record AmbientWater(
 
 	private static float? Number(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientWater");
 		Match match = Regex.Match(text, "<" + Regex.Escape(element) + ">([^<]*)</>", RegexOptions.CultureInvariant);
 		return match.Success && float.TryParse(match.Groups[1].Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
 			? value

@@ -394,7 +394,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>
 	/// GROUND: the terrain the viewer built under the object (a vertical ray through the same terrain mesh a click
 	/// picks), the object's height above it and the instance's AdaptTerrainHeight flag. The ray starts at the higher of
-	/// the object and the camera (viewer rule: no typed height). Tint/material at the point: NOT FOUND here.
+	/// the object and the camera (viewer rule: no typed height). The material cell and grit/cliff coverage at the point are sampled from the loaded MaterialIDs2 / coverage maps.
 	/// </summary>
 	private IReadOnlyList<InfoEntry> AppendGround(IReadOnlyList<InfoEntry> entries, IslandPropInstance instance)
 	{
@@ -411,7 +411,12 @@ public sealed partial class Dx12Viewer
 			result.Add(new InfoEntry(InfoLineKind.Note, "terrain height", "no built terrain under the object (ray from above missed)", "frame"));
 		}
 		result.Add(InfoEntry.Field("adapt terrain height", instance.AdaptTerrainHeight ? "yes" : "no"));
-		result.Add(new InfoEntry(InfoLineKind.Note, "tint / material", "NOT FOUND: the inspector does not sample the material map or tint at this point", "reader"));
+		if (_terrain is { } terrain)
+		{
+			bool inside = at.X >= 0f && at.Z >= 0f && at.X < terrain.GridWorldX && at.Z < terrain.GridWorldZ;
+			AppendTerrainMaterial(result, terrain, at, inside);
+			AppendTerrainCoverage(result, terrain, at, inside);
+		}
 		return result;
 	}
 
@@ -500,7 +505,7 @@ public sealed partial class Dx12Viewer
 			Vector3 point = origin + direction * terrainDistance;
 			_statusSelection = $"terrain {point.X:0}, {point.Z:0}";
 			Console.WriteLine($"select   terrain ({point.X:0.##}, {point.Y:0.##}, {point.Z:0.##})");
-			PublishSelection(ObjectInspector.WithTerrainLog(ObjectInspector.DescribeTerrainEntries(point), DebugLog.Snapshot()));
+			PublishSelection(DescribeTerrainPoint(point));
 		}
 	}
 

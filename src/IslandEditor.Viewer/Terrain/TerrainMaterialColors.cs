@@ -180,6 +180,14 @@ public sealed partial class TerrainMaterialColors
 
 	public string SetPath { get; private init; } = "";
 
+	/// <summary>The resolved material set (id -> FileName / ObjectFileName / textures), for the inspector.</summary>
+	public IslandMaterialSet? Set { get; private init; }
+
+	/// <summary>World units per terrain grid unit and the grid size (material map spans GridWidth x GridHeight units).</summary>
+	public float UnitScale => _unitScale;
+	public int GridWidth => _gridWidth;
+	public int GridHeight => _gridHeight;
+
 	/// <summary>
 	/// The set's <c>&lt;ShaderType&gt;</c>: the value the engine uses to index the terrain effect table
 	/// at <c>0x1451f56f0</c> (<c>0 == terrain</c>, <c>1 == terrain_arctic</c>,
@@ -394,6 +402,7 @@ public sealed partial class TerrainMaterialColors
 		TerrainMaterialColors result = new(map, unitScale, gridWidth, gridHeight)
 		{
 			SetPath = set.Path,
+			Set = set,
 			ShaderType = shaderType,
 			Cliff = cliff,
 			CliffNormal = cliffNormal,

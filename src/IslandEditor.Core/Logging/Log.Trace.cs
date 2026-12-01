@@ -110,6 +110,8 @@ public static partial class Log
 	{
 		("find", "ok") => "DISCOVERED",
 		("find", "MISS") => "NOT DISCOVERED",
+		("probe", "ok") => "DISCOVERED",
+		("probe", "absent") => "ABSENT (probe)",
 		("read" or "read-prefix", "ok") => "READ",
 		("resolve", "ok" or "AsNamed" or "Split" or "Primary" or "CompanionOnly") => "RESOLVED",
 		("resolve", "MISS" or "Missing" or "Rejected") => "FAILED",

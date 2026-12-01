@@ -9,9 +9,17 @@ namespace IslandEditor.Viewer;
 /// The game's own data source with every lookup and read written to <c>trace.tsv</c>. It adds no data
 /// and changes no result: an exception from the wrapped source is recorded and rethrown.
 /// </summary>
-internal sealed class TracedGameDataSource(IGameDataSource inner) : IGameDataSource
+internal sealed class TracedGameDataSource(IGameDataSource inner) : IGameDataSource, IProbingGameDataSource
 {
 	public IEnumerable<string> Paths => inner.Paths;
+
+	/// <summary>An expected-maybe-absent existence check (GameDataProbe): traced as probe ok / absent, never MISS.</summary>
+	public bool Probe(string path, out GameSourceEntry entry)
+	{
+		bool found = inner.TryFind(path, out entry);
+		Log.Trace("data", "probe", found ? "ok" : "absent", path, found ? entry.Size : -1, detail: found ? $"archive {entry.Archive} offset {entry.Offset}" : "expected-maybe-absent check, not a request", caller: Caller(2));
+		return found;
+	}
 
 	public bool TryFind(string path, out GameSourceEntry entry)
 	{

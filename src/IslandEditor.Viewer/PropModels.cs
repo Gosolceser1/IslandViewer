@@ -889,7 +889,8 @@ public sealed partial class PropScene
 			if (!LevelMeshCache.TryGetValue(path, out RdmMesh? decoded))
 			{
 				decoded = null;
-				if (source.TryFind(path, out _))
+				// LOD levels past the last shipped one are expected to be absent (GameDataProbe).
+				if (source.Probe(path))
 				{
 					decoded = RdmMesh.Read(source.Read(path), path, out string error);
 					if (decoded == null)
@@ -922,7 +923,7 @@ public sealed partial class PropScene
 		{
 			return null;
 		}
-		TextureResolution resolution = EngineTextureResolver.Resolve(TextureGame, path, candidate => source.TryFind(candidate, out _), TextureQuality.StartLevel);
+		TextureResolution resolution = EngineTextureResolver.Resolve(TextureGame, path, candidate => source.Probe(candidate), TextureQuality.StartLevel);
 		Log.Trace("texture", "resolve", resolution.Status.ToString(), path, detail: resolution.Trace);
 		if (!resolution.Found)
 		{

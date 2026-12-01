@@ -67,7 +67,8 @@ public static class FeedbackActors
 			}
 			if (!documents.TryGetValue(path, out FeedbackDocument? document))
 			{
-				document = source.TryFind(path, out _) ? FeedbackDocument.Read(path, source.Read(path)) : null;
+				// The .fc companion is optional per config: an expected-maybe-absent probe, not a request (GameDataProbe).
+				document = source.Probe(path) ? FeedbackDocument.Read(path, source.Read(path)) : null;
 				documents[path] = document;
 				if (document != null)
 				{

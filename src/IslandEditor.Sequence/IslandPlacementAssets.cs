@@ -538,7 +538,7 @@ public static partial class IslandPlacementAssets
 				}
 				// A mesh-less config with a sibling feedback file (the engine's .cfg -> .fc rule, 0x140ca8960) is a feedback
 				// object: its actors are what it shows, so it is kept for FeedbackActors with its transform, not dropped.
-				feedbackOnly = graphic.TerrainDecalCount == 0 && feedbackPlacements != null && FeedbackDocument.PathFor(configPath) is { } feedbackPath && source.TryFind(feedbackPath, out _);
+				feedbackOnly = graphic.TerrainDecalCount == 0 && feedbackPlacements != null && FeedbackDocument.PathFor(configPath) is { } feedbackPath && source.Probe(feedbackPath, out _);
 				if (!feedbackOnly && graphic.TerrainDecalCount == 0)
 				{
 					foreach ((AssetGap gap, string message) in AbsenceMessages(placement, configPath, graphic))

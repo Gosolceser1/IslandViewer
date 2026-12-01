@@ -730,7 +730,8 @@ public static class IslandSceneLoader
 		for (int mip = 0; ; mip++)
 		{
 			string path = $"{stem}_{mip}.dds";
-			if (!source.TryFind(path, out _))
+			// The next level past the last shipped one is expected to be absent: a probe, not a request (GameDataProbe).
+			if (!source.Probe(path))
 			{
 				return count;
 			}

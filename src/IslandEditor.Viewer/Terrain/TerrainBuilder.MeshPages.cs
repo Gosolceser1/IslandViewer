@@ -22,6 +22,8 @@ public static partial class TerrainBuilder
 	/// engine's per-node selection, <c>CreateTerrainQuadNode 0x141de21d0</c>, AGENT-SKIRT §3.2), and
 	/// a coarse chunk is clipped to those tiles so it never duplicates the finer surface.
 	/// </summary>
+	private static readonly bool FinestOnly = System.Environment.GetEnvironmentVariable("ISLAND_TERRAIN_FINEST_ONLY") == "1";
+
 	private static void DecodeMeshLevels(TerrainBuildState s, GameIsland island, IGameDataSource source, GameProfile profile)
 	{
 		// The shipped skirt offset, from the island's own finest mesh level (terrain.fxh:752-755). One
@@ -54,6 +56,27 @@ public static partial class TerrainBuilder
 			// and whether the rd3d HasMeshArray even claims meshes there. A level that ships a page but
 			// emits nothing is the difference between "the island is coarse here" and "a page was not read".
 			ChunkTally? tally = s.levelTallies.TryGetValue(level, out ChunkTally? counted) ? counted : null;
+			// Trace: the decoded height range of this level's raw chunks (what the live terrain draws at this LOD). A coarse
+			// level whose range differs from the finest one would move the seabed under the sea as the LOD changes.
+			{
+				float yLo = float.MaxValue, yHi = float.MinValue;
+				int n = 0;
+				foreach (RawTerrainChunk raw in s.mesh.RawChunks)
+				{
+					if (raw.Level != level)
+					{
+						continue;
+					}
+					n++;
+					for (int v = 0; v + NuggetVertexCodec.Stride <= raw.Vertices.Length; v += NuggetVertexCodec.Stride)
+					{
+						float y = NuggetVertexCodec.Decode(raw.Vertices.AsSpan(v, NuggetVertexCodec.Stride), s.header.UnitScale).Position.Y;
+						yLo = MathF.Min(yLo, y);
+						yHi = MathF.Max(yHi, y);
+					}
+				}
+				Console.WriteLine(n == 0 ? $"lod level {level}: raw chunk heights - no chunk" : $"lod level {level}: raw chunk heights {yLo:0.###}..{yHi:0.###} over {n} chunk(s)");
+			}
 			Console.WriteLine(
 				$"lod level {level}: {pages.Count} page(s) shipped, {pages.Count(p => s.mesh.UsedPages.Contains(p))} used, " +
 				$"HasMesh {levelInfo.HasMesh}, NodeSizeWS {levelInfo.NodeSizeWS:0.###}" +
@@ -62,6 +85,10 @@ public static partial class TerrainBuilder
 					: $"  ->  {tally.Drawn} chunk(s) drawn over {tally.FilledTiles} tile(s) the finer levels left empty" +
 					  (tally.ClippedTriangles > 0 ? $" ({tally.ClippedTriangles:N0} clipped triangle(s))" : "") +
 					  $", {tally.SkippedCovered} chunk(s) skipped (finer geometry covers the whole node)"));
+			if (FinestOnly && s.occupied.Count >= s.nodeCellsX * s.nodeCellsZ)
+			{
+				break; // ISLAND_TERRAIN_FINEST_ONLY=1: the previous behaviour, for A/B comparison only
+			}
 			// No early stop when the finer levels cover every tile: the coarse levels still have to be read, because the live
 			// terrain (CreateTerrainQuadNode 0x141de21d0) draws a coarse node with its own chunk and its own bake when the LOD
 			// error allows it. Stopping here left only finest-level chunks, so every coarse node was split into its fine chunks

@@ -84,6 +84,7 @@ public sealed partial class PropScene
 		scene = AddVegetationFiles(scene, source, out List<List<int>>? vegetationModels);
 		TextureMisses.Clear();
 		TextureGame = profile.Id;
+		DescriptorSubstitutionsDropped.Clear();
 		PropDescriptor.ResetReports();
 		List<PropModel> models = new();
 		List<string> unresolved = new();
@@ -248,7 +249,12 @@ public sealed partial class PropScene
 		// preferred and reads a .brp only when it is the descriptor itself (the probe-grid path reads .brp
 		// separately), so this stage is APPROXIMATE, not the engine's two-request behaviour.
 		Log.Omission("RO-PROP-COMPANION", "prop.companion",
-			$"prop descriptor stage: the engine's resolver 0x141e91ed0 always requests the declared descriptor and a .brp companion; the viewer resolves one descriptor (.prp preferred, then the declared file, then the same-stem .brp) and reads a .brp only as that descriptor or through the probe-grid path, so {brpOnlyProps:N0} prop(s) of {scene.PropFiles.Count:N0} resolved to a .brp-only descriptor and no prop issues the engine's second request (APPROXIMATE)");
+			$"prop descriptor stage: requests follow the engine's resolver 0x141e91ed0 (declared descriptor kind 0 + .brp companion kind 1, both traced as model/resolve and model/companion); {brpOnlyProps:N0} prop(s) of {scene.PropFiles.Count:N0} ship only the companion. The companion's bytes are not consumed when the .prp ships (what the engine reads from it is not traced), so this stage stays APPROXIMATE");
+		if (!DescriptorSubstitutionsDropped.IsEmpty)
+		{
+			Log.Omission("RO-PROP-DESCRIPTOR-RULE", "prop.descriptor-rule",
+				$"{DescriptorSubstitutionsDropped.Count:N0} prop request(s) the removed viewer rule 'open the same-stem .prp' answered differently from the engine resolver (not drawn; how the engine reads such a declaration is not traced): " + string.Join("; ", DescriptorSubstitutionsDropped));
+		}
 		if (cfgDocuments > 0)
 		{
 			// Anno 117 config companion: the request rule is NOT traced in Anno117.exe. Binary Ninja's
@@ -651,30 +657,32 @@ public sealed partial class PropScene
 
 	}
 
-	/// <summary>Prefers <c>&lt;stem&gt;.prp</c>; falls back to the declared file (a <c>.brp</c>).</summary>
+	/// <summary>
+	/// The declared prop document through the engine's model resolver (<see cref="EngineModelResolver"/>): the
+	/// declared file (kind 0), else its companion (kind 1) when only that ships. The former viewer rule
+	/// "open the same-stem .prp" is removed; every request it would have answered differently is listed in
+	/// <see cref="DescriptorSubstitutionsDropped"/> and reported, not drawn.
+	/// </summary>
 	internal static string? ResolveDescriptor(IGameDataSource source, string declared, out string reason)
 	{
-		reason = "";
-		string stem = declared[..^Path.GetExtension(declared).Length].Replace('\\', '/');
-		string prp = stem + ".prp";
-		if (source.TryFind(prp, out _))
+		ModelResolution r = EngineModelResolver.Resolve(TextureGame, declared, candidate => source.TryFind(candidate, out _));
+		Log.Trace("model", "resolve", r.Status.ToString(), declared, detail: r.Trace, caller: "PropModels.ResolveDescriptor");
+		if (r.Companion != null)
 		{
-			return prp;
+			Log.Trace("model", "companion", r.CompanionShips ? "ok" : "MISS", r.Companion, detail: "kind 1 request beside " + declared, caller: "PropModels.ResolveDescriptor");
 		}
-		if (source.TryFind(declared, out _))
+		string normal = declared.Replace('\\', '/');
+		string stemPrp = normal[..^Path.GetExtension(normal).Length] + ".prp";
+		if (!string.Equals(stemPrp, normal, StringComparison.OrdinalIgnoreCase) && !string.Equals(r.Path, stemPrp, StringComparison.OrdinalIgnoreCase) && source.TryFind(stemPrp, out _))
 		{
-			return declared;
+			DescriptorSubstitutionsDropped.Add($"{declared} (the removed viewer rule opened {stemPrp}; the engine resolver opens {r.Path ?? "nothing"})");
 		}
-		// The PropGrid can name a .prp the install does not ship while the same-stem .brp exists
-		// (colony01_m_06: rocks_coast/rock_coast_01..03). Return the .brp so the caller classifies it.
-		string brp = stem + ".brp";
-		if (source.TryFind(brp, out _))
-		{
-			return brp;
-		}
-		reason = "descriptor NOT FOUND";
-		return null;
+		reason = r.Found ? "" : "descriptor NOT FOUND: " + r.Trace;
+		return r.Path;
 	}
+
+	/// <summary>Requests the removed "prefer &lt;stem&gt;.prp" viewer rule would have answered differently (printed per load).</summary>
+	internal static readonly System.Collections.Concurrent.ConcurrentBag<string> DescriptorSubstitutionsDropped = new();
 
 	/// <summary>
 	/// A stable fingerprint of a placement part's material list, used to decide whether two parts that

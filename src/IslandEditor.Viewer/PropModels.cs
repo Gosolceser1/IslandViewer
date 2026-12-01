@@ -242,6 +242,8 @@ public sealed partial class PropScene
 		}
 
 		Console.WriteLine($"props    PropGrid {scene.PropFiles.Count} prop file(s), {descriptors} descriptor(s), {meshes} .rdm mesh(es), {scene.PropInstances.Count:N0} instance(s)");
+		// The shipped .ifo bounds of every model, compared with the mesh bounds (DeepSeek 00a3edb; consumer NOT traced).
+		ReportModelInfo(source, models);
 		// Engine request rule (BN re-check of 0x141e91ed0, 2026-11-30): the resolver always requests the
 		// declared descriptor AND a .brp companion, with no "only when absent" condition. What each of the
 		// two files is for beyond being requested is not shown by the code (INFERRED: IslandFileAudit

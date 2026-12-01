@@ -120,6 +120,10 @@ internal sealed class ViewerSession : IDisposable
 		{
 			IslandRoleIndex.Load(SessionDayTime.For(Source, Profile));
 			Console.WriteLine($"island roles: {IslandRoleIndex.Count} island(s) carry a shipped template role label");
+			Console.WriteLine($"island versions: {IslandRoleIndex.VersionGroupCount} group(s) of shipped files linked by RandomIsland/IslandBaseName (File > Island versions)");
+			var engineGroups = catalog.Entries.GroupBy(IslandRoleIndex.Group).ToArray();
+			Console.WriteLine($"island groups: {engineGroups.Length} engine group(s) over {catalog.Entries.Count} island(s) (RandomIsland region · MapGenerator size class · type, or the placing session template); "
+				+ $"{engineGroups.Where(g => g.Key.StartsWith("no RandomIsland", StringComparison.Ordinal)).Sum(g => g.Count())} island(s) have neither");
 		}
 		LoadProgress.Fraction(0.5);
 		bool defaulted = islandStem.Length == 0;

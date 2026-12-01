@@ -50,6 +50,8 @@ internal sealed record Options
 	public required bool Strict { get; init; }
 	public required int? TextureTier { get; init; }
 	public required int? TerrainTier { get; init; }
+	/// <summary><c>--stage everything|quest|start</c>: which island stage to draw (<see cref="IslandStage"/>); the viewer default is quest (everything except editor-only objects).</summary>
+	public required IslandStageKind Stage { get; init; }
 	public required int? MsaaSamples { get; init; }
 	public required double? SceneSeconds { get; init; }
 	/// <summary><c>--game-speed 2|3|4</c>: the 117 game clock level (shipped asset GUID 140416: 2 Normal = 1, 3 Fast = 2, 4 Fastest = 5).</summary>
@@ -102,6 +104,7 @@ internal sealed record Options
 		int? level = null;
 		int? textureTier = null;
 		int? terrainTier = null;
+		IslandStageKind stage = IslandStageKind.QuestObjects;
 		int? msaaSamples = null;
 		double? sceneSeconds = null;
 		int? gameSpeedLevel = null;
@@ -158,6 +161,11 @@ internal sealed record Options
 						throw new InvalidDataException($"--texture needs 0..2 or {string.Join("/", TextureQuality.Tiers)}, got '{args[i]}'");
 					}
 					textureTier = tier;
+					break;
+				case "--stage":
+					// Island stage: everything (nothing hidden), quest (InitialVisibility 0 drawn), start (game start).
+					stage = IslandStage.Parse(args[++i])
+						?? throw new InvalidDataException($"--stage needs {string.Join("/", IslandStage.Choices.Select(choice => choice.Value))}, got '{args[i]}'");
 					break;
 				case "--terrain":
 					// Terrain Quality: 0..2 or Low/Medium/High (TerrainQuality, 0x14f8dd560).
@@ -413,6 +421,7 @@ internal sealed record Options
 			Strict = strict,
 			TextureTier = textureTier,
 			TerrainTier = terrainTier,
+			Stage = stage,
 			MsaaSamples = msaaSamples,
 			SceneSeconds = sceneSeconds,
 			GameSpeedLevel = gameSpeedLevel,

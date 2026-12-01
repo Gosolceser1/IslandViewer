@@ -4,86 +4,109 @@ using IslandEditor.Core.Logging;
 namespace IslandEditor.Viewer;
 
 /// <summary>
-/// The Terrain row of the game's Graphics options. <c>0x14f8dd560</c> (reached from the applier
-/// <c>0x141c358fb</c>, slot <c>settings+0x58</c>) writes these per tier; the literals are XOR-stored in
-/// the image and decoded in docs/anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md section 8b. Tier 2 equals
-/// the values read live at Terrain 2 (+0x164 = 209,715,200, +0x16c = -0.3, +0x170 = 5).
+/// The Terrain row of the game's Graphics options (option slot <c>settings+0x58</c>, applier <c>sub_14f8dd560</c>), Anno 1800.
+/// The row is read from the CEngineSettings object the engine's own code builds (<see cref="EngineSettingsImage"/>):
+/// <c>+0x164</c> bake budget, <c>+0x16c</c> LOD bias, <c>+0x170</c> bakes per frame. No row is typed for 1800.
 /// </summary>
 internal static class TerrainQuality
 {
 	/// <summary>settings+0x164 bake budget, settings+0x16c LOD bias, settings+0x170 bakes per frame.</summary>
 	public readonly record struct Row(long BakeBudgetBytes, float LodBias, int BakesPerFrame);
 
-	public static readonly Row[] Rows =
+	/// <summary>
+	/// PLACEHOLDER, used only when CEngineSettings cannot be run from Anno1800.exe (an Anno 117 session, which has no
+	/// decoded settings object of its own, or a missing exe). Every use prints RO-PLACEHOLDER-BOUND. The values are the
+	/// older typed 1800 rows; they are never used for an Anno 1800 session with its exe.
+	/// </summary>
+	private static readonly Row[] PlaceholderRows =
 	[
 		new(78_643_200, 0f, 2),
 		new(167_772_160, -0.15f, 3),
 		new(209_715_200, -0.3f, 5),
 	];
 
-	/// <summary>Null when nothing selected a tier: the active value is user state, not in maindata.</summary>
+	/// <summary>Number of tiers the menu offers (the option's choices).</summary>
+	public static int TierCount => PlaceholderRows.Length;
+
+	/// <summary>Null when nothing selected a tier: the engine then keeps the constructor's "not set" value (0x7fffffff).</summary>
 	public static int? Tier { get; private set; }
 
-	/// <summary>The bias is neutral with no selection; budget and bake rate stay the measured tier-2 values.</summary>
-	public static Row Active => Tier is { } tier ? Rows[tier] : Rows[^1] with { LodBias = 0f };
+	public static Row Active
+	{
+		get
+		{
+			if (EngineSettingsImage.For(WaterQuality.Tier, Tier) is { } image)
+			{
+				return new Row((uint)EngineSettingsImage.I(image, 0x164), EngineSettingsImage.F(image, 0x16c), EngineSettingsImage.I(image, 0x170));
+			}
+			Log.Omission(Placeholders.BoundCode, "terrain.quality.placeholder", "terrain quality: CEngineSettings could not be run from Anno1800.exe in this session (NF-ENGINE-SETTINGS says why), so the bake budget / LOD bias / bakes per frame come from the PLACEHOLDER rows in RenderQualityOptions.cs, not from the engine");
+			return Tier is { } tier ? PlaceholderRows[tier] : PlaceholderRows[^1] with { LodBias = 0f };
+		}
+	}
 
 	public static void Apply(int? requested)
 	{
 		Tier = requested;
+		if (IslandEditor.Core.Games.GameExecutable.Anno1800 == null)
+		{
+			// Called before the session opens the exe: the row is read on first use, after it is open.
+			Log.Info("terrain.quality", $"terrain  quality tier {(requested is { } t ? TextureQuality.Tiers[t] : "not selected")} recorded; the row is read from CEngineSettings once Anno1800.exe is open");
+			return;
+		}
 		Row row = Active;
 		Log.Info("terrain.quality", requested is { } tier
-			? $"terrain  quality {TextureQuality.Tiers[tier]} (0x14f8dd560): bake budget {row.BakeBudgetBytes:N0} B, LOD bias {row.LodBias:0.##}, {row.BakesPerFrame} bake(s) per frame"
-			: $"terrain  quality not selected (user state, not in maindata; --terrain selects): measured budget {row.BakeBudgetBytes:N0} B and {row.BakesPerFrame} bake(s) per frame, neutral LOD bias 0");
+			? $"terrain  quality {TextureQuality.Tiers[tier]} (applier sub_14f8dd560 run from the exe): bake budget {row.BakeBudgetBytes:N0} B, LOD bias {row.LodBias:0.##}, {row.BakesPerFrame} bake(s) per frame"
+			: $"terrain  quality not selected: the constructor's unset option (0x7fffffff) runs the applier's default branch: bake budget {row.BakeBudgetBytes:N0} B, LOD bias {row.LodBias:0.##}, {row.BakesPerFrame} bake(s) per frame");
 	}
 }
 
 /// <summary>
-/// The game's Graphics options row <c>Water</c> (<c>settings+0x4c</c>, max 2), whose visible effect on
-/// this port is the planar reflection target scale <c>settings+0xf0</c>: the tier applier
-/// <c>0x14f8dc270</c> writes <b>0.5 / 0.5 / 1.0</b> (0.5 is XOR-stored, decoded
-/// <c>0x1526A9F50 ^ 0x6486882A = 0x3F000000</c>; 1.0 is written literally at <c>0x14f8dc2bd</c>), and
-/// the reflection targets are the back buffer multiplied by it (`ENGINE-ANTIALIASING.md` §ocean planar
-/// reflection; live <c>+0xf0 = 1.0</c> at 3840x2160). Without a preset the viewer keeps scale 1.0, the
-/// captured value, and says so.
+/// The game's Graphics options row <c>Water</c> (option slot <c>settings+0x4c</c>, applier <c>sub_14f8dc270</c>), Anno 1800.
+/// Every field is read from the CEngineSettings object the engine's own code builds (<see cref="EngineSettingsImage"/>):
+/// <c>+0xec</c> terrain reflection, <c>+0xed</c> object reflection, <c>+0xf0</c> reflection RT scale, <c>+0xf8</c> physical-wave
+/// map edge, <c>+0xfc</c> ocean grid cells. With no tier selected the constructor's unset option takes the applier's
+/// default branch, exactly as the engine does.
 /// </summary>
 internal static class WaterQuality
 {
-	/// <summary>Reflection target scale for a Water tier; 1.0 when no tier selected.</summary>
-	public static float ReflectionScale(int? tier) => tier switch
-	{
-		0 => 0.5f,
-		1 => 0.5f,
-		2 => 1.0f,
-		_ => 1.0f,
-	};
+	public readonly record struct ReflectionRow(bool Terrain, bool Objects, float Scale);
 
 	/// <summary>The tier the process is running with, or null when <c>engine.ini</c> carries no preset.</summary>
 	public static int? Tier => ViewerSwitches.WaterTier ?? GameQualityPreset.Current?.Water;
 
-	/// <summary>
-	/// <c>settings+0xfc</c> from the Water row: the applier <c>0x14f8dc270</c> writes 32, 64 or 128
-	/// cells per side for tiers 0/1/2. With no preset the captured tier-2 value 128 is kept.
-	/// </summary>
-	public static int GridCells(int? tier) => tier switch
-	{
-		0 => 32,
-		1 => 64,
-		2 => 128,
-		_ => 128,
-	};
+	private static byte[]? Image(int? tier) => EngineSettingsImage.For(tier, TerrainQuality.Tier);
+
+	/// <summary>The reflection row; null when CEngineSettings cannot be run (the caller turns the reflection off and says so).</summary>
+	public static ReflectionRow? Reflection(int? tier) =>
+		Image(tier) is { } image ? new ReflectionRow(image[0xec] != 0, image[0xed] != 0, EngineSettingsImage.F(image, 0xf0)) : null;
+
+	/// <summary>Reflection target scale; NaN when the row is not known.</summary>
+	public static float ReflectionScale(int? tier) => Reflection(tier)?.Scale ?? float.NaN;
 
 	/// <summary>
-	/// <c>settings+0xf8</c>, the physical-wave map edge N in texels (PROVEN, Anno1800.exe): the Water applier
-	/// <c>0x14f8dc270</c> writes 0 for tier 0 (no simulation), 0x600 for tier 1 and 0x800 for every other value.
-	/// With no preset the CEngineSettings ctor <c>0x141c34cd0</c> leaves the option at 0x7fffffff, so the applier
-	/// takes its default branch: 0x800. The pass creates two N x N targets from it (<c>0x141ec4440</c>).
+	/// <c>settings+0xfc</c>, the ocean grid cells per side. PLACEHOLDER 128 (RO-PLACEHOLDER-BOUND) only when CEngineSettings
+	/// cannot be run (Anno 117 / no exe); the shared water pass needs a grid to exist at all.
 	/// </summary>
-	public static int PhysicalWavesMapSize(int? tier) => tier switch
+	public static int GridCells(int? tier)
 	{
-		0 => 0,
-		1 => 0x600,
-		_ => 0x800,
-	};
+		if (Image(tier) is { } image)
+		{
+			return EngineSettingsImage.I(image, 0xfc);
+		}
+		Log.Omission(Placeholders.BoundCode, "water.quality.gridcells.placeholder", "water quality: CEngineSettings could not be run from Anno1800.exe in this session, so the ocean grid uses the PLACEHOLDER 128 cells per side (RenderQualityOptions.cs), not settings+0xfc");
+		return 128;
+	}
+
+	/// <summary><c>settings+0xf8</c>, the physical-wave map edge N; 0 (no simulation, reported) when CEngineSettings cannot be run.</summary>
+	public static int PhysicalWavesMapSize(int? tier)
+	{
+		if (Image(tier) is { } image)
+		{
+			return EngineSettingsImage.I(image, 0xf8);
+		}
+		Log.NotFound("NF-ENGINE-SETTINGS", "water.quality.physwaves", "water quality: CEngineSettings could not be run, so settings+0xf8 (physical-wave map edge) is unknown and the surf simulation is not run");
+		return 0;
+	}
 }
 
 /// <summary>

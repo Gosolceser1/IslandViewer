@@ -25,7 +25,7 @@ public sealed partial class Dx12Viewer
 {
 	private const string OceanMipsEffect = "data/shaders/fx/generate_mips.fx";
 
-	/// <summary>Levels of the gradient chains: 512 → 16 is five down-levels (sub_141d157b0 texture descriptor: the low byte after the 0x10001 depth/array word is forced to 6, INFERRED as the mip count; the vtable +0xc0 call made on each gradient target after its dispatch, sub_141d185b0, is not decoded).</summary>
+	/// <summary>Levels of the gradient chains: 512 → 16 is five down-levels (sub_141d157b0 texture descriptor: the low byte after the 0x10001 depth/array word is forced to 6, INFERRED as the mip count; sub_141d185b0 calls the gradient target's vtable +0xc0 right after its Dispatch(0x20, 0x20, 1), every frame from sub_141d1a1b0 - INFERRED to be the mip generation).</summary>
 	private const int OceanMipLevels = 6;
 
 	private const int OceanMipBlock = 8;
@@ -121,7 +121,7 @@ public sealed partial class Dx12Viewer
 		_oceanMipsReady = true;
 		Console.WriteLine($"engine ocean: gradient mip chain <- {Path.GetFileName(path)} ({pass!.ComputeShader}), {OceanMipLevels} level(s) per map (512..16), {levels} dispatch(es) of 8x8 groups per map, cbMipGenerator dst texel size + src size; root signature from the shipped .fxo");
 		Log.Omission("RO-OCEAN-MIPS", "ocean.mips.generator",
-			"engine ocean: the gradient mip chain runs the shipped generate_mips.fx once per frame (not the engine's own scheduling); the filter is the shader's four-texel bilinear as written, so the levels match, only the dispatch timing is the viewer's");
+			"engine ocean: the gradient mip chain runs the shipped generate_mips.fx right after each frame's gradient dispatch, as the engine orders it: sub_141d1a1b0 calls sub_141d185b0 for both maps every frame, which dispatches 0x20 x 0x20 groups (vtable +0xc8) and then calls the gradient target's vtable +0xc0. INFERRED: +0xc0 is the target's mip generation through the per-context generate_mips effect CRenderEngine::Create loads (sub_141c3f7b0, 0x141c3feff); the vtable slot itself is not resolved");
 	}
 
 	private static UnorderedAccessViewDescription TextureMipUavDescription(int mip) => new()

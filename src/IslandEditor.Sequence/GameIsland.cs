@@ -39,8 +39,8 @@ public sealed class GameIsland
 
 	/// <summary>
 	/// Resolves an island from the index. The page folder is the bundle's folder plus
-	/// <c>_gamedata/&lt;name&gt;/</c>; if that yields nothing the pages are searched by name so a
-	/// different layout still resolves.
+	/// <c>_gamedata/&lt;name&gt;/</c> (the engine's FUN_141177b00 layout) and nothing else: a miss is
+	/// reported, never filled from another island's folder.
 	/// </summary>
 	public static GameIsland Open(RdaFileSystem index, string bundlePath)
 	{
@@ -65,11 +65,14 @@ public sealed class GameIsland
 	{
 		string name = Path.GetFileNameWithoutExtension(bundlePath);
 		string directory = bundlePath[..bundlePath.LastIndexOf('/')];
+		// The engine's page folder only (FUN_141177b00: <bundle folder> + "/_gamedata/" + <bundle name> + "/"). The former
+		// fallback that searched every pack for a folder of the same name was a viewer rule; the 2026-12-01 scan found all
+		// 301 shipped islands' pages in their own engine folder, so a miss is reported instead of borrowing another's pages.
 		string folder = directory + "/_gamedata/" + name + "/";
 		List<GameIslandPage> pages = Resolve(paths, find, folder);
 		if (pages.Count == 0)
 		{
-			pages = ResolveBySuffix(paths, find, "/_gamedata/" + name + "/");
+			Console.WriteLine($"NOT FOUND  island pages: no meshes/normalmaps page under the engine folder {folder} (FUN_141177b00 layout)");
 		}
 		return new GameIsland(bundlePath, name, folder, pages);
 	}
@@ -87,25 +90,6 @@ public sealed class GameIsland
 			if (entry != null)
 			{
 				Add(pages, entry.Value, path[folder.Length..]);
-			}
-		}
-		return pages;
-	}
-
-	private static List<GameIslandPage> ResolveBySuffix(IEnumerable<string> paths, Func<string, GameSourceEntry?> find, string suffix)
-	{
-		List<GameIslandPage> pages = new();
-		foreach (string path in paths)
-		{
-			int at = path.IndexOf(suffix, StringComparison.OrdinalIgnoreCase);
-			if (at < 0)
-			{
-				continue;
-			}
-			GameSourceEntry? entry = find(path);
-			if (entry != null)
-			{
-				Add(pages, entry.Value, path[(at + suffix.Length)..]);
 			}
 		}
 		return pages;

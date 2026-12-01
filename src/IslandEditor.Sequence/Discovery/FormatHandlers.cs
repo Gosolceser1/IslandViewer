@@ -27,7 +27,7 @@ public sealed record FormatHandler(string Format, string[] Extensions, string? C
 /// declaration of OUR code (each row names the class that does the reading), not a list of game content: the
 /// registry matches every discovered file against it and reports every format no row covers, so an unsupported
 /// format shows up without anyone adding its name. Depths come from the 2026-11-30 audit
-/// (work/engine/audit/AUDIT-core-formats-sequence.md, part B) and the classes listed; a row is only as good as
+/// (docs/engine/ANNO1800-ANNO117-VIEWER-HARDCODE-AUDIT-2026-11-30.md table D, part B) and the classes listed; a row is only as good as
 /// that reader — upgrade the depth when a reader grows, never to make a report look complete.
 /// </summary>
 public static class FormatHandlers

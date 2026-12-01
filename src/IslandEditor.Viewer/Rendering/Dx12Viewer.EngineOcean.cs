@@ -209,7 +209,7 @@ public sealed partial class Dx12Viewer
 		// The neutrals are uploaded here, not at table-write time (an upload inside the frame's recording fails).
 		foreach ((string name, string why) in new[]
 		{
-			("cUnderwaterHeightMap", "the underwater builder (pass 33, enabled only when the active session render-feature mask session+0x3F88 -> G+0x304 has bit 13 and G+0x308 does not; 0x141da71d0 / 0x141e965f0) is not built: the only mask the exe sets is 0x10C1 (0x1400e4620 -> command 0xF -> 0x14f8f4e15), which lacks bit 13, so the engine does not build it in normal play either (INFERRED)"),
+			("cUnderwaterHeightMap", "PLACEHOLDER: the engine binds [[[0x1462bc740]+8]+0xc0]+8 (sub_141d1a460 @0x141d1a601): the active CSession's underwater object (session+0xc0, 0xa0 bytes, created zeroed by sub_141dbd4b0), the same texture underwater.fx reads as cUnderwaterHeightTex and the underwater builder's debug view (slot 8, sub_141ec1e80) shows. The builder pass (case 33) is enabled in a game session (mask bit 13 from sub_1408947c0), but in this exe it only loads its config (sub_141ded750 -> sub_141dedaa0): its singleton 0x1462bc700 is never read and its run-time vtable slots are ret stubs, and no writer of the object's +8 was found - so the build schedule is NOT FOUND and what the engine binds when +8 is still null is NOT traced; this all-zero neutral (no underwater-hill depth adjustment, water_ocean.fx:115-126) stands in"),
 		}.Concat(OceanFftActive ? [] : new[] { ("cLargeWaveDisplacementMap", "the FFT chain is not run"), ("cLargeWaveGradientMap", "OceanGradients2 is not run") }))
 		{
 			_oceanNeutrals[name] = PlaceholderFlat("ocean." + name, $"engine ocean: {name} - {why}", Format.R16G16B16A16_Float, 8);
@@ -262,8 +262,9 @@ public sealed partial class Dx12Viewer
 		Log.NotFound("NF-OCEAN-FFT", "ocean.cLargeWaveDisplacementMap", "engine ocean: cLargeWaveDisplacementMap (VS t0) - the FFT chain (UpdateWaveSpectrumCS/FftCS1/FftCS2/OceanFFTWrapUp) is not run; no large-wave displacement");
 		Log.NotFound("NF-OCEAN-FFT", "ocean.cLargeWaveGradientMap", "engine ocean: cLargeWaveGradientMap (PS t4) - OceanGradients is not run; no large-wave normals/folding");
 		}
-		// cUnderwaterHeightMap: the gate is decoded (RO-OCEAN ocean.unbound.cUnderwaterHeightMap / docs ANNO1800-UNDERWATER-BUILDER-GATE.md):
-		// pass 33 is not built in normal play (INFERRED), so the labelled neutral is what the engine binds too - no NotFound.
+		// cUnderwaterHeightMap: source is the active session's underwater object +8 (docs ANNO1800-WATER-ENGINE-MAP.md section E, 2026-12-01 sections);
+		// no builder of that texture was found in the exe, so the neutral is a placeholder and reported as NOT FOUND.
+		Log.NotFound("NF-OCEAN-UNDERWATER", "ocean.cUnderwaterHeightMap", "engine ocean: cUnderwaterHeightMap (VS) - the engine binds the active session's underwater object texture [[[0x1462bc740]+8]+0xc0]+8 (sub_141d1a460); no code that builds it was found (underwater builder pass 33 only loads underwater.xml in this exe: singleton 0x1462bc700 never read, run-time vtable slots are stubs; no writer of +8 found), and what a null +8 binds is not traced; the all-zero placeholder removes the underwater-hill depth adjustment (water_ocean.fx:115-126)");
 		Log.Info("ocean.cUndiscoveredMask", "engine ocean: cUndiscoveredMask (space1 t15) is the gameplay discovery mask; the viewer shows a fully discovered map, for which the shader's null view gives coverage 0 (no fade) - the documented EXACT case (ANNO1800-WATER-ENGINE-MAP.md B); a partially discovered session has no source here");
 		Log.Info("ocean.perlinmovement", "engine ocean: cPerlinMovement = (cWaveTime x -1.0 (0x14550e1b0) x 0.3 (ocean params +0x10, .rdata 0x14550f7e0, copied by sub_141ec2550 -> sub_141d157b0), 0) - Ghidra on Anno1800.exe; the time source [0x1462bc658]+0x40 is taken as cWaveTime (measured 159.0618 -> -47.7233), its writer is not traced");
 	}
@@ -409,7 +410,7 @@ public sealed partial class Dx12Viewer
 		{
 			"cLargeWaveDisplacementMap" or "cLargeWaveGradientMap" or "cSmallWaveGradientMap" => "the FFT chain is not run",
 			"cPhysicalWavesMap0" or "cPhysicalWavesMap1" => "csPhysicalWaves is not dispatched",
-			"cUnderwaterHeightMap" => "the underwater builder (pass 33, enabled only when the active session render-feature mask session+0x3F88 -> G+0x304 has bit 13 and G+0x308 does not; 0x141da71d0 / 0x141e965f0) is not built: the only mask the exe sets is 0x10C1 (0x1400e4620 -> command 0xF -> 0x14f8f4e15), which lacks bit 13, so the engine does not build it in normal play either (INFERRED)",
+			"cUnderwaterHeightMap" => "PLACEHOLDER: the engine binds [[[0x1462bc740]+8]+0xc0]+8 (sub_141d1a460 @0x141d1a601): the active CSession's underwater object (session+0xc0, 0xa0 bytes, created zeroed by sub_141dbd4b0), the same texture underwater.fx reads as cUnderwaterHeightTex and the underwater builder's debug view (slot 8, sub_141ec1e80) shows. The builder pass (case 33) is enabled in a game session (mask bit 13 from sub_1408947c0), but in this exe it only loads its config (sub_141ded750 -> sub_141dedaa0): its singleton 0x1462bc700 is never read and its run-time vtable slots are ret stubs, and no writer of the object's +8 was found - so the build schedule is NOT FOUND and what the engine binds when +8 is still null is NOT traced; this all-zero neutral (no underwater-hill depth adjustment, water_ocean.fx:115-126) stands in",
 			"cPerlinNoiseTex" => "perlin_noise.dds did not upload",
 			"cPropBlurredVisibilityTex" => "the PropVisibilityGrid was not uploaded",
 			"cSkyRenderTarget" => "the shipped sky cube was not created",
@@ -500,7 +501,10 @@ public sealed partial class Dx12Viewer
 		// Ocean patches: the engine's root + screen-error quadtree (Dx12Viewer.EngineOceanPatches.cs). One cbOceanFFTPerCall
 		// block per leaf patch, written exactly as sub_141d1aa10 does per patch: scale = size / (cells >> level).
 		Vector3 eye = _camera.Position;
-		float sea = GameProfiles.Anno1800.Engine.SeaLevelWorldMetres;
+		// The sea plane height: sub_141d1aa10 builds cMtxOceanWorld from the identity rows at .rdata 0x145e64e90..0x145e64ec0 and
+		// writes only the patch x / z into its translation (0x141d1ad9e..), so the translation y is the identity row's own
+		// [0x145e64ec4]; the cLocalEye transform drops the y term the same way. Read from Anno1800.exe, not typed.
+		float sea = IslandEditor.Core.Games.EngineConstant.Float(0x145e64ec4, "OceanWorldTranslationY");
 		(float rootX, float rootZ, float extent) = BuildOceanPatches(eye, sea, _camera.Projection((float)_width / Math.Max(1, _height)));
 		float uvScale = _waterPlane?.Fft?.UVScale ?? 0f, perlinSize = _waterPlane?.Fft?.PerlinSize ?? 0f;
 		float displacementScale = _waterPlane?.Fft?.DisplacementScale ?? 0f, patchLength = _waterPlane?.Fft?.PatchLength ?? 0f;
@@ -560,7 +564,7 @@ public sealed partial class Dx12Viewer
 			{
 				perLevel[p.Level]++;
 			}
-			Console.WriteLine(FormattableString.Invariant($"engine ocean: root ({rootX:0.##}, {rootZ:0.##}) size {extent:0.#} m (nextPow2(far {_camera.FarPlane:0.#} / 16) x 16, sub_141ec4e80); {_oceanPatches.Count} leaf patches by sub_141ec7a50 (threshold {IslandEditor.Viewer.Water.OceanEngineValues.Current?.SplitThreshold} read from Anno1800.exe, screen {_width}x{_height}), per level [{string.Join(", ", perLevel)}]; sub_141ec6e50 removed {_oceanPatchesLand} patch(es) under island land and {_oceanPatchesCulled} by the view box; sea level {sea} from GameEngineConstants.SeaLevelWorldMetres (INFERRED); cUVScale {uvScale}, cPerlinSize {perlinSize}; cUVBase by {(metresPerUv > 0f ? $"the engine rule origin / (cDisplacementScale {displacementScale:0.####} x cOceanPatchLength {patchLength:0}) x cPerlinSize" : "origin x cUVScale x cPerlinSize - cDisplacementScale or cOceanPatchLength is absent, reported above")}"));
+			Console.WriteLine(FormattableString.Invariant($"engine ocean: root ({rootX:0.##}, {rootZ:0.##}) size {extent:0.#} m (nextPow2(far {_camera.FarPlane:0.#} / 16) x 16, sub_141ec4e80); {_oceanPatches.Count} leaf patches by sub_141ec7a50 (threshold {IslandEditor.Viewer.Water.OceanEngineValues.Current?.SplitThreshold} read from Anno1800.exe, screen {_width}x{_height}), per level [{string.Join(", ", perLevel)}]; sub_141ec6e50 removed {_oceanPatchesLand} patch(es) under island land and {_oceanPatchesCulled} by the view box; sea level {sea} = cMtxOceanWorld translation y, the identity row [0x145e64ec4] sub_141d1aa10 keeps (read from Anno1800.exe); cUVScale {uvScale}, cPerlinSize {perlinSize}; cUVBase by {(metresPerUv > 0f ? $"the engine rule origin / (cDisplacementScale {displacementScale:0.####} x cOceanPatchLength {patchLength:0}) x cPerlinSize" : "origin x cUVScale x cPerlinSize - cDisplacementScale or cOceanPatchLength is absent, reported above")}"));
 		}
 	}
 

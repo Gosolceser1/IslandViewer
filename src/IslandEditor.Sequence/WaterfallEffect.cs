@@ -573,10 +573,12 @@ public sealed record WaterfallParticleSystem(
 					scales[at * ScaleStride + 1] / 255f,
 					scales[at * ScaleStride + 2] / 255f);
 				Array.Copy(rotations, at * RotationStride, trackRotation, k * RotationStride, RotationStride);
+				// sub_141edc110 (0x141edc238..0x141edc2a7) reads each tick as one little-endian uint32 ARGB:
+				// R = byte 2, G = byte 1, B = byte 0, A = byte 3 (PROVEN, waterfall audit item 1). The viewer read R from byte 0.
 				trackColor[k] = new Vector4(
-					colors[at * ColorStride] / 255f,
-					colors[at * ColorStride + 1] / 255f,
 					colors[at * ColorStride + 2] / 255f,
+					colors[at * ColorStride + 1] / 255f,
+					colors[at * ColorStride] / 255f,
 					colors[at * ColorStride + 3] / 255f);
 			}
 			particles.Add(new WaterfallParticle(i, starts[i], ends[i], materials[i], track, trackScale, trackRotation, trackColor));

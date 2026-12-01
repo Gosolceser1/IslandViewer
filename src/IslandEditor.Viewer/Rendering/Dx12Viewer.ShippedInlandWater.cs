@@ -29,7 +29,7 @@ namespace IslandEditor.Viewer;
 /// width squares around each point overlap, 1 texel per world unit over floor(min)..ceil(max); cleared to 0, every
 /// river strip of the cluster drawn in <c>RenderOrder</c> order with the shipped <c>vsClusterFlow</c>/<c>psClusterFlow</c>
 /// (<c>water_cluster_flow.fx</c> technique ClusterFlow, its own dual-source state block), then one shipped
-/// <c>csDilateFlow</c>. No <c>csExpandFlow</c>: the dumped engine map shows none. Built on the GPU, once.</para>
+/// <c>csExpandFlow</c> into InlandWater_TempFlowTex, then <c>csDilateFlow</c> back into the cluster texture (sub_141e41340). Built on the GPU, once.</para>
 ///
 /// <para><b>Surface</b> (<c>water_inland_water.fx</c>): rivers draw technique RiverDefault - pass 0
 /// <c>vsRiverClearDepth</c> (depth reset where the ocean set the water stencil bit), pass 1 <c>vsRiver</c>/<c>psRiver</c>;
@@ -82,16 +82,20 @@ public sealed partial class Dx12Viewer
 		public required int Height { get; init; }
 		public required ID3D12Resource Raster { get; init; }
 		public required ID3D12Resource Flow { get; init; }
+
+		/// <summary>"InlandWater_TempFlowTex": csExpandFlow's destination and csDilateFlow's source (sub_141e41340).</summary>
+		public required ID3D12Resource Temp { get; init; }
 	}
 
 	private InlandPass? _inlandClearDepth;
 	private InlandPass? _inlandRiver;
 	private InlandPass? _inlandLake;
 	private InlandPass? _inlandFlowRaster;
-	private ID3D12RootSignature? _inlandDilateRoot;
-	private ID3D12PipelineState? _inlandDilatePipeline;
-	private Dictionary<(char, string, uint, uint), string>? _inlandDilateNames;
-	private FxoTechnique? _inlandDilateTechnique;
+	/// <summary>One water_cluster_flow compute technique: its root, pipeline, technique and reflected names.</summary>
+	private sealed record FlowCompute(string Name, ID3D12RootSignature Root, ID3D12PipelineState Pipeline, FxoTechnique Technique, Dictionary<(char, string, uint, uint), string> Names);
+
+	private FlowCompute? _inlandExpand;
+	private FlowCompute? _inlandDilate;
 	private ID3D12DescriptorHeap? _inlandHeap;
 	private ID3D12DescriptorHeap? _inlandRtvHeap;
 	private ID3D12Resource? _inlandVertices;
@@ -216,7 +220,9 @@ public sealed partial class Dx12Viewer
 		if (rivers)
 		{
 			_inlandFlowRaster = CreateInlandPass(cluster.Value.Document, cluster.Value.Effect, "ClusterFlow", 0, [Format.R8G8B8A8_UNorm], Format.Unknown, 1, buffers);
-			CreateDilatePass(cluster.Value.Document, cluster.Value.Effect);
+			// sub_141e41340 runs technique 1 (ExpandFlow, `lea r8d,[r15+1]` 0x141e4165e) then technique 2 (Dilate, 0x141e416f6).
+			_inlandExpand = CreateFlowCompute(cluster.Value.Document, cluster.Value.Effect, "ExpandFlow");
+			_inlandDilate = CreateFlowCompute(cluster.Value.Document, cluster.Value.Effect, "Dilate");
 		}
 		CreateShippedInlandSsr(inland.Value, source, buffers);
 		CreateShippedWaterEffects(source, buffers);
@@ -347,19 +353,19 @@ public sealed partial class Dx12Viewer
 		return new InlandPass { Root = root, Pipeline = pipeline, Technique = technique, StencilRef = state.StencilRef ?? 0, Names = names };
 	}
 
-	private void CreateDilatePass(FxoDocument document, FxoEffectFile effect)
+	private FlowCompute CreateFlowCompute(FxoDocument document, FxoEffectFile effect, string techniqueName)
 	{
-		FxoTechnique technique = document.Techniques.First(item => item.Name == "Dilate");
+		FxoTechnique technique = document.Techniques.First(item => item.Name == techniqueName);
 		string entry = technique.Passes[0].ComputeShader;
 		byte[] dxbc = effect.Find(entry)?.Dxbc ?? throw new InvalidDataException($"water_cluster_flow: entry point {entry} has no bytecode");
-		_inlandDilateRoot = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
-		_inlandDilatePipeline = _device.CreateComputePipelineState(new ComputePipelineStateDescription { RootSignature = _inlandDilateRoot, ComputeShader = dxbc });
-		_inlandDilateTechnique = technique;
-		_inlandDilateNames = [];
+		ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
+		ID3D12PipelineState pipeline = _device.CreateComputePipelineState(new ComputePipelineStateDescription { RootSignature = root, ComputeShader = dxbc });
+		Dictionary<(char, string, uint, uint), string> names = [];
 		foreach (DxbcShader.Binding binding in DxbcShader.ReadBindings(dxbc).Bindings)
 		{
-			_inlandDilateNames[('c', KindClass(binding.Kind), (uint)binding.Space, (uint)binding.BindPoint)] = binding.Name;
+			names[('c', KindClass(binding.Kind), (uint)binding.Space, (uint)binding.BindPoint)] = binding.Name;
 		}
+		return new FlowCompute(techniqueName, root, pipeline, technique, names);
 	}
 
 	/// <summary>Reflection kind -> descriptor range class: SRV, UAV, CBV or sampler.</summary>
@@ -384,11 +390,18 @@ public sealed partial class Dx12Viewer
 			{
 				continue;
 			}
-			int argb = spline.WaterColorArgb ?? RiverMesh.DefaultWaterColorArgb;
+			// Absent WaterColor = the serializer's own default (InlandWaterDefaults: river imm32 0x140da60ba, lake 0x14105e02a).
+			int argb = spline.WaterColorArgb ?? (lake ? IslandEditor.Viewer.Water.InlandWaterDefaults.LakeColorArgb : IslandEditor.Viewer.Water.InlandWaterDefaults.RiverColorArgb) ?? 0;
 			// cbInlandWater colour = ((c >> 16) & 255, (c >> 8) & 255, c & 255) / 255, no sRGB (FUN_141e42910).
 			Vector3 color = new(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f);
 			List<WaterKnot> points = lake ? spline.Knots.ToList() : spline.Knots.Where(knot => knot.Width is > 0f).ToList();
-			if (points.Count < (lake ? 3 : 2))
+			int? minPoints = lake ? IslandEditor.Viewer.Water.InlandWaterDefaults.LakeMinPoints : IslandEditor.Viewer.Water.InlandWaterDefaults.RiverMinPoints;
+			if (minPoints is not int needed)
+			{
+				skipped++;
+				continue;
+			}
+			if (points.Count < needed)
 			{
 				skipped++;
 				continue;
@@ -397,7 +410,7 @@ public sealed partial class Dx12Viewer
 			Vector2 min = new(float.MaxValue), max = new(float.MinValue);
 			foreach (WaterKnot knot in points)
 			{
-				float half = lake ? 0f : knot.Width!.Value * 0.5f;
+				float half = lake ? 0f : knot.Width!.Value * IslandEditor.Viewer.Water.InlandWaterDefaults.BoundsHalf;
 				min = Vector2.Min(min, new Vector2(knot.Position.X - half, knot.Position.Z - half));
 				max = Vector2.Max(max, new Vector2(knot.Position.X + half, knot.Position.Z + half));
 			}
@@ -405,21 +418,30 @@ public sealed partial class Dx12Viewer
 			{
 				Label = spline.Guid ?? "(no guid)",
 				Lake = lake,
-				Order = spline.RenderOrder ?? 0, // CPropertyRiver default 0 (FUN_140da6080)
+				Order = spline.RenderOrder ?? IslandEditor.Viewer.Water.InlandWaterDefaults.RenderOrder ?? 0, // serializer default (xor r9d,r9d 0x140da6620)
 				FirstVertex = 0,
 				VertexCount = 0,
 				Color = color,
-				Flags = (uint)(spline.RenderFlags ?? 3), // default 3 (FUN_140da6080 / FUN_14105e000)
-				Turbidity = spline.Turbidity ?? 1f, // default 1.0, written only when != 1 (FUN_140da6080)
+				Flags = (uint)(spline.RenderFlags ?? (lake ? IslandEditor.Viewer.Water.InlandWaterDefaults.LakeRenderFlags : IslandEditor.Viewer.Water.InlandWaterDefaults.RiverRenderFlags) ?? 0), // serializer defaults read from the exe
+				Turbidity = spline.Turbidity ?? IslandEditor.Viewer.Water.InlandWaterDefaults.Turbidity, // [0x14550d868], written only when different (0x140da60f7)
 				BoundsMin = min,
 				BoundsMax = max,
 				Points = points,
 			});
 		}
-		_inlandObjects.Sort((a, b) => a.Order.CompareTo(b.Order));
+		if (_inlandObjects.Any(item => item.Lake) && splines.Where(spline => spline.Kind == "Lake").Any(spline => spline.Turbidity == null))
+		{
+			Log.Omission(Placeholders.BoundCode, "water.inland.lake.turbidity", "shipped inland: a lake's turbidity has no engine source - CPropertyLake (sub_14105e000) serializes no Turbidity and the gameplay code that builds the lake descriptor is not decoded - so lakes use the river serializer's default [0x14550d868] as a PLACEHOLDER");
+		}
+		// sub_141e771a0: one list per type, each sorted by RenderOrder (+0x20, sort call 0x141e772e5); the lists are drawn
+		// lakes then rivers (technique table 0x145208c10). Ordering by type, then RenderOrder, then arrival keeps each list's
+		// own order and the list order in one sequence.
+		List<InlandObject> ordered = [.. _inlandObjects.Select((item, index) => (item, index)).OrderBy(pair => pair.item.Lake ? 0 : 1).ThenBy(pair => pair.item.Order).ThenBy(pair => pair.index).Select(pair => pair.item)];
+		_inlandObjects.Clear();
+		_inlandObjects.AddRange(ordered);
 		if (skipped > 0)
 		{
-			Console.WriteLine($"shipped  inland: {skipped} River/Lake object(s) have too few points with a width (river < 2, lake < 3) and build no mesh, as in FUN_141e3fff0/FUN_141e3f440");
+			Console.WriteLine($"shipped  inland: {skipped} River/Lake object(s) have too few points with a width (river < {IslandEditor.Viewer.Water.InlandWaterDefaults.RiverMinPoints?.ToString() ?? "NOT FOUND"}, lake < {IslandEditor.Viewer.Water.InlandWaterDefaults.LakeMinPoints?.ToString() ?? "NOT FOUND"}, read from 0x141e4001f / 0x141e3f4ae) and build no mesh, as in sub_141e3fff0/sub_141e3f440");
 		}
 	}
 
@@ -573,13 +595,38 @@ public sealed partial class Dx12Viewer
 		List<InlandObject> rivers = _inlandObjects.Where(item => !item.Lake && item.VertexCount > 0).ToList();
 		int[] parent = Enumerable.Range(0, rivers.Count).ToArray();
 		int Find(int i) => parent[i] == i ? i : parent[i] = Find(parent[i]);
-		for (int a = 0; a < rivers.Count; a++)
+		// sub_141e42f30 (PROVEN, inland audit item 4): every river AABB covers the cells (int)(min x [0x14550d5ac]) ..
+		// (int)((max + [0x14550dc58]) x [0x14550d5ac]), both ends inclusive (0x141e42fa1/0x141e42fa9, loops `<=`); a cell
+		// another river already owns merges the two clusters. cvttss2si = truncation toward zero.
+		float cellScale = IslandEditor.Core.Games.EngineConstant.Float(0x14550d5ac, "InlandClusterCellScale");
+		float cellPad = IslandEditor.Core.Games.EngineConstant.Float(0x14550dc58, "InlandClusterCellPad");
+		if (float.IsNaN(cellScale) || float.IsNaN(cellPad))
 		{
-			for (int b = a + 1; b < rivers.Count; b++)
+			Log.NotFound("NF-WATER-INLAND", "water.inland.cluster.cells", "shipped inland: the cluster cell constants 0x14550d5ac / 0x14550dc58 were not read from Anno1800.exe; every river keeps its own flow cluster");
+		}
+		else
+		{
+			Dictionary<(int X, int Z), int> owner = [];
+			for (int r = 0; r < rivers.Count; r++)
 			{
-				if (Find(a) != Find(b) && SquaresOverlap(rivers[a], rivers[b]))
+				int x0 = (int)(rivers[r].BoundsMin.X * cellScale), z0 = (int)(rivers[r].BoundsMin.Y * cellScale);
+				int x1 = (int)((rivers[r].BoundsMax.X + cellPad) * cellScale), z1 = (int)((rivers[r].BoundsMax.Y + cellPad) * cellScale);
+				for (int z = z0; z <= z1; z++)
 				{
-					parent[Find(a)] = Find(b);
+					for (int x = x0; x <= x1; x++)
+					{
+						if (owner.TryGetValue((x, z), out int other))
+						{
+							if (Find(other) != Find(r))
+							{
+								parent[Find(other)] = Find(r);
+							}
+						}
+						else
+						{
+							owner[(x, z)] = r;
+						}
+					}
 				}
 			}
 		}
@@ -592,36 +639,22 @@ public sealed partial class Dx12Viewer
 				min = Vector2.Min(min, rivers[i].BoundsMin);
 				max = Vector2.Max(max, rivers[i].BoundsMax);
 			}
-			Vector2 origin = new(MathF.Floor(min.X), MathF.Floor(min.Y));
+			// sub_141e41340: origin by CVTTSS2SI (0x141e41367 / 0x141e4136e) - truncation, not floor.
+			Vector2 origin = new(MathF.Truncate(min.X), MathF.Truncate(min.Y));
 			int width = (int)(MathF.Ceiling(max.X) - origin.X);
 			int height = (int)(MathF.Ceiling(max.Y) - origin.Y);
 			ResourceDescription texture = ResourceDescription.Texture2D(Format.R8G8B8A8_UNorm, (uint)Math.Max(1, width), (uint)Math.Max(1, height), 1, 1, 1, 0, ResourceFlags.AllowRenderTarget | ResourceFlags.AllowUnorderedAccess);
 			ID3D12Resource raster = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, texture, ResourceStates.RenderTarget, new ClearValue(Format.R8G8B8A8_UNorm, new Vortice.Mathematics.Color4(0f, 0f, 0f, 0f)));
 			ID3D12Resource flow = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, texture, ResourceStates.UnorderedAccess, null);
+			ID3D12Resource temp = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, texture, ResourceStates.UnorderedAccess, null);
 			clusterOfRoot[group.Key] = _inlandClusters.Count;
-			_inlandClusters.Add(new InlandCluster { Origin = origin, Width = Math.Max(1, width), Height = Math.Max(1, height), Raster = raster, Flow = flow });
+			_inlandClusters.Add(new InlandCluster { Origin = origin, Width = Math.Max(1, width), Height = Math.Max(1, height), Raster = raster, Flow = flow, Temp = temp });
 		}
 		for (int i = 0; i < rivers.Count; i++)
 		{
 			rivers[i].Cluster = clusterOfRoot[Find(i)];
 		}
 
-		static bool SquaresOverlap(InlandObject a, InlandObject b)
-		{
-			foreach (WaterKnot p in a.Points)
-			{
-				float ha = p.Width!.Value * 0.5f;
-				foreach (WaterKnot q in b.Points)
-				{
-					float hb = q.Width!.Value * 0.5f;
-					if (MathF.Abs(p.Position.X - q.Position.X) <= ha + hb && MathF.Abs(p.Position.Z - q.Position.Z) <= ha + hb)
-					{
-						return true;
-					}
-				}
-			}
-			return false;
-		}
 	}
 
 	/// <summary>The engine textures psRiver/psLake read that no viewer pass uploads: cNoiseTex and the duckweed pair.</summary>
@@ -1054,21 +1087,28 @@ public sealed partial class Dx12Viewer
 			_commandList.ResourceBarrierTransition(cluster.Raster, ResourceStates.RenderTarget, ResourceStates.CopySource);
 			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.UnorderedAccess, ResourceStates.CopyDest);
 			_commandList.CopyResource(cluster.Flow, cluster.Raster);
-			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.CopyDest, ResourceStates.UnorderedAccess);
 			_commandList.ResourceBarrierTransition(cluster.Raster, ResourceStates.CopySource, ResourceStates.NonPixelShaderResource);
-			DispatchDilate(cluster, increment);
+			// sub_141e41340: ExpandFlow reads the cluster texture and writes "InlandWater_TempFlowTex" (functor 0x145202fc8),
+			// then Dilate reads TempFlowTex and writes the cluster texture (functor 0x145203000). Dilate returns on covered
+			// texels, so those keep the raster; the rim is dilated from the expanded map.
+			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.CopyDest, ResourceStates.NonPixelShaderResource);
+			DispatchFlowCompute(_inlandExpand!, cluster, source: cluster.Flow, destination: cluster.Temp, increment);
+			_commandList.ResourceBarrierTransition(cluster.Temp, ResourceStates.UnorderedAccess, ResourceStates.NonPixelShaderResource);
+			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+			DispatchFlowCompute(_inlandDilate!, cluster, source: cluster.Temp, destination: cluster.Flow, increment);
+			_commandList.ResourceBarrierTransition(cluster.Temp, ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
 			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.UnorderedAccess, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource);
 		}
-		Console.WriteLine($"shipped  inland: {_inlandClusters.Count} flow map(s) built on the GPU (vsClusterFlow/psClusterFlow, then one csDilateFlow; no csExpandFlow, as the dumped engine map shows)");
+		Console.WriteLine($"shipped  inland: {_inlandClusters.Count} flow map(s) built on the GPU (vsClusterFlow/psClusterFlow, then csExpandFlow -> TempFlowTex and csDilateFlow -> cluster texture, as sub_141e41340)");
 	}
 
-	private void DispatchDilate(InlandCluster cluster, uint increment)
+	private void DispatchFlowCompute(FlowCompute pass, InlandCluster cluster, ID3D12Resource source, ID3D12Resource destination, uint increment)
 	{
 		CpuDescriptorHandle start = _inlandHeap!.GetCPUDescriptorHandleForHeapStart();
 		GpuDescriptorHandle gpu = _inlandHeap.GetGPUDescriptorHandleForHeapStart();
-		_commandList.SetComputeRootSignature(_inlandDilateRoot);
-		_commandList.SetPipelineState(_inlandDilatePipeline!);
-		FxoTechnique technique = _inlandDilateTechnique!;
+		_commandList.SetComputeRootSignature(pass.Root);
+		_commandList.SetPipelineState(pass.Pipeline);
+		FxoTechnique technique = pass.Technique;
 		for (int p = 0; p < technique.Parameters.Count; p++)
 		{
 			FxoRootParameter parameter = technique.Parameters[p];
@@ -1080,24 +1120,24 @@ public sealed partial class Dx12Viewer
 					for (uint i = 0; i < range.Count; i++)
 					{
 						string kind = RangeClass(range.Type);
-						string? name = NameFor(_inlandDilateNames!, 0, kind, range.Space, range.BaseRegister + i);
+						string? name = NameFor(pass.Names, 0, kind, range.Space, range.BaseRegister + i);
 						CpuDescriptorHandle handle = Handle(start, increment, _inlandSlotCursor++);
 						if (name == "cExpandFlowSrc")
 						{
-							ShippedSrv(handle, cluster.Raster);
+							ShippedSrv(handle, source);
 						}
 						else if (name == "cExpandFlowDst")
 						{
-							_device.CreateUnorderedAccessView(cluster.Flow, null, new UnorderedAccessViewDescription { Format = Format.R8G8B8A8_UNorm, ViewDimension = UnorderedAccessViewDimension.Texture2D }, handle);
+							_device.CreateUnorderedAccessView(destination, null, new UnorderedAccessViewDescription { Format = Format.R8G8B8A8_UNorm, ViewDimension = UnorderedAccessViewDimension.Texture2D }, handle);
 						}
 						else if (kind == "uav")
 						{
-							ReportInlandUnbound(name ?? "(unnamed UAV)", "csDilateFlow names a UAV the viewer does not provide");
-							_device.CreateUnorderedAccessView(cluster.Flow, null, new UnorderedAccessViewDescription { Format = Format.R8G8B8A8_UNorm, ViewDimension = UnorderedAccessViewDimension.Texture2D }, handle);
+							ReportInlandUnbound(name ?? "(unnamed UAV)", $"{pass.Name} names a UAV the viewer does not provide");
+							_device.CreateUnorderedAccessView(destination, null, new UnorderedAccessViewDescription { Format = Format.R8G8B8A8_UNorm, ViewDimension = UnorderedAccessViewDimension.Texture2D }, handle);
 						}
 						else
 						{
-							ReportInlandUnbound(name ?? $"(unnamed {kind})", "csDilateFlow names a resource the viewer does not provide");
+							ReportInlandUnbound(name ?? $"(unnamed {kind})", $"{pass.Name} names a resource the viewer does not provide");
 							WriteNullTexture2DSrv(handle);
 						}
 					}
@@ -1236,38 +1276,48 @@ public sealed partial class Dx12Viewer
 		_commandList.IASetIndexBuffer(_inlandIndices!.GPUVirtualAddress, (uint)Math.Max(4, _inlandObjects.Sum(item => item.IndexCount) * 4), Format.R32_UInt);
 		int frame = _frameIndex;
 		int rivers = 0, lakes = 0;
-		for (int o = 0; o < _inlandObjects.Count; o++)
+		// sub_141e42910: one list per inland type, drawn in the technique table's order (.rdata 0x145208c10, sub_141e42270:
+		// lakes, then rivers), and inside a list the technique's PASS loop (sub_141cdd240 at 0x141e42ab9) is the outer loop:
+		// every object draws pass 0 before any object draws pass 1. For rivers that means all clear-depth draws, then all
+		// psRiver draws - a later river's clear-depth never erases an earlier river's depth (PROVEN, inland audit item 2).
+		if (_inlandLake != null)
 		{
-			InlandObject item = _inlandObjects[o];
-			if (item.VertexCount == 0)
+			_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
+			_commandList.SetGraphicsRootSignature(_inlandLake.Root);
+			_commandList.SetPipelineState(_inlandLake.Pipeline);
+			_commandList.OMSetStencilRef(_inlandLake.StencilRef);
+			for (int o = 0; o < _inlandObjects.Count; o++)
 			{
-				continue;
-			}
-			if (item.Lake)
-			{
-				if (_inlandLake == null || item.IndexCount == 0)
+				InlandObject item = _inlandObjects[o];
+				if (!item.Lake || item.VertexCount == 0 || item.IndexCount == 0)
 				{
 					continue;
 				}
-				_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
-				_commandList.SetGraphicsRootSignature(_inlandLake.Root);
-				_commandList.SetPipelineState(_inlandLake.Pipeline);
-				_commandList.OMSetStencilRef(_inlandLake.StencilRef);
 				BindInlandRoot(_inlandLake, frame, Math.Max(0, item.Cluster), o);
 				_commandList.DrawIndexedInstanced((uint)item.IndexCount, 1, (uint)item.FirstIndex, 0, 0);
 				lakes++;
-				continue;
 			}
-			_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleStrip);
-			foreach (InlandPass pass in new[] { _inlandClearDepth!, _inlandRiver! })
+		}
+		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleStrip);
+		foreach (InlandPass pass in new[] { _inlandClearDepth!, _inlandRiver! })
+		{
+			_commandList.SetGraphicsRootSignature(pass.Root);
+			_commandList.SetPipelineState(pass.Pipeline);
+			_commandList.OMSetStencilRef(pass.StencilRef);
+			for (int o = 0; o < _inlandObjects.Count; o++)
 			{
-				_commandList.SetGraphicsRootSignature(pass.Root);
-				_commandList.SetPipelineState(pass.Pipeline);
-				_commandList.OMSetStencilRef(pass.StencilRef);
+				InlandObject item = _inlandObjects[o];
+				if (item.Lake || item.VertexCount == 0)
+				{
+					continue;
+				}
 				BindInlandRoot(pass, frame, item.Cluster, o);
 				_commandList.DrawInstanced((uint)item.VertexCount, 1, (uint)item.FirstVertex, 0);
+				if (pass == _inlandRiver)
+				{
+					rivers++;
+				}
 			}
-			rivers++;
 		}
 		RestoreViewerRoot();
 		double now = _overlayClock.Elapsed.TotalSeconds;
@@ -1376,10 +1426,12 @@ public sealed partial class Dx12Viewer
 			pass?.Pipeline.Dispose();
 			pass?.Root.Dispose();
 		}
-		_inlandDilatePipeline?.Dispose();
+		_inlandDilate?.Pipeline.Dispose();
+		_inlandExpand?.Pipeline.Dispose();
 		DisposeShippedSkyCube();
 		DisposeShippedInlandSsr();
-		_inlandDilateRoot?.Dispose();
+		_inlandDilate?.Root.Dispose();
+		_inlandExpand?.Root.Dispose();
 		_inlandHeap?.Dispose();
 		DisposeShippedWaterEffects();
 		_inlandRtvHeap?.Dispose();
@@ -1395,6 +1447,7 @@ public sealed partial class Dx12Viewer
 		{
 			cluster.Raster.Dispose();
 			cluster.Flow.Dispose();
+			cluster.Temp.Dispose();
 		}
 	}
 

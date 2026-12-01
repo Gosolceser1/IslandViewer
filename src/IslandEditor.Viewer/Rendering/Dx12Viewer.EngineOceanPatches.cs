@@ -333,8 +333,9 @@ public sealed partial class Dx12Viewer
 		// positive vertex = outside); outside -> the record is not appended (-1). The land test before it is AllLand.
 		bool Visible(float px, float pz, float s)
 		{
-			Vector3 min = new(px - OceanPatchPad, sea - 1f, pz - OceanPatchPad);
-			Vector3 max = new(px + s - 1f + OceanPatchPad, sea + 1f, pz + s - 1f + OceanPatchPad);
+			// y range [0x14550e1b0] .. imm32 at 0x141ec7134, edge x + s - [0x14550d868] (OceanEngineValues).
+			Vector3 min = new(px - OceanPatchPad, sea + engine.BoxMinY, pz - OceanPatchPad);
+			Vector3 max = new(px + s - engine.EdgeInset + OceanPatchPad, sea + engine.BoxMaxY, pz + s - engine.EdgeInset + OceanPatchPad);
 			foreach (Vector4 p in planes)
 			{
 				float d = (p.X * (p.X > 0f ? max.X : min.X)) + (p.Y * (p.Y > 0f ? max.Y : min.Y)) + (p.Z * (p.Z > 0f ? max.Z : min.Z)) + p.W;
@@ -354,16 +355,21 @@ public sealed partial class Dx12Viewer
 			{
 				return false;
 			}
-			// Grid level: node +0x20 = log2(c) - 3 with c = size floored to a power of two, clamped 8..128 (sub_141e42170);
-			// the cull reads entry max(0, that - 1), so the cell is 8 << max(0, log2(c) - 4).
-			int c = Math.Clamp((int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)Math.Max(1f, s)), 8, 128);
-			if (c > s && c > 8)
+			// Grid level: node +0x20 as the engine's own sub_141e42170 computes it (run from the exe, OceanNodeGridLevel);
+			// the cull reads entry max(0, +0x20 - 1) (`dec ecx` 0x141ec6faa, cmovg against 0).
+			if (OceanNodeGridLevel.For(s) is not int nodeLevel)
 			{
-				c >>= 1;
+				return false;
 			}
-			int level = Math.Max(0, System.Numerics.BitOperations.Log2((uint)c) - 4);
-			float cx = px + (s * 0.5f), cz = pz + (s * 0.5f), x2 = px + s - 1f, z2 = pz + s - 1f;
+			int level = Math.Max(0, nodeLevel - engine.CullEntryDecrement);
+			float cx = px + (s * engine.Half), cz = pz + (s * engine.Half), x2 = px + s - engine.EdgeInset, z2 = pz + s - engine.EdgeInset;
 			ReadOnlySpan<(float X, float Z)> points = [(cx, cz), (px, pz), (x2, z2), (px, z2), (x2, pz), (px, cz), (x2, cz), (cx, pz), (cx, z2)];
+			if (points.Length != engine.CullPoints)
+			{
+				// The engine's loop bound (cmp esi, imm8 at 0x141ec70bb) must match the sample set built here.
+				IslandEditor.Core.Logging.Log.NotFound("NF-OCEAN-CULL", "ocean.cull.points", $"engine ocean: the cull samples {engine.CullPoints} points (0x141ec70bb) but the viewer builds {points.Length}; land cull skipped");
+				return false;
+			}
 			foreach ((float x, float z) in points)
 			{
 				if (waterGrid.KeepsOcean(level, x, z))
@@ -390,19 +396,21 @@ public sealed partial class Dx12Viewer
 			int c0 = -1, c1 = -1, c2 = -1, c3 = -1;
 			if (error > OceanSplitThreshold && s > OceanMinPatch)
 			{
-				float h = s * 0.5f;
+				float h = s * engine.Half; // sub_141ec7a50: child size = size x [0x14550d700] (0x141ec7b46)
 				c0 = Subdivide(px, pz, h);
 				c1 = Subdivide(px + h, pz, h);
 				c2 = Subdivide(px + h, pz + h, h);
 				c3 = Subdivide(px, pz + h, h);
 			}
 			int level = 0;
-			while (level < _oceanLevels - 1 && !(error > OceanSplitThreshold))
+			// sub_141ec7a50 0x141ec7c84..0x141ec7d57: up to levels + disp8(lea edx,[r8-1]) steps, error x [0x14550dbec] each,
+			// then cmovge to levels + disp8(lea eax,[r8-2]).
+			while (level < _oceanLevels + engine.LevelLoopOffset && !(error > OceanSplitThreshold))
 			{
 				level++;
-				error *= 4f;
+				error *= engine.LevelErrorStep;
 			}
-			level = Math.Max(0, Math.Min(level, _oceanLevels - 2));
+			level = Math.Min(level, _oceanLevels + engine.LevelClampOffset);
 			_oceanNodes.Add(new OceanNode(px, pz, s, level, c0, c1, c2, c3));
 			return _oceanNodes.Count - 1;
 		}

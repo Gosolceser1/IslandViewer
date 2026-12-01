@@ -382,7 +382,10 @@ public sealed partial class Dx12Viewer
 			VertexShader = terrainVs,
 			PixelShader = terrainPs,
 			BlendState = BlendDescription.Opaque,
-			RasterizerState = RasterizerDescription.CullNone,
+			// terrain.fxh:1984 sbTerrain (TerrainDefault block 0) sets no CullMode, so the engine default applies: CCW =
+			// back faces culled (ShippedPipelines default Cull 3 -> CullMode.Back). The viewer drew CullNone, which showed
+			// the terrain's underside - and the mirrored reflection camera sees exactly that underside.
+			RasterizerState = new RasterizerDescription(CullMode.Back, FillMode.Solid),
 			DepthStencilState = DepthStencilDescription.Default,
 			InputLayout = new InputLayoutDescription(terrainElements),
 			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
@@ -401,6 +404,9 @@ public sealed partial class Dx12Viewer
 		{
 			GraphicsPipelineStateDescription reflectionDescription = terrainDescription;
 			reflectionDescription.SampleDescription = new SampleDescription(1, 0);
+			// terrain.fxh:2033 TerrainReflectionSimple/Detailed block 0 = sbTerrainReflectionCW: CullMode = CW. The mirror
+			// (det -1) flips the winding, so the engine culls the other face: the terrain's underside never reaches the map.
+			reflectionDescription.RasterizerState = new RasterizerDescription(CullMode.Front, FillMode.Solid);
 			reflectionDescription.DepthStencilFormat = ReflectionPass.DepthFormat;
 			_reflectionTerrainPipeline = _device.CreateGraphicsPipelineState(reflectionDescription);
 		}

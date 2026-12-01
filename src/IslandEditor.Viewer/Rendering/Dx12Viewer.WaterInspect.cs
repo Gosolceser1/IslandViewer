@@ -173,8 +173,8 @@ public sealed partial class Dx12Viewer
 		}
 
 		// Ocean: the engine quadtree's leaf patches drawn this frame (Dx12Viewer.EngineOceanPatches, sub_141ec7a50); the
-		// undisplaced surface is the sea plane (cMtxOceanLocal scales y by 0, cMtxOceanWorld translates to the sea level).
-		float seaLevel = GameProfiles.Anno1800.Engine.SeaLevelWorldMetres;
+		// undisplaced surface is the sea plane (cMtxOceanLocal scales y by 0; cMtxOceanWorld keeps the identity translation y [0x145e64ec4], sub_141d1aa10).
+		float seaLevel = IslandEditor.Core.Games.EngineConstant.Float(0x145e64ec4, "OceanWorldTranslationY");
 		if (EngineOceanActive && _oceanPatches.Count > 0 && WaterRay.HorizontalPlane(origin, direction, seaLevel, out float sea) && sea < nearest)
 		{
 			Vector3 p = origin + direction * sea;
@@ -705,7 +705,7 @@ public sealed partial class Dx12Viewer
 		{
 			entries.Add(Error("leaf patch", "the engine ocean drew no leaf under this point this frame", "draw"));
 		}
-		entries.Add(Note("height", $"undisplaced surface y = {N(GameProfiles.Anno1800.Engine.SeaLevelWorldMetres)} (cMtxOceanLocal scales y by 0, cMtxOceanWorld translates to the sea level)"));
+		entries.Add(Note("height", $"undisplaced surface y = {N(IslandEditor.Core.Games.EngineConstant.Float(0x145e64ec4, "OceanWorldTranslationY"))} (cMtxOceanLocal scales y by 0; cMtxOceanWorld keeps the identity translation y [0x145e64ec4], sub_141d1aa10)"));
 
 		entries.Add(InfoEntry.Section("AMBIENT WATER"));
 		if (_waterPlane is { } plane)

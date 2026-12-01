@@ -92,6 +92,8 @@ internal static partial class Program
 		Log.Info("quality.gamma", $"quality  gamma {gamma:0.###} from engine.ini gives cGammaAdjust {Dx12Viewer.GammaAdjust:0.####}");
 		TextureQuality.Apply(options.TextureTier ?? preset?.Texture); // before the island load decodes any texture
 		TerrainQuality.Apply(options.TerrainTier ?? preset?.Terrain);
+		IslandStage.Current = options.Stage; // before the placements resolve: decides which objects the game hides are drawn
+		Log.Info("island.stage", $"island   stage '{IslandStage.CurrentLabel}' (--stage {IslandStage.Value(IslandStage.Current)}; Options > Island stage)");
 		AntiAliasing.Requested = options.MsaaSamples ?? iniSamples;
 		// A run with nobody at the screen has no loading window: the interactive viewer is the only
 		// caller that shows one. DPI awareness is already set in Main, before the launch picker.
@@ -121,11 +123,27 @@ internal static partial class Program
 				{
 					// Island index + island documents; a named stage so reader changes are measured on
 					// one log line (report.md / run summary "load.session").
-					using (Log.Time("load.session"))
+					// File > Open Island switches in place: the renderer returns with a pending island, the same
+					// archives resolve it, and the same window shows it (Win32Window.TakePendingIsland).
+					Options current = options;
+					while (true)
 					{
-						session.Resolve(options.Island);
+						using (Log.Time("load.session"))
+						{
+							session.Resolve(current.Island);
+						}
+						int exit = RunSession(session, current, gameFolder, defaultedGame);
+						if (Win32Window.TakePendingIsland() is not { } next)
+						{
+							return exit;
+						}
+						Console.WriteLine($"island   switching in place to {next} (same process and window, new renderer and device)");
+						current = current with { Island = next };
+						if (interactive)
+						{
+							LoadingScreen.Show(session.Source, session.Profile);
+						}
 					}
-					return RunSession(session, options, gameFolder, defaultedGame);
 				}
 				finally
 				{

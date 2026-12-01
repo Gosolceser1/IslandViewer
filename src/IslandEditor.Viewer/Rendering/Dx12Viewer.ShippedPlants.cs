@@ -601,7 +601,7 @@ public sealed partial class Dx12Viewer
 	/// the slots only the terrain effects read: t13 cTerrainGritTex, t14 cGritDiffuseTex, t17/t18 cPrefilteredSpecularCube0/1,
 	/// t21 cPrefilteredBRDF (constants.fxh). The plant tables keep their earlier content.
 	/// </summary>
-	private void WriteShippedGlobalTables(CpuDescriptorHandle start, int clearSlots, bool terrain)
+	private void WriteShippedGlobalTables(CpuDescriptorHandle start, int clearSlots, bool terrain, ID3D12Resource? frameBuffer = null)
 	{
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		for (int slot = 0; slot < clearSlots; slot++)
@@ -611,7 +611,7 @@ public sealed partial class Dx12Viewer
 		for (int frame = 0; frame < FrameCount; frame++)
 		{
 			int baseSlot = frame * ShippedGlobalSlots;
-			ulong address = _shippedFrameConstants!.GPUVirtualAddress + (ulong)(frame * _shippedFrameBytes);
+			ulong address = (frameBuffer ?? _shippedFrameConstants!).GPUVirtualAddress + (ulong)(frame * _shippedFrameBytes);
 			foreach ((int register, int offset, int size) in new[] { (0, 0, 1024), (1, 1024, 1024), (2, 2048, 256), (3, 2304, 512) })
 			{
 				_device.CreateConstantBufferView(new ConstantBufferViewDescription(address + (ulong)offset, (uint)size), Handle(start, increment, baseSlot + register));
@@ -756,7 +756,7 @@ public sealed partial class Dx12Viewer
 
 	private float? _shippedFrameClock;
 
-	private void WriteShippedFrame(Span<byte> frame, float aspect, Matrix4x4 viewProjection)
+	private void WriteShippedFrame(Span<byte> frame, float aspect, Matrix4x4 viewProjection, (Vector3 Eye, Vector3 Target, Matrix4x4 View)? cameraOverride = null)
 	{
 		IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers = _shippedFrameLayout!;
 		Span<byte> perFrame = frame[..1024];
@@ -840,7 +840,7 @@ public sealed partial class Dx12Viewer
 		// cPhysicalWaves (constants.fxh): the surf simulation window the surface maps a world position into
 		// (functions_water.fxh ComputePhysicalWaves: (pos.xz - xy) * zw). It must be the same window the
 		// csPhysicalWaves dispatch uses (cbWaterPhysicalWaves.cSettings0/1), so both call one helper.
-		Vector2 surfWindow = OceanSurfWindowOrigin();
+		Vector2 surfWindow = OceanSurfStateOrigin;
 		Set(buffers, "cbPerFrame", perFrame, "cPhysicalWaves", surfWindow.X, surfWindow.Y, 1f / OceanSurfWindowMetres, 1f / OceanSurfWindowMetres);
 		// cWaterQuality (constants.fxh:205) lerps POLLUTED_WATER_COLOR/ABSORPTION -> the region's water: 1 in every
 		// Anno 1800 capture (anno-editor-trunk FRAME.md:822, "gameplay: 1 (clean)"). The cbPerFrame filler sub_141e678a0 writes it
@@ -868,18 +868,19 @@ public sealed partial class Dx12Viewer
 		Set(buffers, "cbPerFrame", perFrame, "cInvGammaAdjusted", GammaAdjust / 2.2f);
 		SetMatrix(buffers, "cbPerFrame", perFrame, "cMtxEnvironmentRotation", Matrix4x4.CreateRotationY(_environmentRotation));
 
-		Vector3 eye = _camera.Position;
-		Vector3 zAxis = Vector3.Normalize(_camera.Target - eye);
+		Vector3 eye = cameraOverride?.Eye ?? _camera.Position;
+		Vector3 lookAt = cameraOverride?.Target ?? _camera.Target;
+		Vector3 zAxis = Vector3.Normalize(lookAt - eye);
 		Vector3 xAxis = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, zAxis));
 		Vector3 yAxis = Vector3.Cross(zAxis, xAxis);
-		Matrix4x4 view = new(
+		Matrix4x4 view = cameraOverride?.View ?? new(
 			xAxis.X, yAxis.X, zAxis.X, 0f,
 			xAxis.Y, yAxis.Y, zAxis.Y, 0f,
 			xAxis.Z, yAxis.Z, zAxis.Z, 0f,
 			-Vector3.Dot(eye, xAxis), -Vector3.Dot(eye, yAxis), -Vector3.Dot(eye, zAxis), 1f);
 		Set(buffers, "cbCamera", camera, "cCamPosition", eye.X, eye.Y, eye.Z, 1f);
 		// The probe fade is measured from this point (functions_lighting_base.fxh:212).
-		Set(buffers, "cbCamera", camera, "cCamLookAt", _camera.Target.X, _camera.Target.Y, _camera.Target.Z, 1f);
+		Set(buffers, "cbCamera", camera, "cCamLookAt", lookAt.X, lookAt.Y, lookAt.Z, 1f);
 		SetMatrix(buffers, "cbCamera", camera, "cMtxView", view);
 		SetMatrix(buffers, "cbCamera", camera, "cMtxViewProj", viewProjection);
 		// The inverse view and the projection pair the volume-line VS (GetVertexDataForLineSegment,

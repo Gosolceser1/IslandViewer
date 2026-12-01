@@ -98,6 +98,29 @@ public sealed partial class Dx12Viewer
 		return true;
 	}
 
+	/// <summary>
+	/// Axis-aligned box against the six inside-positive world planes: outside when the box's farthest corner
+	/// along a plane normal is behind that plane. <c>sub_141de21d0</c> tests each terrain node's box this way
+	/// against the main, shadow and reflection frusta; the viewer's planes are inside-positive, so a negative
+	/// farthest-corner distance is "outside".
+	/// </summary>
+	private static bool BoxInFrustum(ReadOnlySpan<Vector4> planes, Vector3 lo, Vector3 hi)
+	{
+		Vector3 centre = (lo + hi) * 0.5f;
+		Vector3 extents = (hi - lo) * 0.5f;
+		for (int i = 0; i < planes.Length; i++)
+		{
+			Vector4 plane = planes[i];
+			float distance = (plane.X * centre.X) + (plane.Y * centre.Y) + (plane.Z * centre.Z) + plane.W;
+			float radius = (MathF.Abs(plane.X) * extents.X) + (MathF.Abs(plane.Y) * extents.Y) + (MathF.Abs(plane.Z) * extents.Z);
+			if (distance + radius < 0f)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
 	internal static void WriteMatrix(Span<float> target, int offset, Matrix4x4 matrix)
 	{
 		target[offset + 0] = matrix.M11;
@@ -468,6 +491,8 @@ public sealed partial class Dx12Viewer
 		// (BeginTerrainTechniquePass / EndTerrainTechniquePass), so a set per phase is the faithful
 		// shape; the frame-level setup between sets stays in this method.
 		_shippedFrameSerial++;
+		// The surf step and its window are decided before any pass writes this frame's shared block (cPhysicalWaves).
+		UpdateOceanSurfStep(_frameIndex);
 		TechniqueSet setup = new("frame.setup");
 		setup.Add(new DelegatePass("shadow", () =>
 		{

@@ -62,7 +62,7 @@ public static class EngineModelResolver
 		if (path.EndsWith(".brp", StringComparison.OrdinalIgnoreCase))
 		{
 			// The kind 0 request of a declared .brp goes to the text prop loader 0x141f04220, which finds no Prop root in the
-			// FileDB bytes and reads no MeshFileName (docs/anno1800/engine/ANNO1800-PROP-DOCUMENT-LOADERS.md, INFERRED);
+			// FileDB bytes and reads no MeshFileName (docs/anno1800/engine/ANNO1800-FILE-TYPE-ENGINE-MAP.md section 5, INFERRED);
 			// kind 1 parses it as FileDB (ProbeGrid, LowPolyData only).
 			bool ships = exists(path);
 			return new ModelResolution(requested, ships ? ModelResolutionStatus.CompanionOnly : ModelResolutionStatus.Missing, ships ? path : null, path, ships,

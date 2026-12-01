@@ -37,10 +37,25 @@ public sealed partial class Dx12Viewer
 	/// <summary>Physical-wave map edge N (texels) from the Water option: <see cref="WaterQuality.PhysicalWavesMapSize"/>.</summary>
 	private static int OceanSurfEdge => WaterQuality.PhysicalWavesMapSize(WaterQuality.Tier);
 
-	/// <summary>World metres per texel: the window is N x 0.125 m (0x141ec5e50: cvtsi2ss of the target's width x 0.125, constant 0x14550d5ac).</summary>
-	private const float OceanSurfMetresPerTexel = 0.125f;
+	/// <summary>World metres per texel, read from Anno1800.exe: sub_141ec5e50 multiplies the target width by [0x14550d5ac] (0x141ec6199).</summary>
+	private static float OceanSurfMetresPerTexel => IslandEditor.Core.Games.EngineConstant.Float(0x14550d5ac, "SurfMetresPerTexel");
 
-	/// <summary>The window's edge in world metres, N x 0.125.</summary>
+	/// <summary>The camera-height threshold and plane height of the window placement, [0x14550dc14] (0x141ec622d).</summary>
+	private static float OceanSurfPlaneHeight => IslandEditor.Core.Games.EngineConstant.Float(0x14550dc14, "SurfPlaneHeight");
+
+	/// <summary>The screen-centre ray's normalised Y must be below [0x14550e0e4] for the plane placement (0x141ec6240).</summary>
+	private static float OceanSurfRayYLimit => IslandEditor.Core.Games.EngineConstant.Float(0x14550e0e4, "SurfRayYLimit");
+
+	/// <summary>The half factor (W x [0x14550d700]) and the snap offset added after the floor (0x141ec62c1, 0x141ec6366).</summary>
+	private static float OceanSurfHalf => IslandEditor.Core.Games.EngineConstant.Float(0x14550d700, "SurfHalf");
+
+	/// <summary>The snap multiplier before floorf, [0x14550dc80] (0x141ec6316).</summary>
+	private static float OceanSurfSnapScale => IslandEditor.Core.Games.EngineConstant.Float(0x14550dc80, "SurfSnapScale");
+
+	/// <summary>cSettings1.zw numerator: [0x14550d868] / N (0x141ec63ed).</summary>
+	private static float OceanSurfTexelNumerator => IslandEditor.Core.Games.EngineConstant.Float(0x14550d868, "SurfTexelNumerator");
+
+	/// <summary>The window's edge in world metres, N x [0x14550d5ac].</summary>
 	private static float OceanSurfWindowMetres => OceanSurfEdge * OceanSurfMetresPerTexel;
 
 	private const string OceanSurfEffect = "data/shaders/fx/water_physical_waves.fx";
@@ -73,6 +88,13 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>The window origin and width of the last simulation step (pass +0x1a8 / +0x1b0); null before the first.</summary>
 	private Vector2? _oceanSurfPreviousOrigin;
+
+	/// <summary>
+	/// The window the current surf state was simulated in (the last step's origin). The surface maps world positions into
+	/// the state through cbPerFrame.cPhysicalWaves (functions_water.fxh ComputePhysicalWaves), so it must use the state's own
+	/// window, not the live camera window, or the foam slides against the waves between steps.
+	/// </summary>
+	internal Vector2 OceanSurfStateOrigin => _oceanSurfPreviousOrigin ?? OceanSurfWindowOrigin();
 	private float _oceanSurfPreviousWidth;
 
 	/// <summary>
@@ -80,18 +102,21 @@ public sealed partial class Dx12Viewer
 	/// forward F, and width W = N x 0.125 m, when P.y &gt; 5.0 (0x14550dc14) and the screen-centre ray's normalised
 	/// Y &lt; -0.26 (0x14550e0e4) the centre is where P + tF meets the plane y = 5.0, t = (5 - P.y) / F.y; otherwise
 	/// it is P.xz + F.xz x W/2. The corner is centre - W/2, snapped as floor(v x 8) x 0.125 + 0.5.
-	/// INFERRED: the screen-centre ray (the engine unprojects NDC (0,0,0) and (0,0,1)) is the camera forward for the
-	/// viewer's symmetric projection.
+	/// The intersection and the fallback use the camera's own eye ([cam+0x10], [cam+0x14] height, [cam+0x18]) and stored
+	/// direction ([cam+0x38..+0x40]) - 0x141ec6251..0x141ec6312 - which are the viewer camera's position and forward. Only
+	/// the -0.26 test uses the unprojected screen-centre ray (NDC (0,0,0) -> (0,0,1) through the inverse view-projection,
+	/// 0x141ec5f2f..0x141ec6227); INFERRED: its normalised y equals forward.y for the viewer's symmetric projection.
 	/// </summary>
 	private Vector2 OceanSurfWindowOrigin()
 	{
 		Vector3 p = _camera.Position;
 		Vector3 f = _camera.Forward;
-		float half = OceanSurfWindowMetres * 0.5f;
+		float half = OceanSurfWindowMetres * OceanSurfHalf;
+		float plane = OceanSurfPlaneHeight;
 		float cx, cz;
-		if (p.Y > 5.0f && f.Y < -0.26f)
+		if (p.Y > plane && f.Y < OceanSurfRayYLimit)
 		{
-			float t = (5.0f - p.Y) / f.Y;
+			float t = (plane - p.Y) / f.Y;
 			cx = p.X + f.X * t;
 			cz = p.Z + f.Z * t;
 		}
@@ -100,7 +125,9 @@ public sealed partial class Dx12Viewer
 			cx = p.X + f.X * half;
 			cz = p.Z + f.Z * half;
 		}
-		return new Vector2(MathF.Floor((cx - half) * 8f) * 0.125f + 0.5f, MathF.Floor((cz - half) * 8f) * 0.125f + 0.5f);
+		// floorf(v x [0x14550dc80]) x [0x14550d5ac] + [0x14550d700] (0x141ec6316..0x141ec6372).
+		float snap = OceanSurfSnapScale, step = OceanSurfMetresPerTexel, offset = OceanSurfHalf;
+		return new Vector2((MathF.Floor((cx - half) * snap) * step) + offset, (MathF.Floor((cz - half) * snap) * step) + offset);
 	}
 
 	/// <summary>
@@ -191,7 +218,7 @@ public sealed partial class Dx12Viewer
 			_oceanSurfReady = true;
 			Console.WriteLine($"engine ocean: physical waves <- {Path.GetFileName(path)} ({pass!.ComputeShader}), {OceanSurfEdge}x{OceanSurfEdge} map over a {OceanSurfWindowMetres} m window (Water option -> settings+0xf8, 0x14f8dc270), {OceanSurfEdge / 8}x{OceanSurfEdge / 8} groups of 8x8 (PHYSWAVES_THREAD_GROUPS 8/8), 2 state + 2 normal map(s) ping-ponged by frame slot; root signature from the shipped .fxo ({technique.Parameters.Count} table(s), {tableSlots} descriptor(s) per frame), bindings by reflected name");
 			Log.Omission("RO-OCEAN-SURF", "ocean.surf.window",
-				$"engine ocean: physical-wave window per sub_141ec5e50 ({OceanSurfEdge} texels x 0.125 m, camera ray / plane y=5 origin, texel-offset scroll); INFERRED: the screen-centre ray is the camera forward; the target format engine enum 0x1b = RF_R16G16B16A16F (name->enum map sub_141eeb3a0, 0x141eeb819/0x141eeb833), created here as R16G16B16A16_Float; cbPerFrame.cPhysicalWaves.zw = 1/W follows the surface shader's mapping (its writer is not traced)");
+				$"engine ocean: physical-wave window per sub_141ec5e50 ({OceanSurfEdge} texels x {OceanSurfMetresPerTexel} m, camera ray / plane y={OceanSurfPlaneHeight} origin when the ray's Y < {OceanSurfRayYLimit}, snap floor(v x {OceanSurfSnapScale}) x {OceanSurfMetresPerTexel} + {OceanSurfHalf}, all read from Anno1800.exe); INFERRED: the screen-centre ray is the camera forward; the target format engine enum 0x1b = RF_R16G16B16A16F (name->enum map sub_141eeb3a0, 0x141eeb819/0x141eeb833), created here as R16G16B16A16_Float; cbPerFrame.cPhysicalWaves.zw = 1/W follows the surface shader's mapping (its writer is not traced)");
 		}
 		catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidOperationException)
 		{
@@ -401,22 +428,33 @@ public sealed partial class Dx12Viewer
 		_oceanSurfPreviousOrigin = origin;
 		_oceanSurfPreviousWidth = width;
 		SetFloats(block, 0, origin.X, origin.Y, width, width);
-		SetFloats(block, 16, shift.X, shift.Y, 1f / n, 1f / n);
+		float texel = OceanSurfTexelNumerator / n;
+		SetFloats(block, 16, shift.X, shift.Y, texel, texel);
 		EngineOceanConstants["cbWaterPhysicalWaves.cSettings0"] = $"{origin.X:0.###}, {origin.Y:0.###}, {width}, {width}";
-		EngineOceanConstants["cbWaterPhysicalWaves.cSettings1"] = $"{shift.X:0}, {shift.Y:0}, {1f / n:0.########}, {1f / n:0.########}";
+		EngineOceanConstants["cbWaterPhysicalWaves.cSettings1"] = $"{shift.X:0}, {shift.Y:0}, {texel:0.########}, {texel:0.########}";
 		_oceanSurfSettings.Unmap(0, null);
 	}
 
 	/// <summary>One simulation step: reads the previous state, writes the other parity's state + normals.</summary>
-	private void DispatchOceanSurf(int frame)
+	/// <summary>True when this frame's surf step was decided at frame start (the engine's +0x190 flag).</summary>
+	private bool _oceanSurfStepThisFrame;
+
+	/// <summary>
+	/// The CPU half of the surf step, run at the START of the frame, before any pass writes the shared per-frame block:
+	/// sub_141ec5410 decides the step (sets +0x190), and sub_141ec5e50 moves the window only when +0x190 is set (its
+	/// early-out at 0x141ec5e98). The surface maps the state through cbPerFrame.cPhysicalWaves, which every shipped pass
+	/// writes once per frame from <see cref="OceanSurfStateOrigin"/>; deciding the step after that write (as before) gave
+	/// the surface the previous step's window for the freshly stepped state on every step frame - the foam jumped by one
+	/// step of camera movement about every fifth frame and looked detached from the waves.
+	/// </summary>
+	private void UpdateOceanSurfStep(int frame)
 	{
+		_oceanSurfStepThisFrame = false;
 		if (!_oceanSurfReady || _oceanSurf == null || _oceanSurfHeap == null
 			|| _oceanSurfState0 == null || _oceanSurfState1 == null || _oceanSurfNormal0 == null || _oceanSurfNormal1 == null)
 		{
 			return;
 		}
-		// sub_141ec5e50 runs every frame (window, previous origin, cSettings), so the settings are written every frame.
-		WriteOceanSurfSettings(frame);
 		// sub_141ec5410: the simulation steps only when game time t ([[0x1462bc7d0]+0x4d60]+0x34 / 1000) has moved past the last
 		// step by more than [0x14550d508] (1/30 s) / N, N = [[0x1462bc5e0]+0x70] (1 from the ZDX ctor, MOV [rcx+0x70],1 at
 		// 0x141cd0df4); only then is +0x190 set so sub_141ec5540 dispatches. A paused or frozen clock never steps.
@@ -427,6 +465,19 @@ public sealed partial class Dx12Viewer
 		}
 		_oceanSurfLastStep = SceneSeconds;
 		_oceanSurfSteps++;
+		// The window move (cSettings1 offset) is measured against the window of the last STEP, and the state, its window and
+		// the offset change together on step frames only (sub_141ec5e50 runs only when +0x190 is set).
+		WriteOceanSurfSettings(frame);
+		_oceanSurfStepThisFrame = true;
+	}
+
+	private void DispatchOceanSurf(int frame)
+	{
+		if (!_oceanSurfStepThisFrame || _oceanSurf == null || _oceanSurfHeap == null
+			|| _oceanSurfState0 == null || _oceanSurfState1 == null || _oceanSurfNormal0 == null || _oceanSurfNormal1 == null)
+		{
+			return;
+		}
 		ID3D12Resource readState = frame == 0 ? _oceanSurfState0 : _oceanSurfState1;
 		ID3D12Resource readNormal = frame == 0 ? _oceanSurfNormal0 : _oceanSurfNormal1;
 		ID3D12Resource writeState = frame == 0 ? _oceanSurfState1 : _oceanSurfState0;

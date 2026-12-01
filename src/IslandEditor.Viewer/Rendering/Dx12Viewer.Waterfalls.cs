@@ -195,7 +195,7 @@ public sealed partial class Dx12Viewer
 		int shadowCount = scene.Emitters.Count(e => e.ReceiveShadows);
 		int boostCount = scene.Emitters.Count(e => e.ColorBoost > 1.0001f);
 		int softCount = scene.Emitters.Count(e => e.SoftParticles);
-		Console.WriteLine($"water    waterfall shading: night factor from cDayNight.y, {darkenCount} of {scene.Emitters.Count} emitter(s) set DarkenAtNight (colour *= 1 - night * 0.65), {boostCount} carry a material ColorBoost (pow(byte * 0.07, 2.1) + 1), {softCount} set SoftParticles (alpha fade applied)");
+		Console.WriteLine($"water    waterfall shading: night factor from cDayNight.y, {darkenCount} of {scene.Emitters.Count} emitter(s) set DarkenAtNight (colour *= 1 - night * 0.65), {boostCount} carry a material ColorBoost (sub_14f9c75a0: pow(byte x [0x14550dc58] / [0x14550dde8], [0x14550da78]) + [0x14550d868], read from the exe), {softCount} set SoftParticles (alpha fade applied)");
 		if (softCount > 0)
 		{
 			Log.Info("waterfall.softparticles",
@@ -240,7 +240,7 @@ public sealed partial class Dx12Viewer
 		}
 		int additiveCount = scene.Emitters.Count(e => e.Additive);
 		RenderTargetBlendDescription? additiveBlend = additiveCount > 0 ? ShippedParticleAdditiveBlend(additiveCount) : null;
-		_waterfallPass = new WaterfallPass(_device, _msaaSamples, positions.Count, scene.Emitters.Count, additiveBlend);
+		_waterfallPass = new WaterfallPass(_device, _msaaSamples, positions.Count, scene.Emitters.Count, additiveBlend, ShippedParticleAlphaBlend());
 		for (int i = 0; i < positions.Count; i++)
 		{
 			_waterfallPass.FormatFromTexture = textureFormats[i];

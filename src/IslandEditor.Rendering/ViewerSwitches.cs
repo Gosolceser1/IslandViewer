@@ -206,6 +206,9 @@ internal static class ViewerSwitches
 
 	public static bool WaterfallNoVolumeLine => One("ISLAND_WATERFALL_NO_VOLUMELINE");
 
+	/// <summary>Diagnostic A/B: keep quad waterfall streams on the viewer's own Waterfall.hlsl pass instead of the shipped vsParticle/psParticle.</summary>
+	public static bool WaterfallViewerQuads => One("ISLAND_WATERFALL_VIEWER_QUADS");
+
 	public static bool WaterfallOldScale => One("ISLAND_WATERFALL_OLD_SCALE");
 
 	/// <summary><c>ISLAND_WATERFALL_NODEPTH</c> disables the depth test, so the depth is on by default.</summary>

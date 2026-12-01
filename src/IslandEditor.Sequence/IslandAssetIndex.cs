@@ -271,18 +271,31 @@ public sealed class IslandAssetIndex
 			: record.OnlyVisibleInEditor == true ? $"Mesh/OnlyVisibleInEditor = 1 (asset; template {record.Template ?? "(none)"}, name '{record.Name}')"
 			: record.InitialVisibility == false ? $"Mesh/InitialVisibility = 0, invisible on map load (asset; template {record.Template ?? "(none)"}, name '{record.Name}')"
 			: null;
+		if (hidden != null && IslandStage.Draws(hidden.StartsWith("Mesh/OnlyVisibleInEditor", StringComparison.Ordinal)))
+		{
+			// The active island stage draws what the game hides here: resolve the graphic as for any object and
+			// carry the game's reason, so the ledger and the stage summary can say what was added.
+			IslandAssetResolution drawn = ResolveGraphic(placement, record);
+			return drawn with { HiddenInGame = hidden };
+		}
 		if (hidden != null)
 		{
 			return new IslandAssetResolution(
 				placement.Guid,
 				placement.Variation,
 				null,
-				$"asset mesh is not shown in a loaded session: {hidden}",
+				$"asset mesh is not shown in a loaded session: {hidden}; island stage '{IslandStage.CurrentLabel}' hides it",
 				NonGraphic: true,
 				Template: record.Template,
 				AssetName: record.Name,
 				ValuesSections: record.ValuesSections);
 		}
+		return ResolveGraphic(placement, record);
+	}
+
+	/// <summary>The graphic of a shipped record for one placement: Object/Variations entry Variation mod count.</summary>
+	private static IslandAssetResolution ResolveGraphic(AreaObjectPlacement placement, AssetRecord record)
+	{
 		IReadOnlyList<string> files = record.ConfigFiles;
 		if (files.Count == 0)
 		{
@@ -368,6 +381,12 @@ public sealed record IslandAssetResolution(
 	IReadOnlyList<string>? ValuesSections = null)
 {
 	public bool Resolved => ConfigPath != null;
+
+	/// <summary>
+	/// The game's reason for hiding this object in a running session (<c>Mesh/InitialVisibility 0</c> or
+	/// <c>Mesh/OnlyVisibleInEditor 1</c>) when the active <see cref="IslandStage"/> draws it anyway; null otherwise.
+	/// </summary>
+	public string? HiddenInGame { get; init; }
 
 	/// <summary>How many <c>Object/Variations</c> files the asset record names (0 when the record was not reached).</summary>
 	public int VariationCount { get; init; }

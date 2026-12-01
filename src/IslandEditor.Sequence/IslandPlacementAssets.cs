@@ -450,6 +450,9 @@ public static partial class IslandPlacementAssets
 		int colorAlphaNeutral = 0;
 		int malformedColor = 0;
 		int placementIndex = -1;
+		// Objects the game hides in a running session that the active IslandStage draws (InitialVisibility 0 /
+		// OnlyVisibleInEditor 1), counted per reason with examples for the stage summary.
+		Dictionary<string, (int Count, List<string> Examples)> stageDrawn = new(StringComparer.Ordinal);
 		foreach (AreaObjectPlacement placement in placements)
 		{
 			placementIndex++;
@@ -615,10 +618,22 @@ public static partial class IslandPlacementAssets
 				}
 			}
 			bool terrainDecalOnly = graphic.Meshes.Count == 0 && graphic.TerrainDecalCount > 0;
+			string stageNote = "";
+			if (resolution.HiddenInGame is { } hiddenInGame)
+			{
+				string kind = hiddenInGame.StartsWith("Mesh/OnlyVisibleInEditor", StringComparison.Ordinal) ? "OnlyVisibleInEditor 1" : "InitialVisibility 0";
+				(int count, List<string> examples) = stageDrawn.TryGetValue(kind, out var entry) ? entry : (0, new List<string>());
+				if (examples.Count < 6 && !examples.Contains(resolution.AssetName ?? placement.Guid!, StringComparer.Ordinal))
+				{
+					examples.Add(resolution.AssetName ?? placement.Guid!);
+				}
+				stageDrawn[kind] = (count + 1, examples);
+				stageNote = $"; drawn by island stage '{IslandStage.CurrentLabel}' although the game hides it: {hiddenInGame}";
+			}
 			Outcome("resolved", feedbackOnly ? "PL-FEEDBACK-OBJECT" : terrainDecalOnly ? "PL-DECAL-TERRAIN" : "PL-RESOLVED",
-				feedbackOnly ? "mesh-less config with a .fc: its actors are expanded"
+				(feedbackOnly ? "mesh-less config with a .fc: its actors are expanded"
 				: terrainDecalOnly ? $"decal-only config ({graphic.TerrainDecalCount} of {graphic.DecalCount} DECAL entr(ies) Type Terrain): the viewer draws it with the compiled decal_pbr variant"
-				: "graphic resolved");
+				: "graphic resolved") + stageNote);
 			(feedbackOnly ? feedbackPlacements! : instances).Add(new IslandPlacementInstance(
 				placement.Guid,
 				placement.Variation,
@@ -640,6 +655,10 @@ public static partial class IslandPlacementAssets
 				CurrentSequenceId = placement.CurrentSequenceId,
 			});
 		}
+		Console.WriteLine(stageDrawn.Count == 0
+			? $"island stage '{IslandStage.CurrentLabel}': no placement the game hides was drawn"
+			: $"island stage '{IslandStage.CurrentLabel}': drawn although the game hides them - "
+				+ string.Join("; ", stageDrawn.Select(pair => $"{pair.Value.Count} with {pair.Key} (e.g. {string.Join(", ", pair.Value.Examples)})")));
 		if (missingScale > 0 || malformedScale > 0 || missingOrientation > 0 || malformedOrientation > 0)
 		{
 			// An absent field is expected shipped data: the engine itself applies Floats.Scale ?? 1 and

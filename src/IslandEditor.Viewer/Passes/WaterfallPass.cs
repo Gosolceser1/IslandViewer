@@ -72,7 +72,7 @@ internal sealed class WaterfallPass : IDisposable
 		Quaternion Rotation,
 		float Scale);
 
-	public WaterfallPass(ID3D12Device device, int sampleCount, int streamCount, int emitterCount, RenderTargetBlendDescription? additiveBlend = null)
+	public WaterfallPass(ID3D12Device device, int sampleCount, int streamCount, int emitterCount, RenderTargetBlendDescription? additiveBlend = null, RenderTargetBlendDescription? alphaBlend = null)
 	{
 		_device = device;
 		RootSignature = CreateRootSignature(device);
@@ -82,9 +82,9 @@ internal sealed class WaterfallPass : IDisposable
 			RootSignature = RootSignature,
 			VertexShader = vertex,
 			PixelShader = pixel,
-			// sbParticleAlpha: standard alpha blend, depth test on, depth write off, cull none
-			// (ENGINE-WATERFALLS §6.2).
-			BlendState = new BlendDescription(Blend.SourceAlpha, Blend.InverseSourceAlpha, Blend.One, Blend.InverseSourceAlpha),
+			// sbParticleAlpha read from the shipped particle .fxo (ParticleDefault p0 slot 0); when this session cannot
+			// serve it, the previous typed blend is a PLACEHOLDER, reported below.
+			BlendState = AlphaBlendState(alphaBlend),
 			RasterizerState = RasterizerDescription.CullNone,
 			DepthStencilState = DepthStencilState(),
 			InputLayout = new InputLayoutDescription(),
@@ -440,6 +440,18 @@ internal sealed class WaterfallPass : IDisposable
 	}
 
 	/// <summary>Depth test on, depth write off, LESS_EQUAL - the shipped sbParticleAlpha state.</summary>
+	private static BlendDescription AlphaBlendState(RenderTargetBlendDescription? shipped)
+	{
+		if (shipped is { } read)
+		{
+			BlendDescription blend = BlendDescription.Opaque;
+			blend.RenderTarget[0] = read;
+			return blend;
+		}
+		Log.Omission(Placeholders.BoundCode, "waterfall.alpha.blend", "waterfall: sbParticleAlpha could not be read from a shipped particle .fxo in this session (NF-WATERFALL says why), so the alpha pass uses the PLACEHOLDER blend SrcAlpha/InvSrcAlpha, One/InvSrcAlpha (WaterfallPass.cs)");
+		return new BlendDescription(Blend.SourceAlpha, Blend.InverseSourceAlpha, Blend.One, Blend.InverseSourceAlpha);
+	}
+
 	private static DepthStencilDescription DepthStencilState()
 	{
 		DepthStencilDescription description = DepthStencilDescription.Default;

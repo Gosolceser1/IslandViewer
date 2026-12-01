@@ -10,6 +10,8 @@ namespace IslandEditor.Viewer;
 
 internal static class ViewerApp
 {
+	private static nint _retainedHwnd;
+
 	public static int Run(Options options, GameProfile profile, TerrainMesh terrain, TintAtlas? tint, WaterPlane? water = null, PropScene? props = null, Func<string, byte[]?>? textureReader = null, EngineCameraPreset? cameraPreset = null, IslandEditor.Viewer.Water.WaterfallScene? waterfalls = null)
 	{
 		// DPI awareness is set before the loading window (Program.RunViewer): the splash and the viewer
@@ -41,7 +43,9 @@ internal static class ViewerApp
 			// WPF D3DImage has no Win32 child window: the bridge presents the D3D12 frame itself.
 			return WpfViewerHost.Run(options, profile, terrain, tint, water, props, textureReader, cameraPreset);
 		}
-		nint hwnd = Win32Window.Create($"Island Viewer - {options.Island}", options.Width, options.Height, visible: false, useSavedSize: !options.ExplicitSize);
+		// An in-place island switch keeps the window: the next island's renderer draws into the same one.
+		nint hwnd = _retainedHwnd != nint.Zero ? _retainedHwnd : Win32Window.Create($"Island Viewer - {options.Island}", options.Width, options.Height, visible: false, useSavedSize: !options.ExplicitSize);
+		_retainedHwnd = nint.Zero;
 		try
 		{
 			// Headless screenshots must honour --size exactly; the window's client rect differs from
@@ -277,7 +281,15 @@ internal static class ViewerApp
 		}
 		finally
 		{
-			Win32Window.Destroy(hwnd);
+			if (Win32Window.SwitchPending && !headless)
+			{
+				_retainedHwnd = hwnd;
+				Win32Window.Detach();
+			}
+			else
+			{
+				Win32Window.Destroy(hwnd);
+			}
 		}
 	}
 

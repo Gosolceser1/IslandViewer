@@ -40,6 +40,10 @@ internal sealed class TracedGameDataSource(IGameDataSource inner) : IGameDataSou
 		{
 			byte[] bytes = read();
 			Log.LastRead = path;
+			if (op == "read")
+			{
+				LoadUse.MarkRead(path);
+			}
 			Log.Trace("data", op, "ok", path, bytes.Length, Stopwatch.GetElapsedTime(start).TotalMilliseconds, caller: caller);
 			return bytes;
 		}

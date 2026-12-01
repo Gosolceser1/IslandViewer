@@ -264,7 +264,9 @@ public sealed class TintAtlas
 				for (int pageX = minPageX; pageX <= maxPageX; pageX++)
 				{
 					string path = island.PageFolder + $"tintmaps/{level}/{pageX}x{pageZ}.dds";
-					if (!source.TryFind(path, out _))
+					// The viewer enumerates every page of the mesh rectangle (not a declared per-page list), so a page that is
+					// not in the archive is an expected-maybe-absent probe, not a failed engine request (GameDataProbe).
+					if (!source.Probe(path))
 					{
 						atlas.PagesMissing++;
 						int[] missStats = LevelStats(perLevel, level);
@@ -368,13 +370,14 @@ public sealed class TintAtlas
 		// Coverage of the ground the mesh actually covers, on the lattice a shipped page lives on.
 		// A cell no page covers is untinted (the exact identity), so this number is the honest answer
 		// to "how much of the island's tint is shipped and drawn".
+		int meshCells, tintedCells;
 		{
 			int meshCellX0 = Math.Clamp((int)MathF.Floor(mesh.Min.X / latticeSpan), 0, cellsX - 1);
 			int meshCellX1 = Math.Clamp((int)MathF.Floor(mesh.Max.X / latticeSpan), 0, cellsX - 1);
 			int meshCellZ0 = Math.Clamp((int)MathF.Floor(mesh.Min.Z / latticeSpan), 0, cellsZ - 1);
 			int meshCellZ1 = Math.Clamp((int)MathF.Floor(mesh.Max.Z / latticeSpan), 0, cellsZ - 1);
-			int meshCells = 0;
-			int tintedCells = 0;
+			meshCells = 0;
+			tintedCells = 0;
 			for (int bz = meshCellZ0; bz <= meshCellZ1; bz++)
 			{
 				for (int bx = meshCellX0; bx <= meshCellX1; bx++)
@@ -391,7 +394,13 @@ public sealed class TintAtlas
 				$"over the mesh bounds carry a drawn page ({100.0 * tintedCells / Math.Max(1, meshCells):0.#}%); " +
 				"the rest use the exact identity, because no level ships a page there");
 		}
-		if (atlas.PagesMissing > 0)
+		if (atlas.PagesMissing > 0 && tintedCells == meshCells)
+		{
+			// Every cell under the mesh has a shipped page at some level: the absent ones are only rectangle corners the
+			// viewer enumerated, not missing game data.
+			Log.Info("tint.pages.absent", $"tint     {atlas.PagesMissing} page(s) of the mesh rectangle are absent in the archive (probes), but every mesh cell is covered by a shipped page of some level - nothing is missing");
+		}
+		else if (atlas.PagesMissing > 0)
 		{
 			Log.NotFound(
 				"NF-TINT",

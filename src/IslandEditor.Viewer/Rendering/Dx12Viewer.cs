@@ -1732,6 +1732,8 @@ public sealed partial class Dx12Viewer : IDisposable
 
 	public void Dispose()
 	{
+		// Resolved-but-never-loaded files once the session ends (prop textures can stream in after the load end).
+		IslandEditor.Core.Logging.LoadUse.Report("at exit");
 		DisposeFrameCap();
 		long shutdownStarted = Environment.TickCount64;
 		long shutdownIdleMs = 0;

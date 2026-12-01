@@ -929,6 +929,10 @@ public sealed partial class PropScene
 		{
 			TextureMisses.Add($"{path} [{resolution.Status}] {resolution.Trace}");
 		}
+		else if (resolution.Path != null)
+		{
+			IslandEditor.Core.Logging.LoadUse.MarkResolved(resolution.Path, path);
+		}
 		return resolution.Path;
 	}
 

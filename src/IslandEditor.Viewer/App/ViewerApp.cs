@@ -188,6 +188,8 @@ internal static class ViewerApp
 				}
 				LoadProgress.Fraction(1);
 				LoadProgress.Finish();
+				// Resolved-but-never-loaded files at the end of the load (green resolve rows that no pass read).
+				IslandEditor.Core.Logging.LoadUse.Report("at load end");
 				LoadingScreen.Close();
 				if (!headless)
 				{

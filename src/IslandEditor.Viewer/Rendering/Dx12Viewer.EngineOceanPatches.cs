@@ -25,18 +25,10 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
-	private const float OceanMinPatch = 4096f * (1f / 256f);   // ocean params P[0] * P[1], .rdata 0x14550f780
-	private const float OceanSplitThreshold = 16f;
-	private const float OceanPatchPad = 1.4f;                  // ocean params P[2], sub_141d157b0 (0x3fb33333)             // CEngineSettings+0x100 after 0x14f8dc270
 	// Upload capacity of per-patch cbOceanFFTPerCall blocks per frame (viewer buffer size, not an engine cap):
 	// leaves past it are counted and printed, never silently dropped.
 	private const int OceanPatchCapacity = 4096;
 
-	// .rdata 0x145206bc0: 16 (u, v) sample points read by sub_141ec71b0 (0x141ec71c5 .. 0x141ec71d0 end 0x145206c4c).
-	private static readonly float[] OceanErrorSamples = Decode(
-		"0000000000000000000000000000803f0000803f000000000000803f0000803f0000003ffa7eaa3e0000803e83c02a3f0000403ff853e33d" +
-		"0000003ef853e33e0000203f022b473f0000c03ef853633e0000603f04560e3f0000803d8195633f0000103f508d173d0000a03ea470bd3e" +
-		"0000503f5839343f0000403e508d173e");
 
 	private readonly record struct OceanLeafPatch(float X, float Z, float Size, int Level, int SetIndex);
 
@@ -55,16 +47,6 @@ public sealed partial class Dx12Viewer
 	private int _oceanPatchesCulled;
 	private double _oceanPatchLogTime = double.NegativeInfinity;
 
-	private static float[] Decode(string hex)
-	{
-		byte[] bytes = Convert.FromHexString(hex);
-		float[] values = new float[bytes.Length / 4];
-		for (int i = 0; i < values.Length; i++)
-		{
-			values[i] = BitConverter.ToSingle(bytes, i * 4);
-		}
-		return values;
-	}
 
 	/// <summary>
 	/// The 81 stitched index sets per level of <c>sub_141ec29b0</c>: for level L (cL = cells &gt;&gt; L, L = 0..levels-2) and
@@ -238,6 +220,13 @@ public sealed partial class Dx12Viewer
 	{
 		_oceanPatches.Clear();
 		_oceanNodes.Clear();
+		// Every quadtree constant is read from the installed Anno1800.exe (Water/OceanEngineValues); none is typed in.
+		if (IslandEditor.Viewer.Water.OceanEngineValues.Current is not { } engine)
+		{
+			return (0f, 0f, 0f);
+		}
+		float OceanMinPatch = engine.MinPatch, OceanSplitThreshold = engine.SplitThreshold, OceanPatchPad = engine.PatchPad;
+		float[] OceanErrorSamples = engine.ErrorSamples;
 		uint count = Math.Max(1u, (uint)(int)(_camera.FarPlane / OceanMinPatch));
 		float size = BitOperations.RoundUpToPowerOf2(count) * OceanMinPatch;
 		float x = eye.X - (eye.X % OceanMinPatch) - (size * 0.5f);
@@ -352,7 +341,7 @@ public sealed partial class Dx12Viewer
 
 		float Error(float px, float pz, float s)
 		{
-			float r = s * 0.0078125f;
+			float r = s * engine.ErrorScale;
 			float k = r * r * projection.M11 * projection.M22;
 			float best = 0f;
 			for (int i = 0; i < OceanErrorSamples.Length; i += 2)
@@ -362,7 +351,7 @@ public sealed partial class Dx12Viewer
 				float d = (dx * dx) + (dz * dz) + (height * height);
 				best = MathF.Max(k / d, best);
 			}
-			return best * 0.25f;
+			return best * engine.ErrorFinal;
 		}
 	}
 }

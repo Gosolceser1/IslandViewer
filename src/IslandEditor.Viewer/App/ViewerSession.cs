@@ -65,6 +65,14 @@ internal sealed class ViewerSession : IDisposable
 		RdaFileSystemReader reader = index.OpenReader();
 		GameInstall install = GameInstall.Detect(gameFolder);
 		IslandEditor.Core.Logging.Log.TraceGame = install.Profile.Id.ToString();
+		// The engine's own constants are read from this install's executable at run time (GameExecutable), not typed in.
+		if (install.Profile.Id == GameId.Anno1800)
+		{
+			GameExecutable.Anno1800 = install.Executable != null ? GameExecutable.Open(install.Executable) : null;
+			Console.WriteLine(GameExecutable.Anno1800 is { } exe
+				? $"engine   constants are read from {exe.Path} (image base 0x{exe.ImageBase:x}) at run time"
+				: $"NOT FOUND engine executable: {install.Executable ?? "(none detected)"} - every exe-read engine constant reports NOT FOUND");
+		}
 		// The shipped prop-shader path (Dx12Viewer.CreateShippedPlants) needs the raw archive source for
 		// its path list and .fxo reads. It used to open the whole index again, which cost a second
 		// 1.6 s index build; it takes this one instead.

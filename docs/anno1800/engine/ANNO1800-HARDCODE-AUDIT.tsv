@@ -1,0 +1,831 @@
+file	line	class	name	value	evidence
+src/IslandEditor.Core/Common/ContentHash.cs	11	NONE	BufferBytes	1048576	
+src/IslandEditor.Core/Common/DeviceRecreateLoop.cs	7	NONE	Attempts	5	
+src/IslandEditor.Core/Common/DiagnosticsLog.cs	48	NONE	ErrorRingCapacity	256	
+src/IslandEditor.Core/Common/DiagnosticsRetention.cs	15	NONE	KeepSessions	8	
+src/IslandEditor.Core/Common/DiagnosticsRetention.cs	17	NONE	SizeCapBytes	256L * 1024 * 1024	
+src/IslandEditor.Core/Common/FallbackDiagnostics.cs	12	NONE	MaxListedTags	12	
+src/IslandEditor.Core/Common/GpuDeviceLoss.cs	9	NONE	DeviceRemoved	-2005270523	
+src/IslandEditor.Core/Common/GpuDeviceLoss.cs	11	NONE	DeviceHung	-2005270522	
+src/IslandEditor.Core/Common/GpuDeviceLoss.cs	13	NONE	DeviceReset	-2005270521	
+src/IslandEditor.Core/Common/GpuDeviceLoss.cs	15	NONE	DriverInternalError	-2005270496	
+src/IslandEditor.Core/Common/ReleaseGuard.cs	8	NONE	Live	0	
+src/IslandEditor.Core/Common/ReleaseGuard.cs	10	NONE	Requested	1	
+src/IslandEditor.Core/Common/ReleaseGuard.cs	12	NONE	Released	2	
+src/IslandEditor.Core/Common/StreamingLog.cs	24	NONE	MaxRecords	100000	
+src/IslandEditor.Core/Common/StreamingLog.cs	26	NONE	MaxQueuedRecords	16384	
+src/IslandEditor.Core/Common/StreamingLog.cs	28	NONE	MaxDictionaryEntries	20000	
+src/IslandEditor.Core/Common/StreamingLog.cs	30	NONE	WriterFlushInterval	64	
+src/IslandEditor.Core/Data/ActiveMapGridMaskCodec.cs	17	NONE	RootUnitsPerCell	8	
+src/IslandEditor.Core/Data/CoarseHeightSampler.cs	41	NONE	TexelsPerWorldUnit	2f	
+src/IslandEditor.Core/Data/CoarseHeightSampler.cs	44	NONE	WorldUnitsPerRawStep	1f / 256f	
+src/IslandEditor.Core/Data/CoarseHeightSampler.cs	47	NONE	MissingMapHeight	-12f	
+src/IslandEditor.Core/Data/NuggetVertexCodec.cs	62	NONE	Stride	16	
+src/IslandEditor.Core/Data/RenderProvenance.cs	37	NONE	DefaultTolerance	1e-4	
+src/IslandEditor.Core/Data/TerrainGroundBlend.cs	8	SHADER	AlphaLevels	31	terrain_baking.fx:885
+src/IslandEditor.Core/Data/TerrainHeightEncoding.cs	22	EXE	MeshAndNormalUnitsPerRawStep	0.00390625f	0x141dd8730
+src/IslandEditor.Core/Data/TerrainHeightEncoding.cs	24	NONE	GameDataUnitsPerRawStep	1f / 128f	
+src/IslandEditor.Core/Data/TerrainHeightEncoding.cs	26	NONE	MeshAndNormalRawWorldZero	32768	
+src/IslandEditor.Core/Data/TerrainHeightEncoding.cs	28	NONE	LegacyFineHeightRawZero	32767	
+src/IslandEditor.Core/Data/TerrainMaterialPackEncoding.cs	12	SHADER	SlotCount	6	functions_terrain_internal.fxh:54
+src/IslandEditor.Core/Data/TerrainMaterialPackEncoding.cs	14	NONE	BitsPerSlot	5	
+src/IslandEditor.Core/Data/TerrainMaterialPackEncoding.cs	16	NONE	MaxPackedSlotValue	31	
+src/IslandEditor.Core/Data/TerrainMaterialPackEncoding.cs	18	NONE	SlotMask	31u	
+src/IslandEditor.Core/Games/EngineTextureResolver.cs	54	EXE	SliceSlots	5	sub_14
+src/IslandEditor.Core/Games/GameInstall.cs	13	NONE	MaximumSearchDepth	4	
+src/IslandEditor.Core/Logging/ConsoleLogLayout.cs	16	NONE	Indent	18	
+src/IslandEditor.Core/Logging/DebugLog.Console.cs	24	NONE	GenericRead	0x80000000, GenericWrite = 0x40000000, FileShareReadWrite = 0x3, OpenExisting = 	
+src/IslandEditor.Core/Logging/DebugLog.cs	19	NONE	MaxLines	2048	
+src/IslandEditor.Core/Logging/Log.cs	65	NONE	TemplateStoreLimit	200	
+src/IslandEditor.Core/Logging/Log.cs	66	NONE	CodeScanLimit	120	
+src/IslandEditor.Core/Logging/Log.Trace.cs	19	NONE	TraceStart	Stopwatch.GetTimestamp()	
+src/IslandEditor.Core/Logging/LogView.cs	185	NONE	TextPrimary	0xFFFFFF	
+src/IslandEditor.Core/Logging/LogView.cs	186	NONE	TextSecondary	0xA8A8A8	
+src/IslandEditor.Core/Logging/LogView.cs	187	NONE	TextTertiary	0x7A7A7A	
+src/IslandEditor.Core/Logging/LogView.cs	188	NONE	Accent	0x60CDFF	
+src/IslandEditor.Core/Paths/BezierPath.cs	33	NONE	SizeInBytes	60	
+src/IslandEditor.Core/Paths/BezierPath.cs	58	EXE	DefaultTangentScale	0.16666667f	0x14227e2e0
+src/IslandEditor.Core/Paths/BezierPath.cs	61	EXE	DefaultSegmentMinimum	0.1f	0x14227e2e9
+src/IslandEditor.Core/Paths/BezierPath.cs	64	EXE	DefaultSegmentThreshold	0.001f	0x14227e2f0
+src/IslandEditor.Core/Paths/BezierPath.cs	67	EXE	DefaultPathColor	0xffff00ff	0x14227e317
+src/IslandEditor.Core/Paths/BezierPath.cs	70	NONE	LengthSamplesPerSegment	64	
+src/IslandEditor.Dds/DdsHeader.cs	21	NONE	MagicValue	0x20534444	
+src/IslandEditor.Dds/DdsHeader.cs	22	NONE	ExpectedSize	124	
+src/IslandEditor.Dds/DdsHeader.cs	23	NONE	ExpectedPixelFormatSize	32	
+src/IslandEditor.Dds/DdsHeader.cs	24	NONE	BaseLength	4 + (int)ExpectedSize	
+src/IslandEditor.Dds/DdsHeader.cs	25	NONE	Dxt10Length	20	
+src/IslandEditor.Dds/DdsHeader.cs	26	NONE	ProbeLength	BaseLength + Dxt10Length	
+src/IslandEditor.Dds/DdsHeader.cs	29	NONE	DdsdDepth	0x0080_0000	
+src/IslandEditor.Dds/DdsHeader.cs	31	NONE	Ddscaps2Cubemap	0x0000_0200	
+src/IslandEditor.Dds/DdsHeader.cs	32	NONE	Ddscaps2Volume	0x0020_0000	
+src/IslandEditor.Dds/DdsHeader.cs	34	NONE	DdpfAlphapixels	0x0000_0001	
+src/IslandEditor.Dds/DdsHeader.cs	35	NONE	DdpfAlpha	0x0000_0002	
+src/IslandEditor.Dds/DdsHeader.cs	36	NONE	DdpfFourCc	0x0000_0004	
+src/IslandEditor.Dds/DdsHeader.cs	37	NONE	DdpfRgb	0x0000_0040	
+src/IslandEditor.Dds/DdsHeader.cs	38	NONE	DdpfYuv	0x0000_0200	
+src/IslandEditor.Dds/DdsHeader.cs	39	NONE	DdpfLuminance	0x0002_0000	
+src/IslandEditor.Dds/DdsHeader.cs	41	NONE	D3d10ResourceMiscTextureCube	0x0000_0004	
+src/IslandEditor.Dds/Program.cs	16	NONE	ProbeLength	DdsHeader.ProbeLength	
+src/IslandEditor.Dds/Program.cs	23	NONE	ProgressEvery	20000	
+src/IslandEditor.Dds/Program.cs	255	NONE	FailureSampleLimit	50	
+src/IslandEditor.Formats/Archive/GameFileChecksum.cs	56	NONE	MaximumSaltDistance	4096	
+src/IslandEditor.Formats/Archive/GameFileChecksum.cs	61	NONE	SaltLength	32	
+src/IslandEditor.Formats/Archive/GameFileChecksum.cs	64	NONE	ScanChunk	4 * 1024 * 1024	
+src/IslandEditor.Formats/Archive/GameFileChecksum.cs	65	NONE	ScanOverlap	64	
+src/IslandEditor.Formats/Archive/GameFileChecksum.cs	66	NONE	StreamBufferBytes	1024 * 1024	
+src/IslandEditor.Formats/Archive/GameFileDatabase.cs	93	EXE	MagicV2	0xFFFFFFFEu	0x140099120
+src/IslandEditor.Formats/Archive/GameFileDatabase.cs	94	NONE	MagicV3	0xFFFFFFFDu	
+src/IslandEditor.Formats/Archive/GameFileDatabase.cs	99	NONE	FooterWord	8	
+src/IslandEditor.Formats/Archive/GameFileDatabase.cs	102	NONE	MinimumDocumentSize	8 + 24	
+src/IslandEditor.Formats/Archive/GameFileDatabase.cs	106	NONE	TagTableOffsetFromEnd	16	
+src/IslandEditor.Formats/Archive/GameFileDatabase.cs	107	NONE	AttributeTableOffsetFromEnd	12	
+src/IslandEditor.Formats/Archive/GameFileDatabase.cs	112	NONE	MaximumDictionaryEntries	1 << 20	
+src/IslandEditor.Formats/Archive/GameFileDatabase.cs	115	NONE	HashBufferBytes	4 * 1024 * 1024	
+src/IslandEditor.Formats/Archive/RdaDirectory.cs	18	NONE	FirstBlockOffsetPosition	784	
+src/IslandEditor.Formats/Archive/RdaDirectory.cs	20	NONE	HeaderSize	792	
+src/IslandEditor.Formats/Archive/RdaDirectory.cs	24	NONE	BlockHeaderSize	32	
+src/IslandEditor.Formats/Archive/RdaDirectory.cs	26	NONE	BlockEntryCountOffset	4	
+src/IslandEditor.Formats/Archive/RdaDirectory.cs	27	NONE	BlockCompressedSizeOffset	8	
+src/IslandEditor.Formats/Archive/RdaDirectory.cs	28	NONE	BlockUncompressedSizeOffset	16	
+src/IslandEditor.Formats/Archive/RdaDirectory.cs	29	NONE	BlockNextOffset	24	
+src/IslandEditor.Formats/Archive/RdaDirectory.cs	32	NONE	ResidentSizesSize	16	
+src/IslandEditor.Formats/Archive/RdaDirectory.cs	40	EXE	EntrySize	560	0x140076aa3
+src/IslandEditor.Formats/Archive/RdaDirectory.cs	42	NONE	PathSize	520	
+src/IslandEditor.Formats/Archive/RdaDirectory.cs	44	NONE	EntryFieldSize	8	
+src/IslandEditor.Formats/Archive/RdaFileSystemIndexFile.cs	15	NONE	Version	1	
+src/IslandEditor.Formats/Archive/RdaKeyStream.cs	14	EXE	Seed	1908874353	FUN_14
+src/IslandEditor.Formats/Archive/RdaKeyStream.cs	16	NONE	Multiplier	214013	
+src/IslandEditor.Formats/Archive/RdaKeyStream.cs	18	NONE	Increment	2531011	
+src/IslandEditor.Formats/Archive/RdaKeyStream.cs	20	NONE	ResultShift	16	
+src/IslandEditor.Formats/Archive/RdaKeyStream.cs	22	NONE	ResultMask	0x7FFF	
+src/IslandEditor.Formats/Archive/RdaMemberReader.cs	14	NONE	CopyChunkSize	1024 * 1024	
+src/IslandEditor.Formats/Archive/ZipArchiveReader.cs	21	NONE	PageReadBufferBytes	131072	
+src/IslandEditor.Formats/Effects/DxbcShader.cs	84	NONE	Stride	24	
+src/IslandEditor.Formats/Effects/DxbcShader.cs	141	NONE	Stride	24	
+src/IslandEditor.Formats/Effects/DxilShader.cs	139	NONE	Stride	0x20	
+src/IslandEditor.Formats/Effects/FxoDocument.cs	19	NONE	RangeStride	20	
+src/IslandEditor.Formats/Effects/FxoEffect.cs	37	NONE	TagName	0x8001	
+src/IslandEditor.Formats/Effects/FxoEffect.cs	38	NONE	TagDefineValue	0x8002	
+src/IslandEditor.Formats/Effects/FxoIndex117.cs	51	NONE	MagicVersion	2	
+src/IslandEditor.Formats/FileDb/FileDbDocument.cs	18	NONE	RiffFormTypeOffset	8	
+src/IslandEditor.Formats/FileDb/FileDbDocument.cs	20	NONE	RiffHeaderLength	12	
+src/IslandEditor.Formats/FileDb/FileDbField.cs	64	NONE	ElementChars	32	
+src/IslandEditor.Formats/FileDb/FileDbField.cs	284	NONE	ShortenLength	40	
+src/IslandEditor.Formats/FileDb/FileDbSchemaLibrary.cs	21	NONE	IdentityHexLength	16	
+src/IslandEditor.Formats/FileDb/FileDbXmlConverter.cs	452	NONE	ReportedPathLimit	200	
+src/IslandEditor.Formats/FileDb/HeightPageTerrain.cs	59	NONE	PageRawZero	32768	
+src/IslandEditor.Formats/FileDb/HeightPageTerrain.cs	63	NONE	RawUnitsPerWorldUnit	256f	
+src/IslandEditor.Formats/Savegame/SavegameContainer.cs	37	EXE	HeaderSize	792	0x140076ea0
+src/IslandEditor.Formats/Savegame/SavegameContainer.cs	38	NONE	BlockHeaderSize	32	
+src/IslandEditor.Formats/Savegame/SavegameContainer.cs	39	NONE	NextBlockOffsetField	24	
+src/IslandEditor.Formats/Savegame/SavegameContainer.cs	43	NONE	MaxBlocks	1 << 16	
+src/IslandEditor.Formats/Savegame/SavegameContainer.cs	47	NONE	ZlibCmfDeflate32K	0x78	
+src/IslandEditor.Rendering/FrameStats.cs	49	NONE	ReportEvery	120	
+src/IslandEditor.Rendering/GpuTimers.cs	102	NONE	MarkCount	(int)GpuMark.Count	
+src/IslandEditor.Rendering/GpuTimers.cs	105	NONE	ReadbackBytes	MarkCount * sizeof(ulong)	
+src/IslandEditor.Rendering/Passes/OcclusionProbeVolume.cs	72	EXE	Layers	7	0x141ef7471
+src/IslandEditor.Rendering/Passes/OcclusionProbeVolume.cs	75	EXE	Range	new(3f, 1.6f, 1.6f, 1.6f)	0x14550f720
+src/IslandEditor.Rendering/Passes/OcclusionProbeVolume.cs	76	NONE	SnormScale	127f	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	10	NONE	Count	56	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	12	NONE	ViewProjection	0	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	13	NONE	World	16	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	14	NONE	DiffuseColour	32	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	15	NONE	AlphaRef	35	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	16	NONE	LightDirection	36	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	17	NONE	AmbientShare	40	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	18	GAMEFILE	TerrainSkirtHeight	43	ambient
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	19	NONE	DiffuseShare	44	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	20	NONE	EmissiveZ	47	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	21	NONE	ToneMapX	48	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	22	NONE	TextureFlags	49	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	23	NONE	TerrainRepetition	50	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	24	NONE	TerrainFlags	51	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	25	NONE	AdaptTerrainHeight	52	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	26	NONE	InstanceY	53	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	27	NONE	EmissiveX	54	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	28	NONE	EmissiveY	55	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	31	NONE	TerrainAdaptNone	0f	
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	34	SHADER	TerrainAdaptRelative	1f	functions_terrain.fxh:295
+src/IslandEditor.Rendering/Passes/PropConstantLayout.cs	41	SHADER	TerrainAdaptAbsolute	5f	model_base.fxh:487
+src/IslandEditor.Rendering/Passes/PropCuller.cs	14	NONE	DecalDetailType	7	
+src/IslandEditor.Rendering/Passes/PropCuller.cs	17	NONE	DecalDetailDistanceScale	240f	
+src/IslandEditor.Rendering/Passes/PropCuller.cs	27	NONE	NoCategory	6	
+src/IslandEditor.Rendering/Passes/PropCuller.cs	30	GAMEFILE	NotAProp	-1	.cfg
+src/IslandEditor.Rendering/Passes/PropCuller.cs	32	NONE	TreesCategory	2	
+src/IslandEditor.Rendering/Passes/PropCuller.cs	33	NONE	RocksCategory	3	
+src/IslandEditor.Rendering/Passes/PropCuller.cs	34	NONE	QuayCategory	4	
+src/IslandEditor.Rendering/Passes/PropCuller.cs	69	NONE	ShippedReferenceHalfHeight	540.0f	
+src/IslandEditor.Rendering/Passes/PropFadeState.cs	13	NONE	Hidden	PropLod.NotDrawn	
+src/IslandEditor.Rendering/Passes/PropFadeState.cs	16	EXE	FadeMilliseconds	800	0x14550df00
+src/IslandEditor.Rendering/Passes/PropFadeState.cs	19	NONE	StaggerRange	600	
+src/IslandEditor.Rendering/Passes/PropFadeState.cs	22	EXE	StaggerDivisor	0.6f	0x14550d74c
+src/IslandEditor.Rendering/Passes/PropFadeState.cs	103	NONE	Delta	0x9e3779b9	
+src/IslandEditor.Rendering/Passes/PropLod.cs	10	NONE	NotDrawn	5	
+src/IslandEditor.Rendering/Passes/SkyCube.cs	23	NONE	DdsMagic	0x20534444u	
+src/IslandEditor.Rendering/Passes/SkyCube.cs	24	NONE	HeaderBytes	128	
+src/IslandEditor.Rendering/Passes/SkyCube.cs	25	NONE	FourCcHalf	0x71	
+src/IslandEditor.Rendering/Passes/SkyCubeDds.cs	9	NONE	DdsHeaderBytes	128	
+src/IslandEditor.Rendering/Passes/SkyCubeDds.cs	11	NONE	DdsMagic	0x20534444u	
+src/IslandEditor.Rendering/Passes/SkyCubeDds.cs	19	EXE	DdsFourCcDxt5	0x35545844u	0x141db9090
+src/IslandEditor.Rendering/Passes/SkyCubeDds.cs	22	NONE	DdsCaps2Cube	0x0000FE00u	
+src/IslandEditor.Rendering/Passes/SkyCubeDds.cs	25	NONE	Bc3BlockBytes	16	
+src/IslandEditor.Rendering/Passes/SkyCubeDds.cs	28	NONE	CubeFaces	6	
+src/IslandEditor.Rendering/Passes/SkyFrameConstants.cs	12	NONE	SkyFrameFloats	84	
+src/IslandEditor.Rendering/Passes/SkySphereMesh.cs	18	SHADER	FloatsPerVertex	4	sky.fx:22
+src/IslandEditor.Rendering/Passes/SkySphereMesh.cs	21	VIEWER	Segments	48	viewer choice
+src/IslandEditor.Rendering/Passes/SkySphereMesh.cs	24	VIEWER	Rings	24	viewer choice
+src/IslandEditor.Sequence/EditorLevel.cs	88	NONE	ExtentTolerance	1e-3f	
+src/IslandEditor.Sequence/FeedbackActors.cs	34	NONE	ShowObjectElement	6	
+src/IslandEditor.Sequence/GameArchiveFiles.cs	21	NONE	ProgressInterval	500	
+src/IslandEditor.Sequence/GameBootSequence.cs	31	GAMEFILE	RetainLimit	8 * 1024 * 1024	assets.xml
+src/IslandEditor.Sequence/GeneratedPropPlacement.cs	16	NONE	MaxRecords	0x17f	
+src/IslandEditor.Sequence/GeneratedPropPlacement.cs	19	NONE	SkippedGroundType	1	
+src/IslandEditor.Sequence/GeneratedPropPlacement.cs	22	EXE	MinFreeShare	0.33f	0x14550d644
+src/IslandEditor.Sequence/IslandDataAudit.cs	20	NONE	DistinctCap	12	
+src/IslandEditor.Sequence/IslandDump.cs	192	NONE	BaseLength	128	
+src/IslandEditor.Sequence/IslandFileAudit.cs	256	NONE	MagicSniffBytes	32	
+src/IslandEditor.Sequence/IslandGeometryAudit.cs	53	NONE	ExtentTolerance	1e-3f	
+src/IslandEditor.Sequence/IslandGeometryAudit.cs	56	NONE	VertexPageBudget	4	
+src/IslandEditor.Sequence/IslandPages.cs	56	NONE	HeaderSize	8	
+src/IslandEditor.Sequence/IslandPlacementAssets.cs	44	NONE	MaxChainFiles	64	
+src/IslandEditor.Sequence/IslandPortValidator.cs	27	NONE	Tolerance	0.01f	
+src/IslandEditor.Sequence/IslandScaleAudit.cs	28	NONE	UnitTolerance	1e-6f	
+src/IslandEditor.Sequence/IslandScaleAudit.cs	31	NONE	OversizedPropBudget	5	
+src/IslandEditor.Sequence/IslandScaleAudit.cs	34	NONE	HistogramEdges	[0.5f, 0.9f, 1.1f, 2f, 4f]	
+src/IslandEditor.Sequence/IslandScaleAudit.cs	41	NONE	OutlierMagnitude	1e4f	
+src/IslandEditor.Sequence/IslandScaleAudit.Report.cs	184	NONE	ScaleTableBudget	25	
+src/IslandEditor.Sequence/IslandScaleAudit.Weighted.cs	57	NONE	Buckets	6	
+src/IslandEditor.Sequence/IslandSceneLoader.cs	26	NONE	PropIndexSize	4	
+src/IslandEditor.Sequence/IslandSceneLoader.cs	197	EXE	EngineDefault	4	0x141c72ad3
+src/IslandEditor.Sequence/PropVisibilityGrid.cs	45	EXE	UploadRecordCap	1000	0x141e93b9f
+src/IslandEditor.Sequence/PropVisibilityGrid.cs	134	NONE	weightSum	0.05f * 4f + 0.11f * 4f + 0.22f	
+src/IslandEditor.Sequence/RdmBounds.cs	21	NONE	MinimumLength	0x38	
+src/IslandEditor.Sequence/RdmBounds.cs	24	NONE	RootOffsetField	0x10	
+src/IslandEditor.Sequence/RdmBounds.cs	27	NONE	RootMetaField	0x04	
+src/IslandEditor.Sequence/RdmBounds.cs	30	NONE	BoundsMinOffset	0x1C	
+src/IslandEditor.Sequence/RdmBounds.cs	33	NONE	BoundsMaxOffset	0x28	
+src/IslandEditor.Sequence/StreamingSequence.cs	29	NONE	PageBudgetBytes	8L * 1024 * 1024	
+src/IslandEditor.Sequence/StreamingSequence.cs	37	NONE	CopyChunkBytes	1024 * 1024	
+src/IslandEditor.Sequence/WaterfallEffect.cs	429	NONE	PositionStride	6	
+src/IslandEditor.Sequence/WaterfallEffect.cs	432	NONE	RotationStride	3	
+src/IslandEditor.Sequence/WaterfallEffect.cs	435	NONE	ScaleStride	3	
+src/IslandEditor.Sequence/WaterfallEffect.cs	438	NONE	ColorStride	4	
+src/IslandEditor.Sequence/WaterfallEffect.cs	441	NONE	OcclusionStride	4	
+src/IslandEditor.Sequence/WaterfallEffect.cs	450	GAMEFILE	PositionDivisor	32767f	.rdp
+src/IslandEditor.Sequence/Discovery/AssetInventory.cs	28	NONE	MagicSamplesPerExtension	3	
+src/IslandEditor.Sequence/Discovery/AssetInventory.cs	29	NONE	MagicBytes	24	
+src/IslandEditor.Viewer/ObjectConfig.cs	56	SHADER	DiffuseDisabledValue	0.5f	model_common.fxh:325
+src/IslandEditor.Viewer/ObjectConfig.cs	59	SHADER	ModelAlphaRef	0.3f	model_materials.fxh:39
+src/IslandEditor.Viewer/ObjectConfig.cs	138	SHADER	ModelWaterShaderId	7	.fx
+src/IslandEditor.Viewer/ObjectConfig.cs	145	EXE	ModelGlassShaderId	2	0x145f246d0
+src/IslandEditor.Viewer/ObjectConfig.cs	148	EXE	ModelPbrShaderId	8	0x145f246d0
+src/IslandEditor.Viewer/PropDescriptor.cs	56	SHADER	EmissiveDefault	2f	model_materials.fxh:277
+src/IslandEditor.Viewer/PropDescriptor.cs	214	SHADER	ShippedNormalSkirtHeightDefault	0f	prop_terrain.fx:101
+src/IslandEditor.Viewer/PropModels.PlacementLoad.cs	23	SHADER	ModelDecalShaderId	6	.fx
+src/IslandEditor.Viewer/PropModels.PlacementLoad.cs	26	SHADER	ModelPbrShaderId	8	.fx
+src/IslandEditor.Viewer/PropModels.PlacementLoad.cs	29	SHADER	ModelIconShaderId	14	.fx
+src/IslandEditor.Viewer/App/PlacementCsv.cs	214	NONE	deg	180.0 / Math.PI	
+src/IslandEditor.Viewer/App/Program.cs	16	NONE	AttachParentProcess	-1	
+src/IslandEditor.Viewer/App/Program.Viewer.cs	393	NONE	D3D12MaxTextureEdge	16384	
+src/IslandEditor.Viewer/App/RunRetention.cs	18	NONE	KeepRuns	24	
+src/IslandEditor.Viewer/App/ViewerApp.cs	283	NONE	SoftwareFallbackExit	4	
+src/IslandEditor.Viewer/App/ViewerApp.cs	323	NONE	ValidationFailedExit	4	
+src/IslandEditor.Viewer/App/ViewerApp.cs	324	NONE	DeviceLostExit	5	
+src/IslandEditor.Viewer/Assets/GpuTextureDecode.cs	42	NONE	DdsMagic	0x20534444u	
+src/IslandEditor.Viewer/Assets/GpuTextureDecode.cs	43	NONE	Dx10HeaderBytes	148	
+src/IslandEditor.Viewer/Assets/LowPolyData.cs	58	EXE	VertexStride	0x14	0x141cd989e
+src/IslandEditor.Viewer/Assets/LowPolyData.cs	61	EXE	UvUnorm	65535f	0x14550de04
+src/IslandEditor.Viewer/Assets/RawDds.cs	20	NONE	FourCcFlag	0x4, RgbFlag = 0x40, LuminanceFlag = 0x20000, Dx10 = 0x30315844	
+src/IslandEditor.Viewer/Assets/RawDds.cs	23	NONE	D3dFmtA16B16G16R16F	113	
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	32	NONE	PreambleBytes	0x20	
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	34	NONE	RootMinStride	0x14	
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	36	NONE	RootMetaAnim	0x10	
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	38	NONE	MetaRecordMinStride	0x10	
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	41	EXE	MetaModelName	0x00	FUN_14
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	44	EXE	MetaTracks	0x04	FUN_14
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	47	EXE	MetaDurationMilliseconds	0x08	0x142398f80
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	50	NONE	MetaFramesPerSecond	0x0C	
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	53	EXE	TrackMinStride	0x08	FUN_14
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	55	NONE	TrackName	0x00	
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	57	NONE	TrackKeys	0x04	
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	60	EXE	KeyStride	0x20	0x142399210
+src/IslandEditor.Viewer/Assets/RdmAnimation.cs	62	NONE	LittleEndianVersion	1	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	11	NONE	StorageU16	3	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	12	NONE	StorageU32	5	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	13	NONE	StorageF16	6	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	14	NONE	StorageF32	7	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	16	NONE	SemanticPosition	0	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	17	NONE	SemanticNormal	1	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	18	NONE	SemanticTangent	2	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	19	NONE	SemanticBitangent	3	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	20	NONE	SemanticUv	4	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	22	SHADER	SemanticColor	5	prop_plant.fx:351
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	24	NONE	SemanticBoneWeights	6	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	26	NONE	SemanticBoneIndices	7	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	29	NONE	DescriptorBytes	16	
+src/IslandEditor.Viewer/Assets/RdmMesh.Descriptors.cs	155	NONE	StorageBytes	[1, 1, 2, 2, 4, 4, 2, 4, 8, 4]	
+src/IslandEditor.Viewer/Assets/RdmMesh.Instances.cs	9	NONE	IndexElementU16	3	
+src/IslandEditor.Viewer/Assets/RdmMesh.Instances.cs	11	NONE	IndexElementU32	5	
+src/IslandEditor.Viewer/Assets/RdmMesh.Instances.cs	14	EXE	MeshInfoMinStride	12	FUN_14
+src/IslandEditor.Viewer/Assets/RdmMesh.Instances.cs	15	NONE	MeshInfoStart	0	
+src/IslandEditor.Viewer/Assets/RdmMesh.Instances.cs	16	NONE	MeshInfoCount	4	
+src/IslandEditor.Viewer/Assets/RdmMesh.Instances.cs	17	NONE	MeshInfoMaterial	8	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	14	NONE	PreambleBytes	0x20	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	16	EXE	VersionByte	3	0x144287560
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	17	NONE	LittleEndianVersion	1	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	19	NONE	HeaderRootOffset	0x10	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	20	NONE	HeaderRootCount	0x14	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	21	NONE	HeaderRootStride	0x18	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	29	EXE	HeaderSizeOffset	0x04	0x144287560
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	30	NONE	HeaderSizeValue	0x14	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	31	NONE	HeaderReservedOffset	0x08	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	32	NONE	HeaderField4Offset	0x0C	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	33	NONE	HeaderField4Value	4	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	34	NONE	HeaderFirstPayloadMin	9	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	38	NONE	RootMinStride	0x14	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	39	NONE	RootMeta	0x04	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	40	NONE	RootBlobToMat	0x08	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	41	NONE	RootSkin	0x0C	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	42	NONE	RootMetaAnim	0x10	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	48	NONE	MetaMinStride	0x34	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	49	NONE	MetaModelName	0x00	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	50	NONE	MetaFormat	0x04	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	51	NONE	MetaIndexFormat	0x08	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	52	NONE	MetaVertices	0x0C	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	53	NONE	MetaIndices	0x10	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	54	NONE	MetaMeshInfo	0x14	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	55	NONE	MetaSkeletonIndex	0x18	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	56	NONE	MetaBoundsMin	0x1C	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	57	NONE	MetaBoundsMax	0x28	
+src/IslandEditor.Viewer/Assets/RdmMesh.Layout.cs	60	NONE	BlockHeaderBytes	8	
+src/IslandEditor.Viewer/Assets/RdmSkeleton.cs	39	NONE	HeaderRootOffset	0x10	
+src/IslandEditor.Viewer/Assets/RdmSkeleton.cs	40	NONE	RootMeta	0x04	
+src/IslandEditor.Viewer/Assets/RdmSkeleton.cs	41	NONE	RootSkin	0x0C	
+src/IslandEditor.Viewer/Assets/RdmSkeleton.cs	42	NONE	MetaBoundsMin	0x1C	
+src/IslandEditor.Viewer/Assets/RdmSkeleton.cs	43	NONE	MetaBoundsMax	0x28	
+src/IslandEditor.Viewer/Assets/RdmSkeleton.cs	44	NONE	JointName	0x00	
+src/IslandEditor.Viewer/Assets/RdmSkeleton.cs	45	NONE	JointTranslation	0x04	
+src/IslandEditor.Viewer/Assets/RdmSkeleton.cs	46	NONE	JointRotation	0x10	
+src/IslandEditor.Viewer/Assets/RdmSkeleton.cs	47	NONE	JointParent	0x20	
+src/IslandEditor.Viewer/Assets/RdmSkeleton.cs	48	NONE	JointMinStride	0x24	
+src/IslandEditor.Viewer/Assets/TextureDecodeCache.cs	21	NONE	BudgetBytes	64L << 20	
+src/IslandEditor.Viewer/Assets/TextureDecodeCache.cs	28	NONE	MaxEntryBytes	4L << 20	
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	183	NONE	Gamma	2.2f	
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	929	NONE	Sunrise	0.25f	
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	930	NONE	Sundown	0.75f	
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	931	NONE	DipHalfWidth	1f / 13f	
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	932	NONE	DayIndex	0	
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	933	NONE	DawnIndex	1	
+src/IslandEditor.Viewer/Environment/AmbientSettings.cs	934	NONE	NightIndex	2	
+src/IslandEditor.Viewer/Environment/ColorGradingLut.cs	21	NONE	Size	32	
+src/IslandEditor.Viewer/Environment/EngineQualitySettings.cs	71	EXE	NotDrawnLevel	5	FUN_14
+src/IslandEditor.Viewer/Environment/GameClock117.cs	37	NONE	TickMilliseconds	100.0	
+src/IslandEditor.Viewer/Environment/GameClock117.cs	40	EXE	MinSpeedFactor	0.1f	0x14638c10c
+src/IslandEditor.Viewer/Environment/GameClock117.cs	43	EXE	OneTickSpeedFactor	0.5f	0x14638c308
+src/IslandEditor.Viewer/Environment/OceanFftConstants.cs	86	EXE	WaveTimeScale	0.1f	0x141daa5b0
+src/IslandEditor.Viewer/Environment/OceanFftConstants.cs	92	GAMEFILE	ViewerWindDirection	new(1f, 0f)	ambient
+src/IslandEditor.Viewer/Environment/OceanFftConstants.cs	135	NONE	patchLength	4096f	
+src/IslandEditor.Viewer/Environment/OceanFftConstants.cs	136	EXE	displacementScale	1f / 256f	0x141dab33a
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	40	SHADER	AtmosphericLightSunFactor	1f / MathF.PI	functions_atmosphere.fxh:15
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	43	SHADER	MultiscatMinMuS	-0.25f	functions_atmosphere.fxh:11
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	46	SHADER	SunAngularRadius	0.004675f	functions_atmosphere.fxh:299
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	53	SHADER	StarLight	0.0005f	sky.fx:914
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	56	VIEWER	TransmittanceWidth	256	viewer choice
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	57	NONE	TransmittanceHeight	64	
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	65	SHADER	MultiscatWidth	32	sky.fx:647
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	66	NONE	MultiscatHeight	32	
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	160	NONE	RegisterCount	96	
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	265	NONE	scale	0.01f	
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	352	NONE	scale	0.01f	
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	373	NONE	sampleCount	256	
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	429	NONE	sphereSamples	64	
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	430	NONE	sphereSolidAngle	4f * MathF.PI	
+src/IslandEditor.Viewer/Environment/PhysicalAtmosphere.cs	431	NONE	isoPhase	1f / sphereSolidAngle	
+src/IslandEditor.Viewer/Environment/SessionDayTime.cs	28	GAMEFILE	HoursPerDay	24f	.xml
+src/IslandEditor.Viewer/Environment/ShippedPost.cs	155	SHADER	BlueNoiseSize	32	constants.fxh:11
+src/IslandEditor.Viewer/Environment/ShippedPost.cs	287	NONE	header	128	
+src/IslandEditor.Viewer/Environment/SkyAtmosphere.cs	89	EXE	ScatteringParameter68	0f	0x141da33a2
+src/IslandEditor.Viewer/Environment/SkyAtmosphere.cs	98	EXE	WeatherSingletonScalar	0f	0x141da32f1
+src/IslandEditor.Viewer/Environment/SkyAtmosphere.cs	127	NONE	MeasuredSunCosOuterAngle	0.99639f	
+src/IslandEditor.Viewer/Environment/SkyAtmosphere.cs	129	NONE	MeasuredSunFactor	283.624f	
+src/IslandEditor.Viewer/Environment/SkyAtmosphere.cs	131	NONE	MeasuredSunFalloff	13f	
+src/IslandEditor.Viewer/Environment/SkyAtmosphere.Document.cs	17	GAMEFILE	ScalarGraphGrey	0.627451f	.xml
+src/IslandEditor.Viewer/Environment/SunPath.cs	13	NONE	HalfPi	MathF.PI / 2f	
+src/IslandEditor.Viewer/Environment/SunPath.cs	14	NONE	Elevation	MathF.PI / 20f	
+src/IslandEditor.Viewer/Environment/SunPath.cs	15	NONE	CappedElevation	-MathF.PI / 8f	
+src/IslandEditor.Viewer/Environment/SunPath.cs	16	NONE	Steps	1440f	
+src/IslandEditor.Viewer/Environment/TextureQuality.cs	18	NONE	DefaultTier	2	
+src/IslandEditor.Viewer/Passes/AerialPerspectivePass.cs	40	NONE	FrameCount	Dx12Viewer.FrameCount	
+src/IslandEditor.Viewer/Passes/AerialPerspectivePass.cs	43	NONE	FrameSlotBytes	512	
+src/IslandEditor.Viewer/Passes/EyeAdaptationPass.cs	23	EXE	ExposureBufferBytes	0x140	0x141d9f240
+src/IslandEditor.Viewer/Passes/EyeAdaptationPass.cs	204	NONE	numSamples	cImageSize.x * cImageSize.y	
+src/IslandEditor.Viewer/Passes/EyeAdaptationPass.cs	209	NONE	binDelta	cHistogramRange / float(HISTOGRAM_NUM_BINS)	
+src/IslandEditor.Viewer/Passes/EyeAdaptationPass.cs	237	SHADER	targetLuminance	0.18	eye_adaptation.fx:219
+src/IslandEditor.Viewer/Passes/EyeAdaptationPass.cs	239	SHADER	targetLuminance	0.18	eye_adaptation.fx:219
+src/IslandEditor.Viewer/Passes/PhysicalSkyPass.cs	29	NONE	FrameCount	Dx12Viewer.FrameCount	
+src/IslandEditor.Viewer/Passes/PhysicalSkyPass.cs	32	NONE	FrameSlotBytes	512	
+src/IslandEditor.Viewer/Passes/PhysicalSkyPass.cs	35	NONE	DefaultComponentMapping	5768	
+src/IslandEditor.Viewer/Passes/PostChain.cs	43	SHADER	PostSrvDescriptorCount	6 * 6	constants_posteffect.fxh:75
+src/IslandEditor.Viewer/Passes/PostChain.cs	46	NONE	PostSrvWindowSize	6	
+src/IslandEditor.Viewer/Passes/ReflectionPass.cs	43	EXE	MipCount	3	0x141ec3d44
+src/IslandEditor.Viewer/Passes/ReflectionPass.cs	55	NONE	ColorSrvSlot	185	
+src/IslandEditor.Viewer/Passes/ReflectionPass.cs	61	NONE	DepthSrvSlot	186	
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	48	NONE	MapSize	2048	
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	58	SHADER	shadowNearPlane	1.0	shadow.fx:449
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	59	SHADER	ShadowNearPlane	1.0f	shadow.fx:449
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	61	SHADER	shadowFarPlane	800.0	shadow.fx:450
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	62	SHADER	ShadowFarPlane	800.0f	shadow.fx:450
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	68	SHADER	LightSpaceZPadding	10.0f	shadow.fx:433
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	75	SHADER	DepthBiasCoefficient	0.0004f	functions_shadow.fxh:312
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	82	SHADER	MaxShadowDistanceWS	500.0f	functions_shadow.fxh:284
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	89	SHADER	CascadeOverlapFactor	1.1f	functions_shadow.fxh:23
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	100	NONE	TerrainVertexStride	TerrainVertex.Stride	
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	103	NONE	PropVertexStride	60	
+src/IslandEditor.Viewer/Passes/ShadowPass.cs	110	NONE	RootConstantDwords	38	
+src/IslandEditor.Viewer/Passes/SkyPass.cs	51	SHADER	ScatteringRegisterCount	28	constants_scattering.fxh:18
+src/IslandEditor.Viewer/Passes/SkyPass.cs	57	NONE	FrameCount	Dx12Viewer.FrameCount	
+src/IslandEditor.Viewer/Passes/SkyPass.cs	63	NONE	FrameSlotBytes	512	
+src/IslandEditor.Viewer/Passes/SkyPass.cs	66	NONE	ScatteringSlotBytes	256	
+src/IslandEditor.Viewer/Passes/SkyPass.cs	72	NONE	DefaultComponentMapping	5768	
+src/IslandEditor.Viewer/Passes/SkyShader.cs	258	SHADER	cloudIntensity	2.0	sky.fx:228
+src/IslandEditor.Viewer/Passes/SkyShader.cs	259	SHADER	cloudIntensity	2.0f	sky.fx:228
+src/IslandEditor.Viewer/Passes/TerrainBakePool.cs	15	NONE	CellShiftBit	12	
+src/IslandEditor.Viewer/Passes/TerrainBakeTargets.cs	21	NONE	AlbedoSrvSlot	27	
+src/IslandEditor.Viewer/Passes/TerrainBakeTargets.cs	22	NONE	NormalSrvSlot	28	
+src/IslandEditor.Viewer/Passes/TerrainBakeTargets.cs	23	NONE	IndirectionSrvSlot	29	
+src/IslandEditor.Viewer/Passes/TerrainBakeTargets.cs	26	NONE	AlbedoLevel0SrvSlot	31	
+src/IslandEditor.Viewer/Passes/TerrainBakeTargets.cs	27	NONE	NormalLevel0SrvSlot	32	
+src/IslandEditor.Viewer/Passes/TerrainBakeTargets.cs	34	EXE	EngineBakeMips	3	FUN_14
+src/IslandEditor.Viewer/Passes/TerrainBakeTargets.cs	65	NONE	RowPitchAlignment	256	
+src/IslandEditor.Viewer/Passes/TerrainBakeTargets.cs	68	NONE	CellBytes	2	
+src/IslandEditor.Viewer/Passes/WaterfallPass.cs	34	NONE	StreamSrvCount	7	
+src/IslandEditor.Viewer/Passes/WaterfallPass.cs	39	GAMEFILE	CameraFloats	112	ambient
+src/IslandEditor.Viewer/Passes/WaterfallPass.cs	40	NONE	CameraSlotBytes	512	
+src/IslandEditor.Viewer/Passes/WaterfallPass.cs	41	NONE	EmitterFloats	48	
+src/IslandEditor.Viewer/Passes/WaterfallPass.cs	42	NONE	ConstantSlotBytes	256	
+src/IslandEditor.Viewer/Passes/WaterfallPass.cs	43	NONE	FrameCount	Dx12Viewer.FrameCount	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	47	NONE	DepthSrvSlot	7	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	57	SHADER	DepthCopySrvSlot	187	water_ocean.fx:443
+src/IslandEditor.Viewer/Passes/WaterPass.cs	66	NONE	PhysicalWavesReadState0SrvSlot	188	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	68	NONE	PhysicalWavesReadState1SrvSlot	190	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	76	SHADER	WaterStencilRef	0x04	.fx
+src/IslandEditor.Viewer/Passes/WaterPass.cs	79	NONE	InfoSrvSlot	162	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	81	NONE	WaveXZSrvSlot	163	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	83	NONE	WaveYSrvSlot	164	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	84	NONE	FoamSrvSlot	165	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	85	NONE	FlowSrvSlot	166	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	86	NONE	NoiseSrvSlot	167	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	89	NONE	ShadowSrvSlot	168	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	92	NONE	SpareSrvSlot	169	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	95	NONE	LargeWaveDisplacementSrvSlot	170	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	98	NONE	LargeWaveGradientSrvSlot	171	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	101	NONE	SmallWaveGradientSrvSlot	172	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	104	GAMEFILE	PerlinSrvSlot	173	data/
+src/IslandEditor.Viewer/Passes/WaterPass.cs	107	GAMEFILE	Noise01SrvSlot	174	data/
+src/IslandEditor.Viewer/Passes/WaterPass.cs	110	NONE	TerrainHeightSrvSlot	175	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	113	NONE	PhysicalWaves0SrvSlot	176	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	115	NONE	PhysicalWaves1SrvSlot	177	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	119	NONE	PhysicalNormalsSrvSlot	178	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	126	SHADER	SceneColourSrvSlot	179	water_ocean.fx:488
+src/IslandEditor.Viewer/Passes/WaterPass.cs	129	NONE	RiverFlowSrvSlot	180	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	137	NONE	ReflectionColorSrvSlot	185	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	144	NONE	ReflectionDepthSrvSlot	186	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	151	NONE	PhysicalWavesWriteOddUavSlot	181	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	154	NONE	PhysicalWavesWriteEvenUavSlot	183	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	157	NONE	TableDescriptors	19	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	160	NONE	ReflectionTableOffset	ReflectionColorSrvSlot - InfoSrvSlot	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	162	NONE	FrameSlotBytes	768	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	165	NONE	CameraConstants	60	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	168	NONE	CameraBlockBytes	256	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	169	NONE	FrameCount	Dx12Viewer.FrameCount	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	170	NONE	ConstantFloats	152	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	269	NONE	PatchConstantsRoot	4	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	271	NONE	PatchConstantDwords	16	
+src/IslandEditor.Viewer/Passes/WaterPass.cs	930	NONE	SlotFloats	FrameSlotBytes / sizeof(float)	
+src/IslandEditor.Viewer/Rendering/D3DImagePresenter.cs	56	NONE	Slots	2	
+src/IslandEditor.Viewer/Rendering/DeviceLostGuard.cs	32	NONE	DredEnablementForcedOn	2	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	37	EXE	FrameCount	2	0x141d461d0
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	43	SHADER	ScatteringSlotBytes	256	constants_scattering.fxh:18
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	45	NONE	ScatteringSlotFloats	ScatteringSlotBytes / sizeof(float)	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	51	EXE	EngineResidencyBudget	80L * 1024 * 1024	0x14f9937f0
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	60	EXE	EnginePagesPerUpdate	3	0x141dcfb40
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	580	NONE	MaterialMapSlot	34	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	582	SHADER	MaterialMapSlots	4 * 32	functions_terrain_internal.fxh:62
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.cs	625	SHADER	CDarkeningFactor	1f	posteffect_aa_bloom.fx:461
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOcean.cs	38	NONE	EngineOceanWaterBlockBytes	512	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOcean.cs	40	SHADER	EngineOceanPerCallBytes	256	RDEF
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOcean.cs	518	EXE	PerlinMovementSign	-1.0f	.rdata
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOcean.cs	519	EXE	PerlinMovementSpeed	0.3f	.rdata
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanFft.cs	46	NONE	OceanFftEdge	512	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanFft.cs	49	NONE	OceanFftInputWidth	OceanFftEdge + 4	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanFft.cs	52	NONE	OceanFftInputElements	OceanFftInputWidth * (OceanFftEdge + 1)	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanFft.cs	55	NONE	OceanFftPlaneElements	OceanFftEdge * OceanFftEdge	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanFft.cs	58	NONE	OceanFftCoherency	128	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanFft.cs	72	NONE	OceanFftSlotsPerFrame	8	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanGradients.cs	42	NONE	OceanGradientEdge	512	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanGradients.cs	45	NONE	OceanGradientGroup	16	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanGradients.cs	48	NONE	OceanGradientSlotsPerFrame	4	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanMips.cs	29	EXE	OceanMipLevels	6	sub_14
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanMips.cs	31	NONE	OceanMipBlock	8	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	28	EXE	OceanMinPatch	4096f * (1f / 256f)	.rdata
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	29	NONE	OceanSplitThreshold	16f	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	30	EXE	OceanPatchPad	1.4f	sub_14
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	33	NONE	OceanPatchCapacity	4096	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanPatches.cs	143	NONE	X	0, Y = 0	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanSurf.cs	41	EXE	OceanSurfMetresPerTexel	0.125f	0x141ec5e50
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.EngineOceanSurf.cs	49	NONE	OceanSurfDepthSourceSlot	WaterPass.DepthSrvSlot	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs	1054	VIEWER	FenceTimeoutMs	120_000	Viewer rule
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs	1057	NONE	ShutdownFenceTimeoutMs	15_000	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs	1101	NONE	WarmupStepSeconds	1.0 / 60.0	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Frame.cs	1203	NONE	StepSeconds	1.0 / 30.0	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.FrameCap.cs	10	NONE	FpsCapMonitor	FrameCap.Monitor	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.FrameCap.cs	13	NONE	FpsCapChoices	FrameCap.Choices	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Input.cs	131	NONE	MenuScriptFrameGap	30	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Input.cs	273	VIEWER	handle	22	viewer rule
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Input.cs	334	VIEWER	ClickSlopPixels	3	Viewer input rule
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.InspectorState.cs	23	NONE	PropLevelFrustumCulled	-2	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.InspectorState.cs	180	NONE	InspectorNeighbours	8	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.OcclusionVolume.cs	24	EXE	LsaoFactor	1f, LsaoMaximum = 0.75f	0x141e87492
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.OcclusionVolume.cs	27	EXE	ProbeFadeDistance	60f, ProbeFalloffDistance = 8f	0x141e67e8d
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.PostEffects.cs	437	NONE	size	ColorGradingLut.Size	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.PostEffects.cs	532	NONE	size	ShippedPost.BlueNoiseSize	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs	45	SHADER	ShippedShadowAlphaRefDefault	0.3f	prop_plant.fx:134
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs	53	SHADER	ShippedTerrainRepetitionDefault	4f	prop_terrain.fx:136
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs	56	SHADER	ShippedDecalAlignOnWaterDefault	2f	.fx
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs	59	SHADER	ShippedDecalDepthBiasDefault	0.1f	prop_decal.fx:108
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs	62	SHADER	ShippedDecalOpacityDefault	1f	prop_decal.fx:66
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs	65	SHADER	ShippedGlossinessFactorDefault	1f	model_materials.fxh:89
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs	499	NONE	VertexStride	ShadowPass.PropVertexStride	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs	689	NONE	DecalPropType	5	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs	692	SHADER	TerrainDecalDepthBias	0.8f	decal_pbr.fx:226
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Props.cs	695	SHADER	ModelDecalDepthBias	0.01f	model_decal.fx:57
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Reflection.cs	227	NONE	mips	ReflectionPass.MipCount	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedCloth.cs	51	SHADER	ClothStateSlot	1	cloth.fx:1035
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedCloth.cs	54	SHADER	ClothInstanceBytes	(16 * 16 * 4) + (16 * 4 * 4)	constants_cloth.fxh:18
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedCloth.cs	57	SHADER	ClothSimVertexBytes	24	constants_cloth.fxh:29
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedDecals.cs	41	SHADER	DecalRowsPerInstance	4	.fxh
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedDecals.cs	44	SHADER	DecalMaxRows	1024	.fxh
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedDecals.cs	46	NONE	DecalInstanceBytes	DecalRowsPerInstance * 16	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedDecals.cs	47	NONE	DecalInstancesPerBatch	DecalMaxRows / DecalRowsPerInstance	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedDecals.cs	48	NONE	DecalBatchBytes	DecalMaxRows * 16	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedDecals.cs	52	NONE	DecalVertexFloats	14	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedInlandSsr.cs	37	EXE	ScreenReflectResFactor	0f	0x141e6810f
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedInlandWater.cs	113	NONE	InlandVertexStride	InlandWaterVertex117.Size	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedInlandWater.cs	132	NONE	InlandObjectBlockBytes	256	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedInlandWater.cs	133	NONE	InlandWaterBlockBytes	512	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedInlandWater.cs	134	NONE	InlandHeapSlots	8192	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedModelWater.cs	36	SHADER	ShippedModelMatrixBytes	48	RDEF
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedModelWater.cs	39	SHADER	ShippedModelInstanceBytes	16	RDEF
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedModelWater.cs	42	NONE	ShippedModelBlockBytes	256	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPlants.cs	27	NONE	ShippedGlobalCbvs	8, ShippedGlobalSrvs = 28, ShippedGlobalSlots = ShippedGlobalCbvs + ShippedGloba	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPlants.cs	28	NONE	ShippedMaterialSlots	4	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPlants.cs	31	SHADER	ShippedInstancesPerBatch	512	functions_prop.fxh:15
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPlants.cs	32	NONE	ShippedInstanceBytes	64	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPlants.cs	33	NONE	ShippedInstanceBufferBytes	32784	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPlants.cs	43	NONE	PropFlagAdaptTerrainHeight	0x01, PropFlagNoVisibilityCheck = 0x08, PropFlagIsTree = 0x40	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPlants.cs	316	NONE	MaterialBytes	256	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPlants.cs	717	SHADER	LightClusterBytes	32 * 16 * 16 * 8	functions_light.fxh:13
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	37	EXE	PropChunkEdge	8	FUN_14
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	40	NONE	PropDensityEdge	128	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	51	EXE	PropDensityBatch	2048	FUN_14
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	54	EXE	PropVegetateGroups	8	FUN_14
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	58	EXE	PropGenerateGroupEdge	8	0x145208cc8
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	61	EXE	PropThresholdScale	255f	0x14550de68
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	64	EXE	PropDensityMinHalfHeight	0.4f	FUN_14
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	67	SHADER	GeneratedPropStride	20	prop_generate.fx:313
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	70	SHADER	PropMaxMaterialId	32	.fxh
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	73	SHADER	PropMaterialSlots	32	.fxh
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	80	EXE	ObjectQualityFactors	[3.0f, 2.5f, 1.8f, 1.4f, 1.0f]	0x14f8daa5b
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	559	VIEWER	ChunksPerSubmit	256	Viewer rule
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedSimplePbr.cs	89	NONE	FamilyMaterialBytes	256	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedSkyCube.cs	40	EXE	SkyCubeEdge	0x40	sub_14
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedSkyCube.cs	41	NONE	SkyCubeMips	3	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainBake.cs	45	VIEWER	ShippedBakeProbeNodes	4	diagnostic
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainBake.cs	48	SHADER	ShippedBakeConstantBytes	256	RDEF
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainBake.cs	71	NONE	ShippedMaterialMips	4	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainBakeLive.cs	53	VIEWER	LiveBakeDumpSlices	4	viewer rule
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainBakeLive.cs	78	NONE	D3D12MaxArraySlices	2048	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainCompress.cs	39	NONE	BakeTargetLevels	3	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainCompress.cs	42	SHADER	CompressGroupEdge	16	terrain_baking.fx:723
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainCompress.cs	45	EXE	CompressedBytesPerTexel	0.5	FUN_14
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainDraw.cs	72	NONE	TerrainNodeConstantBytes	256	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainDraw.cs	75	NONE	TerrainNodeTableSlots	2, TerrainWaterTableSlots = 2	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainDraw.cs	80	NONE	TerrainWaterBlockBytes	512	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainDraw.cs	580	NONE	D3D12MaxTextureEdge	16384	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedWaterEffects.cs	56	NONE	WaterEffectsBlockBytes	256	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Terrain.cs	1273	EXE	EngineSliceSetBytes	425984	0x141eb9dc0
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Terrain.cs	1280	EXE	EngineBakeLimitBypass	0x270f	0x141da64b0
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.Terrain.cs	1336	NONE	D3D12MaxArraySlices	2048	
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.WaterfallVolumeLines.cs	29	SHADER	VlConfigDataBytes	304	constants_particle.fxh:23
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.WaterfallVolumeLines.cs	32	SHADER	VlPerConfigBytes	128	constants_particle.fxh:39
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.WaterfallVolumeLines.cs	35	SHADER	VlDrawCallBytes	16	constants_particle.fxh:53
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.WaterfallVolumeLines.cs	38	SHADER	VlNonBoundBytes	4096	constants_particle.fxh:81
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.WaterfallVolumeLines.cs	41	SHADER	VlVertexStride	16	particle.fx:728
+src/IslandEditor.Viewer/Rendering/Dx12Viewer.WaterfallVolumeLines.cs	44	SHADER	VlFlagEmitterBound	1u << 1, VlFlagSorting = 1u << 2, VlFlagDepthBias = 1u << 3, VlFlagSoft = 1u << 	functions_particle.fxh:9
+src/IslandEditor.Viewer/Rendering/FrameCap.cs	25	NONE	Monitor	-1	
+src/IslandEditor.Viewer/Rendering/FrameCap.cs	28	NONE	Choices	[0, 30, 60, 120, Monitor]	
+src/IslandEditor.Viewer/Rendering/FrameCap.cs	249	NONE	MonitorInfoExSize	104	
+src/IslandEditor.Viewer/Rendering/FrameCap.cs	250	NONE	DevModeSize	220	
+src/IslandEditor.Viewer/Rendering/FrameCap.cs	251	NONE	EnumCurrentSettings	-1	
+src/IslandEditor.Viewer/Rendering/FrameCap.cs	252	NONE	MonitorDefaultToPrimary	1	
+src/IslandEditor.Viewer/Rendering/FrameCap.cs	253	NONE	CreateWaitableTimerHighResolution	0x2	
+src/IslandEditor.Viewer/Rendering/FrameCap.cs	254	NONE	TimerAllAccess	0x1F0003	
+src/IslandEditor.Viewer/Rendering/LogPanelLayout.cs	269	NONE	TimeWidth	8	
+src/IslandEditor.Viewer/Rendering/LogPanelLayout.cs	270	NONE	ModuleWidth	5	
+src/IslandEditor.Viewer/Rendering/LogPanelLayout.cs	279	NONE	ChromeLines	8	
+src/IslandEditor.Viewer/Rendering/LogPanelPainter.cs	67	NONE	Surface	0x1E1E1E	
+src/IslandEditor.Viewer/Rendering/LogPanelPainter.cs	68	NONE	Band	0x2B2B2B	
+src/IslandEditor.Viewer/Rendering/LogPanelPainter.cs	69	NONE	Padding	14f	
+src/IslandEditor.Viewer/Rendering/LogPanelPainter.cs	70	NONE	LineGap	5f	
+src/IslandEditor.Viewer/Rendering/LogPanelPainter.cs	71	NONE	SectionGap	8f	
+src/IslandEditor.Viewer/Rendering/LogPanelPainter.cs	72	NONE	ScrollWidth	6f	
+src/IslandEditor.Viewer/Rendering/ModelInstance117.cs	42	NONE	Stride	48	
+src/IslandEditor.Viewer/Rendering/ModelInstance117.cs	210	NONE	bias	524287f	
+src/IslandEditor.Viewer/Rendering/ModelInstance117.cs	211	NONE	scale	0.7071067811865476f / 524287f	
+src/IslandEditor.Viewer/Rendering/ObjectInspector.cs	658	NONE	ToDegrees	180.0 / Math.PI	
+src/IslandEditor.Viewer/Rendering/PropGrassEffect.cs	66	NONE	GrassMaterialBytes	256	
+src/IslandEditor.Viewer/Rendering/PropGrassEffect.cs	69	SHADER	GrassOpaqueStateSlot	1	prop_terrain_object.fxh:942
+src/IslandEditor.Viewer/Rendering/PropGrassEffect.cs	72	NONE	GrassAlphaStateSlot	2	
+src/IslandEditor.Viewer/Rendering/PropGrassEffect.cs	95	EXE	PropFadeTypeOffset	0x8000	0x141f20845
+src/IslandEditor.Viewer/Rendering/ReflectionCamera.cs	36	EXE	MirrorHeight	0.02f	Anno1800.exe
+src/IslandEditor.Viewer/Rendering/RenderDocCapture.cs	25	NONE	ApiVersion	10102	
+src/IslandEditor.Viewer/Rendering/RenderDocCapture.cs	28	NONE	StartSlot	19, EndSlot = 21	
+src/IslandEditor.Viewer/Rendering/ShippedModelAnimation.cs	35	NONE	BindSpread	1.0	
+src/IslandEditor.Viewer/Rendering/ShippedPipelines.cs	39	NONE	ZEnable	0x01, ZFunc = 0x02, ZWriteEnable = 0x03, FillModeKey = 0x04, CullModeKey = 0x05,	
+src/IslandEditor.Viewer/Rendering/ShippedPipelines.cs	40	NONE	SrcBlend	0x09, DstBlend = 0x0a, BlendOpKey = 0x0b, SrcBlendAlpha = 0x0c, DstBlendAlpha = 	
+src/IslandEditor.Viewer/Rendering/ShippedPipelines.cs	41	NONE	SlopeScaledDepthBias	0x1f, DepthBias = 0x20, ColorWriteEnable = 0x21	
+src/IslandEditor.Viewer/Rendering/ShippedPipelines.cs	46	EXE	StencilEnableKey	0x0f, StencilFailKey = 0x11, StencilZFailKey = 0x12, StencilPassKey = 0x13, Sten	0x141d4c330
+src/IslandEditor.Viewer/Rendering/ShippedPipelines.cs	47	NONE	StencilRefKey	0x15, StencilMaskKey = 0x16, StencilWriteMaskKey = 0x17	
+src/IslandEditor.Viewer/Rendering/ShippedPipelines.cs	48	NONE	CcwStencilFailKey	0x18, CcwStencilZFailKey = 0x19, CcwStencilPassKey = 0x1a, CcwStencilFuncKey = 0	
+src/IslandEditor.Viewer/Rendering/ShippedPipelines.cs	49	NONE	SamplerFilter	0x22, SamplerAddress = 0x23, SamplerAddressU = 0x24, SamplerAddressV = 0x25, Sam	
+src/IslandEditor.Viewer/Rendering/TextOverlay.cs	11	NONE	FirstChar	32	
+src/IslandEditor.Viewer/Rendering/TextOverlay.cs	12	NONE	LastChar	126	
+src/IslandEditor.Viewer/Rendering/TextOverlay.cs	13	NONE	Columns	16	
+src/IslandEditor.Viewer/Rendering/TextOverlay.cs	14	NONE	CellWidth	12	
+src/IslandEditor.Viewer/Rendering/TextOverlay.cs	15	NONE	CellHeight	22	
+src/IslandEditor.Viewer/Rendering/Clusters/ClusterBuilder.cs	177	EXE	MergeFootprintCapMetres	16f	FUN_14
+src/IslandEditor.Viewer/Rendering/Clusters/ClusterBuilder.cs	180	EXE	MergeMedianExtentMetres	6f	FUN_14
+src/IslandEditor.Viewer/Rendering/Clusters/ClusterBuilder.cs	183	EXE	MaxClusterVertices	0xffff	FUN_14
+src/IslandEditor.Viewer/Rendering/Clusters/ClusterSettings.cs	30	EXE	CellSizeMetres	16f	0x14550dcc8
+src/IslandEditor.Viewer/Rendering/Clusters/ClusterSettings.cs	33	EXE	ExtentMetres	4096f	0x14550df6c
+src/IslandEditor.Viewer/Rendering/Clusters/ClusterSettings.cs	36	EXE	BudgetUnitBytes	52_428_800	FUN_14
+src/IslandEditor.Viewer/Rendering/Clusters/ClusterSettings.cs	39	NONE	RootLevel	8	
+src/IslandEditor.Viewer/Rendering/Clusters/ClusterSettings.cs	42	NONE	BuildHeadroomBytes	0x200000	
+src/IslandEditor.Viewer/Rendering/Clusters/ClusterSettings.cs	45	NONE	BuildsPerWalk	20	
+src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs	40	NONE	ClusterAtlasSize	2048	
+src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs	43	EXE	ClusterAtlasMips	4	FUN_14
+src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs	46	EXE	ClusterAtlasSlots	0x1000	FUN_14
+src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs	49	EXE	ClusterMaterialCap	0x4000	FUN_14
+src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs	52	NONE	ClusterFrameDwords	28	
+src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs	55	NONE	ClusterPackerBlockBytes	256	
+src/IslandEditor.Viewer/Rendering/Clusters/Dx12Viewer.Clusters.cs	564	GAMEFILE	ClusterDrawSlots	7	ambient
+src/IslandEditor.Viewer/Terrain/DecalMesh.cs	12	EXE	MaxCells	255	0x141e6a53b
+src/IslandEditor.Viewer/Terrain/HeightPageSynthesis.cs	129	NONE	a	-0.5f	
+src/IslandEditor.Viewer/Terrain/Terrain.cs	88	NONE	TerrainSteps	11	
+src/IslandEditor.Viewer/Terrain/TerrainBuilder.Colors.cs	39	GAMEFILE	AmbientShare	Vector3.Zero	ambient
+src/IslandEditor.Viewer/Terrain/TerrainBuilder.Colors.cs	40	NONE	DiffuseShare	Vector3.One	
+src/IslandEditor.Viewer/Terrain/TerrainBuilder.Colors.cs	43	NONE	MissingData	Vector3.Zero	
+src/IslandEditor.Viewer/Terrain/TerrainGritMap.cs	62	NONE	Bc5TexelsPerBlock	4	
+src/IslandEditor.Viewer/Terrain/TerrainGritMap.cs	65	NONE	Bc5BlockBytes	16	
+src/IslandEditor.Viewer/Terrain/TerrainGritMap.cs	320	NONE	Magic	0x20534444u	
+src/IslandEditor.Viewer/Terrain/TerrainGritMap.cs	321	NONE	HeaderSize	124u	
+src/IslandEditor.Viewer/Terrain/TerrainGritMap.cs	322	NONE	Caps	0x1u, HeightFlag = 0x2u, WidthFlag = 0x4u, PixelFormatFlag = 0x1000u, LinearSize	
+src/IslandEditor.Viewer/Terrain/TerrainGritMap.cs	323	NONE	FourCcFlag	0x4u	
+src/IslandEditor.Viewer/Terrain/TerrainGritMap.cs	324	NONE	TextureCaps	0x1000u	
+src/IslandEditor.Viewer/Terrain/TerrainHeader.cs	80	EXE	RequiredVersion	2	0x141dd6f79
+src/IslandEditor.Viewer/Terrain/TerrainHeader.cs	83	EXE	NoBoundsMarker	-999	0x141ddeb25
+src/IslandEditor.Viewer/Terrain/TerrainHeader.cs	256	NONE	Steps	64	
+src/IslandEditor.Viewer/Terrain/TerrainMaterialColors.cs	140	SHADER	MaxSamplesPerTexture	1 << 16	terrain_baking.fx:317
+src/IslandEditor.Viewer/Terrain/TerrainNodeSelection117.cs	92	EXE	AcceptThreshold	1.0f	0x14638c4c8
+src/IslandEditor.Viewer/Terrain/TerrainNodeSelection117.cs	95	EXE	SplitThreshold	2.0f	0x14638c830
+src/IslandEditor.Viewer/Terrain/TerrainNodeSelection117.cs	98	EXE	DistanceFloor	0.001f	0x14638bfbc
+src/IslandEditor.Viewer/Terrain/TerrainNodeSelection117.cs	101	EXE	PixelBudget	2304000f	0x14638cf10
+src/IslandEditor.Viewer/Terrain/TerrainNodeSelection117.cs	104	EXE	HeightCap	1200f	0x14638cde8
+src/IslandEditor.Viewer/Terrain/TerrainNodeSelection117.cs	107	EXE	PixelNumerator	512f	0x14638cd9c
+src/IslandEditor.Viewer/Terrain/TerrainNormals.cs	61	GAMEFILE	TexelWorldSize	1f / CoarseHeightSampler.TexelsPerWorldUnit	rd3d
+src/IslandEditor.Viewer/Terrain/TerrainPrimitives.cs	22	NONE	Stride	56	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	32	NONE	Size	0xA0	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	36	SHADER	ClusterFlowOriginWs	0x00	constants_inland_water.fxh:13
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	37	NONE	ClusterFlowRecSizeWs	0x08	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	38	NONE	ClusterFlowTextureSize	0x10	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	39	NONE	Flags	0x20	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	40	NONE	ShaderFlags	0x24	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	41	NONE	HeightOffset	0x28	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	42	NONE	WaveSize	0x2c	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	43	NONE	WaveSpeed	0x30	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	44	NONE	WaveIntensity	0x34	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	45	NONE	ShallowDepth	0x38	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	46	NONE	AbsorptionShallow	0x3c	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	47	NONE	ColorDeep	0x40	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	48	NONE	ScatterStrength	0x4c	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	49	NONE	ColorShallow	0x50	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	50	NONE	ViewDepth	0x5c	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	51	NONE	ScatterColor	0x60	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	52	NONE	AbsorptionSmoothness	0x6c	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	53	NONE	MaxFoamDepth	0x70	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	54	NONE	WetnessMaskDims	0x74	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	55	NONE	LavaFlowOffset	0x7c	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	56	NONE	PhysicalWaveIntensity	0x80	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	57	NONE	LargeWaveWeight	0x84	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	58	NONE	MediumWaveWeight	0x88	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	59	NONE	SmallWaveWeight	0x8c	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	60	NONE	SmallWaveWindGustBoost	0x90	
+src/IslandEditor.Viewer/Water/InlandWaterConstants117.cs	63	NONE	DefaultRenderFlags	3	
+src/IslandEditor.Viewer/Water/InlandWaterVertex117.cs	61	NONE	Size	48	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	121	NONE	DefaultGridCells	128	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	124	NONE	DefaultGridVertices	DefaultGridCells + 1	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	127	NONE	VertexStride	12	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	133	NONE	BasePatchSize	64f	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	136	NONE	FinestPatchSize	8f	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	139	NONE	RootSize	128f	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	142	NONE	PatchSizes	[FinestPatchSize, 16f, 32f, 64f, RootSize]	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	148	NONE	RingRatio	8f	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	151	NONE	EdgeWest	1	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	153	NONE	EdgeEast	2	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	155	NONE	EdgeSouth	4	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	157	NONE	EdgeNorth	8	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	160	NONE	EdgeAll	EdgeWest | EdgeEast | EdgeSouth | EdgeNorth	
+src/IslandEditor.Viewer/Water/OceanPatchMesh.cs	179	NONE	ShippedVertexStride	8	
+src/IslandEditor.Viewer/Water/RiverFlowMap.cs	49	EXE	MaxRiverFlowSpeed	8f	0x145207e0c
+src/IslandEditor.Viewer/Water/RiverFlowMap.cs	52	SHADER	MaxWaterHeight	8f	water_cluster_flow.fx:10
+src/IslandEditor.Viewer/Water/RiverFlowMap.cs	58	NONE	TexelsPerWorldUnit	1	
+src/IslandEditor.Viewer/Water/RiverFlowMap.cs	61	SHADER	BytesPerTexel	4	water_cluster_flow.fx:345
+src/IslandEditor.Viewer/Water/RiverMesh.cs	113	NONE	Stride	32	
+src/IslandEditor.Viewer/Water/RiverMesh.cs	131	EXE	DefaultTurbidity	1f	FUN_14
+src/IslandEditor.Viewer/Water/RiverMesh.cs	142	EXE	DefaultWaterColorArgb	unchecked((int)0xFF0A5596)	FUN_14
+src/IslandEditor.Viewer/Water/RiverMesh.cs	773	NONE	Epsilon	1e-6f	
+src/IslandEditor.Viewer/Water/RiverSpline.cs	46	EXE	SegmentThreshold	0.001f	0x14550d460
+src/IslandEditor.Viewer/Water/RiverSpline.cs	49	EXE	SegmentMinimum	0.1f	0x14550d580
+src/IslandEditor.Viewer/Water/RiverSpline.cs	56	NONE	MaxDepth	24	
+src/IslandEditor.Viewer/Water/WaterDryCells.cs	26	NONE	SamplesPerAxis	4	
+src/IslandEditor.Viewer/Water/WaterfallTextures.cs	43	NONE	PositionBytesPerTexel	8	
+src/IslandEditor.Viewer/Water/WaterfallTextures.cs	46	NONE	ColourBytesPerTexel	4	
+src/IslandEditor.Viewer/Water/WaterfallTextures.cs	56	NONE	TwoPiOver255	2f * MathF.PI / 255f	
+src/IslandEditor.Viewer/Window/Camera.cs	26	GAMEFILE	PitchLimit	1.5533f	.xml
+src/IslandEditor.Viewer/Window/Camera.cs	27	NONE	OrbitSensitivity	0.008f	
+src/IslandEditor.Viewer/Window/Camera.cs	28	NONE	ZoomStep	0.88f	
+src/IslandEditor.Viewer/Window/Camera.cs	29	NONE	Damping	14f	
+src/IslandEditor.Viewer/Window/Camera.cs	38	GAMEFILE	StartPitch	0.875f	.xml
+src/IslandEditor.Viewer/Window/Camera.cs	39	NONE	StartDistance	100f	
+src/IslandEditor.Viewer/Window/Camera.cs	40	NONE	StartFieldOfView	0.55f	
+src/IslandEditor.Viewer/Window/Camera.cs	41	NONE	StartSceneRadius	100f	
+src/IslandEditor.Viewer/Window/Camera.cs	42	NONE	StartMinDistance	0.5f	
+src/IslandEditor.Viewer/Window/Camera.cs	43	NONE	StartMaxDistance	100000f	
+src/IslandEditor.Viewer/Window/IslandPicker.cs	34	NONE	SpiGetWorkArea	0x30	
+src/IslandEditor.Viewer/Window/IslandPicker.cs	35	NONE	SwpNoSize	0x0001, SwpNoZOrder = 0x0004	
+src/IslandEditor.Viewer/Window/LoadingScreen.cs	38	NONE	WsPopup	0x80000000, WsVisible = 0x10000000, WsExToolWindow = 0x00000080	
+src/IslandEditor.Viewer/Window/LoadingScreen.cs	39	NONE	WmDestroy	0x0002, WmPaint = 0x000F, WmClose = 0x0010, WmEraseBkgnd = 0x0014, WmTimer = 0x0	
+src/IslandEditor.Viewer/Window/LoadingScreen.cs	40	NONE	SrcCopy	0x00CC0020, BlackBrush = 4, SpiGetWorkArea = 0x30	
+src/IslandEditor.Viewer/Window/LoadingScreen.cs	41	NONE	RepaintTimerId	1	
+src/IslandEditor.Viewer/Window/LoadingScreen.cs	42	NONE	SwShow	5	
+src/IslandEditor.Viewer/Window/LoadingScreen.cs	43	NONE	RepaintIntervalMs	120	
+src/IslandEditor.Viewer/Window/LogWindow.cs	122	NONE	UiSize	12.5	
+src/IslandEditor.Viewer/Window/ObjectInfoWindow.cs	60	NONE	UiSize	12.5	
+src/IslandEditor.Viewer/Window/ObjectInfoWindow.cs	61	NONE	MonoSize	12	
+src/IslandEditor.Viewer/Window/ObjectInfoWindow.cs	62	NONE	LabelColumn	150	
+src/IslandEditor.Viewer/Window/ObjectInfoWindow.cs	63	NONE	ResourceColumn	110	
+src/IslandEditor.Viewer/Window/ObjectInfoWindow.cs	64	NONE	BadgeWidth	72	
+src/IslandEditor.Viewer/Window/ObjectInfoWindow.cs	65	NONE	TwoColumnWidth	980	
+src/IslandEditor.Viewer/Window/ObjectInfoWindow.cs	66	NONE	FoldAfter	3	
+src/IslandEditor.Viewer/Window/ObjectInfoWindow.cs	424	NONE	VisibleProblems	6	
+src/IslandEditor.Viewer/Window/ObjectInfoWindow.cs	1150	NONE	Gap	12	
+src/IslandEditor.Viewer/Window/ViewerTheme.cs	13	NONE	Surface	0x1E1E1E	
+src/IslandEditor.Viewer/Window/ViewerTheme.cs	16	NONE	Raised	0x2A2A2A	
+src/IslandEditor.Viewer/Window/ViewerTheme.cs	19	NONE	Text	0xD4D4D4	
+src/IslandEditor.Viewer/Window/ViewerTheme.cs	22	NONE	Dim	0xA8A8A8	
+src/IslandEditor.Viewer/Window/ViewerTheme.cs	25	NONE	Accent	0x7FB8E8	
+src/IslandEditor.Viewer/Window/ViewerTheme.cs	28	NONE	Warning	0xFFB900	
+src/IslandEditor.Viewer/Window/ViewerTheme.cs	31	NONE	Ok	0x6CCB80	
+src/IslandEditor.Viewer/Window/ViewerTheme.cs	34	NONE	Error	0xFF99A4	
+src/IslandEditor.Viewer/Window/Win32Window.DarkMenuBar.cs	15	NONE	WmUahDrawMenu	0x0091	
+src/IslandEditor.Viewer/Window/Win32Window.DarkMenuBar.cs	16	NONE	WmUahDrawMenuItem	0x0092	
+src/IslandEditor.Viewer/Window/Win32Window.DarkMenuBar.cs	17	NONE	WmNcPaint	0x0085	
+src/IslandEditor.Viewer/Window/Win32Window.DarkMenuBar.cs	18	NONE	WmNcActivate	0x0086	
+src/IslandEditor.Viewer/Window/Win32Window.DarkMenuBar.cs	21	NONE	CaptionColorRef	0x00201812	
+src/IslandEditor.Viewer/Window/Win32Window.DarkMenuBar.cs	25	NONE	DisItemState	16, DisHdc = 32, DisRect = 40, UmHmenu = 64, UmiPosition = 88	
+src/IslandEditor.Viewer/Window/Win32Window.DarkMenuBar.cs	26	NONE	OdsSelected	0x0001, OdsGrayed = 0x0002, OdsDisabled = 0x0004, OdsHotLight = 0x0040, OdsInact	
+src/IslandEditor.Viewer/Window/Win32Window.DarkMenuBar.cs	27	NONE	DtCenter	0x1, DtVCenter = 0x4, DtSingleLine = 0x20, DtHidePrefix = 0x00100000	
+src/IslandEditor.Viewer/Window/Win32Window.DarkMenuBar.cs	157	NONE	MiimString	0x40	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	9	NONE	IdExit	1000	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	10	NONE	IdLogPanel	1010	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	11	NONE	IdFailuresOnly	1011	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	12	NONE	IdLogGrouped	1012	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	13	NONE	IdModuleAll	1020	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	14	NONE	IdModuleBase	1021	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	15	NONE	IdFullscreen	1030	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	16	NONE	IdVsync	1031	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	17	NONE	IdFailureMarkers	1040	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	18	NONE	IdLevelBase	1050	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	19	NONE	IdQualityBase	1070	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	20	NONE	IdShowSettings	1080	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	21	NONE	IdWindowed	1090	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	22	NONE	IdBorderless	1091	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	23	NONE	IdResolutionBase	1100	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	24	NONE	IdViewDistanceBase	1130	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	25	NONE	IdTextureBase	1140	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	26	NONE	IdTerrainBase	1150	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	27	NONE	IdAntiAliasBase	1160	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	28	NONE	IdShaderBase	1170	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	29	NONE	IdFpsCapBase	1180	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	44	NONE	IdOpenLog	1060	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	45	NONE	IdAbout	1061	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	46	NONE	IdExplainMissing	1062	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	47	NONE	IdOpenGameFolder	1063	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	48	NONE	IdShortcuts	1064	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	49	NONE	IdPalette	1065	
+src/IslandEditor.Viewer/Window/Win32Window.Menus.cs	50	NONE	IdIslandBase	2000	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	8	NONE	WsOverlapped	0x00000000	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	9	NONE	WsCaption	0x00C00000	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	10	NONE	WsSysMenu	0x00080000	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	11	NONE	WsMinimizeBox	0x00020000	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	12	NONE	WsMaximizeBox	0x00010000	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	13	NONE	WsThickFrame	0x00040000	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	14	NONE	WsVisible	0x10000000	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	15	NONE	SwShowNormal	1	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	16	NONE	SwShowMaximized	3	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	18	NONE	SwRestore	9	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	19	NONE	IdcArrow	32512	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	20	NONE	BlackBrush	4	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	21	NONE	GwlStyle	-16	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	22	NONE	WsOverlappedWindow	0x00CF0000	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	23	NONE	SwpNoZOrder	0x0004	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	24	NONE	SwpFrameChanged	0x0020	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	25	NONE	MonitorDefaultToNearest	0x00000002	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	26	NONE	EsContinuous	0x80000000	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	27	NONE	EsDisplayRequired	0x00000002	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	28	NONE	CsHRedraw	0x0002	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	29	NONE	CsVRedraw	0x0001	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	30	NONE	CsDblClks	0x0008	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	31	NONE	MfString	0x00000000	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	32	NONE	MfPopup	0x00000010	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	33	NONE	MfSeparator	0x00000800	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	34	NONE	MfChecked	0x00000008	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	35	NONE	MfGrayed	0x00000001	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	36	NONE	VkEscape	0x1B	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	37	NONE	WmClose	0x0010	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	38	NONE	WmDestroy	0x0002	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	39	NONE	WmEraseBkgnd	0x0014	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	40	NONE	WmInitMenuPopup	0x0117	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	41	NONE	WmCommand	0x0111	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	42	NONE	WmLButtonDown	0x0201	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	43	NONE	WmLButtonDblClk	0x0203	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	44	NONE	WmRButtonDown	0x0204	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	45	NONE	WmMButtonDown	0x0207	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	46	NONE	WmLButtonUp	0x0202	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	47	NONE	WmRButtonUp	0x0205	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	48	NONE	WmMButtonUp	0x0208	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	49	NONE	WmEnterMenuLoop	0x0211	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	50	NONE	WmCaptureChanged	0x0215	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	51	NONE	WmKillFocus	0x0008	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	52	NONE	WmMouseMove	0x0200	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	53	NONE	WmMouseWheel	0x020A	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	54	NONE	WmSize	0x0005	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	55	NONE	WmGetMinMaxInfo	0x0024	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	56	NONE	WmDpiChanged	0x02E0	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	57	NONE	WmKeyDown	0x0100	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	58	NONE	WmChar	0x0102	
+src/IslandEditor.Viewer/Window/Win32Window.Native.cs	161	NONE	SmCxScreen	0, SmCyScreen = 1, SmXVirtualScreen = 76, SmYVirtualScreen = 77, SmCxVirtualScre	
+src/IslandEditor.Viewer/Window/Win32Window.Palette.cs	86	NONE	MfByPosition	0x400	
+src/IslandEditor.Viewer/Window/Win32Window.Palette.cs	87	NONE	MfDisabledFlag	0x2	
+src/IslandEditor.Viewer/Window/WindowCentre.cs	19	NONE	SpiGetWorkArea	0x30	
+src/IslandEditor.Viewer/Window/WindowCentre.cs	20	NONE	SwpNoSize	0x0001, SwpNoZOrder = 0x0004	

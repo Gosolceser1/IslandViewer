@@ -294,8 +294,7 @@ public sealed partial class Dx12Viewer
 				DescribeCutout(hit, entries, logKeys);
 				break;
 		}
-		AppendLog(entries, DebugLog.Snapshot(), logKeys);
-		return Provenance.Tag(entries, Provenance.WaterSources);
+		return Provenance.Tag(LiveTrace.Append(entries));
 	}
 
 	private static void Pick(List<InfoEntry> entries, WaterHit hit)

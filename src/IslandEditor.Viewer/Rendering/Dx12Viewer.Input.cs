@@ -354,7 +354,7 @@ public sealed partial class Dx12Viewer
 		}
 		described = AppendRenderState(described, index);
 		described = AppendGround(described, instance);
-		PublishSelection(Provenance.Tag(ObjectInspector.WithLog(described, _propScene, index, DebugLog.Snapshot()), Provenance.PropSources));
+		PublishSelection(Provenance.Tag(LiveTrace.Append(described)));
 	}
 
 	/// <summary>

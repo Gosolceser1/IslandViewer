@@ -44,6 +44,17 @@ public static partial class Log
 	/// <param name="op">What was attempted, e.g. <c>read</c>, <c>find</c>, <c>decode-gpu</c>.</param>
 	/// <param name="result"><c>ok</c>, <c>MISS</c>, <c>FAIL</c> or a named route.</param>
 	/// <param name="subject">The game path the operation is about.</param>
+	/// <summary>One operation of this run on one file, as the trace recorded it.</summary>
+	public sealed record TraceRecord(double AtMs, string Category, string Op, string Result, long Bytes, double Ms, string Detail, string Caller, string Stage, string Status);
+
+	private static readonly ConcurrentDictionary<string, ConcurrentQueue<TraceRecord>> TraceBySubject = new(StringComparer.OrdinalIgnoreCase);
+
+	private static string TraceKey(string path) => path.Replace('\\', '/').Trim();
+
+	/// <summary>This run's recorded operations on <paramref name="path"/> (empty when none), in order.</summary>
+	public static IReadOnlyList<TraceRecord> TraceFor(string path) =>
+		TraceBySubject.TryGetValue(TraceKey(path), out ConcurrentQueue<TraceRecord>? list) ? list.ToArray() : [];
+
 	public static void Trace(string category, string op, string result, string subject, long bytes = -1, double ms = 0, string detail = "", string caller = "")
 	{
 		if (_trace == null)
@@ -58,6 +69,16 @@ public static partial class Log
 			TraceFailures.Enqueue(new TraceFailure(TraceGame, category, op, result, subject, caller, detail));
 		}
 		double elapsed = Stopwatch.GetElapsedTime(TraceStart).TotalMilliseconds;
+		// Per-file index of this run's operations for the Object Info LIVE TRACE (a click looks its files up here
+		// instead of re-reading trace.tsv). Header scans (read-prefix) are left out: they are an indexer's, not a load.
+		if (op != "read-prefix" && subject.Length > 0)
+		{
+			ConcurrentQueue<TraceRecord> list = TraceBySubject.GetOrAdd(TraceKey(subject), _ => new ConcurrentQueue<TraceRecord>());
+			if (list.Count < 64)
+			{
+				list.Enqueue(new TraceRecord(elapsed, category, op, result, bytes, ms, detail, caller, StageOf(op), StatusOf(op, result)));
+			}
+		}
 		string line = string.Join('\t',
 			"",
 			elapsed.ToString("0.0", CultureInfo.InvariantCulture),

@@ -58,9 +58,11 @@ public sealed partial class Dx12Viewer
 	/// <summary>Reports a family view that had to be bound as null, once per name.</summary>
 	private static void ReportShippedUnbound(HashSet<string> seen, string code, string keyPrefix, string label, string name, string reason)
 	{
-		if (seen.Add(name))
+		// Keyed by name AND reason: one material lacking the field must not stand in for another whose declared texture
+		// did not resolve (the old name-only key printed whichever reason came first for every model).
+		if (seen.Add(name + "|" + reason))
 		{
-			Log.Omission(code, keyPrefix + name, $"{label}: {name} is bound as a null view - {reason}");
+			Log.Omission(code, keyPrefix + name + "|" + reason, $"{label}: {name} is bound as a null view - {reason}");
 		}
 	}
 

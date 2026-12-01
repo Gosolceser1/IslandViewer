@@ -114,6 +114,7 @@ public sealed partial class PropScene
 		// Anno 117's PropGrid names <prop>.cfg (the object-config format the placement path reads);
 		// Anno 1800's names <prop>.prp. These counters are the 117 side only, so the 1800 lines above
 		// and below are unchanged.
+		int brpOnlyProps = 0;
 		int cfgDocuments = 0;
 		int cfgParts = 0;
 		int cfgDrawModels = 0;
@@ -196,6 +197,7 @@ public sealed partial class PropScene
 				// of SH light probes (rocks_coast/rock_coast_01..03.brp: no mesh or material reference).
 				// No shipped document read here links the prop to a mesh, so nothing is drawn and the
 				// gap is classified, not counted as an unresolved reference (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §5).
+				brpOnlyProps++;
 				Console.WriteLine($"RenderOmission  prop {declared}: the .prp display descriptor is not shipped; only {descriptorPath} is, and a .brp names no display mesh, so this PropGrid prop is not drawn (docs/anno1800/island/PROP-MODELS.md §5)");
 				models.Add(PropModel.Empty(declared));
 				continue;
@@ -239,6 +241,22 @@ public sealed partial class PropScene
 		}
 
 		Console.WriteLine($"props    PropGrid {scene.PropFiles.Count} prop file(s), {descriptors} descriptor(s), {meshes} .rdm mesh(es), {scene.PropInstances.Count:N0} instance(s)");
+		// Engine request rule (BN re-check of 0x141e91ed0, 2026-11-30): the resolver always requests the
+		// declared descriptor AND a .brp companion (the text .prp for display, the binary .brp beside it),
+		// with no "only when absent" condition. The viewer instead resolves one descriptor with .prp
+		// preferred and reads a .brp only when it is the descriptor itself (the probe-grid path reads .brp
+		// separately), so this stage is APPROXIMATE, not the engine's two-request behaviour.
+		Log.Omission("RO-PROP-COMPANION", "prop.companion",
+			$"prop descriptor stage: the engine's resolver 0x141e91ed0 always requests the declared descriptor and a .brp companion; the viewer resolves one descriptor (.prp preferred, then the declared file, then the same-stem .brp) and reads a .brp only as that descriptor or through the probe-grid path, so {brpOnlyProps:N0} prop(s) of {scene.PropFiles.Count:N0} resolved to a .brp-only descriptor and no prop issues the engine's second request (APPROXIMATE)");
+		if (cfgDocuments > 0)
+		{
+			// Engine request rule for 117 configs (BN re-check of 0x141e59210, 2026-11-30): the resolver
+			// always requests the .cfg AND a .bfg companion (binary config, the baked voxel GI the text
+			// document does not carry). The viewer reads the text .cfg only; IslandFileAudit records the
+			// .bfg as "not needed" for the mesh tree, which leaves the baked GI unread.
+			Log.Omission("RO-CFG-COMPANION", "cfg.companion",
+				$"117 model config stage: the engine's resolver 0x141e59210 always requests the .cfg and a .bfg companion; the viewer reads {cfgDocuments:N0} text .cfg document(s) and never requests the .bfg, so its baked voxel GI stays unread (APPROXIMATE; the mesh tree itself comes from the .cfg, docs/anno1800/island/PROP-MODELS.md)");
+		}
 		if (cfgDocuments > 0)
 		{
 			Console.WriteLine($"props    117 prop documents: {cfgDocuments} .cfg ({cfgParts} MODEL/DECAL part(s) -> {cfgDrawModels} draw model(s)), {cfgFbxReferences} .fbx reference(s) named by these documents -> {cfgFbxResolved} sibling .rdm resolved, {cfgFbxMissing} NOT FOUND; {cfgDecalParts} terrain decal(s), {cfgNestedParts} nested PROP/FILE part(s), {cfgInvisibleParts} start-invisible, {cfgCutoutParts} cutout volume(s), {cfgNoUvParts} without UV, {cfgUntexturedParts} with no texture key");

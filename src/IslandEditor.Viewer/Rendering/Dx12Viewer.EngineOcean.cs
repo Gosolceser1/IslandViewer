@@ -24,7 +24,7 @@ namespace IslandEditor.Viewer;
 /// why the list technique with CullMode NONE is drawn). The coverage is the engine's root ocean patch
 /// (<c>sub_141ec4e80</c>: nextPow2(far / 16 m) x 16 m around the eye snapped to 16 m), split by the engine's screen-error
 /// quadtree (<c>sub_141ec7a50</c>, Dx12Viewer.EngineOceanPatches.cs) into leaf patches drawn one call each; the per-patch
-/// cull and seams are NOT reproduced. Both are printed.</para>
+/// cull is NOT reproduced (visually equivalent: it only drops land-covered or off-view patches). Both are printed.</para>
 ///
 /// <para><b>Inputs</b>: every register is bound by the name the compiled shader reflects. A map with no producer in
 /// this build is a registered 1x1 neutral (<c>RO-PLACEHOLDER-BOUND</c>) and one <c>NOT FOUND</c> line.</para>
@@ -239,24 +239,8 @@ public sealed partial class Dx12Viewer
 		{
 			_oceanLevels++;
 		}
-		// One index range per level: the (cells >> level)^2 sub-grid of the same vertex buffer (viewer packing).
-		List<uint> list = new();
-		_oceanLevelRanges = new (int, int)[Math.Max(1, _oceanLevels)];
-		for (int level = 0; level < _oceanLevelRanges.Length; level++)
-		{
-			int cells = Math.Max(1, _oceanCells >> level);
-			int start = list.Count;
-			for (int z = 0; z < cells; z++)
-			{
-				for (int x = 0; x < cells; x++)
-				{
-					uint a = (uint)((z * side) + x), b = a + 1, c = a + (uint)side, d = c + 1;
-					list.Add(a); list.Add(c); list.Add(b);
-					list.Add(b); list.Add(c); list.Add(d);
-				}
-			}
-			_oceanLevelRanges[level] = (start, list.Count - start);
-		}
+		// The engine's 81 stitched index sets per level (sub_141ec29b0 / sub_141ec6cb0 / sub_141ec6530).
+		List<uint> list = BuildOceanIndexSets(_oceanCells, _oceanLevels, out _oceanSetRanges);
 		uint[] indices = list.ToArray();
 		_oceanIndexCount = indices.Length;
 		_oceanVertices = CreateUploadBuffer((ulong)(vertices.Length * 4));
@@ -265,9 +249,9 @@ public sealed partial class Dx12Viewer
 		_oceanIndices = CreateUploadBuffer((ulong)(indices.Length * 4));
 		indices.CopyTo(_oceanIndices.Map<uint>(0, indices.Length));
 		_oceanIndices.Unmap(0, null);
-		Console.WriteLine($"engine ocean: grid {_oceanCells}x{_oceanCells}, {_oceanVertexCount} vertices, {_oceanIndexCount} indices in {_oceanLevelRanges.Length} level range(s), levels {_oceanLevels} " +
+		Console.WriteLine($"engine ocean: grid {_oceanCells}x{_oceanCells}, {_oceanVertexCount} vertices, {_oceanIndexCount} indices in {_oceanSetRanges.Length} stitched sets (sub_141ec29b0: 81 per level), levels {_oceanLevels} " +
 			$"(cells = settings+0xfc via WaterQuality tier {WaterQuality.Tier?.ToString() ?? "none"}; vertex {{x, y}} = grid indices as sub_141ec29b0; " +
-			"triangle-list index packing is the viewer's; patches = engine quadtree sub_141ec7a50; seam draws NOT recovered)");
+			"index sets = engine sub_141ec29b0 (strip expanded to a list); patches = engine quadtree sub_141ec7a50; seams = sub_141ec76d0)");
 	}
 
 	/// <summary>The producers this build does not have; one NOT FOUND each, with the shading term it costs.</summary>
@@ -690,7 +674,7 @@ public sealed partial class Dx12Viewer
 			{
 				_commandList.SetGraphicsRootConstantBufferView(root, perCallFrame + (ulong)(i * EngineOceanPerCallBytes));
 			}
-			(int start, int count) = _oceanLevelRanges[Math.Min(_oceanPatches[i].Level, _oceanLevelRanges.Length - 1)];
+			(int start, int count) = _oceanSetRanges[Math.Min(_oceanPatches[i].SetIndex, _oceanSetRanges.Length - 1)];
 			_commandList.DrawIndexedInstanced((uint)count, 1, (uint)start, 0, 0);
 		}
 		RestoreViewerRoot();

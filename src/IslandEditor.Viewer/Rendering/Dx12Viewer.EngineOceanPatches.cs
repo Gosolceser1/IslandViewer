@@ -37,11 +37,19 @@ public sealed partial class Dx12Viewer
 		"0000003ef853e33e0000203f022b473f0000c03ef853633e0000603f04560e3f0000803d8195633f0000103f508d173d0000a03ea470bd3e" +
 		"0000503f5839343f0000403e508d173e");
 
-	private readonly record struct OceanLeafPatch(float X, float Z, float Size, int Level);
+	private readonly record struct OceanLeafPatch(float X, float Z, float Size, int Level, int SetIndex);
+
+	// One quadtree node per patch the engine appends to watermgr+0x4658 (36-byte record: x, z, size, level, children[4]).
+	private readonly record struct OceanNode(float X, float Z, float Size, int Level, int C0, int C1, int C2, int C3)
+	{
+		public bool IsLeaf => C0 < 0 && C1 < 0 && C2 < 0 && C3 < 0;
+	}
 
 	private readonly List<OceanLeafPatch> _oceanPatches = new();
+	private readonly List<OceanNode> _oceanNodes = new();
 	private int _oceanLevels;
-	private (int Start, int Count)[] _oceanLevelRanges = [];
+	// Index sets of sub_141ec29b0: [level * 81 + ((L*3 + R)*3 + B)*3 + T] -> (start, count) in the index buffer.
+	private (int Start, int Count)[] _oceanSetRanges = [];
 	private int _oceanPatchesSkipped;
 
 	private static float[] Decode(string hex)
@@ -55,10 +63,178 @@ public sealed partial class Dx12Viewer
 		return values;
 	}
 
-	/// <summary>Builds this frame's leaf list; returns the root (origin, size).</summary>
+	/// <summary>
+	/// The 81 stitched index sets per level of <c>sub_141ec29b0</c>: for level L (cL = cells &gt;&gt; L, L = 0..levels-2) and
+	/// edge divisors a (left, -x), b (right, +x), c (bottom, -z), d (top, +z) each in {cL, cL/2, cL/4} (code 0, 1, 2):
+	/// an inner triangle strip over [a!=cL, c!=cL] .. [b!=cL ? cL-1 : cL, d!=cL ? cL-1 : cL] (<c>sub_141ec6cb0</c>) and an
+	/// edge triangle list over the full [0,0]..[cL,cL] with the stitched edges (<c>sub_141ec6530</c>). Indices address the
+	/// full (cells+1)^2 vertex grid. The strip is expanded to the same triangles as a list (the list technique is drawn).
+	/// </summary>
+	private static List<uint> BuildOceanIndexSets(int cells, int levels, out (int Start, int Count)[] ranges)
+	{
+		List<uint> all = new();
+		int setLevels = Math.Max(1, levels - 1);
+		ranges = new (int, int)[setLevels * 81];
+		int stride = cells + 1;
+		for (int level = 0; level < setLevels; level++)
+		{
+			int cl = Math.Max(1, cells >> level);
+			for (int a = 0; a < 3; a++)
+			for (int b = 0; b < 3; b++)
+			for (int c = 0; c < 3; c++)
+			for (int d = 0; d < 3; d++)
+			{
+				int va = cl >> a, vb = cl >> b, vc = cl >> c, vd = cl >> d;
+				int start = all.Count;
+				// sub_141ec6cb0: rect {x0, y0, x1, y1}
+				int x0 = va != cl ? 1 : 0, y0 = vc != cl ? 1 : 0;
+				int x1 = vb != cl ? cl - 1 : cl, y1 = vd != cl ? cl - 1 : cl;
+				List<int> strip = Strip(x0, y0, x1, y1, stride);
+				for (int i = 0; i + 2 < strip.Count; i++)
+				{
+					all.Add((uint)strip[i]); all.Add((uint)strip[i + 1]); all.Add((uint)strip[i + 2]);
+				}
+				Edges(all, a == 0 ? 0 : va, b == 0 ? 0 : vb, c == 0 ? 0 : vc, d == 0 ? 0 : vd, cl, stride);
+				ranges[(level * 81) + (((((a * 3) + b) * 3) + c) * 3) + d] = (start, all.Count - start);
+			}
+		}
+		return all;
+	}
+
+	private static List<int> Strip(int x0, int y0, int x1, int y1, int stride)
+	{
+		List<int> o = new();
+		int w = x1 - x0, rows = y1 - y0;
+		bool back = false;
+		for (int r = 0; r < rows; r++)
+		{
+			int row = y0 + r;
+			if (back)
+			{
+				o.Add(((row + 1) * stride) + x0 + w);
+				o.Add((row * stride) + x0 + w);
+				for (int k = w - 1; k >= 0; k--)
+				{
+					o.Add(((row + 1) * stride) + x0 + k);
+					o.Add((row * stride) + x0 + k);
+				}
+			}
+			else
+			{
+				o.Add((row * stride) + x0);
+				o.Add(((row + 1) * stride) + x0);
+				for (int k = 0; k < w; k++)
+				{
+					o.Add((row * stride) + 1 + x0 + k);
+					o.Add(((row + 1) * stride) + x0 + k + 1);
+				}
+			}
+			back = !back;
+		}
+		return o;
+	}
+
+	/// <summary>sub_141ec6530 transcribed: arg2 = left, arg3 = right, arg4 = bottom, arg5 = top, rect {0, 0, cl, cl}.</summary>
+	private static void Edges(List<uint> o, int left, int right, int bottom, int top, int cl, int stride)
+	{
+		const int X = 0, Y = 0;
+		int w = cl, h = cl;
+		void T(int p, int q, int r) { o.Add((uint)p); o.Add((uint)q); o.Add((uint)r); }
+		if (bottom > 0)
+		{
+			int step = w / bottom, half = step / 2;
+			for (int r9 = 0; r9 < w; r9 += step)
+			{
+				T((stride * Y) + X + r9, (stride * (Y + 1)) + X + half + r9, (stride * Y) + X + r9 + step);
+				for (int k = 0; k < half; k++)
+				{
+					if (r9 != 0 || k != 0 || left <= 0)
+					{
+						T((stride * Y) + X + r9, (stride * (Y + 1)) + X + k + r9, r9 + 1 + (stride * (Y + 1)) + X + k);
+					}
+				}
+				for (int k = half; k < step; k++)
+				{
+					if (r9 != w - step || k != step - 1 || right <= 0)
+					{
+						T((stride * Y) + X + r9 + step, (stride * (Y + 1)) + X + k + r9, r9 + 1 + (stride * (Y + 1)) + X + k);
+					}
+				}
+			}
+		}
+		if (right > 0)
+		{
+			int step = h / right, half = step / 2;
+			for (int r9 = 0; r9 < h; r9 += step)
+			{
+				T(((Y + r9) * stride) + X + w, w - 1 + ((Y + half + r9) * stride) + X, ((Y + r9 + step) * stride) + X + w);
+				for (int k = 0; k < half; k++)
+				{
+					if (r9 != 0 || k != 0 || bottom <= 0)
+					{
+						T(((Y + r9) * stride) + X + w, w - 1 + ((Y + k + r9) * stride) + X, w - 1 + ((Y + 1 + k + r9) * stride) + X);
+					}
+				}
+				for (int k = half; k < step; k++)
+				{
+					if (r9 != h - step || k != step - 1 || top <= 0)
+					{
+						T(((Y + r9 + step) * stride) + X + w, w - 1 + ((Y + k + r9) * stride) + X, w - 1 + ((Y + 1 + k + r9) * stride) + X);
+					}
+				}
+			}
+		}
+		if (top > 0)
+		{
+			int step = w / top, half = step / 2;
+			for (int r9 = 0; r9 < w; r9 += step)
+			{
+				T(((Y + h) * stride) + X + r9, ((Y - 1 + h) * stride) + half + X + r9, ((Y + h) * stride) + X + r9 + step);
+				for (int k = 0; k < half; k++)
+				{
+					if (r9 != 0 || k != 0 || left <= 0)
+					{
+						T(((Y + h) * stride) + X + r9, ((Y - 1 + h) * stride) + X + k + r9, r9 + 1 + ((Y - 1 + h) * stride) + X + k);
+					}
+				}
+				for (int k = half; k < step; k++)
+				{
+					if (r9 != w - step || k != step - 1 || right <= 0)
+					{
+						T(((Y + h) * stride) + X + r9 + step, ((Y - 1 + h) * stride) + X + k + r9, r9 + 1 + ((Y - 1 + h) * stride) + X + k);
+					}
+				}
+			}
+		}
+		if (left > 0)
+		{
+			int step = h / left, half = step / 2;
+			for (int r9 = 0; r9 < h; r9 += step)
+			{
+				T(((Y + r9) * stride) + X, ((Y + half + r9) * stride) + X + 1, ((Y + r9 + step) * stride) + X);
+				for (int k = 0; k < half; k++)
+				{
+					if (r9 != 0 || k != 0 || bottom <= 0)
+					{
+						T(((Y + r9) * stride) + X, ((Y + k + r9) * stride) + X + 1, ((Y + 1 + k + r9) * stride) + X + 1);
+					}
+				}
+				for (int k = half; k < step; k++)
+				{
+					if (r9 != h - step || k != step - 1 || top <= 0)
+					{
+						T(((Y + r9 + step) * stride) + X, ((Y + k + r9) * stride) + X + 1, ((Y + 1 + k + r9) * stride) + X + 1);
+					}
+				}
+			}
+		}
+	}
+
+	/// <summary>Builds this frame's node tree and leaf list; returns the root (origin, size).</summary>
 	private (float X, float Z, float Size) BuildOceanPatches(Vector3 eye, float sea, Matrix4x4 projection)
 	{
 		_oceanPatches.Clear();
+		_oceanNodes.Clear();
 		uint count = Math.Max(1u, (uint)(int)(_camera.FarPlane / OceanMinPatch));
 		float size = BitOperations.RoundUpToPowerOf2(count) * OceanMinPatch;
 		float x = eye.X - (eye.X % OceanMinPatch) - (size * 0.5f);
@@ -66,20 +242,83 @@ public sealed partial class Dx12Viewer
 		// Engine plane y = 0; the viewer's sea sits at `sea`, so the eye height is taken relative to it.
 		float height = eye.Y - sea;
 		float screen = (float)_width * _height;
-		Subdivide(x, z, size);
+		int root = Subdivide(x, z, size);
+		// Seams (sub_141ec76d0): per leaf, the record containing a point minPatch/2 past each edge midpoint; its cell size
+		// over ours > 3.999 -> 2, > 1.999 -> 1, else 0 (only when it is larger: size > ours * 0.999).
+		foreach (OceanNode node in _oceanNodes)
+		{
+			if (!node.IsLeaf)
+			{
+				continue;
+			}
+			float m = OceanMinPatch * 0.5f, hs = node.Size * 0.5f;
+			int l = Code(node, Find(node.X - m, node.Z + hs));
+			int r = Code(node, Find(node.X + node.Size + m, node.Z + hs));
+			int b = Code(node, Find(node.X + hs, node.Z - m));
+			int t = Code(node, Find(node.X + hs, node.Z + node.Size + m));
+			int set = (node.Level * 81) + (((((l * 3) + r) * 3) + b) * 3) + t;
+			_oceanPatches.Add(new OceanLeafPatch(node.X, node.Z, node.Size, node.Level, set));
+		}
 		return (x, z, size);
 
-		void Subdivide(float px, float pz, float s)
+		int Code(OceanNode self, int other)
+		{
+			if (other < 0)
+			{
+				return 0;
+			}
+			OceanNode n = _oceanNodes[other];
+			if (n.Size <= self.Size * 0.999f)
+			{
+				return 0;
+			}
+			float ratio = (_oceanCells >> self.Level) * n.Size / self.Size / (_oceanCells >> n.Level);
+			return ratio > 3.999f ? 2 : ratio > 1.999f ? 1 : 0;
+		}
+
+		// sub_141ec75e0: descend from the root (the last record) into the child whose square holds the point.
+		int Find(float px, float pz)
+		{
+			int at = root, found = -1;
+			while (true)
+			{
+				OceanNode n = _oceanNodes[at];
+				if (n.IsLeaf)
+				{
+					return found;
+				}
+				int next = -1;
+				foreach (int c in new[] { n.C0, n.C1, n.C2, n.C3 })
+				{
+					if (c >= 0)
+					{
+						OceanNode k = _oceanNodes[c];
+						if (!(px < k.X) && !(k.X + k.Size < px) && !(pz < k.Z) && k.Z + k.Size >= pz)
+						{
+							next = c;
+							break;
+						}
+					}
+				}
+				if (next < 0)
+				{
+					return -1;
+				}
+				found = at = next;
+			}
+		}
+
+		int Subdivide(float px, float pz, float s)
 		{
 			float error = Error(px, pz, s) * screen;
+			int c0 = -1, c1 = -1, c2 = -1, c3 = -1;
 			if (error > OceanSplitThreshold && s > OceanMinPatch)
 			{
 				float h = s * 0.5f;
-				Subdivide(px, pz, h);
-				Subdivide(px + h, pz, h);
-				Subdivide(px, pz + h, h);
-				Subdivide(px + h, pz + h, h);
-				return;
+				c0 = Subdivide(px, pz, h);
+				c1 = Subdivide(px + h, pz, h);
+				c2 = Subdivide(px + h, pz + h, h);
+				c3 = Subdivide(px, pz + h, h);
 			}
 			int level = 0;
 			while (level < _oceanLevels - 1 && !(error > OceanSplitThreshold))
@@ -87,8 +326,9 @@ public sealed partial class Dx12Viewer
 				level++;
 				error *= 4f;
 			}
-			level = Math.Min(level, _oceanLevels - 2);
-			_oceanPatches.Add(new OceanLeafPatch(px, pz, s, Math.Max(0, level)));
+			level = Math.Max(0, Math.Min(level, _oceanLevels - 2));
+			_oceanNodes.Add(new OceanNode(px, pz, s, level, c0, c1, c2, c3));
+			return _oceanNodes.Count - 1;
 		}
 
 		float Error(float px, float pz, float s)

@@ -5,7 +5,7 @@ namespace IslandEditor.Viewer;
 
 /// <summary>
 /// Diagnostic only (<c>ISLAND_SHIPPED_DIAG=oceanfft</c>): after the captured frame, reads back the three FFT-fed maps the
-/// ocean samples (<c>cLargeWaveDisplacementMap</c>, <c>cLargeWaveGradientMap</c>, <c>cSmallWaveGradientMap</c>, all
+/// ocean samples, plus the six faces of the sky cube (<c>cLargeWaveDisplacementMap</c>, <c>cLargeWaveGradientMap</c>, <c>cSmallWaveGradientMap</c>, all
 /// 512x512 R16G16B16A16_FLOAT) and prints per-channel min / max / mean and the count of non-zero texels, so a chain that
 /// ran but produced nothing (or NaN) shows up as numbers rather than as a frame that merely looks plausible.
 /// </summary>
@@ -17,14 +17,20 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
-		foreach ((string name, ID3D12Resource? texture) in new[]
+		List<(string Name, ID3D12Resource? Texture, uint Subresource)> targets =
+		[
+			("cLargeWaveDisplacementMap", _oceanDisplacement, 0),
+			("cLargeWaveGradientMap", _oceanLargeGradient, 0),
+			("cSmallWaveGradientMap", _oceanSmallGradient, 0),
+			("cPhysicalWavesMap0 (state)", _frameIndex == 0 ? _oceanSurfState1 : _oceanSurfState0, 0),
+			("cPhysicalWavesMap1 (normals)", _frameIndex == 0 ? _oceanSurfNormal1 : _oceanSurfNormal0, 0),
+		];
+		// The engine sky cube the water reflects (cSkyRenderTarget): mip 0 of each face (subresource = face x mips).
+		for (uint face = 0; face < 6; face++)
 		{
-			("cLargeWaveDisplacementMap", _oceanDisplacement),
-			("cLargeWaveGradientMap", _oceanLargeGradient),
-			("cSmallWaveGradientMap", _oceanSmallGradient),
-			("cPhysicalWavesMap0 (state)", _frameIndex == 0 ? _oceanSurfState1 : _oceanSurfState0),
-			("cPhysicalWavesMap1 (normals)", _frameIndex == 0 ? _oceanSurfNormal1 : _oceanSurfNormal0),
-		})
+			targets.Add(($"cSkyRenderTarget face {face} mip 0", _skyCube, face * SkyCubeMips));
+		}
+		foreach ((string name, ID3D12Resource? texture, uint subresource) in targets)
 		{
 			if (texture == null)
 			{
@@ -37,7 +43,7 @@ public sealed partial class Dx12Viewer
 				continue;
 			}
 			int width = (int)texture.Description.Width, height = (int)texture.Description.Height;
-			byte[] bytes = ReadBackSubresource(texture, 0, ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource, out uint pitch);
+			byte[] bytes = ReadBackSubresource(texture, subresource, ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource, out uint pitch);
 			double[] min = [double.MaxValue, double.MaxValue, double.MaxValue, double.MaxValue];
 			double[] max = [double.MinValue, double.MinValue, double.MinValue, double.MinValue];
 			double[] sum = new double[4];

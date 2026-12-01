@@ -31,14 +31,14 @@ namespace IslandEditor.Viewer;
 public sealed partial class Dx12Viewer
 {
 	/// <summary>
-	/// The cube's size is NOT traced in the exe: the <c>skyCubeMap</c> pass IO (string 0x1451e4160, registered in
-	/// <c>sub_141c398e0</c> through <c>sub_141c3db80</c>) carries an enum descriptor (3) with no width/height/mip field,
-	/// and the render-graph target descriptor it resolves to is not decoded. A capture shows 64x64 with 3 mips, but a
-	/// captured value is not a shipped-file or exe source, so the cube is not created (0) and NF-WATER-SKY is reported
-	/// until the size is traced; cSkyRenderTarget is then a null cube view.
+	/// The cube, PROVEN in Anno1800.exe: the sky pass (vtable 0x145206d78, stored in [0x1462bc710] by the pass factory
+	/// 0x141c3dd70) creates <c>RT_SKY_CUBEMAP</c> in <c>sub_141eae440</c> with width 0x40, height 0x40, 6 faces, 3 mips,
+	/// type 5, engine format 0x1b, flags 0x300 (sub_141ebe620 -> +0xb0); the render graph's <c>skyCubeMap</c> resource
+	/// is that texture (callback sub_141c3cca0 returns [[0x1462bc710]+0xb0]+8). The descriptor fields are read by the same
+	/// layout as the physical-wave targets (sub_141ec4440). INFERRED: engine format 0x1b is R16G16B16A16_Float.
 	/// </summary>
-	private static readonly int SkyCubeEdge = 0;
-	private static readonly int SkyCubeMips = 0;
+	private const int SkyCubeEdge = 0x40;
+	private const int SkyCubeMips = 3;
 	private const Format SkyCubeFormat = Format.R16G16B16A16_Float;
 
 	private InlandPass? _skyCubePass;
@@ -73,11 +73,6 @@ public sealed partial class Dx12Viewer
 		{
 			// The ocean surface creates the engine's cSkyRenderTarget even on islands without rivers;
 			// the inland setup later reuses it instead of building a second cube.
-			return;
-		}
-		if (SkyCubeEdge <= 0 || SkyCubeMips <= 0)
-		{
-			Log.NotFound("NF-WATER-SKY", "water.skycube.size", "shipped sky cube: cSkyRenderTarget is not created - its size is not traced in the exe (the skyCubeMap pass IO at sub_141c398e0 carries an enum descriptor without width/height/mips, and the render-graph target descriptor is not decoded); a capture's 64x64/3 mips is not used. The water reflects no cube: cSkyRenderTarget is a null cube view");
 			return;
 		}
 		(FxoDocument Document, FxoEffectFile Effect, string Path)? sky = LoadVariantPreferringNoLocals(source, "sky", globals => ShippedGlobalsMatch(globals, _msaaSamples));
@@ -138,9 +133,9 @@ public sealed partial class Dx12Viewer
 		}
 		_skyCubeMipsDescribed = $"{Path.GetFileName(sky.Value.Path)} SkyCubeMap + {Path.GetFileName(mips.Value.Path)} GenerateMipsTex2DArray";
 		Log.Omission("RO-WATER-SKY", "water.skycube.measured",
-			$"shipped sky cube: cSkyRenderTarget {SkyCubeEdge}x{SkyCubeEdge} {SkyCubeFormat} with {SkyCubeMips} mips, drawn by the shipped sky.fx SkyCubeMap and mipped by generate_mips; the SIZE is MEASURED from capture 100367 resource 567 (anno-editor-trunk WATER.md:467, FRAME.md:379/1342), not traced in the exe - the skyCubeMap pass IO descriptor is an enum without a size, so the capture is the only evidence for it");
+			$"shipped sky cube: cSkyRenderTarget {SkyCubeEdge}x{SkyCubeEdge} {SkyCubeFormat} with {SkyCubeMips} mips (RT_SKY_CUBEMAP, sub_141eae440), drawn by the shipped sky.fx SkyCubeMap and mipped by generate_mips; INFERRED: engine format 0x1b = {SkyCubeFormat}");
 		_skyMipConstants.Unmap(0, null);
-		Console.WriteLine($"shipped  sky cube: cSkyRenderTarget {SkyCubeEdge}x{SkyCubeEdge} {SkyCubeFormat}, {SkyCubeMips} mips (capture frame 100367 resource 567; size not decoded from the exe) from {_skyCubeMipsDescribed}; 6 faces drawn (the capture draws 5)");
+		Console.WriteLine($"shipped  sky cube: cSkyRenderTarget {SkyCubeEdge}x{SkyCubeEdge} {SkyCubeFormat}, {SkyCubeMips} mips (RT_SKY_CUBEMAP, sub_141eae440) from {_skyCubeMipsDescribed}; 6 faces drawn (the capture draws 5)");
 	}
 
 	private string _skyCubeMipsDescribed = "";

@@ -19,8 +19,22 @@ Consumer: `vsWaterFFT` samples `cUnderwaterHeightMap` (water_ocean.fx:115-126), 
 `session+0x3F88` when the active session `G+0x4D60` is switched. So the builder runs only when the active session's
 render-feature mask has bit 13 set and `G+0x308` does not mask it.
 
+## Mask source (PROVEN writers, INFERRED conclusion)
+
+`tools/annore/ghidra_scripts/field_stores.py 3f88` (every store to `[reg + 0x3F88]` in the exe): 2 stores.
+
+- `0x1400e4620` (startup): sends game command opcode `0xF` with payload `(0x10C1, -1)` through the command stream at
+  `[..+0x70]` (`vfunc+0x30(0xF)`, `vfunc+0x38(4, &0x10C1)`, `vfunc+0x38(4, &-1)`, `vfunc+0x40(1)`); with no stream it
+  writes `0x10C1` directly.
+- `0x14f8f4e15` (obfuscated region, no .pdata): the command's handler - `session = index < 0 ? [0x1462bc7d0]+0x28 :
+  list[index]` (entry type byte `& 0x1F == 8`), then `[session + 0x3F88] = mask`.
+
+`0x10C1` = bits 0, 6, 7, 12; **bit 13 (0x2000) is not set**. No other constant mask was found. So in normal play the
+underwater builder is disabled (INFERRED: another sender of opcode 0xF with bit 13, e.g. a debug or editor command, is
+not ruled out), and `cUnderwaterHeightMap` is never built by the engine. The viewer's labelled neutral therefore
+matches the game's input as far as traced; what an unbuilt engine target holds (cleared value) is NOT traced.
+
 ## Open
 
-- Who writes `session+0x3F88` (a `this`-relative store in the session object; not reachable by the global scan) and
-  which session data sets bit 13: NOT traced. Until it is, `cUnderwaterHeightMap` stays the labelled neutral.
-- `G+0x308` writers: none found by the scan (0 stores via the global).
+- Other senders of command opcode 0xF (renderer feature mask): not enumerated.
+- `G+0x308` writers: none found via the global scan; run `field_stores.py 308` to check `this`-relative stores.

@@ -207,7 +207,7 @@ public sealed partial class Dx12Viewer
 		// The neutrals are uploaded here, not at table-write time (an upload inside the frame's recording fails).
 		foreach ((string name, string why) in new[]
 		{
-			("cUnderwaterHeightMap", "the underwater builder (pass 33, enabled only when the active session render-feature mask session+0x3F88 -> G+0x304 has bit 13 and G+0x308 does not; 0x141da71d0 / 0x141e965f0) is not built: the mask source is NOT traced"),
+			("cUnderwaterHeightMap", "the underwater builder (pass 33, enabled only when the active session render-feature mask session+0x3F88 -> G+0x304 has bit 13 and G+0x308 does not; 0x141da71d0 / 0x141e965f0) is not built: the only mask the exe sets is 0x10C1 (0x1400e4620 -> command 0xF -> 0x14f8f4e15), which lacks bit 13, so the engine does not build it in normal play either (INFERRED)"),
 		}.Concat(OceanFftActive ? [] : new[] { ("cLargeWaveDisplacementMap", "the FFT chain is not run"), ("cLargeWaveGradientMap", "OceanGradients2 is not run") }))
 		{
 			_oceanNeutrals[name] = PlaceholderFlat("ocean." + name, $"engine ocean: {name} - {why}", Format.R16G16B16A16_Float, 8);
@@ -408,7 +408,7 @@ public sealed partial class Dx12Viewer
 		{
 			"cLargeWaveDisplacementMap" or "cLargeWaveGradientMap" or "cSmallWaveGradientMap" => "the FFT chain is not run",
 			"cPhysicalWavesMap0" or "cPhysicalWavesMap1" => "csPhysicalWaves is not dispatched",
-			"cUnderwaterHeightMap" => "the underwater builder (pass 33, enabled only when the active session render-feature mask session+0x3F88 -> G+0x304 has bit 13 and G+0x308 does not; 0x141da71d0 / 0x141e965f0) is not built: the mask source is NOT traced",
+			"cUnderwaterHeightMap" => "the underwater builder (pass 33, enabled only when the active session render-feature mask session+0x3F88 -> G+0x304 has bit 13 and G+0x308 does not; 0x141da71d0 / 0x141e965f0) is not built: the only mask the exe sets is 0x10C1 (0x1400e4620 -> command 0xF -> 0x14f8f4e15), which lacks bit 13, so the engine does not build it in normal play either (INFERRED)",
 			"cPerlinNoiseTex" => "perlin_noise.dds did not upload",
 			"cPropBlurredVisibilityTex" => "the PropVisibilityGrid was not uploaded",
 			"cSkyRenderTarget" => "the shipped sky cube was not created",

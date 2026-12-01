@@ -132,6 +132,8 @@ public sealed partial class Dx12Viewer
 		byte[] bytes = source.Read(path);
 		FxoDocument document = FxoDocument.Read(bytes, GameProfiles.Anno1800.FileDb, path);
 		FxoEffectFile effect = FxoEffect.Read(bytes);
+		_terrainDrawVariantPath = path;
+		_terrainDrawDefines = document.GlobalDefines.Concat(document.LocalDefines).Select(define => define.Split('=')[0]).ToHashSet(StringComparer.Ordinal);
 		Dictionary<string, DxbcShader.ConstantBuffer> buffers = new(StringComparer.Ordinal);
 		_terrainDepthPass = CreateTerrainPass(document, effect, "TerrainNormalsDepth", [], buffers);
 		_terrainShadePass = CreateTerrainPass(document, effect, "TerrainDefault", [Format.R16G16B16A16_Float], buffers);
@@ -433,6 +435,10 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>The shading pass's pixel textures in space 0 by register (reflected), so each effect's table is bound by name.</summary>
 	private readonly SortedDictionary<int, string> _terrainPixelTextures = [];
+
+	/// <summary>The shipped terrain draw variant and its defines (global + local), for the Object Info terrain click.</summary>
+	private string? _terrainDrawVariantPath;
+	private HashSet<string> _terrainDrawDefines = new(StringComparer.Ordinal);
 
 	/// <summary>What the terrain table writer put at each reflected pixel texture (for the Object Info terrain click).</summary>
 	private readonly List<(int Register, string Name, Func<ID3D12Resource?> Resource, string Rule)> _terrainSlotRecord = [];

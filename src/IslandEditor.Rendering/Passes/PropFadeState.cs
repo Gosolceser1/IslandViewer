@@ -13,13 +13,13 @@ internal sealed class PropFadeState
 	private const int Hidden = PropLod.NotDrawn;
 
 	/// <summary>Fade length in ms: <c>141d830e5 mov eax,0x320</c>; also the float at <c>0x14550df00</c>.</summary>
-	internal const int FadeMilliseconds = 800;
+	internal static int FadeMilliseconds => (int)IslandEditor.Core.Games.EngineConstant.Float(0x14550df00, "PropFadeMilliseconds");   // float 800.0 in Anno1800.exe
 
 	/// <summary><c>141d8301a imul eax,edx,0x258</c>: the per-instance start offset range.</summary>
 	private const uint StaggerRange = 600;
 
 	/// <summary>The float at <c>0x14550d74c</c> dividing the distance change.</summary>
-	private const float StaggerDivisor = 0.6f;
+	private static float StaggerDivisor => IslandEditor.Core.Games.EngineConstant.Float(0x14550d74c, "PropFadeStaggerDivisor");
 
 	private struct Entry
 	{
@@ -50,7 +50,7 @@ internal sealed class PropFadeState
 		{
 			entry.Seen = true;
 			entry.Current = entry.Target = level;
-			entry.Timer = FadeMilliseconds;
+			entry.Timer = (short)FadeMilliseconds;
 			entry.ChangeDistanceSquared = distanceSquared;
 		}
 		else if (level != entry.Target)
@@ -64,7 +64,7 @@ internal sealed class PropFadeState
 		if (((entry.LastFrame + 1u ^ frame) & 0xFFu) != 0u)
 		{
 			entry.Current = entry.Target;
-			entry.Timer = FadeMilliseconds;
+			entry.Timer = (short)FadeMilliseconds;
 		}
 		entry.LastFrame = frame;
 		if (entry.Current != entry.Target)

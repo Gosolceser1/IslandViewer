@@ -74,6 +74,7 @@ public sealed partial class Dx12Viewer
 		}
 
 		AppendTerrainDraw(entries);
+		AppendTerrainBakeTexel(entries, point);
 		AppendTerrainMaterial(entries, terrain, point, inside);
 		AppendTerrainCoverage(entries, terrain, point, inside);
 		AppendWaterInfos(entries, point);

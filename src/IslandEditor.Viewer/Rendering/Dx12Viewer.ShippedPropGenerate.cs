@@ -58,7 +58,7 @@ public sealed partial class Dx12Viewer
 	private const int PropGenerateGroupEdge = 8;
 
 	/// <summary>Threshold divisor <c>255.0</c> at <c>0x14550de68</c> (<c>141e955f5..141e95631</c>, CBPG §0).</summary>
-	private const float PropThresholdScale = 255f;
+	private static float PropThresholdScale => IslandEditor.Core.Games.EngineConstant.Float(0x14550de68, "PropThresholdScale");
 
 	/// <summary>Density keep test <c>0.4 &lt;= half AABB height</c> in <c>FUN_141f028c0</c> (CBPG §3.2).</summary>
 	private const float PropDensityMinHalfHeight = 0.4f;

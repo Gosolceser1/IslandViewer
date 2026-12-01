@@ -46,7 +46,7 @@ public sealed class RiverFlowMap
 	/// The shader clamps with it (<c>water_cluster_flow.fx:141</c>) and divides by it
 	/// (<c>:174</c>).
 	/// </summary>
-	public const float MaxRiverFlowSpeed = 8f;
+	public static float MaxRiverFlowSpeed => IslandEditor.Core.Games.EngineConstant.Float(0x145207e0c, "MaxRiverFlowSpeed");
 
 	/// <summary><c>MAX_WATER_HEIGHT</c> (<c>water_cluster_flow.fx:10</c>), the scale of channel B.</summary>
 	public const float MaxWaterHeight = 8f;

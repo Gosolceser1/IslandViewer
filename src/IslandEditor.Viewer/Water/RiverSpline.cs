@@ -43,10 +43,10 @@ namespace IslandEditor.Viewer;
 public static class RiverSpline
 {
 	/// <summary><c>SegmentThreshold</c> 0.001 as |1 − cos| (object <c>+0x28</c>, <c>[0x14550d460]</c> = <c>0x3a83126f</c>).</summary>
-	public const float SegmentThreshold = 0.001f;
+	public static float SegmentThreshold => IslandEditor.Core.Games.EngineConstant.Float(0x14550d460, "BezierSegmentThreshold");
 
 	/// <summary><c>SegmentMinimum</c> 0.1 WS (object <c>+0x24</c>, <c>[0x14550d580]</c> = <c>0x3dcccccd</c>).</summary>
-	public const float SegmentMinimum = 0.1f;
+	public static float SegmentMinimum => IslandEditor.Core.Games.EngineConstant.Float(0x14550d580, "BezierSegmentMinimum");
 
 	/// <summary>
 	/// Recursion guard. The engine has none because the arm test terminates the recursion (every split

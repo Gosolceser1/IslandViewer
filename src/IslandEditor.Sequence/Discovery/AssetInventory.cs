@@ -50,7 +50,8 @@ public static class AssetInventory
 			Line($"ENGINE INDEX NOT FOUND: no {GameFileDatabase.DatabaseFileName} in {archiveFolder}; this inventory needs the engine's own index");
 			return 1;
 		}
-		using GameFileDatabase database = GameFileDatabase.Open(archiveFolder);
+		using AssetRegistry registry = AssetRegistry.Open(install);
+		GameFileDatabase database = registry.Database;
 		Line($"engine index {Path.GetFileName(database.Path)} v{database.Version}: {database.Files.Count:N0} live entries, {database.DeletedRecords:N0} deleted, {database.ResidentRecords:N0} memory-resident in {database.ResidentBuffers.Count} buffer(s), {database.UnlocatedRecords:N0} without a location, {database.Archives.Count} archive(s)");
 		Line(database.SkippedTags.Count == 0
 			? "engine index: every tag consumed"
@@ -128,39 +129,24 @@ public static class AssetInventory
 		Line($"index entries naming a member inside a nested container (container|member): {nestedIndexed:N0}");
 		Line($"index entries whose archive does not hold that member (or its container): {indexMissing.Count:N0}" + (indexMissing.Count > 0 ? " - e.g. " + string.Join(", ", indexMissing.Take(5).Select(file => $"{file.Path} (archive {file.Archive})")) : ""));
 
-		// 3. Formats: extension census + magic samples (container detection).
+		// 3. Formats: the registry's census (extension + sampled content kind) and the handler this codebase has.
 		RdaFileSystem index = RdaFileSystem.FromFileDatabase(database);
 		using RdaFileSystemReader reader = index.OpenReader();
-		Dictionary<string, (int Count, long Bytes)> byExtension = new(StringComparer.OrdinalIgnoreCase);
-		foreach (RdaFileSystemEntry file in database.Files)
+		IReadOnlyList<FormatSummary> formats = registry.Formats();
+		Dictionary<string, string> containers = formats.ToDictionary(format => format.Extension, format => format.ContentKind, StringComparer.OrdinalIgnoreCase);
+		Line($"formats: {formats.Count} extension(s) in the engine index");
+		foreach (FormatSummary format in formats)
 		{
-			string extension = ExtensionOf(file.Path);
-			(int count, long bytes) = byExtension.GetValueOrDefault(extension);
-			byExtension[extension] = (count + 1, bytes + file.Entry.Size);
+			string handler = format.Handler == null ? "NO HANDLER" : $"{format.Handler.Depth}: {format.Handler.Reader}";
+			Line($"  {format.Extension,-16} {format.Count,9:N0} file(s) {format.Bytes / 1048576.0,12:N1} MiB  content: {format.ContentKind,-30}  {handler}");
 		}
-		Dictionary<string, string> containers = new(StringComparer.OrdinalIgnoreCase);
-		foreach (IGrouping<string, RdaFileSystemEntry> group in database.Files.GroupBy(file => ExtensionOf(file.Path), StringComparer.OrdinalIgnoreCase))
+		foreach (ReadDepth depth in Enum.GetValues<ReadDepth>())
 		{
-			HashSet<string> kinds = [];
-			foreach (RdaFileSystemEntry file in group.Take(MagicSamplesPerExtension))
+			List<FormatSummary> at = formats.Where(format => (format.Handler?.Depth ?? ReadDepth.None) == depth).ToList();
+			if (at.Count > 0)
 			{
-				byte[] prefix = new byte[MagicBytes];
-				try
-				{
-					int read = reader.ReadPrefix(file, prefix);
-					kinds.Add(Classify(prefix.AsSpan(0, read)));
-				}
-				catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException)
-				{
-					kinds.Add($"UNREADABLE ({exception.GetType().Name})");
-				}
+				Line($"coverage {depth,-9}: {at.Count,3} format(s), {at.Sum(format => format.Count),9:N0} file(s), {at.Sum(format => format.Bytes) / 1048576.0,11:N1} MiB" + (depth == ReadDepth.None ? " - " + string.Join(", ", at.Take(40).Select(format => $"{format.Extension} {format.Count:N0}")) : ""));
 			}
-			containers[group.Key] = string.Join(" / ", kinds.Order(StringComparer.Ordinal));
-		}
-		Line($"formats: {byExtension.Count} extension(s) in the engine index");
-		foreach ((string extension, (int count, long bytes)) in byExtension.OrderByDescending(pair => pair.Value.Count))
-		{
-			Line($"  {extension,-14} {count,9:N0} file(s) {bytes / 1048576.0,12:N1} MiB  content: {containers.GetValueOrDefault(extension, "-")}");
 		}
 
 		// Nested containers: open every indexed file whose content is an RDA or ZIP container and list its members.
@@ -259,56 +245,6 @@ public static class AssetInventory
 	{
 		string extension = Path.GetExtension(path);
 		return extension.Length == 0 ? "(none)" : extension.ToLowerInvariant();
-	}
-
-	/// <summary>First bytes -> container/encoding kind. Signatures are the formats' own magic values.</summary>
-	private static string Classify(ReadOnlySpan<byte> bytes)
-	{
-		if (bytes.Length == 0)
-		{
-			return "empty";
-		}
-		if (bytes.StartsWith("PK\u0003\u0004"u8))
-		{
-			return "ZIP container";
-		}
-		if (bytes.StartsWith("Resource File V2.2"u8))
-		{
-			return "RDA container";
-		}
-		if (bytes.StartsWith("DDS "u8))
-		{
-			return "DDS";
-		}
-		if (bytes.StartsWith("\u0089PNG"u8))
-		{
-			return "PNG";
-		}
-		if (bytes.StartsWith("RIFF"u8))
-		{
-			return "RIFF";
-		}
-		if (bytes.StartsWith("DXBC"u8))
-		{
-			return "DXBC";
-		}
-		if (bytes.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]) || bytes.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xFE]))
-		{
-			return "text (BOM)";
-		}
-		if (bytes[0] == (byte)'<')
-		{
-			return "XML/text";
-		}
-		int printable = 0;
-		foreach (byte b in bytes)
-		{
-			if (b is >= 0x20 and < 0x7f or (byte)'\r' or (byte)'\n' or (byte)'\t')
-			{
-				printable++;
-			}
-		}
-		return printable == bytes.Length ? "text" : $"binary {Convert.ToHexString(bytes[..Math.Min(4, bytes.Length)])}";
 	}
 
 	private static IEnumerable<string> EnumerateFilesSafe(string root)

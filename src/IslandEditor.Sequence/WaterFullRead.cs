@@ -89,6 +89,8 @@ public static class WaterFullRead
 		RdaFileSystem index = RdaFileSystem.FromFileDatabase(database);
 		using RdaFileSystemReader reader = index.OpenReader();
 		GameInstall install = GameInstall.Detect(gameFolder);
+		// Discovery goes through the asset registry (one shared view of the engine index), not a per-reader rescan.
+		using Discovery.AssetRegistry registry = Discovery.AssetRegistry.Open(install);
 		ArchiveGameDataSource source = new(index, reader);
 
 		string[] allPaths = source.Paths.ToArray();
@@ -103,7 +105,7 @@ public static class WaterFullRead
 			AmbientDocuments = ReadAmbientDocuments(source, allPaths, pathSet),
 			Underwater = ReadUnderwaterConfig(source, allPaths, pathSet),
 			Textures = ReadTextures(source, allPaths, pathSet),
-			Shaders = ReadShaders(source, allPaths, pathSet),
+			Shaders = ReadShaders(source, registry, allPaths, pathSet),
 			Islands = ReadIslands(source, install),
 		};
 
@@ -310,11 +312,11 @@ public static class WaterFullRead
 		return record;
 	}
 
-	private static List<ShaderRecord> ReadShaders(ArchiveGameDataSource source, string[] allPaths, HashSet<string> pathSet)
+	private static List<ShaderRecord> ReadShaders(ArchiveGameDataSource source, Discovery.AssetRegistry registry, string[] allPaths, HashSet<string> pathSet)
 	{
 		List<ShaderRecord> records = [];
 		string[] includeNames = WaterIncludes.Select(include => Path.GetFileName(include)).ToArray();
-		foreach (string shader in allPaths.Where(path => path.StartsWith("data/shaders/fx/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".fx", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.OrdinalIgnoreCase))
+		foreach (string shader in registry.Under("data/shaders/fx").Where(record => record.Extension == ".fx" && !record.IsNested).Select(record => record.Path).Order(StringComparer.OrdinalIgnoreCase))
 		{
 			string text = Decode(source.Read(shader));
 			string[] includes = includeNames.Where(name => text.Contains(name, StringComparison.OrdinalIgnoreCase)).ToArray();

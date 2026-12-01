@@ -343,7 +343,7 @@ public sealed partial class Dx12Viewer
 			{
 				Log.Omission("RO-WATER", "water.terrain.infoorigin", $"shipped terrain: the island's water-info block starts at ({p.MinX}, {p.MinZ}), but the shipped lookup is positionWS.xz * cWaterInfoCoord with no origin (functions_water.fxh:51), so the wet shore reads it shifted by that origin");
 			}
-			Log.Omission("RO-WATER", "water.terrain.causticsoffset", "shipped terrain: cbWater.cWaterCausticsOffset and cbOceanFFT.cWaterInfoDebugMode are 0 - their writers are not traced");
+			Log.Omission("RO-WATER", "water.terrain.causticsoffset", "shipped terrain: cbOceanFFT.cWaterInfoDebugMode is 0 - its writer is not traced (cbWater.cWaterCausticsOffset is the engine scroll of sub_141daaf70)");
 		}
 	}
 

@@ -588,8 +588,8 @@ internal sealed class WaterPass : IDisposable
 	/// the document-derived <see cref="OceanFftConstants"/>, the scene clock and the ambient water colours.
 	/// <c>cWaterInfoCoord</c> is <c>1 / span</c> of the island's water-info block: the shipped lookup is
 	/// <c>positionWS.xz * cWaterInfoCoord</c> (functions_water.fxh:51) with no origin, so it is exact when the block
-	/// starts at 0, and the caller reports any other origin. <c>cWaterCausticsOffset</c> and
-	/// <c>cWaterInfoDebugMode</c> are left 0: their writer is not traced, and the caller prints that.
+	/// starts at 0, and the caller reports any other origin. <c>cWaterCausticsOffset</c> is the engine's per-frame scroll (sub_141daaf70, constants from Anno1800.exe);
+	/// <c>cWaterInfoDebugMode</c> stays 0: its writer is not traced, and the caller prints that.
 	/// </summary>
 	public void WriteShippedWaterBlocks(Action<string, string, float[]> set, double sceneSeconds, Vector2 infoReciprocal)
 	{
@@ -607,6 +607,17 @@ internal sealed class WaterPass : IDisposable
 		set("cbWater", "cWaterColorDeep", [DeepColour.X, DeepColour.Y, DeepColour.Z]);
 		set("cbWater", "cWaterColorShallow", [_shallow.X, _shallow.Y, _shallow.Z]);
 		set("cbWater", "cWaterInfoCoord", [infoReciprocal.X, infoReciprocal.Y]);
+		// cWaterCausticsOffset (cbWater +0x00): the engine's cbWater writer sub_141daaf70 computes it every frame from the
+		// game clock t = [[0x1462bc7d0]+0x4d60]+0x34 ms (the scene clock here) as
+		//   x = frac(t / [0x14550df10] * [0x14550d520]),  y = frac(0) = 0,
+		//   z = frac(t / [0x14550df10] * [0x14550d520] + [0x14550d700]),  w = frac([0x14550d694])
+		// (0x141daafef .. 0x141dab038), every constant read from the installed Anno1800.exe.
+		float seconds = (float)(sceneSeconds * 1000.0) / IslandEditor.Core.Games.EngineConstant.Float(0x14550df10, "CausticsTimeDivisor");
+		float scrolled = seconds * IslandEditor.Core.Games.EngineConstant.Float(0x14550d520, "CausticsRate");
+		float half = IslandEditor.Core.Games.EngineConstant.Float(0x14550d700, "CausticsPhase");
+		float fourth = IslandEditor.Core.Games.EngineConstant.Float(0x14550d694, "CausticsW");
+		static float Frac(float value) => value - MathF.Floor(value);
+		set("cbWater", "cWaterCausticsOffset", [Frac(scrolled), 0f, Frac(scrolled + half), Frac(fourth)]);
 	}
 
 	/// <summary>Writes an SRV at one of the pass's descriptor slots (the caller owns the resource).</summary>

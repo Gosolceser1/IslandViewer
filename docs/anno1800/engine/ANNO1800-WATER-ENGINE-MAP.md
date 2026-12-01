@@ -63,7 +63,9 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 | cbWaterPhysicalWaves | `sub_141ec5e50` | EXACT formula |
 | cbOceanFFTPerCall (patch origin, cUVBase) | `0x141d1af35..` | CLOSE: root, quadtree, seams recovered (section below); per-patch cull not reproduced |
 | cWaterQuality | gameplay pollution | APPROXIMATE: 1 (clean), writer NOT FOUND |
-| cWaterCausticsOffset, cWaterInfoDebugMode | writers not traced | UNKNOWN (0) |
+| cWaterCausticsOffset | cbWater writer sub_141daaf70 (block 0x38 B, +0x00): (frac(t/1000*0.04), 0, frac(t/1000*0.04+0.5), frac(0.4)), t = [[0x1462bc7d0]+0x4d60]+0x34 ms; constants [0x14550df10] [0x14550d520] [0x14550d700] [0x14550d694] | PROVEN; viewer EXACT, constants read from Anno1800.exe |
+| cbWater rest | same writer: +0x10/+0x1c colours pow(ambient this+0x164..0x178, 2.2); +0x30/+0x34 cWaterInfoCoord = 1/[[0x1462bc740]+8]+0x80]+0x8 / +0xc | PROVEN |
+| cWaterInfoDebugMode | writer not traced | UNKNOWN (0) |
 | cWindDirection | A2 | APPROXIMATE |
 
 ## D. Open items (work order)

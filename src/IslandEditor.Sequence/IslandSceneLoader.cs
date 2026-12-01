@@ -427,12 +427,10 @@ public static class IslandSceneLoader
 		List<string> meshUnresolved = new();
 		PropDocumentCensus census = new();
 		// A prop document names every resource it uses as a leaf, and the same engine default texture
-		// appears in hundreds of materials. ResolvePath's suffix fallback scans every path in the
-		// install, so without this memo a 117 island (whose .cfg documents now decode) paid that scan
-		// once per leaf and the stage ran for minutes instead of seconds. The lookup is pure given
-		// (value, region), so the memo cannot change which path wins.
+		// appears in hundreds of materials; the memo keeps one lookup per path.
 		Dictionary<string, string?> resolvedPaths = new(StringComparer.OrdinalIgnoreCase);
 		Dictionary<string, string?> mipStems = new(StringComparer.OrdinalIgnoreCase);
+		ResolveStats.Reset();
 
 		void Add(string value, string? region, bool fromMesh = false)
 		{
@@ -592,6 +590,7 @@ public static class IslandSceneLoader
 			}
 		}
 		census.Report(files, unresolved);
+		Console.WriteLine(ResolveStats.Report());
 		if (meshUnresolved.Count > 0)
 		{
 			Console.WriteLine($"RenderOmission  props    {meshUnresolved.Count:N0} path(s) embedded in .rdm meshes do not ship "
@@ -643,30 +642,35 @@ public static class IslandSceneLoader
 		return null;
 	}
 
-	/// <summary>Exact path, then the same path under the document's region, then any suffix match.</summary>
+	/// <summary>Exact lookup of the named path in the engine index; nothing else.</summary>
+	/// <remarks>
+	/// Step 4 (2026-11-30): the former regional-prefix and suffix-match fallbacks were viewer rules. Measured on
+	/// moderate_3rdparty06_01 (1800: exact 87, regional 0, suffix 0, missing 4) and celtic_island_3rdparty_trader_01
+	/// (117: exact 30, regional 0, suffix 0, missing 47) neither ever fired, and no DLC mount / search-root table
+	/// was found in Anno1800.exe, so both were removed. Misses are counted in <see cref="ResolveStats"/> and listed
+	/// as unresolved by the caller.
+	/// </remarks>
 	private static string? ResolvePath(IGameDataSource source, string value, string? region)
 	{
+		_ = region;
 		if (source.TryFind(value, out _))
 		{
+			ResolveStats.Exact++;
 			return value;
 		}
-		if (region != null)
-		{
-			string regional = "data/" + region + "/" + value["data/".Length..];
-			if (source.TryFind(regional, out _))
-			{
-				return regional;
-			}
-		}
-		string suffix = value["data".Length..];
-		foreach (string path in source.Paths)
-		{
-			if (path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && source.TryFind(path, out _))
-			{
-				return path;
-			}
-		}
+		ResolveStats.Missing++;
 		return null;
+	}
+
+	/// <summary>Counts of <see cref="ResolvePath"/> answers for the last scene.</summary>
+	internal static class ResolveStats
+	{
+		public static int Exact, Missing;
+
+		public static void Reset() => Exact = Missing = 0;
+
+		public static string Report() =>
+			$"path resolution (IslandSceneLoader.ResolvePath, exact engine-index lookup): found {Exact:N0}, missing {Missing:N0} (missing paths are listed as unresolved)";
 	}
 
 	private static int AddMipChainResolved(IGameDataSource source, string stem, string? region, List<string> files, HashSet<string> seen, Dictionary<string, string?>? cachedCandidates = null)

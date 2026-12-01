@@ -27,7 +27,7 @@ public sealed record TextureResolution(string Requested, string Normalized, Text
 /// <summary>
 /// The engine's texture resolver and loader name rules, per game — one implementation for every caller.
 ///
-/// <para><b>Anno 1800</b>, all PROVEN in Anno1800.exe (see <c>work/engine/ANNO1800-TEXTURE-PIPELINE.md</c>):</para>
+/// <para><b>Anno 1800</b>, all PROVEN in Anno1800.exe (see <c>docs/anno1800/engine/DECODE-LEDGER.tsv</c>):</para>
 /// <list type="number">
 /// <item>Normalise (<c>sub_141ebca50</c>): lowercase unless a drive path <c>X:</c>; <c>\</c> → <c>/</c>; leading <c>/</c>
 /// stripped unless the path starts with <c>//</c>.</item>

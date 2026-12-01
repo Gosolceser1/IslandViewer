@@ -204,6 +204,7 @@ public class IslandAssetIndexTests
 		Assert.Equal("a.cfg", index.Resolve(Placement("400", "0")).ConfigPath);
 		Assert.Equal("c.cfg", index.Resolve(Placement("400", "2")).ConfigPath);
 		Assert.Equal("b.cfg", index.Resolve(Placement("400", "4")).ConfigPath);
-		Assert.Contains("follows the engine fallback branch", index.Resolve(Placement("400", "-1")).Reason);
+		// sub_140ca60e0 reads the variation unsigned: -1 is 0xFFFFFFFF, and 0xFFFFFFFF % 3 = 0.
+		Assert.Equal("a.cfg", index.Resolve(Placement("400", "-1")).ConfigPath);
 	}
 }

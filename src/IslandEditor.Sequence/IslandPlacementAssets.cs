@@ -447,6 +447,7 @@ public static partial class IslandPlacementAssets
 		int malformedOrientation = 0;
 		List<string> malformedTransform = new();
 		int colored = 0;
+		int collectableSnapped = 0;
 		int colorAlphaNeutral = 0;
 		int malformedColor = 0;
 		int placementIndex = -1;
@@ -512,6 +513,23 @@ public static partial class IslandPlacementAssets
 				unresolved.Add($"{placement.Guid}: position '{placement.Position}' is not three numbers");
 				Outcome("resolved", "PL-BAD-POSITION", $"position '{placement.Position}' is not three numbers");
 				continue;
+			}
+			if (resolution.Collectable)
+			{
+				// Engine (sub_140c102a0, island load): a Collectable object's x and z are snapped to the tile centre,
+				// floorf(v) + [0x14550d700], before the island transform (addss at 0x140c10c16 / 0x140c10c2f).
+				float half = EngineConstant.Is(0x140c10c16, "F30F5805E2CA8F04", "CollectableSnapAdd")
+					? EngineConstant.Float(0x14550d700, "CollectableSnapOffset")
+					: float.NaN;
+				if (float.IsNaN(half))
+				{
+					Console.WriteLine($"NOT FOUND  collectable snap: {placement.Guid} keeps its stored x/z (the exe's snap offset was not read)");
+				}
+				else
+				{
+					position = new Float3(MathF.Floor(position.X) + half, position.Y, MathF.Floor(position.Z) + half);
+					collectableSnapped++;
+				}
 			}
 			float yaw = 0f;
 			if (!string.IsNullOrWhiteSpace(placement.Direction)
@@ -668,6 +686,10 @@ public static partial class IslandPlacementAssets
 				$"placement transform: scale missing {missingScale} (engine default 1), scale malformed {malformedScale}, orientation missing {missingOrientation} (engine default -Direction yaw), orientation malformed {malformedOrientation}" +
 				(malformedTransform.Count == 0 ? "" : $"; malformed placements: {string.Join(", ", malformedTransform.Take(10))}"));
 		}
+		if (collectableSnapped > 0)
+		{
+			Console.WriteLine($"placement transform: {collectableSnapped} Collectable placement(s) snapped to the tile centre (engine sub_140c102a0: floorf(x/z) + [0x14550d700])");
+		}
 		if (colored > 0 || malformedColor > 0)
 		{
 			Console.WriteLine($"placement color: {colored} placement(s) carry <Prop><Color> or <Mesh><DyeColorDetail>; {malformedColor} present value(s) did not parse; {colorAlphaNeutral} three-component value(s) got the neutral alpha 1");
@@ -713,8 +735,9 @@ public static partial class IslandPlacementAssets
 		string[] assetDocuments)
 	{
 		Dictionary<string, IslandAssetResolution> resolutions = new(StringComparer.Ordinal);
+		// The placed GUIDs and their SkinGuid assets (a skin's SkinVariations name the graphic, sub_140ca60e0).
 		string[] guids = placements
-			.Select(placement => placement.Guid)
+			.SelectMany(placement => new[] { placement.Guid }.Concat(placement.SkinGuids))
 			.Where(guid => !string.IsNullOrWhiteSpace(guid))
 			.Select(guid => guid!)
 			.Distinct(StringComparer.Ordinal)
@@ -991,7 +1014,8 @@ public static partial class IslandPlacementAssets
 		.Where(path => path.EndsWith("assets.xml", StringComparison.OrdinalIgnoreCase))
 		.ToArray();
 
-	private static string Key(AreaObjectPlacement placement) => placement.Guid + "|" + placement.Variation;
+	// GUID, Variation and SkinGuid together select the graphic (sub_140ca60e0), so all three key the resolution cache.
+	private static string Key(AreaObjectPlacement placement) => placement.Guid + "|" + placement.Variation + "|" + string.Join(",", placement.SkinGuids);
 
 	/// <summary>True when the resolved record names the shipped waterfall effect family.</summary>
 	private static bool ResolutionNamesWaterfall(IslandAssetResolution resolution) =>

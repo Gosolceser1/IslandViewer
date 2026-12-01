@@ -382,6 +382,31 @@ APPROXIMATE / MISSING**. Engine class names come from the exe's own log/profiler
   `colony01_d_01`; `colony01_dggj_03..11` inherit region/type/difficulty from 140786 but keep their own names. The
   reader keeps scenario overrides in a per-pack overlay, so a pack never changes the main game's record.
 
+### Placed objects: graphic, skin, position, orientation (2026-12-01)
+
+- **Graphic file** (`sub_140ca60e0`, PROVEN; callers pass the GUID and a packed skin-index/variation pair, e.g.
+  `sub_140b2bc10` with `[obj+0xa0]`): no `Object` property (id `0x159`, getter `sub_14200fb90`) -> another property's
+  single filename (`sub_142010d90` +0x18, not decoded); skin index > 0 -> skin GUID = `Object/Skins/SkinList` entry
+  (`sub_140ab28d0`: index 0 = own GUID, n = list[n-1]) -> that `Skin` asset's `SkinVariations[variation]`, nothing when the
+  variation is not below their count; skin index 0 -> `Object/Variations[variation]` below the count, else
+  `[variation % count]`, the variation unsigned 32-bit. The island object reader (`sub_140c102a0`) reads `Variation` (+0x38)
+  and turns `SkinGuid` into the 1-based SkinList position (`sub_140ab30a0`; not in the list -> 0 and the default
+  variations). Viewer: `IslandAssetIndex.ResolveGraphic` (EXACT for the rule; skin asset records are read with the placed
+  GUIDs). Audit VR-11 resolved; the former "SkinGuid selection is not resolved" gap is closed.
+- **Object property layout** (`sub_1422fe460` reader, `sub_1422fe370` copy): `Type` +0x10 (7 names at `0x1452c50e8`),
+  `Variations` +0x18 (Item/Filename, VectorElement/InheritedIndex), `Skins` -> +0x48 list, then AssignDefaultParticipant,
+  DefaultParticipant, AddToObjectGroups, AddToEditorObjectGrid, PlacableInEditor, SelectableInEditor,
+  IgnoreForMinimapGeneration, LoadFromDemoSavegame, LoadFromDemoMap.
+- **Position**: on island load (`sub_140c102a0`) the object's `Position` goes through the island transform (`sub_14072b8a0`);
+  an asset with the `Collectable` property (id `0x17b`, getter `sub_142011d90`, class vtable `0x1452a8cf8`) first has x and z
+  set to `floorf(v) + [0x14550d700]` (0.5; `addss` at 0x140c10c16 / 0x140c10c2f). Viewer: applied in
+  `IslandPlacementAssets` (constant read from the exe), the property found on the asset's own Values or its template's
+  Properties (`AssetMeshVisibility.HasProperty`).
+- **Direction**: read with default 0 and rotated by the island transform (`sub_14072bc00`), stored at object +0x4c.
+- **Mesh component** (`sub_141067810`, load branch): `Scale` default 1.0; `Orientation`, when stated, is read into +0x30 and
+  rotated by the island transform (`sub_14072bc40`). With no `Orientation` the component keeps its constructor value: NOT
+  traced, so the viewer's yaw-from-Direction fallback stays APPROXIMATE (audit AP-14, labelled).
+
 ### Campaign islands: versions and stages (2026-12-01)
 
 _Merged from `docs/evidence/ANNO1800-CAMPAIGN-STAGES-2026-11-29.md` (that file had only this correction; the original 2026-11-29 note was removed in commit 1d7a117 and is wrong where this section disagrees)._

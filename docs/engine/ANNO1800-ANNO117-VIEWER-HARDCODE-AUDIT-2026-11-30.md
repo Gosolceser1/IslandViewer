@@ -629,7 +629,7 @@ Counts (rows in Part A): HC 30, CE 22, VR 15, AP 19, SL 18, DC 10 — 114 rows.
 | VR-8 | Sequence/IslandReferenceAudit.Tables.cs:243-254; .Text.cs:44-46 | needed/not-needed verdicts; reference extension whitelist | audit | VR |
 | VR-9 | Sequence/LoadCommand.cs:109; ReadAllCommand.cs:59 | field types only for Anno1800 | tool | VR |
 | VR-10 | Sequence/IslandCatalog.cs:66-90 | group = `<pack>/<session>` (name prefix before `_`), campaign chapter | UI grouping | VR - **resolved 2026-12-01**: replaced by the engine grouping (RandomIsland region, MapGenerator size class sub_1411713e0, type; or the placing template), FILE-TYPE map section 3 |
-| VR-11 | Sequence/IslandAssetIndex.cs:300-325 | Variation % files.Count; negative unresolved; only .cfg/.prp | "engine fallback branch", no address | VR |
+| VR-11 | Sequence/IslandAssetIndex.cs:300-325 | Variation % files.Count; negative unresolved; only .cfg/.prp | "engine fallback branch", no address | VR - **resolved 2026-12-01**: engine rule sub_140ca60e0 (unsigned variation, modulo only on the default branch, skins via Object/Skins/SkinList); the .cfg/.prp extension check remains a viewer check |
 | VR-12 | Formats/Archive/RdaFileSystemIndexFile.cs:13-15; Sequence/GameArchiveFiles.cs:19-32,156-188 | own `.rdaindex` cache (RDAFSIDX v1) | tool cache, no-file.db mode only | VR |
 | VR-13 | Sequence/IslandPlacementAssets.cs:44,570-575 | MaxChainFiles 64; malformed scale -> 1 | guard | VR |
 | VR-14 | Sequence/GameDocumentReader.cs:31-48,289-296 | format sniff by magic list | published + measured | VR |
@@ -649,7 +649,7 @@ Counts (rows in Part A): HC 30, CE 22, VR 15, AP 19, SL 18, DC 10 — 114 rows.
 | AP-11 | Sequence/IslandSceneLoader.cs:511-527; IslandScaleAudit.PropWorldTest.cs:109-119; IslandPacker.cs:113-115; LinkageAudit.cs:119 | `.prp`/`.brp` substitution | tool | AP |
 | AP-12 | Sequence/IslandSceneLoader.cs:741-747 | no MaterialSetFileName -> terra_01.xml | 0x1451f5710 | AP |
 | AP-13 | Sequence/IslandSceneLoader.cs:384 | PropGrid no Index -> -1, no Position -> 0 | 0x141f366e0 | AP |
-| AP-14 | Sequence/IslandPlacementAssets.cs:578-580 | no Orientation -> yaw-only quaternion | "engine fallback", no address | AP |
+| AP-14 | Sequence/IslandPlacementAssets.cs:578-580 | no Orientation -> yaw-only quaternion | "engine fallback", no address | AP - **partly decoded 2026-12-01**: Scale default 1.0 and island-rotated Orientation PROVEN (sub_141067810); the value with no Orientation (Mesh constructor) NOT traced |
 | AP-15 | Sequence/GameIsland.cs:64-75,95-110 | page folder, then suffix search | tool | AP - **resolved 2026-12-01**: engine folder only (FUN_141177b00); all 301 islands have their pages there |
 | AP-16 | Sequence/FeedbackActors.cs:14-16,110; ParticleGate.cs:79,126 | default sequence "Default"; INFERRED gating | INFERRED | AP |
 | AP-17 | Formats/Archive/GameFileDatabase.cs:371-380,435-437 | absent attribute -> 0; absent ResidentBufferIndex -> 0 | measured writer rule | AP |

@@ -691,36 +691,8 @@ public static class IslandSceneLoader
 				return count;
 			}
 		}
-		// A texture may ship under a different folder than the config names. The viewer's material
-		// resolver (PropModels ResolveTexture) accepts only a *unique* basename, so the scene loader
-		// applies the same rule; a basename with several shipped copies stays unresolved in both
-		// places instead of the audit claiming a file the renderer does not bind.
-		string fileName = Path.GetFileName(stem) + "_0.dds";
-		string key = region + "|" + fileName;
-		string? candidate;
-		if (cachedCandidates != null && cachedCandidates.TryGetValue(key, out string? cached))
-		{
-			candidate = cached;
-		}
-		else
-		{
-			List<string> candidates = source.Paths
-				.Where(path => string.Equals(Path.GetFileName(path), fileName, StringComparison.OrdinalIgnoreCase))
-				.ToList();
-			candidate = candidates.Count == 1 && source.TryFind(candidates[0], out _) ? candidates[0] : null;
-			if (cachedCandidates != null)
-			{
-				cachedCandidates[key] = candidate;
-			}
-		}
-		if (candidate != null)
-		{
-			count = AddMipChain(source, candidate[..^6], files, seen);
-			if (count > 0)
-			{
-				return count;
-			}
-		}
+		// No relocation by file name: the engine's resolver (0x141ebca50, EngineTextureResolver) never searches other folders
+		// for a basename, so a texture that does not ship under its declared (or regional) path is not found.
 		return 0;
 	}
 

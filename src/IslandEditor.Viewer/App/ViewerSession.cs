@@ -79,6 +79,8 @@ internal sealed class ViewerSession : IDisposable
 		ArchiveGameDataSource archive = new(index, reader);
 		Dx12Viewer.ShippedArchive = archive;
 		TracedGameDataSource source = new(archive);
+		// Texture-resolver candidates are probes (traced as probe/absent), not requests.
+		EngineTextureName.CandidateProbe = path => source.Probe(path, out _);
 		try
 		{
 			UnderwaterConfig underwater = UnderwaterConfig.Read(archive);

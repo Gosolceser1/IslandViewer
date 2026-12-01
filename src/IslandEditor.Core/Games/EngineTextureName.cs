@@ -29,6 +29,9 @@ public static class EngineTextureName
 	/// engine's fallback — not decoded, so null). <paramref name="resolved"/> is the path that answered (the engine
 	/// name when nothing did); <paramref name="trace"/> says which rule fired.
 	/// </summary>
+	/// <summary>Existence check for resolver candidates, set by the session to its traced probe (GameDataProbe); null = read to test.</summary>
+	public static Func<string, bool>? CandidateProbe { get; set; }
+
 	public static byte[]? Read(Func<string, byte[]?>? read, string engineName, out string resolved, int qualityIndex = 0) =>
 		Read(read, engineName, out resolved, out _, qualityIndex);
 
@@ -43,6 +46,12 @@ public static class EngineTextureName
 		Dictionary<string, byte[]?> seen = new(StringComparer.OrdinalIgnoreCase);
 		bool Exists(string path)
 		{
+			// A resolver candidate is an expected-maybe-absent check: with a probe hook the session traces it as a probe
+			// (not a request) and only the file that answers is read.
+			if (CandidateProbe is { } probe)
+			{
+				return probe(path);
+			}
 			if (!seen.TryGetValue(path, out byte[]? bytes))
 			{
 				seen[path] = bytes = read(path);

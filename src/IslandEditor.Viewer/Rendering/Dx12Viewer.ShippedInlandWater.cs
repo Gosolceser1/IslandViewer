@@ -820,7 +820,7 @@ public sealed partial class Dx12Viewer
 			}, handle);
 			return;
 		}
-		if (name != null && WriteWaterEffectsDescriptor(handle, name, cluster))
+		if (name != null && WriteWaterEffectsDescriptor(handle, name, cluster, frame))
 		{
 			return;
 		}

@@ -158,7 +158,7 @@ public sealed partial class Dx12Viewer
 	/// The descriptors only this pass names. <paramref name="parity"/> is the table set: the update with parity p reads
 	/// set p and writes set 1 - p; the render with parity p reads the set the update just wrote (1 - p).
 	/// </summary>
-	private bool WriteWaterEffectsDescriptor(CpuDescriptorHandle handle, string name, int parity)
+	private bool WriteWaterEffectsDescriptor(CpuDescriptorHandle handle, string name, int parity, int frame)
 	{
 		if (_allocatingPass == null || !WaterEffectsPasses().Contains(_allocatingPass))
 		{
@@ -204,13 +204,21 @@ public sealed partial class Dx12Viewer
 				return RecreateWaterSlot(handle, name, WaterPass.FlowSrvSlot);
 			case "cPhysicalWavesMap0":
 			case "cPhysicalWavesMap1":
-				// The surface's physical maps are still the viewer's port, not the shipped
-				// csPhysicalWaves state/normal pair; binding them here would present a viewer
-				// simulation as the engine's effect input (ANNO1800-13 E4). Keep the neutral view.
+				// The engine ocean runs the shipped csPhysicalWaves (Dx12Viewer.EngineOceanSurf, window per sub_141ec5e50); its
+				// state/normal pair is the engine's effect input. Bound by frame slot exactly as the ocean binds it: frame f
+				// samples the parity the step of frame f wrote (1 - f).
+				ID3D12Resource? physical = name == "cPhysicalWavesMap0"
+					? (frame == 0 ? _oceanSurfState1 : _oceanSurfState0)
+					: (frame == 0 ? _oceanSurfNormal1 : _oceanSurfNormal0);
+				if (physical != null)
+				{
+					ShippedSrv(handle, physical);
+					return true;
+				}
 				if (!_wfxPhysicalReported.Contains(name))
 				{
 					_wfxPhysicalReported.Add(name);
-					Log.Omission("RO-WATER-EFFECTS-PHYS", "water.effects.physical", $"water effects: {name} is a null view - the shipped csPhysicalWaves state/normal pair is not generated; the viewer's surface port is not bound as the engine's effect input");
+					Log.Omission("RO-WATER-EFFECTS-PHYS", "water.effects.physical", $"water effects: {name} is a null view - the engine ocean's csPhysicalWaves pass did not build in this run (see NF-OCEAN-SURF)");
 				}
 				WriteNullTexture2DSrv(handle);
 				return true;

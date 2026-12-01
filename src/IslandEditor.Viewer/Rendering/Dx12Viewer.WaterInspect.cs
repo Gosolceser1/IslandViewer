@@ -643,48 +643,43 @@ public sealed partial class Dx12Viewer
 			entries.Add(InfoEntry.Field("<WindDamping>", authored.WindDamping is { } damping ? N(damping) : "NOT FOUND"));
 			entries.Add(InfoEntry.Field("<WaveSeed>", authored.WaveSeed is { } seed ? N(seed) : "NOT FOUND"));
 		}
-		entries.Add(Warn("chain", "the ocean FFT chain is removed with the viewer ocean path", "pass"));
-		if (_water != null)
+		entries.Add(OceanFftActive
+			? Ok("chain", "the shipped ocean FFT chain runs every frame (UpdateWaveSpectrumCS / FftCS1 / FftCS2 / OceanFFTWrapUp, EngineOceanFft)", "pass")
+			: Error("chain", "the shipped ocean FFT chain is not running in this run (see NF-OCEAN-FFT)", "pass"));
+		// The constants the ENGINE ocean draw uploaded this frame (WriteOceanConstants records every value it writes),
+		// not a recomputation at click time.
+		entries.Add(InfoEntry.Section("OCEAN CONSTANTS (uploaded this frame)"));
+		foreach ((string name, string value) in EngineOceanConstants.OrderBy(pair => pair.Key, StringComparer.Ordinal))
 		{
-			// The same reciprocal the shipped-water callers supply: 1/session size (A13.5) when the
-			// gamedata TerrainManager/WorldSize is known, else 1/span of the island water-info block.
-			Vector2 infoReciprocal = _waterPlane?.InfoReciprocal ?? Vector2.Zero;
-			List<string> blocks = [];
-			_water.WriteShippedWaterBlocks((buffer, name, values) => blocks.Add($"{buffer}.{name} = {string.Join(", ", values.Select(N))}"), SceneSeconds, infoReciprocal);
-			foreach (string line in blocks)
-			{
-				int eq = line.IndexOf(" = ", StringComparison.Ordinal);
-				entries.Add(InfoEntry.Field(line[..eq], line[(eq + 3)..]));
-			}
-			entries.Add(Note("blocks", $"the cbOceanFFT/cbWater values WaterPass.WriteShippedWaterBlocks writes for the shipped water draws; cWaterInfoCoord is 1/session size when gamedata TerrainManager/WorldSize is known ({N(infoReciprocal.X)}, {N(infoReciprocal.Y)}), else 1/span of the island footprint (A13.5)"));
+			entries.Add(InfoEntry.Field(name, value + " [GPU UPLOAD: written this frame]"));
+		}
+		if (EngineOceanConstants.Count == 0)
+		{
+			entries.Add(Error("constants", "the engine ocean wrote no constants yet in this run", "upload"));
 		}
 
 		AppendWaterInfos(entries, hit.Point);
 
 		entries.Add(InfoEntry.Section("SURF / STENCIL"));
-		entries.Add(Warn("surf origin", "the shipped csPhysicalWaves pass is not dispatched (no producer)", "pass"));
+		entries.Add(_oceanSurfReady
+			? Ok("physical waves", $"the shipped csPhysicalWaves runs every frame ({EngineOceanSurfVariant ?? "variant"}; window per sub_141ec5e50)", "pass")
+			: Error("physical waves", "csPhysicalWaves is not running in this run (see NF-OCEAN-SURF / RO-OCEAN-SURF)", "pass"));
 		if (_water != null)
 		{
 			WaterStencil s = _water.Stencil;
 			entries.Add(InfoEntry.Field("stencil", $"water ref {s.WaterRef}, ocean cut-out ref {s.OceanCutoutRef}, ocean ref {s.OceanRef} ({s.OceanFunc}, depth {s.OceanDepthFunc}); surface ref {s.SurfaceRef} read 0x{s.SurfaceReadMask:X} write 0x{s.SurfaceWriteMask:X} ({s.SurfaceFunc})"));
-			entries.Add(InfoEntry.Section("SRV SLOTS"));
-			foreach (FieldInfo field in typeof(WaterPass).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral && f.Name.EndsWith("SrvSlot", StringComparison.Ordinal)).OrderBy(f => (int)f.GetRawConstantValue()!))
+			// What the ENGINE ocean draw binds (Dx12Viewer.EngineOcean records every reflected input at its table write),
+			// not the retired WaterPass slot table, which no drawn surface reads.
+			entries.Add(InfoEntry.Section("OCEAN SHADER INPUTS"));
+			foreach ((string name, string bound) in EngineOceanBindings.OrderBy(pair => pair.Key, StringComparer.Ordinal))
 			{
-				int slot = (int)field.GetRawConstantValue()!;
-				// Slots 7, 168 and 187 are written by Dx12Viewer straight into the heap (frame depth
-				// Dx12Viewer.cs:1464, shadow WriteShadowMapSrv, depth copy CreateDepthCopy), not through
-				// WaterPass.CreateView, so WaterPass's table does not know them; read the real resource.
-				// Slot 169 (t47) is unused by the shader and is a null view by design.
-				(ID3D12Resource? resource, string rule) = slot switch
-				{
-					WaterPass.DepthSrvSlot => (_depth, "frame depth, written by Dx12Viewer"),
-					WaterPass.ShadowSrvSlot => (_shadowPass is { IsInitialized: true } ? _shadowPass.Map : _water.ViewResource(slot), "shadow map, written by Dx12Viewer"),
-					WaterPass.DepthCopySrvSlot => (_depthCopy, "cDepthBufferCopy, written by Dx12Viewer.CreateDepthCopy"),
-					_ => (_water.ViewResource(slot), "WaterPass view table"),
-				};
-				entries.Add(slot == WaterPass.SpareSrvSlot
-					? InfoEntry.Field($"slot {slot} Spare", "null view by design (t47 is not read by the ocean shader)")
-					: SlotRow($"slot {slot} {field.Name[..^"SrvSlot".Length]}", resource, rule));
+				entries.Add(bound.StartsWith("**NULL**", StringComparison.Ordinal) ? Error(name, bound, "bind")
+					: bound.StartsWith("**NEUTRAL**", StringComparison.Ordinal) ? Warn(name, bound, "bind")
+					: Ok(name, bound, "bind"));
+			}
+			if (EngineOceanBindings.Count == 0)
+			{
+				entries.Add(Error("inputs", "the engine ocean table has not been written in this run", "bind"));
 			}
 		}
 		logKeys.AddRange(["RO-WATER", "NF-WATER", "water.patch", "water.fft", "ocean"]);

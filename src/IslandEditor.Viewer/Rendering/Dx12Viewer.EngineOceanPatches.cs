@@ -316,8 +316,31 @@ public sealed partial class Dx12Viewer
 			}
 		}
 
+		// sub_141ec6e50 tail: box [x - P[2], -1, z - P[2]] .. [x + s - 1 + P[2], 1, z + s - 1 + P[2]] (P[2] from Anno1800.exe;
+		// engine sea plane y = 0 -> the viewer's sea level) against the view planes (sub_141fb4b90: n.p + d < 0 for the
+		// positive vertex = outside); outside -> the record is not appended (-1). The land test before it is NOT reproduced.
+		bool Visible(float px, float pz, float s)
+		{
+			Vector3 min = new(px - OceanPatchPad, sea - 1f, pz - OceanPatchPad);
+			Vector3 max = new(px + s - 1f + OceanPatchPad, sea + 1f, pz + s - 1f + OceanPatchPad);
+			foreach (Vector4 p in planes)
+			{
+				float d = (p.X * (p.X > 0f ? max.X : min.X)) + (p.Y * (p.Y > 0f ? max.Y : min.Y)) + (p.Z * (p.Z > 0f ? max.Z : min.Z)) + p.W;
+				if (d < 0f)
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
 		int Subdivide(float px, float pz, float s)
 		{
+			if (!Visible(px, pz, s))
+			{
+				_oceanPatchesCulled++;
+				return -1;
+			}
 			float error = Error(px, pz, s) * screen;
 			int c0 = -1, c1 = -1, c2 = -1, c3 = -1;
 			if (error > OceanSplitThreshold && s > OceanMinPatch)

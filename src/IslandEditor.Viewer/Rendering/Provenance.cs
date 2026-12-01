@@ -68,6 +68,8 @@ internal static class Provenance
 		["WATER INFOS"] = GameFile + " (rd3d WaterInfos / WaterFlow)",
 		["cbInlandWater"] = Gpu + " (upload buffer read back)",
 		["SRV SLOTS"] = ViewerState + " (what the viewer bound)",
+		["OCEAN SHADER INPUTS"] = ViewerState + " (what the engine ocean draw bound at its table write)",
+		["OCEAN CONSTANTS"] = Gpu + " (uploaded this frame)",
 		["SURF / STENCIL"] = ViewerState,
 		["SIMULATION"] = ViewerState,
 		["EFFECT"] = GameFile + " (.rdp / .cfg)",

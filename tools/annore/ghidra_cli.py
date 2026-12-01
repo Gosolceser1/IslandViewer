@@ -32,6 +32,7 @@ import ghidra_session as gs  # noqa: E402
 USAGE = """\
 ghidra.ps1 <command> [args]
 
+  field-writers <global> <off>[,..] [--reads]   stores/reads of [global]+offset via the global's load sites
   py-query <script.py> [args...]   run a Python script inside one open PyGhidra session
   py-query --expr "<python>"       one-liner against the same session
   decomp <addr...>                 decompile (add --create to define a missing function)
@@ -185,6 +186,55 @@ def cmd_xref(argv):
                 if not total:
                     rc = 2
     return rc
+
+
+# --------------------------------------------------------------------------- field-writers
+def cmd_field_writers(argv):
+    """field-writers <global> <offset>[,<offset>...] [--reads] [--window N]
+
+    Every instruction that stores to (and with --reads, reads from) [G]+offset, where G is a global
+    pointer: byte-scans the RIP-relative loads of G (works in the unanalysed projects), follows the
+    register each load fills for up to --window instructions (default 40) until it is overwritten or
+    control leaves (RET/JMP), and prints each access with its .pdata function. Fields written through
+    'this' inside the object's own methods (constructor, appliers) are not reached this way: run
+    `xref <G>` and look for the 'op89' store that sets G to find the constructor."""
+    import re
+    pos, fl = parse_flags(argv, {"--reads": False, "--window": True})
+    if len(pos) < 2:
+        err("usage: field-writers <global> <offset>[,<offset>...] [--reads] [--window N]")
+        return 2
+    glob = int(pos[0], 16)
+    offsets = {int(o, 16) for part in pos[1:] for o in part.replace(",", " ").split()}
+    window = int(fl.get("--window", 40) or 40)
+    want_reads = bool(fl.get("--reads"))
+    found = 0
+    with gs.open_session() as s:
+        sites = [site for site, kind in s.scan_refs(s.addr(hex(glob)), limit=100000) if kind != "qword pointer"]
+        out(f"GLOBAL {glob:#x}  load sites {len(sites)}  fields {', '.join(hex(o) for o in sorted(offsets))}")
+        for site in sites:
+            start = site if isinstance(site, int) else site.getOffset()
+            rows = s.disasm(hex(start), hex(start + window * 15), max_instructions=window)
+            if not rows:
+                continue
+            m = re.match(r"MOV (R\w+),qword ptr \[0x0*%x\]" % glob, rows[0][1])
+            if not m:
+                continue
+            reg = m.group(1)
+            for addr, ins, _fn in rows[1:]:
+                mem = re.search(r"\[%s \+ (0x[0-9a-f]+)\]" % reg, ins)
+                if mem and int(mem.group(1), 16) in offsets:
+                    dest = ins.split(",")[0]
+                    store = "[" in dest and not ins.startswith(("CMP", "TEST", "BT "))
+                    if store or want_reads:
+                        hit = s.pdata_entry(int(addr, 16))
+                        owner = f"0x{hit[0]:x}" if hit else "no .pdata"
+                        out(f"   {'WRITE' if store else 'READ '} {addr}  {ins:58s} in {owner}  (G -> {reg} at {start:#x})")
+                        found += 1
+                first = ins.split(",")[0].split(" ", 1)[-1].strip()
+                if ins.startswith(("RET", "JMP")) or (first == reg and not ins.startswith(("CMP", "TEST", "PUSH"))):
+                    break
+        out(f"ACCESSES={found}")
+    return 0 if found else 2
 
 
 # --------------------------------------------------------------------------- vtable
@@ -1182,6 +1232,7 @@ COMMANDS = {
     "run": cmd_run,
     "decomp": cmd_decomp,
     "xref": cmd_xref,
+    "field-writers": cmd_field_writers,
     "vtable": cmd_vtable,
     "funcs": cmd_funcs,
     "grep": cmd_grep,

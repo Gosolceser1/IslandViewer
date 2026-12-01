@@ -260,6 +260,7 @@ ghidra.ps1 - Ghidra/PyGhidra entry point for Anno 1800 / Anno 117 (--game select
   decomp <addr...>              decompile; an address inside a body decompiles its .pdata entry;
                                 --create defines a function at an address with no .pdata entry (memory only)
   xref <addr|term...>           xrefs to an address, or refs to defined strings matching terms
+  field-writers <G> <off,..> [--reads]  stores (and reads) of [G]+offset via the global's load sites
   vtable <addr> [max]           function pointers until 0
   funcs <addr|pattern>          function info for an address, or a name search (--regex --limit)
   grep <pattern>                grep the decompiled corpus; prints the containing header
@@ -370,6 +371,7 @@ current:      project=$Project  program=$Program  root=$ProjectRoot
     }
     'decomp' { $PyArgs = @('decomp') + $Forward.ToArray() }
     'xref' { $PyArgs = @('xref') + $Forward.ToArray() }
+    'field-writers' { $PyArgs = @('field-writers') + $Forward.ToArray() }
     'vtable' { $PyArgs = @('vtable') + $Forward.ToArray() }
     'funcs' { $PyArgs = @('funcs') + $Forward.ToArray() }
     'grep' { $PyArgs = @('grep') + $Forward.ToArray() }

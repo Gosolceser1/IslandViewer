@@ -70,13 +70,14 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 		// The shipped ocean pass here is Anno 1800's water_ocean.fx chain (WaterFFT technique, FFT chain,
-		// TMMU texture set). Anno 117 renders its sea through its own deferred engine
-		// (ocean_simulation.fx, docs/anno117/16-PORT-ENGINE.md 6.10), which this build does not reproduce;
-		// running the 1800 pass over 117 data crashed in WriteOceanConstants (WaterPass layout mismatch,
-		// 2026-11-30), so 117 gets no ocean pass and the gap is reported instead of a wrong one.
+		// TMMU texture set). Anno 117's sea path is not reproduced by this build: the 117 install ships
+		// data/shaders/fx/ocean_simulation.fx (PROVEN file, archive inventory 2026-11-30), and that this
+		// effect is 117's sea is INFERRED - it is not traced in Anno117.exe. Running the 1800 pass over
+		// 117 data crashed in WriteOceanConstants (WaterPass layout mismatch, 2026-11-30), so 117 gets no
+		// ocean pass and the gap is reported instead of a wrong one.
 		if (_renderPath.Game != GameId.Anno1800)
 		{
-			Log.NotFound("NF-OCEAN-117", "ocean.117", "engine ocean: Anno 117 renders its sea with ocean_simulation.fx in its own deferred engine (docs/anno117/16-PORT-ENGINE.md 6.10), which this build does not reproduce; the Anno 1800 water_ocean.fx pass is not applied to 117 data (APPROXIMATE/MISSING, no sea from this path)");
+			Log.NotFound("NF-OCEAN-117", "ocean.117", "engine ocean: not applied to Anno 117 data - the Anno 1800 water_ocean.fx chain needs the 1800 cbWater/cbOceanFFT layouts and crashed on a 117 session (WriteOceanConstants, 2026-11-30). The 117 install ships data/shaders/fx/ocean_simulation.fx; that it is 117's sea path is INFERRED (not traced in Anno117.exe), so 117 draws no sea through this build's ocean pass (APPROXIMATE/MISSING)");
 			return;
 		}
 		if ((ShippedArchive ?? _shippedSource) is not { } source)

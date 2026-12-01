@@ -132,8 +132,15 @@ public sealed record OceanFftConstants(
 			return null;
 		}
 
-		const float patchLength = 4096f;        // sim +0x00
-		const float displacementScale = 1f / 256f; // 0x141dab33a
+		// The ocean parameter block P (watermgr+0x4680), read from Anno1800.exe: sub_141ec2550 builds it from .rdata
+		// 0x14550f780 (P[0..3]) 0x14550f7e0 (P[4..7]) 0x14550f1f0 (P[8..11]) 0x14550d610 (P[12]) 0x14550d894 (P[13]); the cbOceanFFT
+		// writer sub_141daaf70 (0x141dab2a0..) maps it: amplitude P[5..7], octave P[11..13], gradient P[8..10], size P[3],
+		// texelLengthX2 = P[0] * [0x14550d46c] * 2, uvScale = 1 / (P[0] * P[1]), gridLen = [0x14550ded0] / P[0],
+		// displacementScale = P[1], uvOffset = imm32 at 0x141dab2f8 (MOV [RDI+0xd0], imm at 0x141dab2f2).
+		static float P(ulong address, string name) => IslandEditor.Core.Games.EngineConstant.Float(address, name);
+		float patchLength = P(0x14550f780, "OceanP0PatchLength");
+		float displacementScale = P(0x14550f784, "OceanP1DisplacementScale");
+		float uvOffset = IslandEditor.Core.Games.GameExecutable.Anno1800?.Float(0x141dab2f8, out _) ?? float.NaN;
 		Vector2 windDirection = ambient.WindDirection ?? ViewerWindDirection;
 		OceanFftConstants block = new(
 			patchLength,
@@ -143,15 +150,15 @@ public sealed record OceanFftConstants(
 			1000f,                               // sim +0x58
 			(uint)Math.Clamp(seed * 10f, 1f, 4e9f), // sim +0x5c (x10)
 			choppy,
-			512f / patchLength,                  // 0x141dab31b (FFT_MAP_SIZE / patch length)
+			P(0x14550ded0, "OceanFftMapSize") / patchLength, // cGridLen = [0x14550ded0] / P[0]
 			displacementScale,
 			1f / (patchLength * displacementScale), // 0x141dab309
-			1f / 1024f,                          // 0x3a800000 at 0x141dab2f2
-			patchLength * 0.001953125f * 2f,     // 0x141dab2c1..d1 (1/512)
-			new Vector3(35f, 39f, 46f),          // 0x141dab340
-			new Vector3(0.45f, 0.23f, 1.09f),
-			new Vector3(2f, 2.2f, 2.6f),
-			2.6f,                                // 0x141dab37b
+			uvOffset,                            // imm32 at 0x141dab2f8
+			patchLength * P(0x14550d46c, "OceanTexelLengthFactor") * 2f, // 0x141dab2c5 MULSS [0x14550d46c]
+			new Vector3(P(0x14550f7e4, "OceanP5"), P(0x14550f7e8, "OceanP6"), P(0x14550f7ec, "OceanP7")),  // cPerlinAmplitude = P[5..7]
+			new Vector3(P(0x14550f1fc, "OceanP11"), P(0x14550d610, "OceanP12"), P(0x14550d894, "OceanP13")), // cPerlinOctave = P[11..13]
+			new Vector3(P(0x14550f1f0, "OceanP8"), P(0x14550f1f4, "OceanP9"), P(0x14550f1f8, "OceanP10")),  // cPerlinGradient = P[8..10]
+			P(0x14550f78c, "OceanP3PerlinSize"),  // cPerlinSize = P[3]
 			35f,                                 // PATCH_BLEND_BEGIN
 			320f,                                // PATCH_BLEND_END
 			windDirection,

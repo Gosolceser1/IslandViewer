@@ -1307,7 +1307,7 @@ public sealed partial class Dx12Viewer
 			{
 				Log.Omission("RO-WATER", "water.inland.infoorigin", $"shipped inland: the island's water-info block starts at ({p.MinX}, {p.MinZ}), but the shipped lookup is positionWS.xz * cWaterInfoCoord with no origin (functions_water.fxh:51), so the inland surfaces read it shifted by that origin");
 			}
-			Log.Omission("RO-WATER", "water.inland.causticsoffset", "shipped inland: cbOceanFFT.cWaterInfoDebugMode is 0 - its writer is not traced (cbWater.cWaterCausticsOffset is the engine scroll of sub_141daaf70)");
+			Log.Omission("RO-WATER", "water.inland.causticsoffset", "shipped inland: cbOceanFFT.cWaterInfoDebugMode is 0, as in the engine: its only writer is a debug command (0x141c4d494 in the command handler 0x141c46150, int argument -> [[0x1462bc658]+0x44]); cbWater.cWaterCausticsOffset is the engine scroll of sub_141daaf70");
 		}
 	}
 

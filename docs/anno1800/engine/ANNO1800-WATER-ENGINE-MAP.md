@@ -65,7 +65,8 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 | cWaterQuality | gameplay pollution | APPROXIMATE: 1 (clean), writer NOT FOUND |
 | cWaterCausticsOffset | cbWater writer sub_141daaf70 (block 0x38 B, +0x00): (frac(t/1000*0.04), 0, frac(t/1000*0.04+0.5), frac(0.4)), t = [[0x1462bc7d0]+0x4d60]+0x34 ms; constants [0x14550df10] [0x14550d520] [0x14550d700] [0x14550d694] | PROVEN; viewer EXACT, constants read from Anno1800.exe |
 | cbWater rest | same writer: +0x10/+0x1c colours pow(ambient this+0x164..0x178, 2.2); +0x30/+0x34 cWaterInfoCoord = 1/[[0x1462bc740]+8]+0x80]+0x8 / +0xc | PROVEN |
-| cWaterInfoDebugMode | writer not traced | UNKNOWN (0) |
+| cWaterInfoDebugMode | cbOceanFFT +0x44 = [[0x1462bc658]+0x44]; only writer 0x141c4d494 in the debug command handler 0x141c46150 (int argument -> float) | PROVEN 0 in normal play; viewer EXACT |
+| cbOceanFFT (all) | writer sub_141daaf70 (0x141dab2a0..): amplitude P[5..7], texelLengthX2 P[0]*[0x14550d46c]*2, octave P[11..13], uvScale 1/(P[0]P[1]), gradient P[8..10], size P[3], uvOffset imm32 @0x141dab2f8, waveTime this+0x40, choppy P[2], gridLen [0x14550ded0]/P[0], displacementScale P[1]; P from .rdata 0x14550f780/f7e0/f1f0/d610/d894 | PROVEN; viewer reads every constant from Anno1800.exe |
 | cWindDirection | A2 | APPROXIMATE |
 
 ## D. Open items (work order)

@@ -83,7 +83,11 @@ public sealed record OceanFftConstants(
 	public float BandMaxK { get; init; } = float.PositiveInfinity;
 
 	/// <summary><c>Ocean_AdvanceWaveTime</c> <c>0x141daa5b0</c>: <c>+= frameMs/1000 * 0.1</c>, i.e. 0.1 per second.</summary>
-	public const float WaveTimeScale = 0.1f;
+	/// Read from Anno1800.exe: frame ms (clock +0x3c) DIVSS [0x14550df10] (1000, ms -> s) at 0x141daa5da, MULSS [0x14550d580]
+	/// at 0x141daa5e2, so the per-second rate is [0x14550d580] x 1000 / [0x14550df10]; skipped while [[0x1462d7748]+0x388] (pause) is set.
+	public static float WaveTimeScale { get; } =
+		IslandEditor.Core.Games.EngineConstant.Float(0x14550d580, "OceanWaveTimeRate")
+		* 1000f / IslandEditor.Core.Games.EngineConstant.Float(0x14550df10, "EngineMsPerSecond");
 
 	/// <summary><c>cWaveTime</c>: 0.1 x elapsed scene seconds (<c>0x141daa5e2</c> <c>MULSS [0x14550d580]</c>).</summary>
 	public float WaveTime => (float)(SceneSeconds * WaveTimeScale);
@@ -175,8 +179,8 @@ public sealed record OceanFftConstants(
 			new Vector3(P(0x14550f1fc, "OceanP11"), P(0x14550d610, "OceanP12"), P(0x14550d894, "OceanP13")), // cPerlinOctave = P[11..13]
 			new Vector3(P(0x14550f1f0, "OceanP8"), P(0x14550f1f4, "OceanP9"), P(0x14550f1f8, "OceanP10")),  // cPerlinGradient = P[8..10]
 			P(0x14550f78c, "OceanP3PerlinSize"),  // cPerlinSize = P[3]
-			35f,                                 // PATCH_BLEND_BEGIN
-			320f,                                // PATCH_BLEND_END
+			P(0x14550dd64, "OceanPatchBlendBegin"), // PATCH_BLEND_BEGIN define, ocean loader sub_141daa620 MOVSS 0x141daa8e5
+			P(0x14550de88, "OceanPatchBlendEnd"),   // PATCH_BLEND_END define, MOVSS 0x141daa923
 			windDirection,
 			sceneSeconds);
 		Console.WriteLine(

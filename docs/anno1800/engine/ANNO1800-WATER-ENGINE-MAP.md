@@ -115,3 +115,8 @@ Writer `sub_141d18260`, runs when P+0x68 (dirty) is set:
 | cWaveSeed | P[0x17] x 10 | `lea ecx,[rax+rax*4]; add ecx,ecx` 0x141d1836d |
 
 P+0x4c..+0x5c is first filled by `sub_141d157b0` from the 0x14-byte block that `sub_141ec2550` builds: MOVAPS [0x14550f820] = (0.35, 900, 0.3, 1000) plus imm 13 at 0x141ec2603. Each frame, `sub_141d17630` overwrites P[2] (+0x144 choppiness), P[0x13] (+0x140 WaveAmplitude), P[0x14] (+0x148 WaveSize), P[0x15] (+0x14c WindDamping) and P[0x17] (+0x150 WaveSeed) from the water manager's +0x140 struct. That struct has the same layout as CAmbientSettings+0xB30 `<Water>`: both are initialised by `sub_141c6ea30`, and the CAmbientSettings ctor is `sub_14f906fc0`. P[0x16] (min wave size) is never overwritten, so it stays at 1000.
+
+## PATCH_BLEND and wave clock (decoded)
+
+- PATCH_BLEND_BEGIN / END are compile defines set by the ocean shader loader `sub_141daa620`: MOVSS [0x14550dd64] = 35 at 0x141daa8e5 and [0x14550de88] = 320 at 0x141daa923. The shipped .fxo was compiled with them, and the viewer reads them from the exe for its cbuffer slot.
+- Wave clock: `sub_141daa5b0` (ZOZ vtable slot at 0x1451fb848) does `[this+0x40] += clockMs(+0x3c) / [0x14550df10] (1000) * [0x14550d580] (0.1)`. It is skipped while `[[0x1462d7748]+0x388]` (pause) is set. The viewer reads both constants.

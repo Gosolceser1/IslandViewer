@@ -223,7 +223,7 @@ public sealed partial class Dx12Viewer : IDisposable
 			return;
 		}
 		_worldClock1800Reported = true;
-		Console.WriteLine($"clock    1800 world clock: 1x speed (hardcoded), scene {(SceneSeconds):0.###} s -> cWaveTime {(SceneSeconds * 0.1):0.####} (world x 0.1, the engine rate), cTimer from the same clock; {(_frozenSceneSeconds is null ? "advancing in real time" : "frozen by --scene-time")}");
+		Console.WriteLine($"clock    1800 world clock: 1x speed (hardcoded), scene {(SceneSeconds):0.###} s -> cWaveTime {(SceneSeconds * OceanFftConstants.WaveTimeScale):0.####} (world x {OceanFftConstants.WaveTimeScale:0.###}, read from 0x14550d580/0x14550df10), cTimer from the same clock; {(_frozenSceneSeconds is null ? "advancing in real time" : "frozen by --scene-time")}");
 		Log.Omission("RO-CLOCK1800", "clock.1800.speed",
 			"clock 1800: the world clock runs at 1x (hardcoded). The shipped CPauseManager speed levels 0.5/1/2/5x and pause (docs/anno1800/ENGINE.md, CONFIRMED) are not applied because the viewer has no reader for the session's requested speed; waves, cTimer and every animated water input still advance at the shipped 1x rate, so no speed path can rescale them wrongly");
 	}

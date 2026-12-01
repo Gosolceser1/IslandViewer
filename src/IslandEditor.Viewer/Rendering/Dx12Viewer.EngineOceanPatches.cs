@@ -26,7 +26,8 @@ namespace IslandEditor.Viewer;
 public sealed partial class Dx12Viewer
 {
 	private const float OceanMinPatch = 4096f * (1f / 256f);   // ocean params P[0] * P[1], .rdata 0x14550f780
-	private const float OceanSplitThreshold = 16f;             // CEngineSettings+0x100 after 0x14f8dc270
+	private const float OceanSplitThreshold = 16f;
+	private const float OceanPatchPad = 1.4f;                  // ocean params P[2], sub_141d157b0 (0x3fb33333)             // CEngineSettings+0x100 after 0x14f8dc270
 	// Upload capacity of per-patch cbOceanFFTPerCall blocks per frame (viewer buffer size, not an engine cap):
 	// leaves past it are counted and printed, never silently dropped.
 	private const int OceanPatchCapacity = 4096;
@@ -51,6 +52,7 @@ public sealed partial class Dx12Viewer
 	// Index sets of sub_141ec29b0: [level * 81 + ((L*3 + R)*3 + B)*3 + T] -> (start, count) in the index buffer.
 	private (int Start, int Count)[] _oceanSetRanges = [];
 	private int _oceanPatchesSkipped;
+	private int _oceanPatchesCulled;
 
 	private static float[] Decode(string hex)
 	{
@@ -242,7 +244,23 @@ public sealed partial class Dx12Viewer
 		// Engine plane y = 0; the viewer's sea sits at `sea`, so the eye height is taken relative to it.
 		float height = eye.Y - sea;
 		float screen = (float)_width * _height;
+		// View planes of sub_141fb4b90 (6 planes, n.p + d >= 0 inside), from this frame's view-projection.
+		Matrix4x4 vp = _camera.View() * projection;
+		Vector4[] planes =
+		[
+			new(vp.M14 + vp.M11, vp.M24 + vp.M21, vp.M34 + vp.M31, vp.M44 + vp.M41),
+			new(vp.M14 - vp.M11, vp.M24 - vp.M21, vp.M34 - vp.M31, vp.M44 - vp.M41),
+			new(vp.M14 + vp.M12, vp.M24 + vp.M22, vp.M34 + vp.M32, vp.M44 + vp.M42),
+			new(vp.M14 - vp.M12, vp.M24 - vp.M22, vp.M34 - vp.M32, vp.M44 - vp.M42),
+			new(vp.M13, vp.M23, vp.M33, vp.M43),
+			new(vp.M14 - vp.M13, vp.M24 - vp.M23, vp.M34 - vp.M33, vp.M44 - vp.M43),
+		];
+		_oceanPatchesCulled = 0;
 		int root = Subdivide(x, z, size);
+		if (root < 0)
+		{
+			return (x, z, size);
+		}
 		// Seams (sub_141ec76d0): per leaf, the record containing a point minPatch/2 past each edge midpoint; its cell size
 		// over ours > 3.999 -> 2, > 1.999 -> 1, else 0 (only when it is larger: size > ours * 0.999).
 		foreach (OceanNode node in _oceanNodes)

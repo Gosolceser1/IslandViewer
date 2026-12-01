@@ -538,7 +538,7 @@ public sealed partial class Dx12Viewer
 		_oceanPerCall.Unmap(0, null);
 		EngineOceanConstants["cbOceanFFTPerCall.cPerlinMovement"] = (waveTime * PerlinMovementSign * PerlinMovementSpeed).ToString("G6", System.Globalization.CultureInfo.InvariantCulture) + ", 0";
 		EngineOceanConstants["ocean.root"] = FormattableString.Invariant($"{rootX:0.##}, {rootZ:0.##}, size {extent:0.#}");
-		EngineOceanConstants["ocean.patches"] = FormattableString.Invariant($"{_oceanPatches.Count} leaves, {_oceanPatchesSkipped} past capacity");
+		EngineOceanConstants["ocean.patches"] = FormattableString.Invariant($"{_oceanPatches.Count} leaves, {_oceanPatchesCulled} culled by the view box, {_oceanPatchesSkipped} past capacity");
 		if (_oceanPatchesSkipped > 0 && _oceanReported.Add("ocean.patch.capacity"))
 		{
 			Log.Omission("RO-OCEAN", "ocean.patch.capacity", $"engine ocean: {_oceanPatchesSkipped} leaf patch(es) past the viewer upload capacity {OceanPatchCapacity} not drawn this frame");
@@ -551,7 +551,7 @@ public sealed partial class Dx12Viewer
 			{
 				perLevel[p.Level]++;
 			}
-			Console.WriteLine(FormattableString.Invariant($"engine ocean: root ({rootX:0.##}, {rootZ:0.##}) size {extent:0.#} m (nextPow2(far {_camera.FarPlane:0.#} / 16) x 16, sub_141ec4e80); {_oceanPatches.Count} leaf patches by sub_141ec7a50 (threshold {OceanSplitThreshold}, screen {_width}x{_height}), per level [{string.Join(", ", perLevel)}]; per-patch cull sub_141ec6e50 NOT reproduced (every leaf drawn); sea level {sea} from GameEngineConstants.SeaLevelWorldMetres (INFERRED); cUVScale {uvScale}, cPerlinSize {perlinSize}; cUVBase by {(metresPerUv > 0f ? $"the engine rule origin / (cDisplacementScale {displacementScale:0.####} x cOceanPatchLength {patchLength:0}) x cPerlinSize" : "origin x cUVScale x cPerlinSize - cDisplacementScale or cOceanPatchLength is absent, reported above")}"));
+			Console.WriteLine(FormattableString.Invariant($"engine ocean: root ({rootX:0.##}, {rootZ:0.##}) size {extent:0.#} m (nextPow2(far {_camera.FarPlane:0.#} / 16) x 16, sub_141ec4e80); {_oceanPatches.Count} leaf patches by sub_141ec7a50 (threshold {OceanSplitThreshold}, screen {_width}x{_height}), per level [{string.Join(", ", perLevel)}]; view-box cull of sub_141ec6e50 removed {_oceanPatchesCulled} patch(es), its land test NOT reproduced; sea level {sea} from GameEngineConstants.SeaLevelWorldMetres (INFERRED); cUVScale {uvScale}, cPerlinSize {perlinSize}; cUVBase by {(metresPerUv > 0f ? $"the engine rule origin / (cDisplacementScale {displacementScale:0.####} x cOceanPatchLength {patchLength:0}) x cPerlinSize" : "origin x cUVScale x cPerlinSize - cDisplacementScale or cOceanPatchLength is absent, reported above")}"));
 		}
 	}
 

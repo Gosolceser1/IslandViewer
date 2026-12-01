@@ -22,8 +22,9 @@ namespace IslandEditor.Viewer;
 /// <c>cells</c> is the Water quality setting <c>settings+0xfc</c> (<see cref="WaterQuality.GridCells"/>). The engine's
 /// index packing and seam draws are NOT recovered: the index list here is the viewer's (a plain triangle list, which is
 /// why the list technique with CullMode NONE is drawn). The coverage is the engine's root ocean patch
-/// (<c>sub_141ec4e80</c>: nextPow2(far / 16 m) x 16 m around the eye snapped to 16 m); its screen-error quadtree
-/// (<c>sub_141ec7a50</c>) is NOT reproduced - the root is one uniform grid. Both are printed.</para>
+/// (<c>sub_141ec4e80</c>: nextPow2(far / 16 m) x 16 m around the eye snapped to 16 m), split by the engine's screen-error
+/// quadtree (<c>sub_141ec7a50</c>, Dx12Viewer.EngineOceanPatches.cs) into leaf patches drawn one call each; the per-patch
+/// cull and seams are NOT reproduced. Both are printed.</para>
 ///
 /// <para><b>Inputs</b>: every register is bound by the name the compiled shader reflects. A map with no producer in
 /// this build is a registered 1x1 neutral (<c>RO-PLACEHOLDER-BOUND</c>) and one <c>NOT FOUND</c> line.</para>
@@ -190,7 +191,7 @@ public sealed partial class Dx12Viewer
 			.Sum(parameter => parameter.Ranges.Sum(range => (int)range.Count));
 		_oceanHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)((ShippedGlobalSlots + _oceanTableSlots) * FrameCount), DescriptorHeapFlags.ShaderVisible);
 		_oceanWaterBlocks = CreateUploadBuffer((ulong)(EngineOceanWaterBlockBytes * FrameCount));
-		_oceanPerCall = CreateUploadBuffer((ulong)(EngineOceanPerCallBytes * FrameCount));
+		_oceanPerCall = CreateUploadBuffer((ulong)(EngineOceanPerCallBytes * OceanPatchCapacity * FrameCount));
 		// The shipped OceanGradients dispatch writes cSmallWaveGradientMap from the wave volumes; it needs
 		// the cbOceanFFT block above, so it is created here, after the blocks exist.
 		CreateOceanSmallWaveGradients(document, effect, path);
@@ -232,17 +233,31 @@ public sealed partial class Dx12Viewer
 				vertices[(((z * side) + x) * 2) + 1] = z;
 			}
 		}
-		uint[] indices = new uint[_oceanCells * _oceanCells * 6];
-		int n = 0;
-		for (int z = 0; z < _oceanCells; z++)
+		// levels = watermgr+0x1fc = number of halvings of cells down to 1 (sub_141ec29b0 0x141ec2c46..0x141ec2c60).
+		_oceanLevels = 0;
+		for (int c = _oceanCells; c > 1; c >>= 1)
 		{
-			for (int x = 0; x < _oceanCells; x++)
-			{
-				uint a = (uint)((z * side) + x), b = a + 1, c = a + (uint)side, d = c + 1;
-				indices[n++] = a; indices[n++] = c; indices[n++] = b;
-				indices[n++] = b; indices[n++] = c; indices[n++] = d;
-			}
+			_oceanLevels++;
 		}
+		// One index range per level: the (cells >> level)^2 sub-grid of the same vertex buffer (viewer packing).
+		List<uint> list = new();
+		_oceanLevelRanges = new (int, int)[Math.Max(1, _oceanLevels)];
+		for (int level = 0; level < _oceanLevelRanges.Length; level++)
+		{
+			int cells = Math.Max(1, _oceanCells >> level);
+			int start = list.Count;
+			for (int z = 0; z < cells; z++)
+			{
+				for (int x = 0; x < cells; x++)
+				{
+					uint a = (uint)((z * side) + x), b = a + 1, c = a + (uint)side, d = c + 1;
+					list.Add(a); list.Add(c); list.Add(b);
+					list.Add(b); list.Add(c); list.Add(d);
+				}
+			}
+			_oceanLevelRanges[level] = (start, list.Count - start);
+		}
+		uint[] indices = list.ToArray();
 		_oceanIndexCount = indices.Length;
 		_oceanVertices = CreateUploadBuffer((ulong)(vertices.Length * 4));
 		vertices.CopyTo(_oceanVertices.Map<float>(0, vertices.Length));
@@ -250,9 +265,9 @@ public sealed partial class Dx12Viewer
 		_oceanIndices = CreateUploadBuffer((ulong)(indices.Length * 4));
 		indices.CopyTo(_oceanIndices.Map<uint>(0, indices.Length));
 		_oceanIndices.Unmap(0, null);
-		Console.WriteLine($"engine ocean: grid {_oceanCells}x{_oceanCells}, {_oceanVertexCount} vertices, {_oceanIndexCount} indices, 1 draw(s) " +
+		Console.WriteLine($"engine ocean: grid {_oceanCells}x{_oceanCells}, {_oceanVertexCount} vertices, {_oceanIndexCount} indices in {_oceanLevelRanges.Length} level range(s), levels {_oceanLevels} " +
 			$"(cells = settings+0xfc via WaterQuality tier {WaterQuality.Tier?.ToString() ?? "none"}; vertex {{x, y}} = grid indices as sub_141ec29b0; " +
-			"index list and single-grid coverage = viewer budget 2 x far plane around the eye - the engine's patch cascade, extent rule and 15 seam draws are NOT recovered)");
+			"triangle-list index packing is the viewer's; patches = engine quadtree sub_141ec7a50; seam draws NOT recovered)");
 	}
 
 	/// <summary>The producers this build does not have; one NOT FOUND each, with the shading term it costs.</summary>
@@ -496,34 +511,18 @@ public sealed partial class Dx12Viewer
 		waterBlock.CopyTo(blocks[256..]);
 		_oceanWaterBlocks.Unmap(0, null);
 
-		// The engine's ocean ROOT patch (sub_141ec4e80 0x141ec4f58..0x141ec502a, Anno1800.exe, BN view_3):
-		//   minPatch = P[0] * P[1] (P = watermgr+0x4680, sub_141d157b0: 4096 * 1/256 = 16 m),
-		//   size     = nextPow2(trunc(camera far / minPatch)) * minPatch (camera far = [0x1462bc808]+0x144, copied to view+0x13C),
-		//   origin   = eye.xz - fmod(eye.xz, minPatch) - size / 2.
-		// The engine then subdivides this root by screen-space error (sub_141ec7a50); that quadtree is NOT reproduced -
-		// the root is drawn as one uniform grid of _oceanCells cells.
+		// Ocean patches: the engine's root + screen-error quadtree (Dx12Viewer.EngineOceanPatches.cs). One cbOceanFFTPerCall
+		// block per leaf patch, written exactly as sub_141d1aa10 does per patch: scale = size / (cells >> level).
 		Vector3 eye = _camera.Position;
-		const float OceanMinPatch = 4096f * (1f / 256f);   // ocean params P[0] * P[1], .rdata 0x14550f780
-		uint patches = Math.Max(1u, (uint)(int)(_camera.FarPlane / OceanMinPatch));
-		float extent = System.Numerics.BitOperations.RoundUpToPowerOf2(patches) * OceanMinPatch;
-		float cell = extent / _oceanCells;
 		float sea = GameProfiles.Anno1800.Engine.SeaLevelWorldMetres;
-		Vector3 origin = new(eye.X - (eye.X % OceanMinPatch) - (extent * 0.5f), sea, eye.Z - (eye.Z % OceanMinPatch) - (extent * 0.5f));
+		(float rootX, float rootZ, float extent) = BuildOceanPatches(eye, sea, _camera.Projection((float)_width / Math.Max(1, _height)));
 		float uvScale = _waterPlane?.Fft?.UVScale ?? 0f, perlinSize = _waterPlane?.Fft?.PerlinSize ?? 0f;
 		float displacementScale = _waterPlane?.Fft?.DisplacementScale ?? 0f, patchLength = _waterPlane?.Fft?.PatchLength ?? 0f;
 		// The engine's rule (0x141d1af47/0x141d1af4f): cUVBase = patchOrigin / (cDisplacementScale * cOceanPatchLength) * cPerlinSize.
 		// The telescoped form origin * cUVScale * cPerlinSize is only equal while cUVScale = 1 / (cDisplacementScale * cOceanPatchLength)
 		// (0.0625 == 1/16 for the shipped table); use the decoded rule and fall back only when its inputs are absent.
 		float metresPerUv = displacementScale * patchLength;
-		Vector2 uvBase = metresPerUv > 0f
-			? new Vector2(origin.X, origin.Z) / metresPerUv * perlinSize
-			: new Vector2(origin.X * uvScale * perlinSize, origin.Z * uvScale * perlinSize);
 		float waveTime = (float)(SceneSeconds * OceanFftConstants.WaveTimeScale);
-		Span<byte> perCall = _oceanPerCall!.Map<byte>(0, EngineOceanPerCallBytes * FrameCount).Slice(_frameIndex * EngineOceanPerCallBytes, EngineOceanPerCallBytes);
-		perCall.Clear();
-		SetMatrix(layout, "cbOceanFFTPerCall", perCall, "cMtxOceanLocal", Matrix4x4.CreateScale(cell, 0f, cell));
-		SetMatrix(layout, "cbOceanFFTPerCall", perCall, "cMtxOceanWorld", Matrix4x4.CreateTranslation(origin));
-		Set(layout, "cbOceanFFTPerCall", perCall, "cUVBase", uvBase.X, uvBase.Y);
 		// sub_141d1aa10 writes the block at rdi+0x88 (cMtxOceanLocal), so +0x110/+0x114 = cPerlinMovement.x/.y.
 		// x (0x141d1af57..0x141d1af7e) = [[0x1462bc658]+0x40] * [0x14550e1b0] (-1.0) * P[+0x10], P = [[0x1462bc748]+0x4680], the ocean
 		// parameter block sub_141d157b0 copies from the caller's stack image (sub_141ec2550 0x141ec25b6: .rdata 0x14550f7e0 -> P+0x10 = 0.3).
@@ -532,18 +531,43 @@ public sealed partial class Dx12Viewer
 		// 0x141d1b422 before both loop back-jumps (0x141d1b728, 0x141d1b7a5), no branch between its write at 0x141d1afea and 0x141d1b422.
 		const float PerlinMovementSign = -1.0f;   // .rdata 0x14550e1b0 (0xbf800000)
 		const float PerlinMovementSpeed = 0.3f;   // ocean params +0x10, .rdata 0x14550f7e0 (0x3e99999a)
-		Set(layout, "cbOceanFFTPerCall", perCall, "cPerlinMovement", waveTime * PerlinMovementSign * PerlinMovementSpeed, 0f);
-		Set(layout, "cbOceanFFTPerCall", perCall, "cLocalEye", eye.X - origin.X, eye.Y - origin.Y, eye.Z - origin.Z);
-		EngineOceanConstants["cbOceanFFTPerCall.cUVBase"] = string.Join(", ", new[] { uvBase.X, uvBase.Y }.Select(value => value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)));
-		EngineOceanConstants["cbOceanFFTPerCall.cPerlinMovement"] = string.Join(", ", new[] { waveTime * PerlinMovementSign * PerlinMovementSpeed, 0f }.Select(value => value.ToString("G6", System.Globalization.CultureInfo.InvariantCulture)));
-		EngineOceanConstants["cbOceanFFTPerCall.cLocalEye"] = string.Join(", ", new[] { eye.X - origin.X, eye.Y - origin.Y, eye.Z - origin.Z }.Select(value => value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)));
-		EngineOceanConstants["cbOceanFFTPerCall.cMtxOceanLocal.scale"] = string.Join(", ", new[] { cell, 0f, cell }.Select(value => value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)));
-		EngineOceanConstants["cbOceanFFTPerCall.gridOrigin"] = string.Join(", ", new[] { origin.X, origin.Y, origin.Z }.Select(value => value.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)));
+		int drawn = Math.Min(_oceanPatches.Count, OceanPatchCapacity);
+		_oceanPatchesSkipped = _oceanPatches.Count - drawn;
+		int frameBytes = EngineOceanPerCallBytes * OceanPatchCapacity;
+		Span<byte> frameBlocks = _oceanPerCall!.Map<byte>(0, frameBytes * FrameCount).Slice(_frameIndex * frameBytes, frameBytes);
+		for (int i = 0; i < drawn; i++)
+		{
+			OceanLeafPatch patch = _oceanPatches[i];
+			float cell = patch.Size / Math.Max(1, _oceanCells >> patch.Level);
+			Vector3 origin = new(patch.X, sea, patch.Z);
+			Vector2 uvBase = metresPerUv > 0f
+				? new Vector2(origin.X, origin.Z) / metresPerUv * perlinSize
+				: new Vector2(origin.X * uvScale * perlinSize, origin.Z * uvScale * perlinSize);
+			Span<byte> perCall = frameBlocks.Slice(i * EngineOceanPerCallBytes, EngineOceanPerCallBytes);
+			perCall.Clear();
+			SetMatrix(layout, "cbOceanFFTPerCall", perCall, "cMtxOceanLocal", Matrix4x4.CreateScale(cell, 0f, cell));
+			SetMatrix(layout, "cbOceanFFTPerCall", perCall, "cMtxOceanWorld", Matrix4x4.CreateTranslation(origin));
+			Set(layout, "cbOceanFFTPerCall", perCall, "cUVBase", uvBase.X, uvBase.Y);
+			Set(layout, "cbOceanFFTPerCall", perCall, "cPerlinMovement", waveTime * PerlinMovementSign * PerlinMovementSpeed, 0f);
+			Set(layout, "cbOceanFFTPerCall", perCall, "cLocalEye", eye.X - origin.X, eye.Y - origin.Y, eye.Z - origin.Z);
+		}
 		_oceanPerCall.Unmap(0, null);
+		EngineOceanConstants["cbOceanFFTPerCall.cPerlinMovement"] = (waveTime * PerlinMovementSign * PerlinMovementSpeed).ToString("G6", System.Globalization.CultureInfo.InvariantCulture) + ", 0";
+		EngineOceanConstants["ocean.root"] = FormattableString.Invariant($"{rootX:0.##}, {rootZ:0.##}, size {extent:0.#}");
+		EngineOceanConstants["ocean.patches"] = FormattableString.Invariant($"{_oceanPatches.Count} leaves, {_oceanPatchesSkipped} past capacity");
+		if (_oceanPatchesSkipped > 0 && _oceanReported.Add("ocean.patch.capacity"))
+		{
+			Log.Omission("RO-OCEAN", "ocean.patch.capacity", $"engine ocean: {_oceanPatchesSkipped} leaf patch(es) past the viewer upload capacity {OceanPatchCapacity} not drawn this frame");
+		}
 		if (!_oceanGridReported)
 		{
 			_oceanGridReported = true;
-			Console.WriteLine(FormattableString.Invariant($"engine ocean: grid origin ({origin.X:0.##}, {origin.Y:0.##}, {origin.Z:0.##}), {cell:0.###} m/cell, extent {extent:0.#} m (engine root patch nextPow2(far {_camera.FarPlane:0.#} / 16) x 16, sub_141ec4e80; quadtree subdivision sub_141ec7a50 NOT reproduced); sea level {sea} from GameEngineConstants.SeaLevelWorldMetres (INFERRED); cUVScale {uvScale}, cPerlinSize {perlinSize} from the ambient Water document; cUVBase ({uvBase.X:0.####}, {uvBase.Y:0.####}) by {(metresPerUv > 0f ? $"the engine rule origin / (cDisplacementScale {displacementScale:0.####} x cOceanPatchLength {patchLength:0}) x cPerlinSize" : "origin x cUVScale x cPerlinSize - cDisplacementScale or cOceanPatchLength is absent, reported above")}"));
+			int[] perLevel = new int[Math.Max(1, _oceanLevels)];
+			foreach (OceanLeafPatch p in _oceanPatches)
+			{
+				perLevel[p.Level]++;
+			}
+			Console.WriteLine(FormattableString.Invariant($"engine ocean: root ({rootX:0.##}, {rootZ:0.##}) size {extent:0.#} m (nextPow2(far {_camera.FarPlane:0.#} / 16) x 16, sub_141ec4e80); {_oceanPatches.Count} leaf patches by sub_141ec7a50 (threshold {OceanSplitThreshold}, screen {_width}x{_height}), per level [{string.Join(", ", perLevel)}]; per-patch cull sub_141ec6e50 NOT reproduced (every leaf drawn); sea level {sea} from GameEngineConstants.SeaLevelWorldMetres (INFERRED); cUVScale {uvScale}, cPerlinSize {perlinSize}; cUVBase by {(metresPerUv > 0f ? $"the engine rule origin / (cDisplacementScale {displacementScale:0.####} x cOceanPatchLength {patchLength:0}) x cPerlinSize" : "origin x cUVScale x cPerlinSize - cDisplacementScale or cOceanPatchLength is absent, reported above")}"));
 		}
 	}
 
@@ -608,6 +632,12 @@ public sealed partial class Dx12Viewer
 		_commandList.RSSetViewport(new Vortice.Mathematics.Viewport(0, 0, _width, _height));
 		_commandList.RSSetScissorRect(new Vortice.Mathematics.RectI(0, 0, _width, _height));
 		_commandList.SetGraphicsRootSignature(pass.Root);
+		uint? perCallRoot = null;
+		ulong PerCallRoot(uint parameterIndex)
+		{
+			perCallRoot = parameterIndex;
+			return _oceanPerCall!.GPUVirtualAddress + (ulong)(frame * EngineOceanPerCallBytes * OceanPatchCapacity);
+		}
 		for (int p = 0; p < pass.Technique.Parameters.Count; p++)
 		{
 			FxoRootParameter parameter = pass.Technique.Parameters[p];
@@ -632,7 +662,7 @@ public sealed partial class Dx12Viewer
 			string? name = NameFor(pass.Names, parameter.Visibility, "cbv", space, register);
 			ulong address = name switch
 			{
-				"cbOceanFFTPerCall" => _oceanPerCall!.GPUVirtualAddress + (ulong)(frame * EngineOceanPerCallBytes),
+				"cbOceanFFTPerCall" => PerCallRoot((uint)p),
 				"cbPerContext" => _shippedFrameConstants!.GPUVirtualAddress + (ulong)((frame * _shippedFrameBytes) + 2816),
 				_ => 0,
 			};
@@ -651,12 +681,23 @@ public sealed partial class Dx12Viewer
 		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		_commandList.IASetVertexBuffers(0, new VertexBufferView(_oceanVertices!.GPUVirtualAddress, (uint)(_oceanVertexCount * 8), 8));
 		_commandList.IASetIndexBuffer(_oceanIndices!.GPUVirtualAddress, (uint)(_oceanIndexCount * 4), Format.R32_UInt);
-		_commandList.DrawIndexedInstanced((uint)_oceanIndexCount, 1, 0, 0, 0);
+		// One draw per leaf patch (sub_141d1a460 -> sub_141d1aa10 walk the +0x4658 records), its level's index range.
+		ulong perCallFrame = _oceanPerCall!.GPUVirtualAddress + (ulong)(frame * EngineOceanPerCallBytes * OceanPatchCapacity);
+		int patchDraws = Math.Min(_oceanPatches.Count, OceanPatchCapacity);
+		for (int i = 0; i < patchDraws; i++)
+		{
+			if (perCallRoot is uint root)
+			{
+				_commandList.SetGraphicsRootConstantBufferView(root, perCallFrame + (ulong)(i * EngineOceanPerCallBytes));
+			}
+			(int start, int count) = _oceanLevelRanges[Math.Min(_oceanPatches[i].Level, _oceanLevelRanges.Length - 1)];
+			_commandList.DrawIndexedInstanced((uint)count, 1, (uint)start, 0, 0);
+		}
 		RestoreViewerRoot();
 		if (!_oceanDrawReported)
 		{
 			_oceanDrawReported = true;
-			Console.WriteLine($"engine ocean: drawn - 1 DrawIndexed of {_oceanIndexCount} indices, stencil ref {pass.StencilRef}, frame {frame}");
+			Console.WriteLine($"engine ocean: drawn - {patchDraws} DrawIndexed (one per leaf patch, {_oceanPatchesSkipped} past capacity), stencil ref {pass.StencilRef}, frame {frame}");
 		}
 	}
 

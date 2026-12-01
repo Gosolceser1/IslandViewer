@@ -119,6 +119,7 @@ public sealed partial class Dx12Viewer
 	private void PublishSelection(IReadOnlyList<InfoEntry> entries)
 	{
 		LastSelection = entries;
+		WriteClickReport(entries);
 		if (!SuppressSelectionEvent)
 		{
 			SelectionChanged?.Invoke(entries);
@@ -171,15 +172,16 @@ public sealed partial class Dx12Viewer
 			}
 		}
 
-		// Ocean: the patch cascade's local grid collapses y to 0 and its world matrix translates by (cx, 0, cz)
-		// (OceanPatch.OceanLocal / OceanWorld, constants_water.fxh:44-51), so the undisplaced surface is y = 0.
-		if (_water is { HasWater: true, Patches: { } cascade } && WaterRay.HorizontalPlane(origin, direction, 0f, out float sea) && sea < nearest)
+		// Ocean: the engine quadtree's leaf patches drawn this frame (Dx12Viewer.EngineOceanPatches, sub_141ec7a50); the
+		// undisplaced surface is the sea plane (cMtxOceanLocal scales y by 0, cMtxOceanWorld translates to the sea level).
+		float seaLevel = GameProfiles.Anno1800.Engine.SeaLevelWorldMetres;
+		if (EngineOceanActive && _oceanPatches.Count > 0 && WaterRay.HorizontalPlane(origin, direction, seaLevel, out float sea) && sea < nearest)
 		{
 			Vector3 p = origin + direction * sea;
-			IReadOnlyList<OceanPatch> patches = cascade.Patches;
-			for (int i = 0; i < patches.Count; i++)
+			for (int i = 0; i < _oceanPatches.Count; i++)
 			{
-				if (p.X >= patches[i].MinX && p.X <= patches[i].MaxX && p.Z >= patches[i].MinZ && p.Z <= patches[i].MaxZ)
+				OceanLeafPatch leaf = _oceanPatches[i];
+				if (p.X >= leaf.X && p.X <= leaf.X + leaf.Size && p.Z >= leaf.Z && p.Z <= leaf.Z + leaf.Size)
 				{
 					Take(WaterHitKind.Ocean, 0, i, sea);
 					break;
@@ -554,14 +556,27 @@ public sealed partial class Dx12Viewer
 		entries.Add(new InfoEntry(InfoLineKind.Title, "Ocean", "water"));
 		Pick(entries, hit);
 		entries.Add(InfoEntry.Section("PATCH"));
-		if (_water?.Patches is { } cascade && hit.Sub >= 0 && hit.Sub < cascade.Patches.Count)
+		if (hit.Sub >= 0 && hit.Sub < _oceanPatches.Count)
 		{
-			OceanPatch patch = cascade.Patches[hit.Sub];
-			entries.Add(InfoEntry.Field("patch", $"#{hit.Sub}: centre {N(patch.CentreX)}, {N(patch.CentreZ)}, size {N(patch.Size)} m, level {patch.Level}, drop mask 0x{patch.DropMask:X}"));
-			entries.Add(InfoEntry.Field("cascade", cascade.Describe()));
-			entries.Add(InfoEntry.Field("tree", $"{cascade.LeafCount} leaf/leaves, {cascade.DryCulled} dry-culled"));
+			OceanLeafPatch leaf = _oceanPatches[hit.Sub];
+			int cells = Math.Max(1, _oceanCells >> leaf.Level);
+			int codes = leaf.SetIndex - (leaf.Level * 81);
+			int left = codes / 27, right = codes / 9 % 3, bottom = codes / 3 % 3, top = codes % 3;
+			string Edge(int code) => code switch { 0 => "0 (same or finer)", 1 => "1 (neighbour 2x coarser)", _ => "2 (neighbour 4x coarser)" };
+			entries.Add(Ok("leaf patch", $"#{hit.Sub} of {_oceanPatches.Count} drawn this frame: origin {N(leaf.X)}, {N(leaf.Z)}, size {N(leaf.Size)} m (sub_141ec7a50)", "draw"));
+			entries.Add(InfoEntry.Field("level", $"{leaf.Level} of {_oceanLevels} -> {cells}x{cells} cells, {N(leaf.Size / cells)} m per cell (scale = size / (cells >> level), sub_141d1aa10)"));
+			entries.Add(InfoEntry.Field("seam codes", $"left {Edge(left)}, right {Edge(right)}, -z {Edge(bottom)}, +z {Edge(top)} (sub_141ec76d0)"));
+			(int start, int count) = leaf.SetIndex < _oceanSetRanges.Length ? _oceanSetRanges[leaf.SetIndex] : (-1, 0);
+			entries.Add(count > 0
+				? Ok("index set", $"#{leaf.SetIndex} = watermgr+0x200 + 24 x set (sub_141ec29b0): {count} indices from {start} ({count / 3} triangles)", "draw")
+				: Error("index set", $"#{leaf.SetIndex} has no indices in the built OceanIB", "draw"));
+			entries.Add(InfoEntry.Field("this frame", $"{_oceanPatches.Count} leaf draw(s), {_oceanPatchesCulled} record(s) culled by the view box, {_oceanPatchesSkipped} past upload capacity"));
 		}
-		entries.Add(Note("height", "undisplaced surface y = 0 (cMtxOceanLocal scales y by 0, cMtxOceanWorld translates by y 0)"));
+		else
+		{
+			entries.Add(Error("leaf patch", "the engine ocean drew no leaf under this point this frame", "draw"));
+		}
+		entries.Add(Note("height", $"undisplaced surface y = {N(GameProfiles.Anno1800.Engine.SeaLevelWorldMetres)} (cMtxOceanLocal scales y by 0, cMtxOceanWorld translates to the sea level)"));
 
 		entries.Add(InfoEntry.Section("AMBIENT WATER"));
 		if (_waterPlane is { } plane)

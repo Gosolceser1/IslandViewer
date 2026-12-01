@@ -398,7 +398,7 @@ public static class ObjectInspector
 	/// </summary>
 	public static IReadOnlyList<InfoEntry> WithTerrainLog(IReadOnlyList<InfoEntry> entries, IReadOnlyList<LogEntry> log)
 	{
-		List<InfoEntry> result = [.. entries, InfoEntry.Section("TERRAIN LOG")];
+		List<InfoEntry> result = [.. entries, InfoEntry.Section("RUN LOG - TERRAIN GROUP (load-time messages, not specific to this point)")];
 		int matched = 0;
 		foreach (LogEntry line in log)
 		{
@@ -416,7 +416,9 @@ public static class ObjectInspector
 			{
 				continue;
 			}
-			result.Add(new InfoEntry(line.Kind == LogKind.Error ? InfoLineKind.Error : InfoLineKind.Warn, code, line.Text, line.Kind.ToString()));
+			// A Note, not a Warn: these lines were written at load and describe the whole terrain, so they must not
+			// drive this point's status (only the checks read from game data at the clicked point do).
+			result.Add(new InfoEntry(InfoLineKind.Note, code, line.Text, "log " + line.Kind));
 			matched++;
 		}
 		if (matched == 0)

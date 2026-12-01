@@ -4,6 +4,7 @@ using IslandEditor.Core.Data;
 using IslandEditor.Core.Logging;
 using IslandEditor.Core.Terrain;
 using IslandEditor.Sequence;
+using Vortice.Direct3D12;
 
 namespace IslandEditor.Viewer;
 
@@ -44,6 +45,24 @@ public sealed partial class Dx12Viewer
 		entries.Add(new InfoEntry(inside ? InfoLineKind.Ok : InfoLineKind.Warn, "inside footprint",
 			inside ? "the point lies on the island's terrain grid" : "outside the island grid: no material, coverage or info cell exists here", "grid"));
 		entries.Add(InfoEntry.Field("mesh level", F($"finest built level {terrain.Level} (finest page level {terrain.FinestLevel}, page span {terrain.FinestPageSpan:0.###} m, min mesh level {terrain.MinMeshLevel})")));
+		// The island's own mesh chunks (shipped .tmc pages, kept as RawTerrainChunk with their XZ bounds): which cover the point.
+		List<RawTerrainChunk> covering = terrain.RawChunks.Where(c => point.X >= c.MinX && point.X <= c.MaxX && point.Z >= c.MinZ && point.Z <= c.MaxZ).ToList();
+		if (terrain.RawChunks.Count == 0)
+		{
+			entries.Add(new InfoEntry(InfoLineKind.Warn, "mesh chunk", "the loaded terrain keeps no chunk list in this build path", "read"));
+		}
+		else if (covering.Count == 0)
+		{
+			entries.Add(new InfoEntry(inside ? InfoLineKind.Warn : InfoLineKind.Note, "mesh chunk", F($"none of the {terrain.RawChunks.Count} loaded .tmc chunk(s) covers this point"), "read"));
+		}
+		else
+		{
+			foreach (RawTerrainChunk chunk in covering.OrderBy(c => c.Level))
+			{
+				entries.Add(new InfoEntry(InfoLineKind.Ok, F($"mesh chunk level {chunk.Level}"),
+					F($"{chunk.MinX:0.##}, {chunk.MinZ:0.##} .. {chunk.MaxX:0.##}, {chunk.MaxZ:0.##} m; {chunk.Vertices.Length:N0} vertex bytes, {chunk.Indices.Length:N0} index bytes from the shipped .tmc page"), "decode"));
+			}
+		}
 		if (terrain.HeightPages is { } pages)
 		{
 			entries.Add(new InfoEntry(pages.MissingPageCount == 0 ? InfoLineKind.Ok : InfoLineKind.Warn, "height pages",
@@ -54,13 +73,14 @@ public sealed partial class Dx12Viewer
 			entries.Add(new InfoEntry(InfoLineKind.Warn, "height pages", "no .ctt height pages were loaded for this island", "read"));
 		}
 
+		AppendTerrainDraw(entries);
 		AppendTerrainMaterial(entries, terrain, point, inside);
 		AppendTerrainCoverage(entries, terrain, point, inside);
 		AppendWaterInfos(entries, point);
 		return ObjectInspector.WithTerrainLog(entries, DebugLog.Snapshot());
 	}
 
-	private static void AppendTerrainMaterial(List<InfoEntry> entries, TerrainMesh terrain, Vector3 point, bool inside)
+	private void AppendTerrainMaterial(List<InfoEntry> entries, TerrainMesh terrain, Vector3 point, bool inside)
 	{
 		entries.Add(InfoEntry.Section("MATERIAL"));
 		if (terrain.Materials is not { } colors)
@@ -105,6 +125,19 @@ public sealed partial class Dx12Viewer
 			}
 			bool decoded = colors.Surfaces.ContainsKey(id);
 			string files = string.Join("; ", material.Textures.Select(t => $"{t.Slot}: {(t.Files.Count > 0 ? t.Files[0] : t.SourceFile + " (no shipped .dds)")}"));
+			// Re-read from the game archive at click time: each slot's shipped level-0 .dds must still be readable.
+			foreach (IslandTextureMipChain chain in material.Textures)
+			{
+				if (chain.Files.Count == 0)
+				{
+					entries.Add(new InfoEntry(InfoLineKind.Warn, $"  id {id} {chain.Slot}", $"{chain.SourceFile ?? "(no source)"}: no shipped .dds level", "read"));
+					continue;
+				}
+				byte[]? bytes = _textureReader?.Invoke(chain.Files[0]);
+				entries.Add(bytes != null
+					? new InfoEntry(InfoLineKind.Ok, $"  id {id} {chain.Slot}", F($"{chain.Files[0]} - {bytes.Length:N0} B read from the archive now, {chain.Files.Count} level(s)"), "read")
+					: new InfoEntry(InfoLineKind.Error, $"  id {id} {chain.Slot}", $"{chain.Files[0]} - not readable from the archive", "read"));
+			}
 			entries.Add(new InfoEntry(decoded ? InfoLineKind.Ok : InfoLineKind.Warn, term,
 				$"{material.TerrainFile ?? "(no FileName)"}{(material.GroundType != null ? $", ground {material.GroundType}" : "")}{(material.ObjectFile != null ? $", object {material.ObjectFile}" : "")} | "
 				+ (decoded ? "surface decoded for the bake" : "no decoded surface: this id paints nothing in the bake")
@@ -127,6 +160,27 @@ public sealed partial class Dx12Viewer
 		}
 		coverage.Sample(point.X, point.Z, out float grit, out float cliff);
 		entries.Add(new InfoEntry(InfoLineKind.Ok, "grit / cliff", F($"grit {grit:0.###}, cliff {cliff:0.###} ({coverage.Width}x{coverage.Height}, {coverage.Source})"), "decode"));
+	}
+
+	/// <summary>The shipped terrain draw: effect, and every reflected pixel texture with the resource the table writer put there.</summary>
+	private void AppendTerrainDraw(List<InfoEntry> entries)
+	{
+		entries.Add(InfoEntry.Section("TERRAIN DRAW"));
+		if (_terrainShadePass == null)
+		{
+			entries.Add(new InfoEntry(InfoLineKind.Error, "shipped terrain pass", "not created: the terrain is not drawn with the game's terrain effect in this run (see the shipped terrain lines in the log)", "pipeline"));
+			return;
+		}
+		entries.Add(new InfoEntry(InfoLineKind.Ok, "effect", $"{_terrainEffect}.fx, technique TerrainDefault (pre-pass TerrainNormalsDepth)", "pipeline"));
+		if (_terrainSlotRecord.Count == 0)
+		{
+			entries.Add(new InfoEntry(InfoLineKind.Warn, "pixel textures", "the terrain table has not been written yet", "bind"));
+			return;
+		}
+		foreach ((int register, string name, Func<ID3D12Resource?> resource, string rule) in _terrainSlotRecord.OrderBy(item => item.Register))
+		{
+			entries.Add(SlotRow($"ps t{register} {name}", resource(), rule));
+		}
 	}
 
 	private static string F(FormattableString value) => FormattableString.Invariant(value);

@@ -223,6 +223,7 @@ public sealed partial class Dx12Viewer
 		// (terrain.fx t8..t10 = water wave/info maps, terrain_arctic t8 = cTerrainSubSurfaceTex).
 		ID3D12Resource?[] arrays = [_liveBakeArrays[0], _liveBakeArrays[1], _liveBakeArrays[2], _liveBakeArrays[3]];
 		List<string> unbound = [];
+		_terrainSlotRecord.Clear();
 		foreach ((int register, string name) in _terrainPixelTextures)
 		{
 			int slot = tables + register;
@@ -248,6 +249,7 @@ public sealed partial class Dx12Viewer
 					Shader4ComponentMapping = ShaderComponentMapping.Default,
 					Texture2DArray = new Texture2DArrayShaderResourceView { MipLevels = (uint)ShippedCompress[array].Levels, ArraySize = (uint)_liveBakeSlices },
 				}, Handle(cpu, increment, slot));
+				_terrainSlotRecord.Add((register, name, () => arrays[array], "live terrain bake array (TerrainBake* passes)"));
 				continue;
 			}
 			int waterTexture = name switch
@@ -265,6 +267,8 @@ public sealed partial class Dx12Viewer
 			{
 				// Written at draw time (the water pass may not exist yet) and rewritten whenever the source resource changes.
 				_terrainWaterTextures.Add((slot, name, waterTexture));
+				int sourceSlot = waterTexture;
+				_terrainSlotRecord.Add((register, name, () => _water?.ViewResource(sourceSlot), $"water pass slot {sourceSlot}, rewritten at draw time"));
 				WriteNullTexture2DSrv(Handle(cpu, increment, slot));
 				continue;
 			}
@@ -281,6 +285,8 @@ public sealed partial class Dx12Viewer
 				_ => null,
 			};
 			ShippedSrv(Handle(cpu, increment, slot), resource);
+			ID3D12Resource? bound = resource;
+			_terrainSlotRecord.Add((register, name, () => bound, bound == null ? "no viewer resource is wired to this name" : "terrain table writer"));
 			if (resource == null)
 			{
 				unbound.Add($"t{register} {name}");
@@ -423,6 +429,9 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>The shading pass's pixel textures in space 0 by register (reflected), so each effect's table is bound by name.</summary>
 	private readonly SortedDictionary<int, string> _terrainPixelTextures = [];
+
+	/// <summary>What the terrain table writer put at each reflected pixel texture (for the Object Info terrain click).</summary>
+	private readonly List<(int Register, string Name, Func<ID3D12Resource?> Resource, string Rule)> _terrainSlotRecord = [];
 
 	/// <summary>The island's vegetate mask, built at load (Environment/IrrigationVegetateMask); null when the island has none.</summary>
 	internal static IrrigationVegetateMask.Result? VegetateMask { get; set; }

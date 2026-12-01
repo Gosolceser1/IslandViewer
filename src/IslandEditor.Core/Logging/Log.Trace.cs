@@ -37,7 +37,7 @@ public static partial class Log
 	{
 		FileStream stream = new(Path.Combine(root, "trace.tsv"), FileMode.Create, FileAccess.Write, FileShare.Read, bufferSize: 0);
 		_trace = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true };
-		_trace.WriteLine("seq\tt_ms\tthread\tcategory\top\tresult\tms\tbytes\tsubject\tdetail\tcaller\tgame");
+		_trace.WriteLine("seq\tt_ms\tthread\tcategory\top\tresult\tms\tbytes\tsubject\tdetail\tcaller\tgame\tstage\tstatus");
 	}
 
 	/// <param name="category">The subsystem, e.g. <c>data</c>, <c>texture</c>, <c>prop</c>.</param>
@@ -70,7 +70,9 @@ public static partial class Log
 			OneField(subject),
 			OneField(detail),
 			caller,
-			TraceGame);
+			TraceGame,
+			StageOf(op),
+			StatusOf(op, result));
 		lock (TraceGate)
 		{
 			_trace?.WriteLine(++_traceLines + line);
@@ -83,6 +85,44 @@ public static partial class Log
 	/// </summary>
 	public static bool IsTraceFailure(string result) =>
 		result is "MISS" or "FAIL" or "Rejected" or "Fallback";
+
+	/// <summary>
+	/// The loading stage a viewer operation belongs to, by its op name (the debugger's stage column). Viewer operations only:
+	/// the engine's own stages are in docs/engine/ENGINE-EXECUTION-GRAPH.tsv.
+	/// </summary>
+	public static string StageOf(string op) => op switch
+	{
+		"find" => "discovery",
+		"read" or "read-prefix" => "read",
+		"resolve" => "resolve",
+		"companion" => "resolve (companion)",
+		_ when op.StartsWith("decode", StringComparison.Ordinal) => "decode",
+		"instance" => "construct",
+		"upload" => "gpu upload",
+		_ => "UNKNOWN",
+	};
+
+	/// <summary>
+	/// The investigation state of one viewer operation. Every (op, result) pair the viewer writes is listed; a new pair falls to
+	/// UNKNOWN until it is added here, so no state is guessed.
+	/// </summary>
+	public static string StatusOf(string op, string result) => (op, result) switch
+	{
+		("find", "ok") => "DISCOVERED",
+		("find", "MISS") => "NOT DISCOVERED",
+		("read" or "read-prefix", "ok") => "READ",
+		("resolve", "ok" or "AsNamed" or "Split" or "Primary" or "CompanionOnly") => "RESOLVED",
+		("resolve", "MISS" or "Missing" or "Rejected") => "FAILED",
+		("resolve", "Fallback") => "SKIPPED",
+		("resolve", "NotTraced") => "UNKNOWN",
+		("companion", "ok") => "RESOLVED",
+		("companion", "MISS") => "NOT DISCOVERED",
+		(_, "ok" or "to-gpu") when op.StartsWith("decode", StringComparison.Ordinal) => "DECODED",
+		(_, "FAIL") => "FAILED",
+		("instance", "fixed" or "adapt") => "LOADED",
+		("upload", "ok") => "GPU UPLOADED",
+		_ => "UNKNOWN",
+	};
 
 	/// <summary>Every (category, op, result) the trace recorded this run, with count, bytes and summed ms.</summary>
 	public static IReadOnlyList<TraceLayerRow> TraceLayers() =>

@@ -88,7 +88,8 @@ public static class ResourceQuery
 					continue;
 				}
 				hits++;
-				Console.WriteLine($"   #{f[0]} {f[3]}/{f[4]} -> {f[5]}  {f[7]} B  thread {f[2]}  t {f[1]} ms  caller {f[10]}{(f[9].Length > 0 ? "  | " + f[9] : "")}");
+				string stage = f.Length > 13 ? $"{f[12]}: {f[13]}" : "stage/status not recorded (older run)";
+				Console.WriteLine($"   #{f[0]} [{stage}] {f[3]}/{f[4]} -> {f[5]}  {f[7]} B  thread {f[2]}  t {f[1]} ms  caller {f[10]}{(f[9].Length > 0 ? "  | " + f[9] : "")}");
 			}
 			Console.WriteLine(hits == 0
 				? $"   the viewer never touched this path in {trace} (not discovered, not requested, or requested under another name)"
@@ -164,8 +165,8 @@ public static class ResourceQuery
 			{
 				continue;
 			}
-			string header = File.ReadLines(trace).Skip(1).FirstOrDefault() ?? "";
-			if (header.EndsWith("\t" + game, StringComparison.Ordinal))
+			string[] first = (File.ReadLines(trace).Skip(1).FirstOrDefault() ?? "").Split('\t');
+			if (first.Length > 11 && first[11] == game)
 			{
 				return trace;
 			}

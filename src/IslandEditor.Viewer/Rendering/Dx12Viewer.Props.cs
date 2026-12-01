@@ -27,6 +27,16 @@ namespace IslandEditor.Viewer;
 /// <summary>Prop scene upload, prop textures, prop constants, prop and failure-marker draws.</summary>
 public sealed partial class Dx12Viewer
 {
+	/// <summary>The finest mesh LOD the engine streams for this run's Object option (CEngineSettings+0x80, 0x14f8da980 / 0x141e7ee70).</summary>
+	private readonly int _finestStreamedLevel = ReportFinestStreamedLevel();
+
+	private static int ReportFinestStreamedLevel()
+	{
+		int level = ObjectQuality.FinestStreamedLevel(ObjectQuality.Tier);
+		Console.WriteLine($"props    Object option {(ObjectQuality.Tier?.ToString() ?? "absent (engine default)")} -> finest streamed mesh LOD {level} (CEngineSettings+0x80, applier 0x14f8da980, streamer 0x141e7ee70)");
+		return level;
+	}
+
 	/// <summary>
 	/// <c>cShadowAlphaRef</c>'s shipped default, from the effect's own annotation
 	/// (data/shaders/fx/prop_plant.fx:134-140: min 0.01, max 0.99, default 0.3), used when a Plant
@@ -847,7 +857,9 @@ public sealed partial class Dx12Viewer
 			int selectedLevel = PropLod.NotDrawn;
 			if (verdict == PropCuller.Verdict.Draw)
 			{
-				selectedLevel = PropLod.NearestShipped(culler.SelectLevel(position, cameraPosition, mesh.PropType, mesh.AlwaysVisible, squaredLodDistances, mesh.DistanceCategory), mesh.HasLevel);
+				// The model streamer 0x141e7ee70 never loads a level finer than CEngineSettings+0x80 (Object option).
+				int byDistance = culler.SelectLevel(position, cameraPosition, mesh.PropType, mesh.AlwaysVisible, squaredLodDistances, mesh.DistanceCategory);
+				selectedLevel = PropLod.NearestShipped(byDistance >= PropLod.NotDrawn ? byDistance : Math.Max(byDistance, _finestStreamedLevel), mesh.HasLevel);
 				if (selectedLevel >= PropLod.NotDrawn)
 				{
 					culledByDistance++;

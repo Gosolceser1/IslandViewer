@@ -213,3 +213,22 @@ internal static class AntiAliasing
 	}
 }
 
+/// <summary>
+/// The engine.ini <c>Object</c> option (index 10 of the option table 0x145f046a0, CEngineSettings+0x74). Its applier
+/// <c>0x14f8da980</c> writes CEngineSettings+0x80 = the finest mesh LOD the model streamer <c>0x141e7ee70</c> loads
+/// (PROVEN; the tier 0/1 values are XOR-stored: 0x1526a9f1c ^ 0x3149df8b = 2, 0x1526a9f14 ^ 0xd3c14929 = 1; every other
+/// value, and no preset (the ctor leaves the option at 0x7fffffff), gives 0). +0x88 (50/60/70/85/100) and +0x8c
+/// (3.0/2.5/1.8/1.4/1.0) are written by the same applier; their consumers are NOT traced.
+/// </summary>
+internal static class ObjectQuality
+{
+	public static int? Tier => GameQualityPreset.Current?.Object;
+
+	public static int FinestStreamedLevel(int? tier) => tier switch
+	{
+		0 => 2,
+		1 => 1,
+		_ => 0,
+	};
+}
+

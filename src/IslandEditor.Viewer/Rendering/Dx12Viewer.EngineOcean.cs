@@ -63,6 +63,36 @@ public sealed partial class Dx12Viewer
 	private bool EngineOceanActive => _oceanPass != null && _oceanHeap != null;
 
 	/// <summary>Builds the pass once the water inputs exist (called from <see cref="CreateWater"/>).</summary>
+	/// <summary>
+	/// The engine has one set of ocean FFT outputs that every water consumer samples (ocean, inland rivers/lakes, terrain
+	/// coast, water effects: the same cLargeWaveDisplacementMap / cLargeWaveGradientMap / cSmallWaveGradientMap names in
+	/// water_ocean.fx, water_inland_water.fx, terrain.fx and water_effects.fx). The ocean binds them directly; the other
+	/// consumers read the water pass's slots 170-172, which held no view. Writing the ocean's outputs into those slots
+	/// connects every consumer to the one producer.
+	/// </summary>
+	private void PublishOceanMapsToWaterSlots()
+	{
+		if (_water == null)
+		{
+			return;
+		}
+		foreach ((int slot, ID3D12Resource? map, string name) in new[]
+		{
+			(WaterPass.LargeWaveDisplacementSrvSlot, _oceanDisplacement, "cLargeWaveDisplacementMap"),
+			(WaterPass.LargeWaveGradientSrvSlot, _oceanLargeGradient, "cLargeWaveGradientMap"),
+			(WaterPass.SmallWaveGradientSrvSlot, _oceanSmallGradient, "cSmallWaveGradientMap"),
+		})
+		{
+			if (map == null)
+			{
+				Console.WriteLine($"engine ocean: {name} has no producer in this run; water slot {slot} keeps no view");
+				continue;
+			}
+			_water.WriteSrv(_srvHeap, slot, map, map.Description.Format, false, map.Description.MipLevels);
+			Console.WriteLine($"engine ocean: {name} published to water slot {slot} ({map.Description.Width}x{map.Description.Height}, {map.Description.MipLevels} mip(s)) for the inland, terrain and water-effects passes");
+		}
+	}
+
 	private void CreateEngineOcean()
 	{
 		if (_water == null)
@@ -171,6 +201,7 @@ public sealed partial class Dx12Viewer
 		CreateOceanSurf(source);
 		// The gradient maps get the engine's own mip chain (generate_mips.fx) so their LOD sampling matches.
 		CreateOceanMipChain(source);
+		PublishOceanMapsToWaterSlots();
 		Console.WriteLine($"engine ocean: heap {ShippedGlobalSlots} global + {_oceanTableSlots} table slot(s) per frame x {FrameCount}");
 		ReportOceanMissingProducers();
 		// The neutrals are uploaded here, not at table-write time (an upload inside the frame's recording fails).

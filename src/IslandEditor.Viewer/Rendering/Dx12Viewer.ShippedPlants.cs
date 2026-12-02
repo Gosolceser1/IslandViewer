@@ -641,7 +641,8 @@ public sealed partial class Dx12Viewer
 				}
 			}
 			ShippedSrv(Handle(start, increment, Srv(11)), _shippedHeightTexture ?? _propHeightTexture);
-			ShippedSrv(Handle(start, increment, Srv(12)), _tintTexture);
+			// t12 cTerrainTintTex (constants.fxh:319): the island's TintsMap texture (sub_141ddac20).
+			ShippedSrv(Handle(start, increment, Srv(12)), GlobalTintTexture);
 			// t16 cWaterRippleBumpMap (constants.fxh:323, register t16): the engine opens
 			// data/graphics/effects/environment/rainsplash2_bump.dds at 0x141ec377a and the shipped
 			// applyRainRipples samples it only when cRainDensity > 0. The global table holds the shipped
@@ -775,7 +776,8 @@ public sealed partial class Dx12Viewer
 		// trunks sway: TRUNK_WIND_DEFLECTION * plantScale.y is non-zero even with cWindStrength 0).
 		float seconds = (float)SceneSeconds;
 		float worldX = _terrain?.GridWorldX ?? 0f, worldZ = _terrain?.GridWorldZ ?? 0f;
-		float atlasX = _terrain?.AtlasWorldX ?? 0f, atlasZ = _terrain?.AtlasWorldZ ?? 0f;
+		// cTerrainTintTex is the island's own TintsMap texture (covers the terrain grid) when it was read; else the atlas.
+		float atlasX = GlobalTintWorld.X, atlasZ = GlobalTintWorld.Y;
 		// cTimer.y is the frame's delta time (constants.fxh:81 "x = renderTime clamped, y = deltaTime, z = renderTime"),
 		// read by water_effects.fx:246-251/634-639 (particle motion and ageing) and environment.fx:384/470/476; until
 		// 2026-11-27 it was 0 everywhere. The delta is this scene clock's step since the last written frame - a
@@ -795,6 +797,15 @@ public sealed partial class Dx12Viewer
 		// functions.fxh:739-761). One writer, resolved from the session's ambient document.
 		WriteShippedWind(buffers, perFrame, seconds);
 		Set(buffers, "cbPerFrame", perFrame, "cTimeOfDay", _timeOfDay.X, _timeOfDay.Y, _timeOfDay.Z, _timeOfDay.W);
+		// cMtxSkyRotDay / cMtxSkyRotNight / cSkyCloudDensity (constants.fxh:85-87): read by ComputeSkyBoxColor /
+		// ComputeCloudBoxColor (functions_sky.fxh:36, 41, 55, 57, 69-82) in the shipped sky box, the moon and every water
+		// reflection (water_ocean.fx:369, water_inland_water.fx:400/807). Never written before 2026-12-01, so the water
+		// sampled the cloud and night cubes along a zero direction and with cloud density 0. Rotation from cTimeOfDay.x
+		// as the session clock writer 0x141e95bc0 builds it; density = the ambient <SkyCloudDensity> (CAmbientSettings+0x3b0).
+		(Matrix4x4 skyDay, Matrix4x4 skyNight) = SkyFrameConstants.SkyRotation(_timeOfDay.X);
+		SetMatrix(buffers, "cbPerFrame", perFrame, "cMtxSkyRotDay", skyDay);
+		SetMatrix(buffers, "cbPerFrame", perFrame, "cMtxSkyRotNight", skyNight);
+		Set(buffers, "cbPerFrame", perFrame, "cSkyCloudDensity", _skyPass?.SkyCloudDensity ?? 0f);
 		Set(buffers, "cbPerFrame", perFrame, "cDayNight", _dayNight.X, _dayNight.Y, _dayNight.Z, _dayNight.W);
 		Set(buffers, "cbPerFrame", perFrame, "cLgtDirection", _cLgtDirection.X, _cLgtDirection.Y, _cLgtDirection.Z);
 		Set(buffers, "cbPerFrame", perFrame, "cLgtDirectionUncapped", _cLgtDirection.X, _cLgtDirection.Y, _cLgtDirection.Z);

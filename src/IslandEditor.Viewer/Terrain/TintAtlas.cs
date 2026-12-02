@@ -101,6 +101,9 @@ public sealed class TintAtlas
 	/// ascending. Empty when the source enumerates no tint page, in which case the caller falls back to
 	/// the span ladder the rd3d document declares.
 	/// </summary>
+	/// <summary>The tint levels this island ships (<c>tintmaps/&lt;level&gt;/</c> in the index), ascending.</summary>
+	public static int[] ShippedLevels(IGameDataSource source, string pageFolder) => TintLevelsInIndex(source, pageFolder);
+
 	private static int[] TintLevelsInIndex(IGameDataSource source, string pageFolder)
 	{
 		string prefix = pageFolder + "tintmaps/";
@@ -127,7 +130,20 @@ public sealed class TintAtlas
 		return result;
 	}
 
-	public static TintAtlas? Build(GameIsland island, IGameDataSource source, TerrainMesh mesh, int maxTextureEdge)
+	/// <summary>The tint page level this atlas serves (its finest drawn level); coarser levels fill only its gaps.</summary>
+	public int Level = -1;
+
+	/// <summary>Texels filled from the page set's base texture (<see cref="TerrainIslandRasters.TintBase"/>) where no page level covers.</summary>
+	public long BaseFilledTexels;
+
+	/// <summary>
+	/// Builds the island tint atlas. With <paramref name="atlasLevel"/> null it is the finest shipped level that fits one
+	/// texture (finer pages clipped into it). With a level it is that level's atlas as <c>sub_141dcfe00</c> serves a node mapped
+	/// to it: that level's pages, then each coarser level only where the finer ones ship no page (the lookup walks the
+	/// levels upward when a page is absent), then <paramref name="baseTexture"/> where no level covers (the set's +0xd0
+	/// fallback, <c>sub_141dcf890</c>).
+	/// </summary>
+	public static TintAtlas? Build(GameIsland island, IGameDataSource source, TerrainMesh mesh, int maxTextureEdge, int? atlasLevel = null, DdsImage? baseTexture = null)
 	{
 		if (mesh.UsedPages.Count == 0)
 		{
@@ -178,7 +194,12 @@ public sealed class TintAtlas
 		// streams level 0 per node; the whole-island atlas cannot, so it uses the finest shipped
 		// level that fits and still draws every shipped page at its own world rectangle.
 		int finestTint = shippedTintLevels.Length > 0 ? shippedTintLevels[0] : maxTintLevel;
-		if (shippedTintLevels.Length > 0 && maxTextureEdge > 0)
+		if (atlasLevel is { } forcedLevel)
+		{
+			finestTint = forcedLevel;
+			shippedTintLevels = [.. shippedTintLevels.Where(level => level >= forcedLevel)];
+		}
+		else if (shippedTintLevels.Length > 0 && maxTextureEdge > 0)
 		{
 			finestTint = shippedTintLevels[^1];
 			foreach (int level in shippedTintLevels)
@@ -206,6 +227,11 @@ public sealed class TintAtlas
 		}
 		int atlasPagesX = Math.Max(1, (int)MathF.Ceiling(atlasWorldX / finestTintSpan));
 		int atlasPagesZ = Math.Max(1, (int)MathF.Ceiling(atlasWorldZ / finestTintSpan));
+		if (atlasLevel != null && maxTextureEdge > 0 && Math.Max(atlasPagesX, atlasPagesZ) * mesh.TintPageSize > maxTextureEdge)
+		{
+			Log.NotFound("NF-TINT", "tint.level." + atlasLevel, $"tint     level {atlasLevel}: {atlasPagesX}x{atlasPagesZ} pages of {mesh.TintPageSize} exceed the D3D12 {maxTextureEdge} texture edge; its nodes use the default atlas");
+			return null;
+		}
 		Console.WriteLine(
 			$"tint     whole-island atlas uses the finest shipped level {finestTint} ({finestTintSpan:0.#} WS/page, " +
 			$"{atlasPagesX}x{atlasPagesZ} pages = {atlasPagesX * sourceSize}x{atlasPagesZ * sourceSize}) that fits the D3D12 {maxTextureEdge} max 2D texture edge; " +
@@ -213,6 +239,7 @@ public sealed class TintAtlas
 		int tileSize = sourceSize;
 		System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
 		TintAtlas atlas = CreateNeutralAtlas(atlasPagesX * tileSize, atlasPagesZ * tileSize);
+		atlas.Level = finestTint;
 		long fillMs = clock.ElapsedMilliseconds;
 		long readMs = 0;
 		long drawMs = 0;
@@ -410,6 +437,11 @@ public sealed class TintAtlas
 				missingSamples.ToArray());
 		}
 
+		if (baseTexture != null)
+		{
+			atlas.BaseFilledTexels = FillFromBase(atlas, baseTexture);
+			Console.WriteLine($"tint     level {finestTint} atlas: {atlas.BaseFilledTexels:N0} texel(s) no page level covers take the page set's base texture {baseTexture.Width}x{baseTexture.Height} (Terrain/TintMapLevels/BaseTextureData, sub_141dcf890 fallback)");
+		}
 		atlas.PagesLoaded = loadedPages.Count;
 		atlas.PagesDrawn = drawnPages;
 		if (atlas.PagesLoaded == 0)
@@ -442,6 +474,40 @@ public sealed class TintAtlas
 		float meshSpan = mesh.PageSpanByLevel.GetValueOrDefault(mesh.FinestLevel);
 		Console.WriteLine($"tint     page grid  tint LOD {finestTintLevel} span {tintSpan:0.###} WS (PageSize*2^{finestTintLevel}*unit) vs mesh LOD {mesh.FinestLevel} page span {meshSpan:0.###} WS (NodesPerMeshCluster*NodeSizeWS)  ->  {meshSpan / tintSpan:0.##} tint page(s) per mesh page");
 		return atlas;
+	}
+
+	/// <summary>Bilinear base-texture fill of every texel no page drew (alpha 0); the filled texels become covered.</summary>
+	private static long FillFromBase(TintAtlas atlas, DdsImage baseTexture)
+	{
+		long filled = 0;
+		for (int y = 0; y < atlas.Height; y++)
+		{
+			float v = ((y + 0.5f) / atlas.Height * baseTexture.Height) - 0.5f;
+			int y0 = Math.Clamp((int)MathF.Floor(v), 0, baseTexture.Height - 1), y1 = Math.Min(y0 + 1, baseTexture.Height - 1);
+			float ty = Math.Clamp(v - y0, 0f, 1f);
+			for (int x = 0; x < atlas.Width; x++)
+			{
+				int at = ((y * atlas.Width) + x) * 4;
+				if (atlas.Rgba[at + 3] != 0)
+				{
+					continue;
+				}
+				float u = ((x + 0.5f) / atlas.Width * baseTexture.Width) - 0.5f;
+				int x0 = Math.Clamp((int)MathF.Floor(u), 0, baseTexture.Width - 1), x1 = Math.Min(x0 + 1, baseTexture.Width - 1);
+				float tx = Math.Clamp(u - x0, 0f, 1f);
+				for (int c = 0; c < 3; c++)
+				{
+					float top = Lerp(baseTexture.Rgba[(((y0 * baseTexture.Width) + x0) * 4) + c], baseTexture.Rgba[(((y0 * baseTexture.Width) + x1) * 4) + c], tx);
+					float bottom = Lerp(baseTexture.Rgba[(((y1 * baseTexture.Width) + x0) * 4) + c], baseTexture.Rgba[(((y1 * baseTexture.Width) + x1) * 4) + c], tx);
+					atlas.Rgba[at + c] = (byte)Math.Clamp(MathF.Round(Lerp(top, bottom, ty)), 0f, 255f);
+				}
+				atlas.Rgba[at + 3] = 255;
+				filled++;
+			}
+		}
+		return filled;
+
+		static float Lerp(float a, float b, float t) => a + ((b - a) * t);
 	}
 
 	/// <summary>

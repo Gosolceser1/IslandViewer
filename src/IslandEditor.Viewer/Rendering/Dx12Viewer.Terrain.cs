@@ -432,6 +432,13 @@ public sealed partial class Dx12Viewer
 				? "no water plane in this session (--no-water or a missing water ambient document), so cWaterInfoMap is not bound and the shoreline wetness term (terrain.fxh:1421-1460) does not run"
 				: "the island ships no WaterInfos grid (NF-WATER-INFOS), so cWaterInfoMap holds a 1x1 placeholder and the shoreline wetness term (terrain.fxh:1421-1460) does not run");
 		}
+		else if (ViewerSwitches.ShippedTerrain)
+		{
+			// The shipped psTerrain draws the terrain: its table binds cLargeWaveDisplacementMap / cSmallWaveDisplacementMapY
+			// (the water pass's views) and cbOceanFFT (cUVScale, cWaveTime) is written per frame by WriteTerrainWaterBlocks, so
+			// GetFFTWaveHeight (terrain.fxh:1435) runs with the live waves wherever the variant's SHADER_QUALITY compiles it.
+			Log.Info("terrain.wetness.displacement", "terrain  shoreline wetness: the shipped psTerrain runs the wave-streak displacement (terrain.fxh:1430-1436) on the bound ocean displacement maps and cbOceanFFT");
+		}
 		else
 		{
 			Log.Omission("RO-TERRAIN", "terrain.wetness.displacement",
@@ -604,6 +611,54 @@ public sealed partial class Dx12Viewer
 	/// Uploads the tint atlas. A missing tint clears the descriptor; the shader's flag then skips
 	/// the tint multiply. No 1x1 neutral texel is fabricated.
 	/// </summary>
+	/// <summary>The island's <c>Terrain/TintsMap</c> as uploaded by <c>sub_141ddac20</c>: the whole-terrain tint texture.</summary>
+	private ID3D12Resource? _terrainTintMapTexture;
+
+	/// <summary>
+	/// <c>cTerrainTintTex</c> (constants.fxh:319, "a color texture across the whole terrain"): the island's TintsMap texture
+	/// (<c>sub_141ddac20</c>; INFERRED: its global-table writer is not traced). Only when the island ships no TintsMap the
+	/// streamed-page atlas stands in, reported once.
+	/// </summary>
+	private ID3D12Resource? GlobalTintTexture => _terrainTintMapTexture ?? _tintTexture;
+
+	/// <summary>The world extent <see cref="GlobalTintTexture"/> covers: the terrain grid for TintsMap, the atlas world otherwise.</summary>
+	private Vector2 GlobalTintWorld => _terrainTintMapTexture != null && _terrain != null
+		? new Vector2(_terrain.GridWorldX, _terrain.GridWorldZ)
+		: new Vector2(_terrain?.AtlasWorldX ?? 0f, _terrain?.AtlasWorldZ ?? 0f);
+
+	private void CreateTerrainTintMapTexture(TerrainMesh terrain)
+	{
+		_terrainTintMapTexture?.Dispose();
+		_terrainTintMapTexture = null;
+		if (terrain.Rasters?.TintsMap is not { } tintsMap)
+		{
+			Log.Omission(Placeholders.BoundCode, "terrain.tintsmap.placeholder", "cTerrainTintTex: the island ships no readable Terrain/TintsMap, so the streamed tint-page atlas stands in for the whole-terrain tint texture props and plants sample");
+			return;
+		}
+		ResourceDescription description = ResourceDescription.Texture2D(Format.R8G8B8A8_UNorm, (uint)tintsMap.Image.Width, (uint)tintsMap.Image.Height, 1, 1);
+		_terrainTintMapTexture = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, description, ResourceStates.CopyDest, null);
+		_terrainTintMapTexture.Name = "cTerrainTintTex (Terrain/TintsMap)";
+		PlacedSubresourceFootPrint[] footprints = new PlacedSubresourceFootPrint[1];
+		uint[] rows = new uint[1];
+		ulong[] rowSizes = new ulong[1];
+		_device.GetCopyableFootprints(description, 0, 1, 0, footprints, rows, rowSizes, out ulong totalBytes);
+		ID3D12Resource upload = CreateTransferBuffer(totalBytes);
+		Span<byte> mapped = upload.Map<byte>(0, (int)totalBytes);
+		uint rowPitch = footprints[0].Footprint.RowPitch;
+		for (int y = 0; y < tintsMap.Image.Height; y++)
+		{
+			tintsMap.Image.Rgba.AsSpan(y * tintsMap.Image.Width * 4, tintsMap.Image.Width * 4).CopyTo(mapped.Slice((int)(y * rowPitch), tintsMap.Image.Width * 4));
+		}
+		upload.Unmap(0, null);
+		ID3D12Resource texture = _terrainTintMapTexture;
+		SubmitCopy(list =>
+		{
+			list.CopyTextureRegion(new TextureCopyLocation(texture, 0), 0, 0, 0, new TextureCopyLocation(upload, footprints[0]), null);
+			list.ResourceBarrierTransition(texture, ResourceStates.CopyDest, ResourceStates.AllShaderResource);
+		});
+		Console.WriteLine($"terrain  cTerrainTintTex = Terrain/TintsMap {tintsMap.Image.Width}x{tintsMap.Image.Height} over the {terrain.GridWorldX}x{terrain.GridWorldZ} WS terrain grid (sub_141ddac20); props and plants sample it, the terrain draw samples its node tint page");
+	}
+
 	private void CreateTintTexture(TintAtlas? tint)
 	{
 		CreateTintColorBuffer();

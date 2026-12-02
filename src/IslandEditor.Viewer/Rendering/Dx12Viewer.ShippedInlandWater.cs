@@ -124,7 +124,7 @@ public sealed partial class Dx12Viewer
 		_inlandSlotCursor = _inlandTableStart;
 		_skyMipTables.Clear(); // re-created after the inland tables by the next sky cube render
 		_ssrCopyTable = -1; // re-created after the inland tables by the next SSR copy
-		foreach (InlandPass? pass in new[] { _inlandClearDepth, _inlandRiver, _inlandLake, _inlandFlowRaster, _skyCubePass, _ssrStrip, _ssrList, _ssrBlurX, _ssrBlurY }.Where(pass => true).Concat(WaterEffectsPasses()))
+		foreach (InlandPass? pass in new[] { _inlandClearDepth, _inlandRiver, _inlandLake, _inlandFlowRaster, _skyCubePass, _skyCubeGreyPass, _skyBoxPass, _ssrStrip, _ssrList, _ssrBlurX, _ssrBlurY }.Where(pass => true).Concat(WaterEffectsPasses()))
 		{
 			if (pass != null)
 			{

@@ -11,17 +11,18 @@ using IslandEditor.Rendering;
 namespace IslandEditor.Viewer;
 
 /// <summary>
-/// Anno 1800's open sea, drawn with the shipped <c>water_ocean.fx</c> bytecode (technique <c>WaterFFT_TriList</c>,
-/// <c>vsWaterFFT</c>/<c>psWaterFFT</c>, state block <c>sbWaterFFTNoCull</c>).
+/// Anno 1800's open sea, drawn with the shipped <c>water_ocean.fx</c> bytecode as <c>sub_141d1a460</c> draws it: every leaf
+/// patch's inner strip with technique 0 <c>WaterFFT_TriStrip</c> (state block <c>sbWaterFFT</c>: no CullMode, so the
+/// default back-face cull), then every leaf's stitched edge list with technique 1 <c>WaterFFT_TriList</c>
+/// (<c>sbWaterFFTNoCull</c>); both <c>vsWaterFFT</c>/<c>psWaterFFT</c>. Seen from below, only the edge lists are drawn.
 ///
 /// <para><b>Variant</b>: the engine loads the effect in <c>sub_141daa620</c> with the local defines
 /// <c>PHYSICAL_WAVES_ENABLED</c> (string 0x145200b78, loaded at 0x141daa9ef) and <c>FFT_GRADIENTS_THREAD_GROUPS=16</c>
 /// (0x141daa9a4); the file is found among the shipped variants whose globals pass <see cref="ShippedGlobalsMatch"/>.</para>
 ///
 /// <para><b>Grid</b>: <c>sub_141ec29b0</c> rebuilds a <c>(cells+1)^2</c> vertex buffer of <c>float2</c> grid indices;
-/// <c>cells</c> is the Water quality setting <c>settings+0xfc</c> (<see cref="WaterQuality.GridCells"/>). The engine's
-/// index packing and seam draws are NOT recovered: the index list here is the viewer's (a plain triangle list, which is
-/// why the list technique with CullMode NONE is drawn). The coverage is the engine's root ocean patch
+/// <c>cells</c> is the Water quality setting <c>settings+0xfc</c> (<see cref="WaterQuality.GridCells"/>); the index sets are
+/// <c>sub_141ec29b0</c>'s (strip + stitched edge list per set). The coverage is the engine's root ocean patch
 /// (<c>sub_141ec4e80</c>: nextPow2(far / 16 m) x 16 m around the eye snapped to 16 m), split by the engine's screen-error
 /// quadtree (<c>sub_141ec7a50</c>, Dx12Viewer.EngineOceanPatches.cs) into leaf patches drawn one call each; the per-patch
 /// cull is NOT reproduced (visually equivalent: it only drops land-covered or off-view patches). Both are printed.</para>
@@ -31,8 +32,14 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
-	/// <summary>The technique drawn: same vs/ps as WaterFFT_TriStrip, CullMode NONE (sbWaterFFTNoCull), no winding assumption.</summary>
+	/// <summary>Technique 1 of <c>sub_141d1aa10</c>: the stitched edge lists, CullMode NONE (sbWaterFFTNoCull).</summary>
 	private const string EngineOceanTechnique = "WaterFFT_TriList";
+
+	/// <summary>Technique 0 of <c>sub_141d1aa10</c>: the inner strips, sbWaterFFT (default back-face cull).</summary>
+	private const string EngineOceanStripTechnique = "WaterFFT_TriStrip";
+
+	/// <summary>The strip technique's pipeline; it shares <see cref="_oceanPass"/>'s root (same vsWaterFFT/psWaterFFT).</summary>
+	private ID3D12PipelineState? _oceanStripPipeline;
 
 	// cbOceanFFT at +0, cbWater at +256 of each frame's 512 bytes (a CBV is 256-aligned).
 	private const int EngineOceanWaterBlockBytes = 512;
@@ -55,6 +62,7 @@ public sealed partial class Dx12Viewer
 	private int _oceanIndexCount;
 	private int _oceanTableSlots;
 	private bool _oceanTablesStale = true;
+	private int _oceanTargetsVersion;
 	private bool _oceanGlobalsWritten;
 	/// <summary>The shadow map the space-1 global table was written with; null until the first write.</summary>
 	private ID3D12Resource? _oceanShadowSource;
@@ -179,6 +187,19 @@ public sealed partial class Dx12Viewer
 			}
 		}
 		_oceanPass = new InlandPass { Root = root, Pipeline = pipeline, Technique = technique, StencilRef = state.StencilRef ?? 0, Names = names };
+		FxoTechnique? stripTechnique = document.Techniques.FirstOrDefault(item => item.Name == EngineOceanStripTechnique);
+		if (stripTechnique is { Passes.Count: > 0 } && stripTechnique.Passes[0] is { } stripPass
+			&& stripPass.VertexShader == pass.VertexShader && stripPass.PixelShader == pass.PixelShader
+			&& stripTechnique.Parameters.Count == technique.Parameters.Count)
+		{
+			_oceanStripPipeline = _device.CreateGraphicsPipelineState(ShippedPipelines.Pipeline(document, effect, stripPass, 0, root, layout, Format.R16G16B16A16_Float, FrameDepthFormat, _msaaSamples));
+			ShippedPipelines.PipelineState stripState = ShippedPipelines.ApplyStates(document.RenderStates[stripPass.StateBlocks[0]]);
+			Console.WriteLine($"engine ocean: PSO {EngineOceanStripTechnique} pass 0 (state block {stripPass.StateBlocks[0]}, cull {stripState.Cull}, stencil ref {stripState.StencilRef}) for the inner strips; {EngineOceanTechnique} (cull {state.Cull}) for the stitched edges");
+		}
+		else
+		{
+			Log.NotFound("NF-OCEAN", "ocean.strip", $"engine ocean: {Path.GetFileName(path)} has no {EngineOceanStripTechnique} with the list technique's shaders and root, so the inner strips are not drawn");
+		}
 		_oceanBuffers = buffers;
 		EnsureShippedFrameResources(buffers);
 		Console.WriteLine($"engine ocean: PSO {EngineOceanTechnique} pass 0 ({pass.VertexShader}/{pass.PixelShader}, state block {pass.StateBlocks[0]}, input {string.Join(", ", layout.Select(element => $"{element.SemanticName}{element.SemanticIndex} {element.Format} @{element.AlignedByteOffset}"))}, target R16G16B16A16_Float, depth {FrameDepthFormat}, {_msaaSamples}x) created; stencil ref {_oceanPass.StencilRef} from the block (WaterStencil.Anno1800.OceanRef {_water.Stencil.OceanRef})");
@@ -251,7 +272,7 @@ public sealed partial class Dx12Viewer
 		_oceanIndices.Unmap(0, null);
 		Console.WriteLine($"engine ocean: grid {_oceanCells}x{_oceanCells}, {_oceanVertexCount} vertices, {_oceanIndexCount} indices in {_oceanSetRanges.Length} stitched sets (sub_141ec29b0: 81 per level), levels {_oceanLevels} " +
 			$"(cells = settings+0xfc via WaterQuality tier {WaterQuality.Tier?.ToString() ?? "none"}; vertex {{x, y}} = grid indices as sub_141ec29b0; " +
-			"index sets = engine sub_141ec29b0 (strip expanded to a list); patches = engine quadtree sub_141ec7a50; seams = sub_141ec76d0)");
+			"index sets = engine sub_141ec29b0 (inner strip + stitched edge list); patches = engine quadtree sub_141ec7a50; seams = sub_141ec76d0)");
 	}
 
 	/// <summary>The producers this build does not have; one NOT FOUND each, with the shading term it costs.</summary>
@@ -321,6 +342,12 @@ public sealed partial class Dx12Viewer
 				address = blocks; // a valid block for a register no stage reads
 			}
 			_device.CreateConstantBufferView(new ConstantBufferViewDescription(address, 256), handle);
+			return;
+		}
+		if (name != null && OceanTag(name) is { } tag)
+		{
+			ShippedSrv(handle, tag);
+			EngineOceanBindings[name] = $"**DIAG TAG** ISLAND_OCEAN_TAG={ViewerSwitches.OceanTag} replaces this input with a 1x1 solid value";
 			return;
 		}
 		switch (name)
@@ -471,6 +498,31 @@ public sealed partial class Dx12Viewer
 		}
 	}
 
+	private readonly Dictionary<string, ID3D12Resource> _oceanTags = new(StringComparer.Ordinal);
+
+	/// <summary>
+	/// DIAGNOSTIC (ViewerSwitches.OceanTag, off by default): the 1x1 R32G32B32A32 texture that replaces the ocean input
+	/// <paramref name="name"/>, or null when the switch does not name it.
+	/// </summary>
+	private ID3D12Resource? OceanTag(string name)
+	{
+		if (ViewerSwitches.OceanTag is not { } spec || spec.IndexOf('=') is not (> 0 and var at) || !string.Equals(spec[..at], name, StringComparison.Ordinal))
+		{
+			return null;
+		}
+		if (_oceanTags.TryGetValue(name, out ID3D12Resource? cached))
+		{
+			return cached;
+		}
+		float[] value = spec[(at + 1)..].Split(',').Select(part => float.Parse(part, System.Globalization.CultureInfo.InvariantCulture)).Concat(Enumerable.Repeat(1f, 4)).Take(4).ToArray();
+		byte[] bytes = new byte[16];
+		Buffer.BlockCopy(value, 0, bytes, 0, 16);
+		ID3D12Resource tag = Placeholder2D("ocean.tag." + name, $"DIAGNOSTIC ISLAND_OCEAN_TAG: {name} replaced by the solid value ({string.Join(", ", value)})", bytes, 1, 1, Format.R32G32B32A32_Float, false, 16);
+		Console.WriteLine($"DIAG     ocean tag: {name} = ({string.Join(", ", value)}) for this run (ISLAND_OCEAN_TAG)");
+		_oceanTags[name] = tag;
+		return tag;
+	}
+
 	private void OceanReport(string name, string reason)
 	{
 		if (_oceanReported.Add(name))
@@ -595,6 +647,12 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
+		if (_oceanTargetsVersion != FrameTargetsVersion)
+		{
+			// A resize recreated the frame depth and its copies: cDepthBufferCopy in every frame table points at freed memory.
+			_oceanTargetsVersion = FrameTargetsVersion;
+			_oceanTablesStale = true;
+		}
 		if (!_oceanTablesStale && OceanSourceChanged())
 		{
 			WaitForGpuIdle();
@@ -673,28 +731,44 @@ public sealed partial class Dx12Viewer
 			}
 			_commandList.SetGraphicsRootConstantBufferView((uint)p, address);
 		}
-		_commandList.SetPipelineState(pass.Pipeline);
 		_commandList.OMSetStencilRef(pass.StencilRef);
-		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		_commandList.IASetVertexBuffers(0, new VertexBufferView(_oceanVertices!.GPUVirtualAddress, (uint)(_oceanVertexCount * 8), 8));
 		_commandList.IASetIndexBuffer(_oceanIndices!.GPUVirtualAddress, (uint)(_oceanIndexCount * 4), Format.R32_UInt);
-		// One draw per leaf patch (sub_141d1a460 -> sub_141d1aa10 walk the +0x4658 records), its level's index range.
+		// sub_141d1a460 walks the +0x4658 leaf records twice (sub_141d1aa10): technique 0 draws every leaf's inner strip,
+		// then technique 1 every leaf's stitched edge list; the per-call block is rewritten per leaf in both walks.
 		ulong perCallFrame = _oceanPerCall!.GPUVirtualAddress + (ulong)(frame * EngineOceanPerCallBytes * OceanPatchCapacity);
 		int patchDraws = Math.Min(_oceanPatches.Count, OceanPatchCapacity);
-		for (int i = 0; i < patchDraws; i++)
+		int drawCalls = 0;
+		for (int walk = 0; walk < 2; walk++)
 		{
-			if (perCallRoot is uint root)
+			bool strips = walk == 0;
+			if (strips && _oceanStripPipeline == null)
 			{
-				_commandList.SetGraphicsRootConstantBufferView(root, perCallFrame + (ulong)(i * EngineOceanPerCallBytes));
+				continue;
 			}
-			(int start, int count) = _oceanSetRanges[Math.Min(_oceanPatches[i].SetIndex, _oceanSetRanges.Length - 1)];
-			_commandList.DrawIndexedInstanced((uint)count, 1, (uint)start, 0, 0);
+			_commandList.SetPipelineState(strips ? _oceanStripPipeline! : pass.Pipeline);
+			_commandList.IASetPrimitiveTopology(strips ? Vortice.Direct3D.PrimitiveTopology.TriangleStrip : Vortice.Direct3D.PrimitiveTopology.TriangleList);
+			for (int i = 0; i < patchDraws; i++)
+			{
+				OceanIndexSet set = _oceanSetRanges[Math.Min(_oceanPatches[i].SetIndex, _oceanSetRanges.Length - 1)];
+				(int start, int count) = strips ? (set.StripStart, set.StripCount) : (set.ListStart, set.ListCount);
+				if (count < 3)
+				{
+					continue;
+				}
+				if (perCallRoot is uint root)
+				{
+					_commandList.SetGraphicsRootConstantBufferView(root, perCallFrame + (ulong)(i * EngineOceanPerCallBytes));
+				}
+				_commandList.DrawIndexedInstanced((uint)count, 1, (uint)start, 0, 0);
+				drawCalls++;
+			}
 		}
 		RestoreViewerRoot();
 		if (!_oceanDrawReported)
 		{
 			_oceanDrawReported = true;
-			Console.WriteLine($"engine ocean: drawn - {patchDraws} DrawIndexed (one per leaf patch, {_oceanPatchesSkipped} past capacity), stencil ref {pass.StencilRef}, frame {frame}");
+			Console.WriteLine($"engine ocean: drawn - {drawCalls} DrawIndexed over {patchDraws} leaf patches (strip walk {EngineOceanStripTechnique}, then edge-list walk {EngineOceanTechnique}; {_oceanPatchesSkipped} past capacity), stencil ref {pass.StencilRef}, frame {frame}");
 		}
 	}
 
@@ -705,6 +779,8 @@ public sealed partial class Dx12Viewer
 		DisposeOceanSmallWaveGradients();
 		DisposeOceanFft();
 		_oceanPass?.Pipeline.Dispose();
+		_oceanStripPipeline?.Dispose();
+		_oceanStripPipeline = null;
 		_oceanPass?.Root.Dispose();
 		_oceanHeap?.Dispose();
 		_oceanVertices?.Dispose();

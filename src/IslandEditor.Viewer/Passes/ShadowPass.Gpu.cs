@@ -60,7 +60,7 @@ public sealed partial class ShadowPass
 		// linear increasing maps of light-space z, so caster/receiver comparisons agree; DepthBias()
 		// rescales zBias by range/799. Only the float precision differs.
 		Console.WriteLine("RenderOmission  shadow depth precision: the ortho's [0,1] depth over the fixed 1..800 range is stored instead of LinearStep(DepthRange, depthLS) (functions_shadow.fxh:389-394); the comparison is equivalent (both linear in light-space z, bias rescaled by DepthBias), only the precision of the tighter engine range is not reproduced");
-		Console.WriteLine("RenderOmission  shadow caster state: rasterizer culling and the depth-test function were not read from the engine's per-partition render state; the viewer's existing opaque state is used (Dx12Viewer.Pipelines.cs, terrain pipeline)");
+		Console.WriteLine("shadow   caster state: terrain casters take the shipped TerrainShadow state block (sbTerrainShadow) once the island's terrain effect is loaded (UseEngineTerrainCasterState); props keep CullNone until their effects' shadow blocks are wired");
 	}
 
 	private void CreateResources(ID3D12Device device)
@@ -199,6 +199,8 @@ public sealed partial class ShadowPass
 			SampleDescription = new SampleDescription(1, 0),
 			SampleMask = uint.MaxValue,
 		};
+		_terrainDescription = terrainDescription;
+		_pipelineDevice = device;
 		try
 		{
 			_terrainPipeline = device.CreateGraphicsPipelineState(terrainDescription);
@@ -264,5 +266,30 @@ public sealed partial class ShadowPass
 		{
 			throw new InvalidOperationException($"prop cutout shadow PSO failed: {ex.Message}", ex);
 		}
+	}
+
+	private GraphicsPipelineStateDescription? _terrainDescription;
+	private ID3D12Device? _pipelineDevice;
+
+	/// <summary>
+	/// Rebuilds the terrain caster pipeline with the shipped terrain effect's <c>TerrainShadow</c> state block
+	/// (<c>sbTerrainShadow</c>, terrain.fxh: CullMode CCW, ZFunc LESS_EQUAL, Z write, no colour) as the engine's shadow pass
+	/// <c>sub_141c39400</c> draws the terrain with technique 3 <c>TerrainShadow</c>.
+	/// </summary>
+	internal void UseEngineTerrainCasterState(CullMode cull, ComparisonFunction depthFunc, bool depthWrite, string source)
+	{
+		if (_terrainDescription is not { } description || _pipelineDevice == null)
+		{
+			return;
+		}
+		description.RasterizerState = new RasterizerDescription(cull, FillMode.Solid);
+		DepthStencilDescription depth = DepthStencilDescription.Default;
+		depth.DepthFunc = depthFunc;
+		depth.DepthWriteMask = depthWrite ? DepthWriteMask.All : DepthWriteMask.Zero;
+		description.DepthStencilState = depth;
+		ID3D12PipelineState rebuilt = _pipelineDevice.CreateGraphicsPipelineState(description);
+		_terrainPipeline?.Dispose();
+		_terrainPipeline = rebuilt;
+		Console.WriteLine($"shadow   terrain casters: {source} -> cull {cull}, depth {depthFunc}, write {depthWrite}");
 	}
 }

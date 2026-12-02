@@ -42,7 +42,7 @@ internal static class ViewerSwitches
 		new("ISLAND_WATER_SURF_NO_COAST", false, Kind.Diagnostic, "drops the coast and beach spawn"),
 		new("ISLAND_WATER_SURF_NO_CONTACT", false, Kind.Diagnostic, "drops the object-contact spawn"),
 		new("ISLAND_WATER_WORLD_UV", false, Kind.Diagnostic, "world-anchored FFT/perlin uv for the shipped surface (no per-patch phase reset); A/B for the measured patch-boundary seams"),
-		new("ISLAND_CAMERA_TERRAIN_CONSTRAINT", false, Kind.Diagnostic, "applies camera.xml MinFromHeight/MinTerrainDistance as an elevation clamp; the engine's exact raise path is not recovered, so this is off by default"),
+		new("ISLAND_CAMERA_TERRAIN_CONSTRAINT", true, Kind.Feature, "the engine's camera terrain rule (sub_1413e46c0 / sub_1413e6020): a camera step whose eye would be below ground + camera.xml MinFromHeight, or whose view ray meets the ground within MinTerrainDistance, is refused; 0 flies free for inspection"),
 		new("ISLAND_WATER_FFT_READBACK", false, Kind.Diagnostic, "copies every FFT chain intermediate to a readback buffer"),
 	new("ISLAND_WATER_SHADER_PROBE", false, Kind.Diagnostic, "prints the shipped water_ocean surface techniques, passes and RDEF bindings"),
 		new("ISLAND_WATER_NO_DISPLACEMENT", false, Kind.Diagnostic, "binds the neutral displacement map"),
@@ -79,6 +79,7 @@ internal static class ViewerSwitches
 		new("ISLAND_SHIPPED_GRASS", true, Kind.Feature, "draws grass through the shipped effect"),
 		new("ISLAND_SHIPPED_TERRAIN", true, Kind.Feature, "draws terrain with the shipped TerrainDefault pass (the game shader: vsTerrain/hsTerrain/dsTerrain/psTerrain); the viewer Terrain.hlsl is the A/B arm when set to 0"),
 		new("ISLAND_SHIPPED_BAKE", false, Kind.Feature, "runs the shipped terrain bake instead of the viewer's"),
+		new("ISLAND_SHIPPED_SKY", true, Kind.Feature, "draws the sky with the shipped sky.fx SkyBoxAtmosphere on the engine dome (sub_141dc2670); the viewer's SkyShader port is the A/B arm when set to 0"),
 	];
 
 	private static readonly string[] TextSwitches =
@@ -86,6 +87,8 @@ internal static class ViewerSwitches
 		"ISLAND_WATER_SURF_DUMP",
 		"ISLAND_WATER_TIER",
 		"ISLAND_WATER_REFLECTION_DUMP",
+		"ISLAND_OCEAN_TAG",
+		"ISLAND_DIAG_RESIZE",
 		"ISLAND_ORBIT_CAPTURE",
 		"ISLAND_BAKE_TEST",
 		"ISLAND_FRAME_SEQUENCE",
@@ -181,7 +184,7 @@ internal static class ViewerSwitches
 	public static bool WaterWorldUv => One("ISLAND_WATER_WORLD_UV");
 
 	/// <summary>Diagnostic <c>ISLAND_CAMERA_TERRAIN_CONSTRAINT=1</c>: apply the shipped camera MinFromHeight/MinTerrainDistance as an elevation clamp.</summary>
-	public static bool CameraTerrainConstraint => One("ISLAND_CAMERA_TERRAIN_CONSTRAINT");
+	public static bool CameraTerrainConstraint => NotZero("ISLAND_CAMERA_TERRAIN_CONSTRAINT");
 
 	/// <summary>Diagnostic <c>ISLAND_WATER_TIER=0|1|2</c>: forces the engine's Water row (32/64/128 cells) instead of the preset.</summary>
 	public static int? WaterTier => Text("ISLAND_WATER_TIER") is { Length: 1 } text && text[0] is >= '0' and <= '2' ? text[0] - '0' : null;
@@ -223,6 +226,20 @@ internal static class ViewerSwitches
 	public static string? SurfDumpPath => Text("ISLAND_WATER_SURF_DUMP");
 
 	public static string? ReflectionDumpPath => Text("ISLAND_WATER_REFLECTION_DUMP");
+
+	/// <summary>
+	/// DIAGNOSTIC A/B (off by default): <c>ISLAND_OCEAN_TAG=&lt;input&gt;=r,g,b,a</c> binds a 1x1 texture of that value to one
+	/// engine-ocean shader input (e.g. <c>cColorBufferCopy=1,0,1,1</c>), so a wrong colour can be attributed to the input
+	/// it comes from. It changes the frame on purpose and is printed as a placeholder.
+	/// </summary>
+	public static string? OceanTag => Text("ISLAND_OCEAN_TAG");
+
+	/// <summary>
+	/// DIAGNOSTIC (off by default): <c>ISLAND_DIAG_RESIZE=&lt;warm-up frame&gt;</c> resizes the frame buffers 64 px smaller at that
+	/// warm-up frame and back on the next, through the same OnResize a window resize takes, so resize bugs reproduce in a
+	/// scripted capture.
+	/// </summary>
+	public static int? DiagResizeFrame => int.TryParse(Text("ISLAND_DIAG_RESIZE"), out int frame) ? frame : null;
 
 	public static bool NoDecals => One("ISLAND_NO_DECALS");
 
@@ -307,6 +324,8 @@ internal static class ViewerSwitches
 	public static bool ShippedGrass => NotZero("ISLAND_SHIPPED_GRASS");
 
 	public static bool ShippedTerrain => NotZero("ISLAND_SHIPPED_TERRAIN");
+
+	public static bool ShippedSky => NotZero("ISLAND_SHIPPED_SKY");
 
 	public static bool ShippedBake => One("ISLAND_SHIPPED_BAKE");
 

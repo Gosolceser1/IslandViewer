@@ -292,47 +292,51 @@ public sealed class OrbitCamera
 		Target = Vector3.Lerp(Target, _goalTarget, k);
 	}
 
+	private (Vector3 Target, float Yaw, float Pitch, float Distance)? _acceptedGoal;
+
 	/// <summary>
-	/// The shipped <c>camera.xml</c> terrain constraint: <c>MinFromHeight</c> and
-	/// <c>MinTerrainDistance</c> (reader <c>0x140b502e0</c> settings <c>+0x28</c>/<c>+0x2c</c>). The
-	/// exact engine instruction was not recovered; this raises the orbit target until the eye is at
-	/// least the sampled terrain height + <paramref name="minFromHeight"/>, using the four points one
-	/// <paramref name="minTerrainDistance"/> around the eye so a nearby cliff also raises it. That is a
-	/// viewer rule built from the shipped values, printed by the caller.
+	/// Anno 1800's camera terrain rule: a camera step is refused, not corrected. The zoom step <c>sub_1413e46c0</c> keeps the
+	/// old camera when (1) the ground under the new eye (<c>sub_140288bc0</c>) is above <c>eye.y - MinFromHeight</c>
+	/// (settings +0x28, camera.xml <c>&lt;Normal&gt;&lt;Settings&gt;</c>), or (2) a ray from the new eye toward the target
+	/// (<c>sub_140287d20</c>) hits the terrain closer than <c>MinTerrainDistance</c> (settings +0x2c); <c>sub_1413e6020</c> makes
+	/// the same clearance test for the orientation update, with heights below 0 taken as 0. Here every goal change (orbit,
+	/// pan, zoom) is tested the same way: a refused goal returns to the last accepted one. Returns true when it refused.
 	/// </summary>
-	public void ConstrainToTerrain(Func<float, float, float?> height, float minFromHeight, float minTerrainDistance)
+	public bool EnforceTerrainRule(Func<float, float, float?> height, float minFromHeight, float minTerrainDistance)
 	{
 		if (height == null || !(minFromHeight > 0f))
 		{
-			return;
+			return false;
 		}
-		Vector3 eye = Position;
 		float Ground(float x, float z) => MathF.Max(0f, height(x, z) ?? 0f);
-		float ground = Ground(eye.X, eye.Z);
-		if (minTerrainDistance > 0f)
+		(Vector3 Target, float Yaw, float Pitch, float Distance) goal = (_goalTarget, _goalYaw, _goalPitch, _goalDistance);
+		float cosPitch = MathF.Cos(goal.Pitch);
+		Vector3 direction = new(cosPitch * MathF.Sin(goal.Yaw), MathF.Sin(goal.Pitch), cosPitch * MathF.Cos(goal.Yaw));
+		Vector3 eye = goal.Target + (direction * goal.Distance);
+		bool blocked = Ground(eye.X, eye.Z) > eye.Y - minFromHeight;
+		if (!blocked && minTerrainDistance > 0f)
 		{
-			float d = minTerrainDistance;
-			ground = MathF.Max(ground, Ground(eye.X + d, eye.Z));
-			ground = MathF.Max(ground, Ground(eye.X - d, eye.Z));
-			ground = MathF.Max(ground, Ground(eye.X, eye.Z + d));
-			ground = MathF.Max(ground, Ground(eye.X, eye.Z - d));
+			// The ray toward the target: only a hit nearer than MinTerrainDistance refuses the step.
+			Vector3 toTarget = Vector3.Normalize(goal.Target - eye);
+			const int Samples = 16;
+			for (int i = 1; i <= Samples && !blocked; i++)
+			{
+				Vector3 point = eye + (toTarget * (minTerrainDistance * i / Samples));
+				blocked = point.Y < Ground(point.X, point.Z);
+			}
 		}
-		float minEyeY = ground + minFromHeight;
-		if (eye.Y >= minEyeY)
+		if (!blocked)
 		{
-			return;
+			_acceptedGoal = goal;
+			return false;
 		}
-		// Keep the focus on the island and raise the elevation instead of lifting the target: lifting
-		// the target over the eye would make Forward point upward and invert the camera's up vector
-		// (the island then appears floating/upside down). Solve the orbit angle needed for the eye to
-		// clear the sampled terrain.
-		float sine = (minEyeY - Target.Y) / MathF.Max(0.001f, Distance);
-		float minPitch = MathF.Asin(Math.Clamp(sine, -1f, 1f));
-		if (Pitch < minPitch)
+		if (_acceptedGoal is not { } accepted)
 		{
-			Pitch = minPitch;
-			_goalPitch = MathF.Max(_goalPitch, minPitch);
+			// No accepted state yet (a start view inside the ground): the first move out of it is what gets tested.
+			return false;
 		}
+		(_goalTarget, _goalYaw, _goalPitch, _goalDistance) = accepted;
+		return true;
 	}
 
 	/// <summary>Left-drag: orbit. Pixels are converted to radians.</summary>

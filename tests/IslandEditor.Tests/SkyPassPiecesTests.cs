@@ -9,20 +9,66 @@ namespace IslandEditor.Tests;
 /// <summary>The CPU-only pieces split out of <c>SkyPass</c>: sphere mesh, cbSkyFrame packing, DDS header, ambient leaves.</summary>
 public class SkyPassPiecesTests
 {
+	/// <summary>
+	/// The engine dome of sub_141eaea60, read from the installed Anno1800.exe: 0x441 vertices and 0x840 strip indices
+	/// (the buffer sizes the same function allocates, 0x4410 / 0x1080 bytes), unit directions, pad 0, every index in range.
+	/// </summary>
 	[Fact]
-	public void SphereHasExpectedCountsAndUnitDirections()
+	public void SphereIsTheEngineDome()
 	{
-		(float[] vertices, uint[] indices) = SkySphereMesh.Build();
-		int vertexCount = (SkySphereMesh.Rings + 1) * (SkySphereMesh.Segments + 1);
-		Assert.Equal(vertexCount * SkySphereMesh.FloatsPerVertex, vertices.Length);
-		Assert.Equal(SkySphereMesh.Rings * SkySphereMesh.Segments * 6, indices.Length);
-		Assert.All(indices, index => Assert.InRange(index, 0u, (uint)vertexCount - 1));
+		(float[] vertices, ushort[] indices) = Assert.IsType<(float[], ushort[])>(SkySphereMesh.Build());
+		int vertexCount = vertices.Length / SkySphereMesh.FloatsPerVertex;
+		Assert.Equal(0x441, vertexCount);
+		Assert.Equal(0x840, indices.Length);
+		Assert.All(indices, index => Assert.InRange(index, 0, vertexCount - 1));
 		for (int v = 0; v < vertexCount; v++)
 		{
 			int o = v * SkySphereMesh.FloatsPerVertex;
 			float length = new Vector3(vertices[o], vertices[o + 1], vertices[o + 2]).Length();
 			Assert.InRange(length, 0.9999f, 1.0001f);
 			Assert.Equal(0f, vertices[o + 3]);
+		}
+		// Ring 0 is the zenith (cos 0 = 1), the last ring the nadir.
+		Assert.Equal(1f, vertices[1]);
+		Assert.InRange(vertices[((vertexCount - 1) * SkySphereMesh.FloatsPerVertex) + 1], -1.0001f, -0.9999f);
+	}
+
+	/// <summary>
+	/// sub_141da2760's face matrices send the face quad's (x, y, 1) to the D3D cube face direction of the face index
+	/// (+X, -X, +Y, -Y, +Z, -Z), and the bottom face (3) is the one drawn once with pass 1; target 64x64x6, 3 mips,
+	/// engine format 0x1b = DXGI 10 (R16G16B16A16_FLOAT) through the exe's own format table.
+	/// </summary>
+	[Fact]
+	public void SkyCubeIsReadFromTheEngine()
+	{
+		EngineSkyCube.Target target = Assert.IsType<EngineSkyCube.Target>(EngineSkyCube.ReadTarget());
+		Assert.Equal(new EngineSkyCube.Target(64, 64, 6, 3, 0x1b, 10), target);
+		Assert.Equal(6, EngineSkyCube.FaceLoop);
+		Assert.Equal(3, EngineSkyCube.OnceFace);
+		Assert.Equal(4, EngineSkyCube.QuadVertexCount);
+		Assert.Equal([-1f, 1f, 0f, 0f, 1f, 1f, 0f, 0f, -1f, -1f, 0f, 0f, 1f, -1f, 0f, 0f], Assert.IsType<float[]>(EngineSkyCube.Quad()));
+
+		(float X, float Y)[] corners = [(0.5f, 0.25f), (-0.75f, 0.5f)];
+		Func<float, float, Vector3>[] d3dFace =
+		[
+			(x, y) => new Vector3(1, y, -x),
+			(x, y) => new Vector3(-1, y, x),
+			(x, y) => new Vector3(x, 1, -y),
+			(x, y) => new Vector3(x, -1, y),
+			(x, y) => new Vector3(x, y, 1),
+			(x, y) => new Vector3(-x, y, -1),
+		];
+		for (int face = 0; face < 6; face++)
+		{
+			Matrix4x4 m = Assert.IsType<Matrix4x4>(EngineSkyCube.FaceMatrix(face));
+			foreach ((float x, float y) in corners)
+			{
+				Vector4 mapped = Vector4.Transform(new Vector4(x, y, 1, 0), m);
+				Vector3 expected = d3dFace[face](x, y);
+				Assert.InRange(mapped.X - expected.X, -1e-6f, 1e-6f);
+				Assert.InRange(mapped.Y - expected.Y, -1e-6f, 1e-6f);
+				Assert.InRange(mapped.Z - expected.Z, -1e-6f, 1e-6f);
+			}
 		}
 	}
 

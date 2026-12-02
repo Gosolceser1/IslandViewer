@@ -284,9 +284,16 @@ internal static class IrrigationVegetateMask
 				}
 			}
 		}
-		if (configGuid == null || !features.TryGetValue(configGuid, out XElement? config))
+		if (configGuid == null)
 		{
-			Log.NotFound("NF-TERRAIN", "terrain.vegetate.config", $"vegetate mask: no Region asset with RegionID {region} names an IrrigationConfig asset (found {configGuid ?? "none"}); the mask is not built");
+			// Data, not a lookup failure: the region's asset names no IrrigationConfig (only the Africa region does), so the
+			// game has no irrigation and no vegetate mask here either; cTerrainVegetateMask reads 0 in the engine too.
+			Log.Info("terrain.vegetate.config", $"vegetate mask: the Region asset with RegionID {region} names no IrrigationConfig (irrigation is a region feature this region does not have), so no mask exists - in the game either");
+			return null;
+		}
+		if (!features.TryGetValue(configGuid, out XElement? config))
+		{
+			Log.NotFound("NF-TERRAIN", "terrain.vegetate.config", $"vegetate mask: RegionID {region} names IrrigationConfig {configGuid}, but no IrrigationFeature asset with that GUID was read; the mask is not built");
 			return null;
 		}
 		(int, int, bool)[] tiles = new (int, int, bool)[TileTypes.Length];

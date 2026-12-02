@@ -49,10 +49,13 @@ internal static class SkyFrameConstants
 	/// </summary>
 	internal static (Matrix4x4 Day, Matrix4x4 Night) SkyRotation(float timeOfDay)
 	{
-		float a = timeOfDay * MathF.Tau;
-		float b = MathF.Tau - a;
-		float halfTurn = timeOfDay + 0.5f;
-		float d = (halfTurn - MathF.Floor(halfTurn)) * MathF.Tau * 0.5f;
+		// 2pi and 0.5 are the writer's own constants, read from Anno1800.exe.
+		float tau = IslandEditor.Core.Games.EngineConstant.Float(0x14550dc44, "SkyRotationTwoPi");
+		float half = IslandEditor.Core.Games.EngineConstant.Float(0x14550d700, "SkyRotationHalf");
+		float a = timeOfDay * tau;
+		float b = tau - a;
+		float halfTurn = timeOfDay + half;
+		float d = (halfTurn - MathF.Floor(halfTurn)) * tau * half;
 		(float sinA, float cosA) = MathF.SinCos(a);
 		(float sinB, float cosB) = MathF.SinCos(b);
 		(float sinD, float cosD) = MathF.SinCos(d);

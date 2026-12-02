@@ -89,6 +89,36 @@ public static class EngineConstant
 		return value;
 	}
 
+	private static readonly ConcurrentDictionary<(ulong Address, int Index), uint?> Dwords = new();
+
+	/// <summary>The unsigned dword at <paramref name="address"/> + 4 * <paramref name="index"/> in Anno1800.exe (a data table entry); null when not read.</summary>
+	public static uint? Dword(ulong address, string name, int index = 0)
+	{
+		if (Dwords.TryGetValue((address, index), out uint? cached))
+		{
+			return cached;
+		}
+		ulong at = address + ((ulong)index * 4);
+		GameExecutable? exe = GameExecutable.Anno1800;
+		if (exe == null)
+		{
+			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine table {name} (0x{at:x}): Anno1800.exe is not open (yet); no value");
+			return null;
+		}
+		uint? value = null;
+		if (exe.Read(at, 4, out string reason) is { } bytes)
+		{
+			value = BitConverter.ToUInt32(bytes);
+			Log.Info("engine.constant." + name, FormattableString.Invariant($"engine   table {name}[{index}] = {value} (0x{value:x}) read from Anno1800.exe 0x{at:x}"));
+		}
+		else
+		{
+			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine table {name}: 0x{at:x} unreadable ({reason}); no value");
+		}
+		Dwords[(address, index)] = value;
+		return value;
+	}
+
 	/// <summary>A 32-bit immediate read as a float bit pattern (e.g. <c>mov dword [rsp+0x24], 0x3f800000</c>); NaN when not read.</summary>
 	public static float ImmediateFloat(ulong instruction, string form, string name) =>
 		Immediate(instruction, form, 4, name) is { } bits ? BitConverter.Int32BitsToSingle((int)bits) : float.NaN;

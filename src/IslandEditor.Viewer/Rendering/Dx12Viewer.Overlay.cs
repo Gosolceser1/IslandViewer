@@ -383,7 +383,7 @@ public sealed partial class Dx12Viewer
 			AddText(glyphs, 12f, top + 6f, column, text, color, fit);
 			column += text.Length;
 		}
-		string tag = string.Join(" · ", new[] { Win32Window.CurrentIslandGroup, Win32Window.CurrentIslandRegion }.Where(part => part.Length > 0));
+		string tag = Win32Window.IslandTag;
 		Item(tag.Length > 0 ? $"{Win32Window.CurrentIsland}  [{tag}]" : Win32Window.CurrentIsland, bright);
 		Item(Win32Window.CurrentIslandRole, grey);
 		Item(GameQualityPreset.Current?.Name ?? "", grey);

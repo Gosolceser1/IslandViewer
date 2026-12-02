@@ -26,11 +26,11 @@ public sealed partial class Dx12Viewer
 			("cPhysicalWavesMap1 (normals)", _frameIndex == 0 ? _oceanSurfNormal1 : _oceanSurfNormal0, 0),
 		];
 		// The engine sky cube the water reflects (cSkyRenderTarget): mip 0 of each face (subresource = face x mips).
-		for (uint face = 0; face < 6; face++)
+		for (uint face = 0; face < (uint)_skyCubeFaceCount; face++)
 		{
-			for (uint mip = 0; mip < SkyCubeMips; mip++)
+			for (uint mip = 0; mip < (uint)SkyCubeMips; mip++)
 			{
-				targets.Add(($"cSkyRenderTarget face {face} mip {mip}", _skyCube, face * SkyCubeMips + mip));
+				targets.Add(($"cSkyRenderTarget face {face} mip {mip}", _skyCube, (face * (uint)SkyCubeMips) + mip));
 			}
 		}
 		// The planar reflection colour map the ocean mixes over the sky by min(0.9, a x planarReflection) (water_ocean.fx:415).

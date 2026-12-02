@@ -44,7 +44,7 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 | Ocean FFT chain (H0, spectrum, radix FFT, wrap-up) | shipped water_ocean.fx CS, schedule `sub_141d14ae0` PROVEN | cLargeWaveDisplacementMap | EXACT chain; shared to every consumer since `d58208d` |
 | OceanGradients / OceanGradients2 + generate_mips | shipped CS | cLarge/SmallWaveGradientMap (6 mips) | CLOSE: mip dispatch timing is the viewer's |
 | Physical waves | `csPhysicalWaves`, window `sub_141ec5e50`, map N = Water option (`0x14f8dc270`) PROVEN | cPhysicalWavesMap0/1 | CLOSE: screen-centre ray = camera forward INFERRED; format 0x1b = RF_R16G16B16A16F PROVEN (sub_141eeb3a0) |
-| Sky cube | `RT_SKY_CUBEMAP` 64x64x6 3 mips `sub_141eae440`, sky.fx SkyCubeMap PROVEN | cSkyRenderTarget | EXACT size/pass; drawn before water since `3761005`; also on river-less islands since `0124f9a` |
+| Sky cube | `RT_SKY_CUBEMAP` 64x64x6 3 mips `sub_141eae440`, sky.fx SkyCubeMap drawn by `sub_141da2760` PROVEN (section Sky below) | cSkyRenderTarget | EXACT: size/faces/mips/format, SkyQuadVB and cMtxSkyCubeFace read from the exe; face 3 (-Y) drawn once with pass p1 psSkyCubeMapGrey, the other faces every frame with p0 |
 | Planar reflection | RT_REFLECTION_MAP_COLOR/DEPTH (`0x141ec3d44`), water_reflection.fx | cReflectionColorMap / DepthMap | CLOSE: blur viewport per mip INFERRED |
 | Scene colour / depth copy | "Copy Default" | cColorBufferCopy / cDepthBufferCopy | EXACT |
 | Cluster flow map | water_cluster_flow.fx (`FUN_141e41870`) | cInlandWaterClusterFlowTex | CLOSE: per-cluster maps as the engine (sub_141e41870 draws each cluster's type-1 rivers into its own target of size [tex+0xac] lo/hi 16 bits, origin cluster +0x30/+0x38, recip size +0xc8/+0xcc from sub_141e420b0), then one device call per cluster (vtable +0x150, (W,H), 1) = the viewer's single csDilateFlow; no csExpandFlow in the dumped map |
@@ -90,7 +90,8 @@ Water textures by literal path (`sub_141ec3510`), resolved 11/11:
 | Patch cull sub_141ec6e50: world = [[0x1462bc740]+8] (null -> visible); 9 points of the patch tested against the session water-mask grid (+0x90, level table stride 0x30, mip = record[8]-1) and island lookup sub_141dccad0/sub_141dd9610; all 9 on land -> culled; else view-box test sub_141fb4b90 of [x-P[2], -1, z-P[2]]..[x+s-1+P[2], 1, z+s-1+P[2]] (P[2] = 1.4) | sub_141ec6e50 | PROVEN; viewer NOT reproduced (only drops hidden patches) |
 | Records: 36 bytes {x, z, size, level, child[4] (-1 = culled), mip}; parents appended after children; draw walker sub_141d1aa10 draws records whose 4 children are all -1 | sub_141ec7a50 tail, sub_141d1aa10 | PROVEN, viewer EXACT (leaf = all children absent) |
 | Seams sub_141ec76d0: neighbour = sub_141ec75e0 descent at minPatch/2 past each edge midpoint (L, R, -z, +z); code = neighbour cell / own cell > 3.999 -> 2, > 1.999 -> 1, when neighbour size > own*0.999; set = watermgr+0x200 + 24*((((level*3+L)*3+R)*3+B)*3+T) | sub_141ec76d0, sub_141ec75e0 | PROVEN, viewer EXACT |
-| Index sets sub_141ec29b0: per level 0..levels-2 and edge divisors {cL, cL/2, cL/4}: entry {vcount, strip prims, strip start, vcount, list tris, list start}; inner strip sub_141ec6cb0 over [a?1:0, c?1:0]..[b?cL-1:cL, d?cL-1:cL]; stitched edge list sub_141ec6530 over [0,0]..[cL,cL]; one OceanIB | sub_141ec29b0, sub_141ec6cb0, sub_141ec6530 | PROVEN, viewer CLOSE (same triangles; strip expanded to list, one draw per leaf instead of strip+list) |
+| Index sets sub_141ec29b0: per level 0..levels-2 and edge divisors {cL, cL/2, cL/4}: entry {vcount, strip prims, strip start, vcount, list tris, list start}; inner strip sub_141ec6cb0 over [a?1:0, c?1:0]..[b?cL-1:cL, d?cL-1:cL]; stitched edge list sub_141ec6530 over [0,0]..[cL,cL]; one OceanIB | sub_141ec29b0, sub_141ec6cb0, sub_141ec6530 | PROVEN, viewer EXACT (2026-12-01: strip kept as a strip and the edge list as a list) |
+| Draw walks `sub_141d1a460` -> `sub_141d1aa10(records, effect, technique)` twice: technique 0 `WaterFFT_TriStrip` (sbWaterFFT: no CullMode = default back-face cull) draws every leaf's inner strip, then technique 1 `WaterFFT_TriList` (sbWaterFFTNoCull) every leaf's stitched edge list (calls at 0x141d1a9b8 / 0x141d1a9cb, r9b = 0 / 1). Seen from below only the edge lists draw; the terrain (terrain.fxh sbTerrain) is one-sided too, so an island has no underside in the game | sub_141d1a460, sub_141d1aa10 | PROVEN, viewer EXACT since 2026-12-01 (was: everything drawn with the list technique, CullMode NONE, so the sea's underside showed one flat colour) |
 
 ## Terrain material splat order (Anno 1800, BN view_3) - not water, recorded here with the terrain fix
 
@@ -310,6 +311,28 @@ reported NOT FOUND.
   in its PS with a wrap sampler instead, a one-texel difference.
 - Per-instance object colour (inst+0x80): NOT FOUND.
 - Age clock: the spawn tick and the inst+0x4c caller are NOT FOUND.
+
+## Sky (Anno 1800, decoded 2026-12-01, BN view of Anno1800.exe) - not only water, recorded here with the sky cube
+
+Objects: the sky pass (vtable `0x145206d78`, singleton `[0x1462bc710]`, create slot 3 `sub_141eae440`, release slot 4
+`sub_141eae730`) owns `+0x08 SkyVB`, `+0x10 SkyIB`, `+0x18 SkyQuadVB`, `+0x98` moon texture
+(`data/graphics/effects/sky/moon.psd`), `+0xb0 RT_SKY_CUBEMAP`. The sky render class (vtable `0x1451fbe50`, instance
+`[0x1462bc638]`) loads `data/shaders/fx/sky.fx` (+0x28) and `constants_scattering.fxh` (+0x30) in slot 2 `sub_141da2490`;
+slot 1 `sub_141da2400` is the bit-9 render gate; slot 11 `sub_141da2760` draws the cube; slot 13 `sub_141da2e10` uploads
+cbScattering (+0xc0); `sub_141da2ef0` fills cbScattering and binds the cloud/night/sky-cube/moon textures.
+
+| step | engine | viewer |
+|---|---|---|
+| Cube target | `sub_141eae440` 0x141eae592..0x141eae5b5: type 5, width 0x40, height 0x40, faces 6, mips 3, engine format 0x1b -> DXGI 10 by the exe table `0x1451f5920`; flags 0x300 | EXACT, all read from the exe (`EngineSkyCube.ReadTarget`) |
+| Face quad | `SkyQuadVB` P3f_T1f, rows `[0x14550e3e0] [0x14550e3d0] [0x14550e450] [0x14550e440]` = (-1,1) (1,1) (-1,-1) (1,-1) | EXACT, read from the exe |
+| Face loop | `sub_141da2760`: faces 0..5 (`cmp ebx,6` 0x141da2d20), target face i (`sub_141db3080`), technique 0, pass = (face == 3) (`sete dl` 0x141da2c7e), `Draw(4,0)` | EXACT |
+| Bottom face | face 3 drawn only while bit 0 of +0x13c is clear, then set (0x141da28a0..0x141da28b6); cleared only by the effect release `sub_141da2570`. So -Y = pass p1 `psSkyCubeMapGrey` (0.6 grey, sky.fx:105-108), once per effect load; this is the face the capture does not redraw | EXACT (was: all 6 faces with p0 every frame) |
+| cMtxSkyCubeFace | built per face from jump table 0x141da2dec: faces 0/1/5 rotate about Y by `[0x14550e1e4]` -pi/2, `[0x14550d938]` pi/2, `[0x14550db50]` pi (rows (cos,0,sin,0), Y, (-sin,0,cos,0), W); faces 2/3 rotate about X by pi/2, -pi/2 (rows X, (0,cos,-sin,0), (0,sin,cos,0), W); face 4 = identity rows `0x145e64e90`; X/Y/W rows `0x14550e330/e3c0/f350`; stored transposed at +0x80 and copied to cbuffer +0x78 | EXACT, computed from the exe values; maps (x,y,1) to the D3D face directions (+X,-X,+Y,-Y,+Z,-Z) |
+| Mips | after the loop, `vtable+0xa0` on the 8 sub-objects at target+8 | CLOSE: generate_mips per face and mip as the capture's 12 dispatches; the +0xa0 call itself is not decoded |
+| Dome | `sub_141eaea60(latitude [0x14550d57c] pi/32, longitude [0x14550d5fc] pi/16)`: 0x21 rings x 0x21 columns, vertex (sin b sin a, cos a, cos b sin a, 0); 16-bit strip (k, k+0x21) for every ring but 0x20; 0x441 vertices, 0x840 indices (`SkyVB`/`SkyIB`) | EXACT geometry, read from the exe (`SkySphereMesh.Build`), drawn as a 16-bit TriStrip (was a 48x24 viewer sphere) |
+| Sky box draw | `sub_141dc2670` (skipped when `sub_141d894b0([0x1462bc6e8]) == 4`): bind SkyVB/SkyIB, sky.fx technique 2 `SkyBoxAtmosphere` every pass, `DrawIndexed(IB bytes/stride, 0, VB bytes/stride, 0)` | EXACT pass since 2026-12-01 (`DrawShippedSkyBox`, build7, NOT yet verified on screen): the shipped FXO technique with sbSky (CullMode CW) on the engine dome; the `SkyShader.cs` port remains only as the fallback / `ISLAND_SHIPPED_SKY=0` A/B arm |
+| Sky constants | `cMtxSkyRotDay` / `cMtxSkyRotNight` / `cSkyCloudDensity` (cbPerFrame, constants.fxh:85-87) from the session clock writer `0x141e95bc0` (2pi `[0x14550dc44]`, 0.5 `[0x14550d700]`) and `<SkyCloudDensity>` (CAmbientSettings+0x3b0); read by ComputeSkyBoxColor in the sky box, the moon and every water reflection (water_ocean.fx:369, water_inland_water.fx:400/807) | FIXED 2026-12-01: the shipped frame block never wrote them, so every shipped water reflection sampled the cloud and night cubes along a zero direction with cloud density 0 |
+| Moon | same function: bind SkyQuadVB; if byte `[[0x1462bc7d0]+0x4d60]+0x4cf9` != 0, technique 1 `Moon`, `Draw(4,0)` | NOT FOUND: the writer of +0x4cf9 is not traced (readers 0x141d9ed8f, 0x141dc27ff, 0x141e4984d), so the viewer draws no moon |
 
 ## E. Underwater builder: when the engine runs it
 

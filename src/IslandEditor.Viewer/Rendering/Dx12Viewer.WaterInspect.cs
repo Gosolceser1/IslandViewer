@@ -695,9 +695,9 @@ public sealed partial class Dx12Viewer
 			entries.Add(Ok("leaf patch", $"#{hit.Sub} of {_oceanPatches.Count} drawn this frame: origin {N(leaf.X)}, {N(leaf.Z)}, size {N(leaf.Size)} m (sub_141ec7a50)", "draw"));
 			entries.Add(InfoEntry.Field("level", $"{leaf.Level} of {_oceanLevels} -> {cells}x{cells} cells, {N(leaf.Size / cells)} m per cell (scale = size / (cells >> level), sub_141d1aa10)"));
 			entries.Add(InfoEntry.Field("seam codes", $"left {Edge(left)}, right {Edge(right)}, -z {Edge(bottom)}, +z {Edge(top)} (sub_141ec76d0)"));
-			(int start, int count) = leaf.SetIndex < _oceanSetRanges.Length ? _oceanSetRanges[leaf.SetIndex] : (-1, 0);
-			entries.Add(count > 0
-				? Ok("index set", $"#{leaf.SetIndex} = watermgr+0x200 + 24 x set (sub_141ec29b0): {count} indices from {start} ({count / 3} triangles)", "draw")
+			OceanIndexSet set = leaf.SetIndex < _oceanSetRanges.Length ? _oceanSetRanges[leaf.SetIndex] : new OceanIndexSet(-1, 0, -1, 0);
+			entries.Add(set.StripCount + set.ListCount > 0
+				? Ok("index set", $"#{leaf.SetIndex} = watermgr+0x200 + 24 x set (sub_141ec29b0): strip {set.StripCount} indices from {set.StripStart} ({Math.Max(0, set.StripCount - 2)} triangles, WaterFFT_TriStrip, back faces culled), edge list {set.ListCount} indices from {set.ListStart} ({set.ListCount / 3} triangles, WaterFFT_TriList, no cull)", "draw")
 				: Error("index set", $"#{leaf.SetIndex} has no indices in the built OceanIB", "draw"));
 			entries.Add(InfoEntry.Field("this frame", $"{_oceanPatches.Count} leaf draw(s), {_oceanPatchesCulled} record(s) culled by the view box, {_oceanPatchesSkipped} past upload capacity"));
 		}

@@ -91,7 +91,7 @@ public static partial class Win32Window
 		AppendMenuW(file, MfString, IdOpenGameFolder, "Open &Game Folder...	Ctrl+O");
 		AppendMenuPopup(file, MfPopup, BuildIslandMenu(), $"Open &Island  ({_islands.Count})	Ctrl+I");
 		(nint versions, int versionCount) = BuildVersionMenu();
-		AppendMenuPopup(file, MfPopup, versions, $"Island &versions of this island  ({versionCount})");
+		AppendMenuPopup(file, MfPopup, versions, versionCount > 0 ? $"Island &versions of this island  ({versionCount})" : "Island &versions of this island  (none)");
 		AppendMenuW(file, MfSeparator, 0, null);
 		AppendMenuW(file, MfString, IdExit, "E&xit\tEsc");
 

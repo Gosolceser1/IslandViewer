@@ -106,7 +106,9 @@ public static partial class TerrainBuilder
 	/// <summary>Derives the finest-level tile grid, copies the header onto the mesh and starts the build state.</summary>
 	private static TerrainBuildState PlanLevelGrid(TerrainMesh mesh, TerrainHeader header, int finestLevel, TerrainLevel finestInfo, int? requestedLevel)
 	{
-		int lastLevel = requestedLevel ?? header.Levels.Max(l => l.Index);
+		// CreateTerrainQuadNode (sub_141de21d0) takes the island's MaxMeshLevel (+0xdc) next to the floor; INFERRED: it is the
+		// coarsest level the quad tree builds, so levels past it are not drawn.
+		int lastLevel = requestedLevel ?? (header.MaxMeshLevel >= 0 ? Math.Min(header.Levels.Max(l => l.Index), header.MaxMeshLevel) : header.Levels.Max(l => l.Index));
 		float finestSpan = header.PageWorld(finestLevel);
 		int cellsX = Math.Max(1, (finestInfo.LevelSizeX + header.NodesPerMeshCluster - 1) / header.NodesPerMeshCluster);
 		int cellsZ = Math.Max(1, (finestInfo.LevelSizeZ + header.NodesPerMeshCluster - 1) / header.NodesPerMeshCluster);
@@ -129,6 +131,7 @@ public static partial class TerrainBuilder
 		mesh.NodesPerMeshCluster = header.NodesPerMeshCluster;
 		mesh.UnitScale = header.UnitScale;
 		mesh.MinMeshLevel = header.MinMeshLevel;
+		mesh.UsingSplitImageHeightMaps = header.UsingSplitImageHeightMaps;
 		mesh.MissingHeaderFields = header.MissingFields.ToArray();
 		mesh.GridWorldX = header.GridWidth * header.UnitScale;
 		mesh.GridWorldZ = header.GridHeight * header.UnitScale;

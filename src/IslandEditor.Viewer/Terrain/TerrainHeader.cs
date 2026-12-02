@@ -54,6 +54,15 @@ public sealed class TerrainHeader
 	public int NodesPerMeshCluster;
 	public float UnitScale;
 	public int MinMeshLevel;
+
+	/// <summary>
+	/// <c>Terrain/MaxMeshLevel</c> (island +0xdc); absent on shipped islands, so the reader's default applies
+	/// (<c>sub_141c72510</c>: <c>mov r9d, 8</c> at 0x141c72b70, read from the exe). -1 when neither is readable.
+	/// </summary>
+	public int MaxMeshLevel = -1;
+
+	/// <summary><c>Terrain/UsingSplitImageHeightMaps</c> (island +0xe4); with the top Terrain tier it lowers the mesh floor to 0.</summary>
+	public bool UsingSplitImageHeightMaps;
 	public int TintPageSize;
 	/// <summary>
 	/// Shipped <c>Terrain/HeightPageBorderTexels</c> — how many extra texels a <c>.ctt</c> height page
@@ -145,6 +154,11 @@ public sealed class TerrainHeader
 			TintPageSize = Int(rd3d, "Terrain/TintPageSize", document, missing),
 			HeightPageBorderTexels = Int(rd3d, "Terrain/HeightPageBorderTexels", document, missing),
 		};
+		byte[] maxMesh = Content(rd3d, "Terrain/MaxMeshLevel");
+		header.MaxMeshLevel = maxMesh.Length == 4
+			? BinaryPrimitives.ReadInt32LittleEndian(maxMesh)
+			: (int)(IslandEditor.Core.Games.EngineConstant.Immediate(0x141c72b70, "41B9", 4, "TerrainMaxMeshLevelDefault") ?? -1);
+		header.UsingSplitImageHeightMaps = Content(rd3d, "Terrain/UsingSplitImageHeightMaps") is { Length: >= 1 } split && split[0] != 0;
 		header.MissingFields = missing;
 
 		// The level array is a repeated tag: each Terrain/Levels/None node is one LOD.

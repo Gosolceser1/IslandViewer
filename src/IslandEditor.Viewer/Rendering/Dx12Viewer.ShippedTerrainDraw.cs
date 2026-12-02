@@ -137,6 +137,17 @@ public sealed partial class Dx12Viewer
 		Dictionary<string, DxbcShader.ConstantBuffer> buffers = new(StringComparer.Ordinal);
 		_terrainDepthPass = CreateTerrainPass(document, effect, "TerrainNormalsDepth", [], buffers);
 		_terrainShadePass = CreateTerrainPass(document, effect, "TerrainDefault", [Format.R16G16B16A16_Float], buffers);
+		if (document.Techniques.FirstOrDefault(item => item.Name == "TerrainShadow") is { Passes.Count: > 0 } shadowTechnique && shadowTechnique.Passes[0].StateBlocks.Count > 0)
+		{
+			// Engine shadow pass sub_141c39400 draws technique 3 TerrainShadow; its state block (sbTerrainShadow) sets the caster PSO.
+			string shadowBlock = shadowTechnique.Passes[0].StateBlocks[0];
+			ShippedPipelines.PipelineState casterState = ShippedPipelines.ApplyStates(document.RenderStates[shadowBlock]);
+			_shadowPass?.UseEngineTerrainCasterState((CullMode)casterState.Cull, (ComparisonFunction)casterState.DepthFunc, casterState.DepthWrite, $"TerrainShadow state block {shadowBlock}");
+		}
+		else
+		{
+			Console.WriteLine("RenderOmission  shadow terrain casters: shipped terrain effect has no TerrainShadow technique state block; viewer caster state kept");
+		}
 		CreateShippedTerrainReflection(document, effect, buffers);
 		_terrainBuffers = buffers;
 		EnsureShippedFrameResources(buffers);
@@ -145,8 +156,15 @@ public sealed partial class Dx12Viewer
 		_terrainRenderParams = CreateUploadBuffer(256);
 		Span<byte> block = _terrainRenderParams.Map<byte>(0, 256);
 		block.Clear();
-		GameEngineConstants engine = GameProfiles.Anno1800.Engine;
-		Set(buffers, "cbTerrainRenderParams", block, "cTrnRenderParams", engine.TerrainNormalMapIntensity ?? 0f, engine.TerrainParallaxIntensity ?? 0f, engine.TerrainSelfShadowIntensity ?? 0f, engine.TerrainSelfShadowLength ?? 0f);
+		// cTrnRenderParams = (s+0x38, 2 * s+0x3c, s+0x40, s+0x44) of the terrain settings [0x1462bc670] (DrawTerrainNode
+		// sub_141de4da0: movss xmm0,[rax+0x3c] at 0x141de4efa, addss xmm0,xmm0 at 0x141de4f04), whose defaults CreateTerrainSettings
+		// sub_141da4cb0 writes at 0x141da4d04..0x141da4d19 - read from Anno1800.exe (they reproduce the live (20, 7, 3, 1.5)).
+		float normalIntensity = EngineTerrainSettings.NormalMapIntensity;
+		float parallax = EngineTerrainSettings.ParallaxIntensity;
+		float selfShadow = EngineTerrainSettings.SelfShadowIntensity;
+		float selfShadowLength = EngineTerrainSettings.SelfShadowLength;
+		Set(buffers, "cbTerrainRenderParams", block, "cTrnRenderParams", normalIntensity, parallax, selfShadow, selfShadowLength);
+		Console.WriteLine($"shipped  terrain: cTrnRenderParams ({normalIntensity}, {parallax}, {selfShadow}, {selfShadowLength}) from CreateTerrainSettings sub_141da4cb0 via DrawTerrainNode sub_141de4da0 (y doubled), read from Anno1800.exe");
 		Set(buffers, "cbTerrainRenderParams", block, "cTrnUnitScale", terrain.UnitScale);
 		Set(buffers, "cbTerrainRenderParams", block, "cSubSurfaceTiling", SetFloat(setText, "SubSurfaceTiling"));
 		Set(buffers, "cbTerrainRenderParams", block, "cSubSurfaceDistortion", SetFloat(setText, "SubSurfaceDistortion"));
@@ -156,7 +174,7 @@ public sealed partial class Dx12Viewer
 		Set(buffers, "cbTerrainRenderParams", block, "cTrnIslandMatrix1", 0f, 1f, 0f, 0f);
 		Set(buffers, "cbTerrainRenderParams", block, "cTrnIslandSize", terrain.GridWorldX, terrain.GridWorldZ);
 		_terrainRenderParams.Unmap(0, null);
-		Log.Omission("RO-SHIPPED-TERRAIN-PARAMS", "shipped.terrain.params", "shipped terrain: cTrnRenderParams (20, 7, 3, 1.5) is the live measurement (LIVE-READ-2026-11-06.md), its writer is not recovered; cTrnHeightPageUVFactor/Offset stay 0 (read only by the tessellated technique)");
+		Log.Omission("RO-SHIPPED-TERRAIN-PARAMS", "shipped.terrain.params", "shipped terrain: cTrnHeightPageUVFactor/Offset stay 0 (read only by the tessellated technique TerrainDefaultDetailed, which the viewer does not draw yet)");
 
 		_terrainNodeCapacity = _liveBakeSlices;
 		_terrainNodeConstants = CreateUploadBuffer((ulong)(_terrainNodeCapacity * TerrainNodeConstantBytes * FrameCount));
@@ -184,8 +202,11 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		int tables = ShippedGlobalSlots * FrameCount;
 		_terrainBakedTableSlots = _terrainShadePass.BakedTextureCount;
-		_terrainHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(tables + TerrainNodeTableSlots + _terrainBakedTableSlots + (TerrainWaterTableSlots * FrameCount) + ReflectionGlobalTableSlots), DescriptorHeapFlags.ShaderVisible);
+		// One extra node table per coarser tint level (EngineTintPageLevel): the same textures, cNodeTintMap = that level's atlas.
+		UploadTintLevelTextures(terrain);
+		_terrainHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(tables + TerrainNodeTableSlots + _terrainBakedTableSlots + (TerrainWaterTableSlots * FrameCount) + ReflectionGlobalTableSlots + (_tintLevelTextures.Count * TerrainNodeTableSlots)), DescriptorHeapFlags.ShaderVisible);
 		_terrainReflectGlobalBase = tables + TerrainNodeTableSlots + _terrainBakedTableSlots + (TerrainWaterTableSlots * FrameCount);
+		_terrainTintLevelBase = _terrainReflectGlobalBase + ReflectionGlobalTableSlots;
 		CpuDescriptorHandle cpu = _terrainHeap.GetCPUDescriptorHandleForHeapStart();
 		for (int slot = tables; slot < tables + TerrainNodeTableSlots + _terrainBakedTableSlots; slot++)
 		{
@@ -304,8 +325,9 @@ public sealed partial class Dx12Viewer
 		{
 			Log.Omission("RO-SHIPPED-TERRAIN-TEXTURES", "shipped.terrain.textures", $"shipped terrain {_terrainEffect}: null textures (read as 0): {string.Join(", ", unbound)}");
 		}
+		WriteTintLevelTables(cpu, increment, tables);
 		Console.WriteLine($"shipped  terrain: ShaderType {shaderType} -> {_terrainEffect}.fx, {Path.GetFileName(path)}; up to {_terrainNodeCapacity} node draw(s) per frame; sub-surface map {(_terrainSubSurface != null ? "bound" : "none")}");
-		Log.Omission("RO-SHIPPED-TERRAIN", "shipped.terrain", "shipped terrain: no stencil (decal/street NO_TERRAIN_SHADING marks), the streamed tint page is the island-wide composite of the shipped tint pages (TintAtlas, cTrnTintPageParams (0,0,1,1)) rather than one page per node, no LOD cross-fade (cTrnFading 0), shadows and the planar reflection still draw the viewer's terrain");
+		Log.Omission("RO-SHIPPED-TERRAIN", "shipped.terrain", "shipped terrain: no stencil (decal/street NO_TERRAIN_SHADING marks), the streamed tint page of a node is its engine tint level (sub_141dcfe00) as one island-wide atlas per level (TintAtlas, cTrnTintPageParams (0,0,1,1)) rather than one page texture per node, no LOD cross-fade (cTrnFading 0), shadows and the planar reflection still draw the viewer's terrain");
 	}
 
 	/// <summary>
@@ -721,7 +743,8 @@ public sealed partial class Dx12Viewer
 			Set(layout, "cbTerrainNode", block, "cTrnNormalPageParams", 0f, 0f, 1f);
 			// Streamed tint on (w = 1) when the island's tint pages were composited; else the old global path (w = 0, cTerrainTintTex).
 			Set(layout, "cbTerrainNode", block, "cTrnTintPageParams", 0f, 0f, 1f, _tintTexture != null ? 1f : 0f);
-			SetTerrainUInt(layout, block, "cTrnChunkLevelParams", (uint)(node.Level & 0xf));
+			// DrawTerrainNode 0x141de5339..0x141de537e: (node+0x2c >> 22 & 0xf) | (island+0xe4 UsingSplitImageHeightMaps != 0) << 4.
+			SetTerrainUInt(layout, block, "cTrnChunkLevelParams", (uint)(node.Level & 0xf) | (_terrain?.UsingSplitImageHeightMaps == true ? 0x10u : 0u));
 			SetTerrainUInt(layout, block, "cTrnBakedTexArrayIndex", (uint)slot);
 		}
 		_terrainNodeConstants.Unmap(0, null);
@@ -777,10 +800,17 @@ public sealed partial class Dx12Viewer
 			_commandList.SetGraphicsRootDescriptorTable((uint)pass.WaterConstants, Offset(heap, increment, tables + TerrainNodeTableSlots + _terrainBakedTableSlots + ((int)_frameIndex * TerrainWaterTableSlots)));
 		}
 		int draws = subset?.Count ?? count;
+		int boundNodeTable = tables;
 		for (int i = 0; i < draws; i++)
 		{
 			int n = subset?[i] ?? i;
 			var chunk = _liveBakeChunks[ChunkKey(_liveBakeVisible[n].Node)];
+			if (pass.NodeTextures >= 0 && NodeTextureTable(_liveBakeVisible[n].Node.Level, tables) is int nodeTable && nodeTable != boundNodeTable)
+			{
+				// sub_141de4da0 binds the node's own tint page (+0xa0); the node's engine tint level selects the atlas table.
+				_commandList.SetGraphicsRootDescriptorTable((uint)pass.NodeTextures, Offset(heap, increment, nodeTable));
+				boundNodeTable = nodeTable;
+			}
 			if (pass.Node >= 0)
 			{
 				_commandList.SetGraphicsRootConstantBufferView((uint)pass.Node, _terrainNodeConstants!.GPUVirtualAddress + (ulong)(frameBase + (n * TerrainNodeConstantBytes)));
@@ -826,6 +856,11 @@ public sealed partial class Dx12Viewer
 			pass?.Root.Dispose();
 		}
 		_terrainHeap?.Dispose();
+		foreach (ID3D12Resource levelTexture in _tintLevelTextures.Values)
+		{
+			levelTexture.Dispose();
+		}
+		_tintLevelTextures.Clear();
 		_terrainRenderParams?.Dispose();
 		_terrainNodeConstants?.Dispose();
 		_terrainNodeNormal?.Dispose();
@@ -833,5 +868,75 @@ public sealed partial class Dx12Viewer
 		_terrainVegetate?.Dispose();
 		_terrainVegetateMask?.Dispose();
 		_terrainWaterConstants?.Dispose();
+	}
+
+	private readonly SortedDictionary<int, ID3D12Resource> _tintLevelTextures = [];
+	private readonly Dictionary<int, int> _tintLevelTables = [];
+	private int _terrainTintLevelBase;
+	private int[] _tintNodeLevel = [];
+
+	/// <summary>Uploads every coarser tint level atlas once (single mip, as the default atlas) and maps node levels to them.</summary>
+	private void UploadTintLevelTextures(TerrainMesh terrain)
+	{
+		if (_tintLevelTextures.Count > 0 || terrain.TintLevelAtlases.Count == 0 || _tintTexture == null)
+		{
+			return;
+		}
+		foreach ((int level, TintAtlas atlas) in terrain.TintLevelAtlases)
+		{
+			_tintLevelTextures[level] = UploadRgbaSingleMip(atlas.Rgba, atlas.Width, atlas.Height, $"tint level {level} atlas");
+		}
+		int gridWidth = (int)MathF.Round(terrain.GridWorldX / terrain.UnitScale), gridHeight = (int)MathF.Round(terrain.GridWorldZ / terrain.UnitScale);
+		_tintNodeLevel = [.. Enumerable.Range(0, 16).Select(level => EngineTintPageLevel.ForNode(level, gridWidth, gridHeight, terrain.NodeSize, terrain.TintPageSize))];
+	}
+
+	/// <summary>Copies the node table once per tint level and points its cNodeTintMap at that level's atlas.</summary>
+	private void WriteTintLevelTables(CpuDescriptorHandle cpu, uint increment, int tables)
+	{
+		_tintLevelTables.Clear();
+		int tintRegister = _terrainPixelTextures.FirstOrDefault(pair => pair.Value == "cNodeTintMap").Key;
+		if (_tintLevelTextures.Count == 0 || !_terrainPixelTextures.ContainsValue("cNodeTintMap") || tintRegister >= TerrainNodeTableSlots)
+		{
+			return;
+		}
+		int index = 0;
+		foreach ((int level, ID3D12Resource texture) in _tintLevelTextures)
+		{
+			int table = _terrainTintLevelBase + (index++ * TerrainNodeTableSlots);
+			_device.CopyDescriptorsSimple((uint)TerrainNodeTableSlots, Handle(cpu, increment, table), Handle(cpu, increment, tables), DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
+			ShippedSrv(Handle(cpu, increment, table + tintRegister), texture);
+			_tintLevelTables[level] = table;
+		}
+		Console.WriteLine($"shipped  terrain: cNodeTintMap per engine tint level (sub_141dcfe00): node level -> table " +
+			string.Join(", ", _tintNodeLevel.Select((tintLevel, nodeLevel) => $"L{nodeLevel}->{(_tintLevelTables.ContainsKey(tintLevel) ? $"tint {tintLevel}" : "default")}")));
+	}
+
+	/// <summary>The node texture table for a node of <paramref name="nodeLevel"/>: its engine tint level's table, else the default one.</summary>
+	private int NodeTextureTable(int nodeLevel, int tables) =>
+		nodeLevel >= 0 && nodeLevel < _tintNodeLevel.Length && _tintLevelTables.TryGetValue(_tintNodeLevel[nodeLevel], out int table) ? table : tables;
+
+	private ID3D12Resource UploadRgbaSingleMip(byte[] rgba, int width, int height, string name)
+	{
+		ResourceDescription description = ResourceDescription.Texture2D(Format.R8G8B8A8_UNorm, (uint)width, (uint)height, 1, 1);
+		ID3D12Resource texture = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, description, ResourceStates.CopyDest, null);
+		texture.Name = name;
+		PlacedSubresourceFootPrint[] footprints = new PlacedSubresourceFootPrint[1];
+		uint[] rows = new uint[1];
+		ulong[] rowSizes = new ulong[1];
+		_device.GetCopyableFootprints(description, 0, 1, 0, footprints, rows, rowSizes, out ulong totalBytes);
+		ID3D12Resource upload = CreateTransferBuffer(totalBytes);
+		Span<byte> mapped = upload.Map<byte>(0, (int)totalBytes);
+		uint rowPitch = footprints[0].Footprint.RowPitch;
+		for (int y = 0; y < height; y++)
+		{
+			rgba.AsSpan(y * width * 4, width * 4).CopyTo(mapped.Slice((int)(y * rowPitch), width * 4));
+		}
+		upload.Unmap(0, null);
+		SubmitCopy(list =>
+		{
+			list.CopyTextureRegion(new TextureCopyLocation(texture, 0), 0, 0, 0, new TextureCopyLocation(upload, footprints[0]), null);
+			list.ResourceBarrierTransition(texture, ResourceStates.CopyDest, ResourceStates.AllShaderResource);
+		});
+		return texture;
 	}
 }

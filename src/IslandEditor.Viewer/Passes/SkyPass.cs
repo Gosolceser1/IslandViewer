@@ -85,6 +85,9 @@ public sealed class SkyPass : IDisposable
 	private uint _vertexBytes;
 	private uint _indexCount;
 	private float _skyCloudDensity;
+
+	/// <summary>The ambient document's <c>&lt;SkyCloudDensity&gt;</c> (CAmbientSettings+0x3b0), for the shipped frame block's cSkyCloudDensity.</summary>
+	internal float SkyCloudDensity => _skyCloudDensity;
 	private bool _cloudBoxBound;
 	private bool _denseCloudBoxBound;
 	private bool _nightSkyBoxBound;
@@ -93,7 +96,7 @@ public sealed class SkyPass : IDisposable
 
 	/// <summary>True once <see cref="Initialize"/> built the pipeline; <see cref="Draw"/> is a no-op
 	/// before that.</summary>
-	public bool IsReady => _pipeline != null;
+	public bool IsReady => _pipeline != null && _indexBuffer != null && _indexCount > 0;
 
 	/// <summary>The uploaded <c>cCloudBoxSparse</c> cube (<c>&lt;SkyBoxPath&gt;</c>), for shipped passes that bind it from their own heap.</summary>
 	internal ID3D12Resource? CloudBoxSparseTexture => _cloudBoxSparse;
@@ -378,8 +381,10 @@ public sealed class SkyPass : IDisposable
 		list.SetGraphicsRootConstantBufferView(1, scatteringAddress);
 		list.SetGraphicsRootDescriptorTable(2, _srvHeap!.GetGPUDescriptorHandleForHeapStart());
 		list.IASetVertexBuffers(0, new VertexBufferView(_vertexBuffer!.GPUVirtualAddress, _vertexBytes, 16));
-		list.IASetIndexBuffer(_indexBuffer!.GPUVirtualAddress, _indexCount * 4, Format.R32_UInt);
-		list.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+		// sub_141dc2670: DrawIndexed(IB bytes / stride, 0, VB bytes / stride, 0) on the 16-bit SkyIB; sky.fx
+		// SkyBoxAtmosphere declares Topology TriStrip.
+		list.IASetIndexBuffer(_indexBuffer!.GPUVirtualAddress, _indexCount * 2, Format.R16_UInt);
+		list.IASetPrimitiveTopology(PrimitiveTopology.TriangleStrip);
 		list.DrawIndexedInstanced(_indexCount, 1, 0, 0, 0);
 	}
 
@@ -473,20 +478,20 @@ public sealed class SkyPass : IDisposable
 	}
 
 	/// <summary>
-	/// Uploads the unit sphere whose positions the vertex shader treats as directions. Positions are
-	/// <c>float3 + pad</c> (16 B, <c>sky.fx:22-26</c>). The sphere is centred on the camera because the
-	/// shipped vertex shader projects with <c>w = 0</c>, which drops the view translation.
-	///
-	/// <para>
-	/// The engine's own sphere generator was not recovered, so the tessellation is a viewer choice and
-	/// is reported. It cannot change the image: the vertex shader normalises the position and
-	/// <c>ComputeSkyAndSunColor</c> normalises the interpolated direction again per pixel
-	/// (<c>sky.fx:46-55</c>), so the tessellation only affects how finely the direction is interpolated.
-	/// </para>
+	/// Uploads the engine's sky dome (<c>SkyVB</c>/<c>SkyIB</c>, <see cref="SkySphereMesh"/> = <c>sub_141eaea60</c>), whose
+	/// positions the vertex shader treats as directions: <c>float3 + pad</c> (16 B, <c>sky.fx:22-26</c>), 16-bit indices,
+	/// one triangle strip. The dome is centred on the camera because the shipped vertex shader projects with
+	/// <c>w = 0</c>, which drops the view translation. When the exe values cannot be read nothing is uploaded and the
+	/// sky is not drawn (NOT FOUND).
 	/// </summary>
 	private void CreateSphere(ID3D12Device device)
 	{
-		(float[] vertices, uint[] indices) = SkySphereMesh.Build();
+		if (SkySphereMesh.Build() is not { } dome)
+		{
+			Log.NotFound("NF-SKY-DOME", "sky.dome", "sky dome: the counts/steps of sub_141eaea60 could not be read from Anno1800.exe, so no sky dome is drawn");
+			return;
+		}
+		(float[] vertices, ushort[] indices) = dome;
 		int vertexCount = vertices.Length / SkySphereMesh.FloatsPerVertex;
 
 		_vertexBuffer = SkyGpuUpload.CreateUploadBuffer(device, (ulong)vertices.Length * 4);
@@ -495,14 +500,13 @@ public sealed class SkyPass : IDisposable
 		_vertexBuffer.Unmap(0, null);
 		_vertexBytes = (uint)vertices.Length * 4;
 
-		_indexBuffer = SkyGpuUpload.CreateUploadBuffer(device, (ulong)indices.Length * 4);
-		Span<uint> indexSpan = _indexBuffer.Map<uint>(0, indices.Length);
+		_indexBuffer = SkyGpuUpload.CreateUploadBuffer(device, (ulong)Math.Max(4, indices.Length * 2));
+		Span<ushort> indexSpan = _indexBuffer.Map<ushort>(0, indices.Length);
 		indices.AsSpan().CopyTo(indexSpan);
 		_indexBuffer.Unmap(0, null);
 		_indexCount = (uint)indices.Length;
 
-		Console.WriteLine($"sky      {vertexCount} vertex / {indices.Length / 3} triangle unit sphere, drawn as directions (sky.fx:198-212)");
-		Console.WriteLine($"RenderOmission  sky sphere tessellation - the engine's sphere generator was not recovered; a {SkySphereMesh.Segments}x{SkySphereMesh.Rings} UV sphere is drawn (the direction is normalised per vertex and per pixel, so only the interpolation changes)");
+		Console.WriteLine($"sky      engine dome sub_141eaea60: {vertexCount} vertices, {indices.Length} 16-bit strip indices (SkyVB/SkyIB, drawn by sub_141dc2670 as a TriStrip), read from Anno1800.exe");
 	}
 
 	/// <summary>One 512-byte slot per frame for <c>cbSkyFrame</c> and one 256-byte slot for

@@ -237,7 +237,7 @@ Counts: HARDCODED-CONTENT 9 · CITED-ENGINE-CONSTANT 22 (+~120 grouped format) �
 | 27 | ShippedInlandSsr.cs:37 | ScreenReflectResFactor 0 (capture 0.5) | SSR | 0x141e6810f NOT FOUND | DISCONNECTED |
 | 28 | ShippedInlandWater.cs:649 | river level offset 0 | animation | NOT FOUND | APPROXIMATION |
 | 29 | ShippedInlandWater.cs:134 | 8192 heap slots | heap | none | VIEWER-RULE |
-| 30 | ShippedSkyCube.cs:40-41 | edge 0, mips 0 | sky cube off | size untraced | DISCONNECTED |
+| 30 | ShippedSkyCube.cs (EngineSkyCube) | RT_SKY_CUBEMAP read from sub_141eae440 | sky cube | width/height/faces/mips/format read from the exe immediates, format through table 0x1451f5920 | RESOLVED 2026-12-01 |
 | 31 | ShippedTerrainBake.cs:44-45 | 4 probe nodes | diag | viewer rule | VIEWER-RULE |
 | 32 | ShippedTerrainBake.cs:54-57 | BAKE_HEIGHT_MAP/NORMAL_MAP | variant | 0x141c34f42 ctor default, no quality writer | CITED (hardwired) |
 | 33 | ShippedTerrainBake.cs:71; Compress.cs:39-45 | 4 mips, 3 levels, 16, 0.5 B/texel | bake format | desc+0x18, terrain_baking.fx:723, FUN_141ebc8b0 | CITED |
@@ -357,7 +357,7 @@ Categories: HC = HARDCODED-CONTENT, CEC = CITED-ENGINE-CONSTANT, VR = VIEWER-RUL
 | A18 | App/ViewerApp.cs:84 | yaw 0 | camera azimuth | none (camera.xml has no yaw) | camera.Yaw | VR |
 | A19 | App/ViewerApp.cs:124-136,372-420 | safe edge 1-2/minAxis; fill clamp 0.1..0.99 | headless screenshot framing | none ("viewer framing rule") | camera.SetDistance | VR |
 | A20 | App/ViewerApp.cs:351-372 | vertices with y >= 0 | framing bounds above sea | sea level INFERRED 0 | ScreenshotFitDistance | VR |
-| A21 | App/ViewerApp.cs:138-143; Rendering/ViewerSwitches.cs:45 | ISLAND_CAMERA_TERRAIN_CONSTRAINT default false | camera.xml MinFromHeight/MinTerrainDistance parsed, not applied by default | camera.xml | ConstrainToTerrain only with switch | DIS |
+| A21 | Window/Camera.cs EnforceTerrainRule; Rendering/ViewerSwitches.cs:45 | ISLAND_CAMERA_TERRAIN_CONSTRAINT default true | camera.xml MinFromHeight/MinTerrainDistance (settings +0x28/+0x2c) refuse a step as sub_1413e46c0 / sub_1413e6020 do | camera.xml + exe | ground = island height pages (engine: session height map sub_140288bc0, coarser) | RESOLVED 2026-12-01 |
 | A22 | App/LoadProgress.cs:25-33 | index 12, catalog 16, island 8, terrain 30, tint 8, scene 6, props 14, waterfalls 2, device 4 | load-progress weights | none ("not recovered") | loading bar | VR |
 | A23 | App/Probe.cs:109-113 | uh/256-128 >= 0 | above-sea test | decode cites functions_terrain_internal.fxh:8; sea level INFERRED 0 | probe | CEC + APX |
 | A24 | App/Program.Vegetation.cs:26-30,277 | type "Plant"/"Grass"/"Pebble"/"Arctic" OR path under props/terrain_props/vegetation/ | vegetation classifier | doc ANNO1800-11 sec 3.2 (no exe addr); path rule none | --veg-inventory | SEL |
@@ -503,7 +503,7 @@ Categories: HC = HARDCODED-CONTENT, CEC = CITED-ENGINE-CONSTANT, VR = VIEWER-RUL
 | F9 | Rendering/Passes/PropLod.cs:10-21 | 5; "_lod0." -> "%ls_lod%u.rdm" | LOD ladder | 141e503b1, 0x14520b630, 0x14520b640 | LevelPath | CEC |
 | F10 | Rendering/Passes/PropConstantLayout.cs:10-41 | 56 dwords; TerrainAdaptAbsolute 5 ("next free value") | viewer cbuffer | none ("viewer layout") | prop pass | VR |
 | F11 | Rendering/Passes/OcclusionProbeVolume.cs:65-76 | 7 layers; snorm 127; whole island at once (engine streams blocks) | occlusion probe volume | 0x141ef7471, 0x141efb03a, 0x14550f720 | cOcclusionProbeTex | CEC + APX |
-| F12 | Rendering/Passes/SkySphereMesh.cs:21-24 | 48 x 24 | sky tessellation | none ("viewer choice") | sky | VR |
+| F12 | Rendering/Passes/SkySphereMesh.cs | engine dome sub_141eaea60 (0x21 x 0x21, pi/32, pi/16, 16-bit strip) | sky tessellation | read from the exe | sky | RESOLVED 2026-12-01 |
 | F13 | Rendering/Passes/SkyFrameConstants.cs:12 | 84 floats | viewer cbSkyFrame | viewer shader | sky | VR |
 | F14 | Rendering/Passes/SkyAmbientDocument.cs:13 | regex "<Name>value</>" | ambient leaf parse | regex on text | sky | SEL |
 | F15 | Rendering/Passes/PhysicalAtmosphereShader.cs:20 | "PhysicalAtmosphere.hlsl" | viewer-authored atmosphere | none | 117 sky | HC (viewer shader) |
@@ -642,14 +642,14 @@ Counts (rows in Part A): HC 30, CE 22, VR 15, AP 19, SL 18, DC 10 — 114 rows.
 | AP-4 | Core/Data/ActiveMapGridMaskCodec.cs:11-17 | RootUnitsPerCell 8 | INFERRED | AP |
 | AP-5 | Core/Data/ActiveMapGridMaskCodec.cs:334,407-435 | fallbackActiveRect | tool | AP |
 | AP-6 | Core/Data/TerrainHeightEncoding.cs:15-24 | GameDataUnitsPerRawStep 1/128 | UNKNOWN | AP |
-| AP-7 | Sequence/IslandSceneLoader.cs:632-644 | RegionOf only under graphics/config/shaders/sessions | typed folder list | AP |
-| AP-8 | Sequence/IslandSceneLoader.cs:647-670 | ResolvePath exact -> region -> **first index path with the same suffix** | viewer resolver | AP |
-| AP-9 | Sequence/IslandSceneLoader.cs:672-719 | mip chain: stem -> regional -> unique basename `_0.dds` anywhere | mirrors Viewer PropModels | AP |
+| AP-7 | Sequence/IslandSceneLoader.cs:632-644 | RegionOf only under graphics/config/shaders/sessions | typed folder list | AP - **resolved 2026-12-01**: removed with the regional texture retry (AP-9) |
+| AP-8 | Sequence/IslandSceneLoader.cs:647-670 | ResolvePath exact -> region -> **first index path with the same suffix** | viewer resolver | AP - **resolved 2026-11-30**: exact engine-index lookup only (misses counted) |
+| AP-9 | Sequence/IslandSceneLoader.cs:672-719 | mip chain: stem -> regional -> unique basename `_0.dds` anywhere | mirrors Viewer PropModels | AP - **resolved 2026-12-01**: declared stem only (EngineTextureResolver 0x141ebca50 has no regional or basename search); the basename search was already gone |
 | AP-10 | Sequence/IslandSceneLoader.cs:444-466; LodSibling.cs:32-60 | `.psd`->`_N.dds`, `.fbx`->`.rdm`, `_lodN` | partly cited | AP |
 | AP-11 | Sequence/IslandSceneLoader.cs:511-527; IslandScaleAudit.PropWorldTest.cs:109-119; IslandPacker.cs:113-115; LinkageAudit.cs:119 | `.prp`/`.brp` substitution | tool | AP |
 | AP-12 | Sequence/IslandSceneLoader.cs:741-747 | no MaterialSetFileName -> terra_01.xml | 0x1451f5710 | AP |
 | AP-13 | Sequence/IslandSceneLoader.cs:384 | PropGrid no Index -> -1, no Position -> 0 | 0x141f366e0 | AP |
-| AP-14 | Sequence/IslandPlacementAssets.cs:578-580 | no Orientation -> yaw-only quaternion | "engine fallback", no address | AP - **partly decoded 2026-12-01**: Scale default 1.0 and island-rotated Orientation PROVEN (sub_141067810); the value with no Orientation (Mesh constructor) NOT traced |
+| AP-14 | Sequence/IslandPlacementAssets.cs:578-580 | no Orientation -> yaw-only quaternion | "engine fallback", no address | AP - **resolved 2026-12-01**: no Orientation = the Mesh constructor orientation [0x145e64e78] (identity, sub_1410640a0), read from the exe; the render description sub_1410663d0 never uses Direction |
 | AP-15 | Sequence/GameIsland.cs:64-75,95-110 | page folder, then suffix search | tool | AP - **resolved 2026-12-01**: engine folder only (FUN_141177b00); all 301 islands have their pages there |
 | AP-16 | Sequence/FeedbackActors.cs:14-16,110; ParticleGate.cs:79,126 | default sequence "Default"; INFERRED gating | INFERRED | AP |
 | AP-17 | Formats/Archive/GameFileDatabase.cs:371-380,435-437 | absent attribute -> 0; absent ResidentBufferIndex -> 0 | measured writer rule | AP |

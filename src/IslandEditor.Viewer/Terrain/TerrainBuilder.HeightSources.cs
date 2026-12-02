@@ -124,13 +124,15 @@ public static partial class TerrainBuilder
 				$"{materialData.TexturedMaterials} material diffuse map(s), {materialData.DecodedNormals} normal map(s) - " +
 				"sampled in the terrain shader with the shipped SampleTextures/GetTriPlanarWeights (terrain_baking.fx:77-137) " +
 				"instead of a whole-island CPU atlas");
-			mesh.NormalMapIntensity = profile.Engine.TerrainNormalMapIntensity ?? 0f;
+			// Anno 1800: cTrnRenderParams from the exe (EngineTerrainSettings, sub_141da4cb0 / sub_141de4da0); other games: the profile.
+			mesh.NormalMapIntensity = profile.Id == GameId.Anno1800 ? EngineTerrainSettings.NormalMapIntensity : profile.Engine.TerrainNormalMapIntensity ?? 0f;
 		// cTrnRenderParams.y/.z/.w (constants_terrain.fxh:24, terrain.fxh:894-897): parallax
 		// intensity, self-shadow intensity, self-shadow length. Measured live 7 / 3 / 1.5
 		// (docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md); 0 = NOT FOUND and the effect stays off.
-		mesh.ParallaxIntensity = profile.Engine.TerrainParallaxIntensity ?? 0f;
-		mesh.SelfShadowIntensity = profile.Engine.TerrainSelfShadowIntensity ?? 0f;
-		mesh.SelfShadowLength = profile.Engine.TerrainSelfShadowLength ?? 0f;
+		bool engine1800 = profile.Id == GameId.Anno1800;
+		mesh.ParallaxIntensity = engine1800 ? EngineTerrainSettings.ParallaxIntensity : profile.Engine.TerrainParallaxIntensity ?? 0f;
+		mesh.SelfShadowIntensity = engine1800 ? EngineTerrainSettings.SelfShadowIntensity : profile.Engine.TerrainSelfShadowIntensity ?? 0f;
+		mesh.SelfShadowLength = engine1800 ? EngineTerrainSettings.SelfShadowLength : profile.Engine.TerrainSelfShadowLength ?? 0f;
 			// TERRAIN_BAKED_TEX_SIZE is read from the shipped variants of the island's own terrain effect
 			// (ShippedTerrainDefines). A profile states it only where the viewer has no such data path
 			// (Anno 117 ships no .fx, so its family cannot be identified; GameProfiles.Anno117 cites its .fxo).

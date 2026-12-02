@@ -83,6 +83,8 @@ public sealed partial class Dx12Viewer
 	private ID3D12DescriptorHeap? _oceanSurfHeap;
 	private readonly Dictionary<ID3D12Resource, ResourceStates> _oceanSurfStates = [];
 	private bool _oceanSurfReady;
+	private int _oceanSurfTableSlots;
+	private int _oceanSurfTargetsVersion;
 	private bool _oceanSurfReported;
 	private static readonly ResourceStates OceanSurfReadState = ResourceStates.NonPixelShaderResource | ResourceStates.PixelShaderResource;
 
@@ -213,7 +215,9 @@ public sealed partial class Dx12Viewer
 			int tableSlots = technique.Parameters.Sum(parameter => (int)parameter.Ranges.Sum(range => range.Count));
 			_oceanSurfHeap = CreateShaderVisibleSrvHeap((ShippedGlobalSlots * FrameCount) + (tableSlots * FrameCount));
 			step = "descriptors";
+			_oceanSurfTableSlots = tableSlots;
 			WriteOceanSurfDescriptors(tableSlots);
+			_oceanSurfTargetsVersion = FrameTargetsVersion;
 			step = "ready";
 			_oceanSurfReady = true;
 			Console.WriteLine($"engine ocean: physical waves <- {Path.GetFileName(path)} ({pass!.ComputeShader}), {OceanSurfEdge}x{OceanSurfEdge} map over a {OceanSurfWindowMetres} m window (Water option -> settings+0xf8, 0x14f8dc270), {OceanSurfEdge / 8}x{OceanSurfEdge / 8} groups of 8x8 (PHYSWAVES_THREAD_GROUPS 8/8), 2 state + 2 normal map(s) ping-ponged by frame slot; root signature from the shipped .fxo ({technique.Parameters.Count} table(s), {tableSlots} descriptor(s) per frame), bindings by reflected name");
@@ -477,6 +481,14 @@ public sealed partial class Dx12Viewer
 			|| _oceanSurfState0 == null || _oceanSurfState1 == null || _oceanSurfNormal0 == null || _oceanSurfNormal1 == null)
 		{
 			return;
+		}
+		if (_oceanSurfTargetsVersion != FrameTargetsVersion)
+		{
+			// A resize recreated the frame depth: the dispatch's cDepthBuffer view (coast / object spawn) is rewritten so the
+			// simulation never reads freed memory (which spawned foam over the whole window).
+			WriteOceanSurfDescriptors(_oceanSurfTableSlots);
+			_oceanSurfTargetsVersion = FrameTargetsVersion;
+			Console.WriteLine($"engine ocean: physical-waves descriptors rewritten after a frame-target resize (version {FrameTargetsVersion})");
 		}
 		ID3D12Resource readState = frame == 0 ? _oceanSurfState0 : _oceanSurfState1;
 		ID3D12Resource readNormal = frame == 0 ? _oceanSurfNormal0 : _oceanSurfNormal1;

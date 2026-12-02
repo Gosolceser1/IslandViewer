@@ -18,6 +18,15 @@ public static partial class Win32Window
 	/// <summary>The shipped <c>.a7tinfo</c> role label of <see cref="CurrentIsland"/> (e.g. <c>Campaign_SA_IzabelBurntIsland</c>), or empty.</summary>
 	public static string CurrentIslandRole => _currentIslandRole;
 
+	/// <summary>
+	/// Title / status-bar tag: the engine group, plus the region only when the group does not already start with it
+	/// (pool and template groups carry the region first).
+	/// </summary>
+	public static string IslandTag =>
+		_currentIslandRegion.Length > 0 && !_currentIslandGroup.StartsWith(_currentIslandRegion, StringComparison.Ordinal)
+			? string.Join(" · ", new[] { _currentIslandGroup, _currentIslandRegion }.Where(part => part.Length > 0))
+			: _currentIslandGroup;
+
 	/// <summary>The shipped region key of <see cref="CurrentIsland"/> (<c>Arctic</c>, <c>Enbesa</c>, ...), or empty.</summary>
 	public static string CurrentIslandRegion => _currentIslandRegion;
 

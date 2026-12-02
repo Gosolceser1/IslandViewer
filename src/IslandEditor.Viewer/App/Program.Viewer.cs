@@ -413,7 +413,26 @@ internal static partial class Program
 		LoadProgress.Begin("tint");
 		using (Log.Time("load.tint"))
 		{
-			tint = options.NoTint ? null : TintAtlas.Build(session.Island, session.Source, terrain, D3D12MaxTextureEdge);
+			// The whole-island rd3d rasters (TintsMap, the page sets' BaseTextureData), read in full; the tint base is the
+			// page lookup's last fallback (sub_141dcf890).
+			terrain.Rasters = TerrainIslandRasters.Read(session.Island, session.Source, session.Profile);
+			DdsImage? tintBase = terrain.Rasters.TintBase?.Image;
+			tint = options.NoTint ? null : TintAtlas.Build(session.Island, session.Source, terrain, D3D12MaxTextureEdge, baseTexture: tintBase);
+			if (tint != null)
+			{
+				// Every coarser tint level as its own atlas: a node the page lookup (sub_141dcfe00) maps to that level samples
+				// it, so every shipped tint page is read in full and drawn where the engine draws it.
+				foreach (int level in TintAtlas.ShippedLevels(session.Source, session.Island.PageFolder).Where(level => level > tint.Level))
+				{
+					if (TintAtlas.Build(session.Island, session.Source, terrain, D3D12MaxTextureEdge, level, tintBase) is { } levelAtlas)
+					{
+						terrain.TintLevelAtlases[level] = levelAtlas;
+					}
+				}
+				Console.WriteLine($"tint     engine page levels (sub_141dcfe00): widths {string.Join("/", EngineTintPageLevel.LevelWidths((int)MathF.Round(terrain.GridWorldX / terrain.UnitScale), terrain.TintPageSize))}; node level -> tint level " +
+					string.Join(", ", Enumerable.Range(0, 12).Select(level => (level, tintLevel: EngineTintPageLevel.ForNode(level, (int)MathF.Round(terrain.GridWorldX / terrain.UnitScale), (int)MathF.Round(terrain.GridWorldZ / terrain.UnitScale), terrain.NodeSize, terrain.TintPageSize))).Select(pair => $"L{pair.level}->{pair.tintLevel}")) +
+					$"; atlases: default level {tint.Level}{string.Concat(terrain.TintLevelAtlases.Select(pair => $", level {pair.Key} {pair.Value.Width}x{pair.Value.Height}"))}");
+			}
 		}
 		LoadProgress.Fraction(1);
 		if (options.DebugViewsPath != null)

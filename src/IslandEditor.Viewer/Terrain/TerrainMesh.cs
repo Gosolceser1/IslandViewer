@@ -191,6 +191,16 @@ public sealed class TerrainMesh
 	public float AtlasWorldX;
 	public float AtlasWorldZ;
 	public int TintPageSize;
+
+	/// <summary>
+	/// The tint atlas of every shipped tint level coarser than the default atlas (<see cref="TintAtlas.Build"/> with that
+	/// level): each is the level's pages plus coarser fill and the base-texture fallback, the set a node mapped to that
+	/// level by <see cref="EngineTintPageLevel.ForNode"/> samples.
+	/// </summary>
+	public SortedDictionary<int, TintAtlas> TintLevelAtlases = [];
+
+	/// <summary>The whole-island rd3d rasters (<c>Terrain/TintsMap</c>, the two page-set <c>BaseTextureData</c>), read in full.</summary>
+	public TerrainIslandRasters? Rasters;
 	/// <summary>The decoded height pages (shipped csSynthesize), for the per-pixel normal pages. Null when none decoded.</summary>
 	public TerrainHeightPages? HeightPages;
 	/// <summary>Profile <c>TerrainNormalMapIntensity</c> (cTrnRenderParams.x, measured live) and <c>TERRAIN_BAKED_TEX_SIZE</c>; 0 = not known, bump off.</summary>
@@ -230,6 +240,9 @@ public sealed class TerrainMesh
 	/// <summary>Shipped <c>Terrain/UnitScale</c> and <c>Terrain/MinMeshLevel</c>.</summary>
 	public float UnitScale;
 	public int MinMeshLevel;
+
+	/// <summary><c>Terrain/UsingSplitImageHeightMaps</c> (island +0xe4); DrawTerrainNode puts it in bit 4 of cTrnChunkLevelParams.</summary>
+	public bool UsingSplitImageHeightMaps;
 	public int CoarseCellCount;
 	public int CoarsePageCount;
 	/// <summary>

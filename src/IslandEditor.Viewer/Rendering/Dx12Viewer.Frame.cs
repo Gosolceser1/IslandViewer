@@ -590,7 +590,7 @@ public sealed partial class Dx12Viewer
 		// water passes (0x10, 3) come after it (0x141c389b0; docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 4).
 		// The sky model is the session's render path (_renderPath.Sky), not whichever pass happened to
 		// initialise; IsReady only says the chosen pass came up (a failed pipeline must not draw).
-		DrawSky(viewProjection);
+		DrawSky(viewProjection, rtv, dsv, aspect);
 
 		// The water surface: the engine's ocean passes (0x10, 3) come after "Sky (after opaque)"
 		// (0x141c389b0, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 4). The pass reads the
@@ -823,11 +823,17 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>The session's sky model, drawn after the opaque pass and before the water; the GPU mark stays inside so the timer order is unchanged.</summary>
-	private void DrawSky(Matrix4x4 viewProjection)
+	private void DrawSky(Matrix4x4 viewProjection, CpuDescriptorHandle rtv, CpuDescriptorHandle dsv, float aspect)
 	{
 		switch (_renderPath.Sky)
 		{
 			case SkyModel.ScatteringGraphs:
+				// The engine's sub_141dc2670: the shipped sky.fx SkyBoxAtmosphere on the engine dome. The viewer's
+				// SkyShader port draws only when the shipped pass could not be created (reported) or ISLAND_SHIPPED_SKY=0.
+				if (DrawShippedSkyBox(rtv, dsv, aspect, viewProjection))
+				{
+					break;
+				}
 				if (_skyPass is { IsReady: true })
 				{
 					Matrix4x4.Invert(viewProjection, out Matrix4x4 inverseViewProjection);
@@ -1130,8 +1136,16 @@ public sealed partial class Dx12Viewer
 			// (omission compare, 2026-11-24), where the frozen warm-up used to converge. 12 frames is the
 			// viewer's own convergence window for the adaptation, not a game value.
 			int convergenceFrames = Math.Min(WarmupFrames, 12);
+			int? diagResize = ViewerSwitches.DiagResizeFrame;
 			for (int warm = 0; warm < WarmupFrames; warm++)
 			{
+				if (diagResize is int resizeAt && (warm == resizeAt || warm == resizeAt + 1))
+				{
+					// DIAGNOSTIC ISLAND_DIAG_RESIZE: the window-resize path, 64 px smaller and back.
+					int width = _width, height = _height;
+					OnResize(warm == resizeAt ? width - 64 : width + 64, warm == resizeAt ? height - 64 : height + 64);
+					Console.WriteLine($"DIAG     resize at warm-up frame {warm}: {width}x{height} -> {_width}x{_height} (ISLAND_DIAG_RESIZE)");
+				}
 				FreezeSceneTime(warm < WarmupFrames - convergenceFrames
 					? instant - ((WarmupFrames - warm) * WarmupStepSeconds)
 					: instant);

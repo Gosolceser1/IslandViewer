@@ -147,6 +147,7 @@ public sealed partial class Dx12Viewer
 			(uint)textureCount,
 			DescriptorHeapFlags.ShaderVisible,
 			0));
+		_props.SrvHeap.Name = $"Dx12Viewer.Props:props SrvHeap x{textureCount}";
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle baseHandle = _props.SrvHeap.GetCPUDescriptorHandleForHeapStart();
 		// The last slots are the colour-grading LUT (t1) and cBlueNoiseTex (t2);
@@ -560,6 +561,7 @@ public sealed partial class Dx12Viewer
 			10, // marker texture + height, two cubes, tint atlas, grit coverage, grit diffuse (root table 7), spec0/spec1/BRDF (root table 2)
 			DescriptorHeapFlags.ShaderVisible,
 			0));
+		_failureSrvHeap.Name = "Dx12Viewer.Props:failure-marker SrvHeap x10";
 		UploadPropTexture(assets.Texture.Rgba, assets.Texture.Width, assets.Texture.Height, _failureSrvHeap.GetCPUDescriptorHandleForHeapStart());
 		uint failureIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		BindPropHeightAndCubes(_failureSrvHeap.GetCPUDescriptorHandleForHeapStart(), failureIncrement, 1);
@@ -1245,9 +1247,9 @@ public sealed partial class Dx12Viewer
 		data[32] = _tintColor.ChromaOffset;
 		data[33] = _tintColor.Gamma;
 		data[34] = _tintColor.Scale;
-		data[35] = _tintTexture != null && _terrain is { AtlasWorldX: > 0f, AtlasWorldZ: > 0f } ? 1f : 0f;
-		data[36] = _terrain is { AtlasWorldX: > 0f } t1 ? 1f / t1.AtlasWorldX : 0f;
-		data[37] = _terrain is { AtlasWorldZ: > 0f } t2 ? 1f / t2.AtlasWorldZ : 0f;
+		data[35] = GlobalTintTexture != null && GlobalTintWorld is { X: > 0f, Y: > 0f } ? 1f : 0f;
+		data[36] = GlobalTintWorld.X > 0f ? 1f / GlobalTintWorld.X : 0f;
+		data[37] = GlobalTintWorld.Y > 0f ? 1f / GlobalTintWorld.Y : 0f;
 		data[38] = 0f;
 		data[39] = 0f;
 		if (shadowEnabled && _shadowProjection is { } shadow)
@@ -1392,9 +1394,9 @@ public sealed partial class Dx12Viewer
 		}
 		CpuDescriptorHandle tint = heapStart;
 		tint.Ptr = UIntPtr.Add(tint.Ptr, (int)(increment * (uint)(slot + 3)));
-		if (_tintTexture != null)
+		if (GlobalTintTexture != null)
 		{
-			_device.CreateSrvNoted(_tintTexture, null, tint);
+			_device.CreateSrvNoted(GlobalTintTexture, null, tint);
 		}
 		else
 		{

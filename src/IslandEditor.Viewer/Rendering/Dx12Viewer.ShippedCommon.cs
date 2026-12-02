@@ -52,8 +52,9 @@ public sealed partial class Dx12Viewer
 		return parts;
 	}
 	/// <summary>One ShaderVisible CBV/SRV/UAV heap of at least one slot: the shipped families' heap rule.</summary>
-	private ID3D12DescriptorHeap CreateShaderVisibleSrvHeap(int slots) =>
-		DescriptorHeapFactory.CreateShaderVisibleSrv(_device, (uint)Math.Max(1, slots));
+	private ID3D12DescriptorHeap CreateShaderVisibleSrvHeap(int slots,
+		[System.Runtime.CompilerServices.CallerFilePath] string file = "", [System.Runtime.CompilerServices.CallerLineNumber] int line = 0) =>
+		DescriptorHeapFactory.CreateShaderVisibleSrv(_device, (uint)Math.Max(1, slots), file, line);
 
 	/// <summary>Reports a family view that had to be bound as null, once per name.</summary>
 	private static void ReportShippedUnbound(HashSet<string> seen, string code, string keyPrefix, string label, string name, string reason)

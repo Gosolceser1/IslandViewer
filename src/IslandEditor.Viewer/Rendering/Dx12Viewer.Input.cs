@@ -74,8 +74,9 @@ public sealed partial class Dx12Viewer
 			last = now;
 			DrainHostInput();
 			DrainInspectorRequests();
-			_camera.Update(deltaSeconds);
+			// The input above moved the goal; the engine's terrain rule refuses a goal before the camera eases toward it.
 			ApplyCameraTerrainConstraint();
+			_camera.Update(deltaSeconds);
 			WaitForFenceValue(_frameFenceValues[frame]);
 			_frameIndex = frame;
 			_presentSlot = frame % D3DImagePresenter.Slots;
@@ -228,8 +229,9 @@ public sealed partial class Dx12Viewer
 			float deltaSeconds = (float)Math.Clamp(now - last, 0.0, 0.1);
 			last = now;
 			DrainInspectorRequests();
-			_camera.Update(deltaSeconds);
+			// The input above moved the goal; the engine's terrain rule refuses a goal before the camera eases toward it.
 			ApplyCameraTerrainConstraint();
+			_camera.Update(deltaSeconds);
 			// The window is the authority on size, not the swapchain. A WM_SIZE that arrives before
 			// Attach (or a DPI/maximise change during the load) leaves the two out of step, and a
 			// swapchain smaller than the client presents the frame into a corner of the window with
@@ -844,7 +846,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>Title bar: island first (what the window is), then preset and the live numbers.</summary>
 	private static string WindowTitle(double fps)
 	{
-		string tag = string.Join(" · ", new[] { Win32Window.CurrentIslandGroup, Win32Window.CurrentIslandRegion }.Where(part => part.Length > 0));
+		string tag = Win32Window.IslandTag;
 		string island = Win32Window.CurrentIsland is { Length: > 0 } name
 			? name + (tag.Length > 0 ? $" [{tag}]" : "") + " — "
 			: "";
@@ -1028,15 +1030,16 @@ public sealed partial class Dx12Viewer
 	private float? _cameraMinTerrainDistance;
 
 	/// <summary>
-	/// Applies the shipped <c>camera.xml</c> <c>MinFromHeight</c>/<c>MinTerrainDistance</c> to the orbit
-	/// camera. The engine's exact raise instruction is not recovered; this uses the shipped values with
-	/// a nearest terrain sample and is printed as a viewer rule.
+	/// The shipped <c>camera.xml</c> <c>MinFromHeight</c>/<c>MinTerrainDistance</c> for the engine's camera terrain rule
+	/// (<see cref="OrbitCamera.EnforceTerrainRule"/>: <c>sub_1413e46c0</c> refuses a step whose eye is too low or too near
+	/// the terrain). The ground is the island's height pages; the engine queries its session height map
+	/// (<c>sub_140288bc0</c> / <c>sub_14116d8e0</c>), which is coarser.
 	/// </summary>
 	internal void SetCameraTerrainConstraint(float minFromHeight, float minTerrainDistance)
 	{
 		_cameraMinFromHeight = minFromHeight;
 		_cameraMinTerrainDistance = minTerrainDistance;
-		Console.WriteLine($"camera   terrain constraint: MinFromHeight {minFromHeight:0.###}, MinTerrainDistance {minTerrainDistance:0.###} from camera.xml applied (eye >= sampled terrain + height; the engine's exact raise path is not recovered, viewer rule)");
+		Console.WriteLine($"camera   terrain rule: MinFromHeight {minFromHeight:0.###}, MinTerrainDistance {minTerrainDistance:0.###} from camera.xml; a step whose eye is below ground + MinFromHeight or whose view ray meets the ground within MinTerrainDistance is refused (sub_1413e46c0 / sub_1413e6020); ISLAND_CAMERA_TERRAIN_CONSTRAINT=0 flies free");
 	}
 
 	private void ApplyCameraTerrainConstraint()
@@ -1046,7 +1049,7 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 		float minTerrainDistance = _cameraMinTerrainDistance ?? 0f;
-		_camera.ConstrainToTerrain(
+		_camera.EnforceTerrainRule(
 			(float x, float z) => pages.TryHeight(x, z, out float height) ? height : null,
 			minFromHeight,
 			minTerrainDistance);

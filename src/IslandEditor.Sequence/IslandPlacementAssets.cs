@@ -439,7 +439,7 @@ public static partial class IslandPlacementAssets
 		Dictionary<string, IslandAssetResolution> resolutions = ResolveVariations(placements, source, assetDocuments);
 		Dictionary<string, PlacementGraphic> graphics = new(StringComparer.OrdinalIgnoreCase);
 		// Absent/malformed transform fields are counted and printed; the engine's own defaults
-		// (Floats.Scale ?? 1, Floats.Quaternion ?? -Direction yaw) are applied only after the
+		// (Floats.Scale ?? 1, Floats.Quaternion ?? the Mesh constructor orientation) are applied only after the
 		// absence is reported, so a missing field cannot look like a real shipped value.
 		int missingScale = 0;
 		int malformedScale = 0;
@@ -576,7 +576,7 @@ public static partial class IslandPlacementAssets
 			}
 			// Engine transform (IslandGameObject.Read / ConfigTransform.Compose):
 			//   World = S(Mesh/Scale) * R(Mesh/Orientation) * T(Position)
-			// with the yaw used only when Mesh/Orientation is absent, and negated
+			// with the Mesh constructor's orientation [0x145e64e78] when Mesh/Orientation is absent (sub_1410640a0, sub_1410663d0)
 			// (Quaternion.CreateFromAxisAngle(UnitY, -Direction)).
 			Vector3 scale;
 			string scaleOrigin = "shipped";
@@ -598,7 +598,17 @@ public static partial class IslandPlacementAssets
 			Quaternion rotation;
 			if (!TryParseQuaternion(placement.Orientation, out rotation))
 			{
-				rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -yaw); // engine fallback
+				// Engine: the Mesh component is constructed with the orientation [0x145e64e78] (sub_1410640a0:
+				// movups xmm0, [rel 0x145e64e78] at 0x141064142 -> [mesh+0x30]); the object reader (sub_141067810) only
+				// replaces it when Orientation is stated, and the render description (sub_1410663d0) always takes mesh +0x30
+				// - Direction is not used for the mesh rotation.
+				if (MeshDefaultOrientation() is not { } meshDefault)
+				{
+					unresolved.Add($"{placement.Guid}: no Orientation and the Mesh constructor default [0x145e64e78] was not read from the exe");
+					Outcome("resolved", "PL-NO-ORIENTATION", "no Orientation; the Mesh constructor default [0x145e64e78] (sub_1410640a0) was not read from the exe");
+					continue;
+				}
+				rotation = meshDefault;
 				if (string.IsNullOrWhiteSpace(placement.Orientation))
 				{
 					missingOrientation++;
@@ -680,10 +690,10 @@ public static partial class IslandPlacementAssets
 		if (missingScale > 0 || malformedScale > 0 || missingOrientation > 0 || malformedOrientation > 0)
 		{
 			// An absent field is expected shipped data: the engine itself applies Floats.Scale ?? 1 and
-			// Floats.Quaternion ?? -Direction yaw. Only a PRESENT value that does not parse is a defect,
+			// the Mesh constructor orientation [0x145e64e78]. Only a PRESENT value that does not parse is a defect,
 			// so the line is a NOTICE and names the malformed placements.
 			Console.WriteLine(
-				$"placement transform: scale missing {missingScale} (engine default 1), scale malformed {malformedScale}, orientation missing {missingOrientation} (engine default -Direction yaw), orientation malformed {malformedOrientation}" +
+				$"placement transform: scale missing {missingScale} (engine default 1), scale malformed {malformedScale}, orientation missing {missingOrientation} (Mesh constructor default [0x145e64e78], sub_1410640a0), orientation malformed {malformedOrientation}" +
 				(malformedTransform.Count == 0 ? "" : $"; malformed placements: {string.Join(", ", malformedTransform.Take(10))}"));
 		}
 		if (collectableSnapped > 0)
@@ -1015,6 +1025,23 @@ public static partial class IslandPlacementAssets
 		.ToArray();
 
 	// GUID, Variation and SkinGuid together select the graphic (sub_140ca60e0), so all three key the resolution cache.
+	/// <summary>
+	/// The Mesh component's constructor orientation (sub_1410640a0 copies the 16 bytes at 0x145e64e78 into mesh +0x30),
+	/// read from Anno1800.exe after checking the instruction; null when it cannot be read.
+	/// </summary>
+	private static Quaternion? MeshDefaultOrientation()
+	{
+		if (!EngineConstant.Is(0x141064142, "0F10052F0DE004", "MeshCtorOrientationLoad"))
+		{
+			return null;
+		}
+		float x = EngineConstant.Float(0x145e64e78, "MeshDefaultOrientation", 0);
+		float y = EngineConstant.Float(0x145e64e78, "MeshDefaultOrientation", 1);
+		float z = EngineConstant.Float(0x145e64e78, "MeshDefaultOrientation", 2);
+		float w = EngineConstant.Float(0x145e64e78, "MeshDefaultOrientation", 3);
+		return float.IsNaN(x) || float.IsNaN(y) || float.IsNaN(z) || float.IsNaN(w) ? null : new Quaternion(x, y, z, w);
+	}
+
 	private static string Key(AreaObjectPlacement placement) => placement.Guid + "|" + placement.Variation + "|" + string.Join(",", placement.SkinGuids);
 
 	/// <summary>True when the resolved record names the shipped waterfall effect family.</summary>

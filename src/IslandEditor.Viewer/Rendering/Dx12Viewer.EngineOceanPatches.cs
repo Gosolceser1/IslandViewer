@@ -41,8 +41,15 @@ public sealed partial class Dx12Viewer
 	private readonly List<OceanLeafPatch> _oceanPatches = new();
 	private readonly List<OceanNode> _oceanNodes = new();
 	private int _oceanLevels;
-	// Index sets of sub_141ec29b0: [level * 81 + ((L*3 + R)*3 + B)*3 + T] -> (start, count) in the index buffer.
-	private (int Start, int Count)[] _oceanSetRanges = [];
+	/// <summary>
+	/// One index set of <c>sub_141ec29b0</c> (entry {vcount, strip prims, strip start, vcount, list tris, list start}): the inner
+	/// triangle strip, drawn with technique 0 <c>WaterFFT_TriStrip</c>, and the stitched edge list, drawn with technique 1
+	/// <c>WaterFFT_TriList</c> (<c>sub_141d1a460</c> calls the leaf walker <c>sub_141d1aa10</c> with 0, then with 1).
+	/// </summary>
+	private readonly record struct OceanIndexSet(int StripStart, int StripCount, int ListStart, int ListCount);
+
+	// Index sets of sub_141ec29b0: [level * 81 + ((L*3 + R)*3 + B)*3 + T].
+	private OceanIndexSet[] _oceanSetRanges = [];
 	private int _oceanPatchesSkipped;
 	private int _oceanPatchesCulled;
 	private int _oceanPatchesLand;
@@ -56,13 +63,14 @@ public sealed partial class Dx12Viewer
 	/// edge divisors a (left, -x), b (right, +x), c (bottom, -z), d (top, +z) each in {cL, cL/2, cL/4} (code 0, 1, 2):
 	/// an inner triangle strip over [a!=cL, c!=cL] .. [b!=cL ? cL-1 : cL, d!=cL ? cL-1 : cL] (<c>sub_141ec6cb0</c>) and an
 	/// edge triangle list over the full [0,0]..[cL,cL] with the stitched edges (<c>sub_141ec6530</c>). Indices address the
-	/// full (cells+1)^2 vertex grid. The strip is expanded to the same triangles as a list (the list technique is drawn).
+	/// full (cells+1)^2 vertex grid. The strip is kept as a strip (drawn with the strip technique, whose sbWaterFFT culls back
+	/// faces) and the edges as a list (the list technique, sbWaterFFTNoCull), as the engine draws them.
 	/// </summary>
-	private static List<uint> BuildOceanIndexSets(int cells, int levels, out (int Start, int Count)[] ranges)
+	private static List<uint> BuildOceanIndexSets(int cells, int levels, out OceanIndexSet[] ranges)
 	{
 		List<uint> all = new();
 		int setLevels = Math.Max(1, levels - 1);
-		ranges = new (int, int)[setLevels * 81];
+		ranges = new OceanIndexSet[setLevels * 81];
 		int stride = cells + 1;
 		for (int level = 0; level < setLevels; level++)
 		{
@@ -73,17 +81,15 @@ public sealed partial class Dx12Viewer
 			for (int d = 0; d < 3; d++)
 			{
 				int va = cl >> a, vb = cl >> b, vc = cl >> c, vd = cl >> d;
-				int start = all.Count;
+				int stripStart = all.Count;
 				// sub_141ec6cb0: rect {x0, y0, x1, y1}
 				int x0 = va != cl ? 1 : 0, y0 = vc != cl ? 1 : 0;
 				int x1 = vb != cl ? cl - 1 : cl, y1 = vd != cl ? cl - 1 : cl;
 				List<int> strip = Strip(x0, y0, x1, y1, stride);
-				for (int i = 0; i + 2 < strip.Count; i++)
-				{
-					all.Add((uint)strip[i]); all.Add((uint)strip[i + 1]); all.Add((uint)strip[i + 2]);
-				}
+				all.AddRange(strip.Select(index => (uint)index));
+				int listStart = all.Count;
 				Edges(all, a == 0 ? 0 : va, b == 0 ? 0 : vb, c == 0 ? 0 : vc, d == 0 ? 0 : vd, cl, stride);
-				ranges[(level * 81) + (((((a * 3) + b) * 3) + c) * 3) + d] = (start, all.Count - start);
+				ranges[(level * 81) + (((((a * 3) + b) * 3) + c) * 3) + d] = new OceanIndexSet(stripStart, listStart - stripStart, listStart, all.Count - listStart);
 			}
 		}
 		return all;

@@ -172,8 +172,6 @@ src/IslandEditor.Rendering/Passes/SkyCubeDds.cs	25	NONE	Bc3BlockBytes	16
 src/IslandEditor.Rendering/Passes/SkyCubeDds.cs	28	NONE	CubeFaces	6	
 src/IslandEditor.Rendering/Passes/SkyFrameConstants.cs	12	NONE	SkyFrameFloats	84	
 src/IslandEditor.Rendering/Passes/SkySphereMesh.cs	18	SHADER	FloatsPerVertex	4	sky.fx:22
-src/IslandEditor.Rendering/Passes/SkySphereMesh.cs	21	VIEWER	Segments	48	viewer choice
-src/IslandEditor.Rendering/Passes/SkySphereMesh.cs	24	VIEWER	Rings	24	viewer choice
 src/IslandEditor.Sequence/EditorLevel.cs	88	NONE	ExtentTolerance	1e-3f	
 src/IslandEditor.Sequence/FeedbackActors.cs	34	NONE	ShowObjectElement	6	
 src/IslandEditor.Sequence/GameArchiveFiles.cs	21	NONE	ProgressInterval	500	
@@ -533,8 +531,6 @@ src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	73	SHADER	Pr
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	80	EXE	ObjectQualityFactors	[3.0f, 2.5f, 1.8f, 1.4f, 1.0f]	0x14f8daa5b
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedPropGenerate.cs	559	VIEWER	ChunksPerSubmit	256	Viewer rule
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedSimplePbr.cs	89	NONE	FamilyMaterialBytes	256	
-src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedSkyCube.cs	40	EXE	SkyCubeEdge	0x40	sub_14
-src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedSkyCube.cs	41	NONE	SkyCubeMips	3	
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainBake.cs	45	VIEWER	ShippedBakeProbeNodes	4	diagnostic
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainBake.cs	48	SHADER	ShippedBakeConstantBytes	256	RDEF
 src/IslandEditor.Viewer/Rendering/Dx12Viewer.ShippedTerrainBake.cs	71	NONE	ShippedMaterialMips	4	

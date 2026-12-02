@@ -1079,6 +1079,7 @@ public sealed partial class Dx12Viewer : IDisposable
 			CreateGeometry(terrain);
 			stage = InitStage(stage, "tint");
 			CreateTintTexture(tint);
+			CreateTerrainTintMapTexture(terrain);
 			CreateAlbedoTexture(terrain);
 			CreatePageNormals(terrain);
 			CreateBakePool(terrain);
@@ -1424,6 +1425,13 @@ public sealed partial class Dx12Viewer : IDisposable
 	}
 
 	/// <summary>Recreates the size-dependent resources after a window resize (WM_SIZE).</summary>
+	/// <summary>
+	/// Bumped by <see cref="OnResize"/> after the frame depth, the depth copy and its sample-0 copy are recreated. Tables
+	/// that hold views of them and are not rewritten every frame (engine ocean surface, physical-waves dispatch) rewrite
+	/// when their recorded version differs; the GPU is idle at that point because the resize waited for it.
+	/// </summary>
+	private int FrameTargetsVersion { get; set; }
+
 	public void OnResize(int width, int height)
 	{
 		if (_swapChain == null || width <= 0 || height <= 0 || (width == _width && height == _height))
@@ -1446,6 +1454,9 @@ public sealed partial class Dx12Viewer : IDisposable
 		_device.CreateDepthStencilView(_depth, new DepthStencilViewDescription { Format = FrameDepthFormat, ViewDimension = _msaaSamples > 1 ? DepthStencilViewDimension.Texture2DMultisampled : DepthStencilViewDimension.Texture2D }, _dsvHeap.GetCPUDescriptorHandleForHeapStart());
 		CreateDepthSrv();
 		CreateDepthCopy();
+		// Every descriptor written for the frame depth, its copy or the sample-0 copy now points at a destroyed resource;
+		// table owners compare this version before drawing and rewrite (FrameTargetsVersion).
+		FrameTargetsVersion++;
 		// The scene colour target and the three half-res bright targets follow the frame size
 		// (default.pfx:1-3 declares them at 0.5 x 0.5); their views are rewritten on the same
 		// descriptor handles, so nothing else has to be rebound.

@@ -125,10 +125,19 @@ internal sealed class SessionDayTime
 		}
 		if (_mapsOfIsland.TryGetValue(island, out HashSet<string>? maps) && maps.Count > 0)
 		{
-			string map = maps.OrderBy(m => m, StringComparer.OrdinalIgnoreCase).First();
-			string mapRegion = MapRegion(map) ?? "TemplateRegion NOT FOUND";
-			string file = map[(map.LastIndexOf('/') + 1)..];
-			return maps.Count == 1 ? $"{mapRegion} · template {file}" : $"{mapRegion} · template {file} (+{maps.Count - 1})";
+			// Every placing template, by file name (so a base map sorts before its _dlc12enlarged variant); the regions
+			// of all of them. Two names are shown, the rest counted.
+			string[] files = maps.Select(m => m[(m.LastIndexOf('/') + 1)..]).Distinct(StringComparer.OrdinalIgnoreCase)
+				.OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToArray();
+			string regions = string.Join(" / ", maps.Select(m => MapRegion(m) ?? "TemplateRegion NOT FOUND").Distinct(StringComparer.Ordinal)
+				.OrderBy(r => r, StringComparer.Ordinal));
+			string shown = string.Join(", ", files.Take(2));
+			return files.Length switch
+			{
+				1 => $"{regions} · template {shown}",
+				2 => $"{regions} · templates {shown}",
+				_ => $"{regions} · templates {shown} +{files.Length - 2} more",
+			};
 		}
 		return "no RandomIsland asset and no session template";
 	}

@@ -27,6 +27,7 @@ public sealed class AssetMeshVisibility
 	public const string PropertiesFile = AssetFolder + "properties.xml";
 
 	private readonly Dictionary<string, (bool? EditorOnly, bool? Initial)> _templates;
+	private readonly Dictionary<string, HashSet<string>> _templateProperties = new(StringComparer.Ordinal);
 	private readonly bool? _defaultEditorOnly;
 	private readonly bool? _defaultInitial;
 
@@ -44,10 +45,11 @@ public sealed class AssetMeshVisibility
 	public static AssetMeshVisibility Read(IGameDataSource source)
 	{
 		Dictionary<string, (bool?, bool?)> templates = new(StringComparer.Ordinal);
+		Dictionary<string, HashSet<string>> templateProperties = new(StringComparer.Ordinal);
 		if (source.TryFind(TemplatesFile, out _))
 		{
 			using MemoryStream stream = new(source.Read(TemplatesFile), writable: false);
-			ReadTemplates(stream, templates);
+			ReadTemplates(stream, templates, templateProperties);
 		}
 		else
 		{
@@ -64,7 +66,12 @@ public sealed class AssetMeshVisibility
 		{
 			Console.WriteLine($"NOT FOUND  {PropertiesFile}: property Mesh visibility defaults are not applied");
 		}
-		return new AssetMeshVisibility(templates, editorOnly, initial);
+		AssetMeshVisibility result = new(templates, editorOnly, initial);
+		foreach ((string template, HashSet<string> properties) in templateProperties)
+		{
+			result._templateProperties[template] = properties;
+		}
+		return result;
 	}
 
 	/// <summary>
@@ -102,10 +109,19 @@ public sealed class AssetMeshVisibility
 	});
 
 	/// <summary><c>Template/Name</c> and <c>Template/Properties/Mesh/{OnlyVisibleInEditor,InitialVisibility}</c>.</summary>
-	private static void ReadTemplates(Stream stream, Dictionary<string, (bool?, bool?)> templates)
+	/// <summary>
+	/// Whether an asset carries the property <paramref name="property"/>: its own <c>Values</c> child, or its template's
+	/// <c>Properties</c> child in <c>templates.xml</c> (an asset has every property its template declares).
+	/// </summary>
+	public bool HasProperty(string? template, IReadOnlyList<string> assetSections, string property) =>
+		assetSections.Contains(property, StringComparer.Ordinal)
+		|| (template != null && _templateProperties.TryGetValue(template, out HashSet<string>? properties) && properties.Contains(property));
+
+	private static void ReadTemplates(Stream stream, Dictionary<string, (bool?, bool?)> templates, Dictionary<string, HashSet<string>> templateProperties)
 	{
 		using XmlReader reader = Open(stream);
 		List<string> path = [];
+		HashSet<string> properties = new(StringComparer.Ordinal);
 		string? name = null;
 		bool? editorOnly = null;
 		bool? initial = null;
@@ -118,6 +134,11 @@ public sealed class AssetMeshVisibility
 					name = null;
 					editorOnly = null;
 					initial = null;
+					properties = new HashSet<string>(StringComparer.Ordinal);
+				}
+				else if (path.Count >= 2 && path[^1] == "Properties" && path[^2] == "Template")
+				{
+					properties.Add(reader.LocalName);
 				}
 				if (!reader.IsEmptyElement)
 				{
@@ -129,6 +150,10 @@ public sealed class AssetMeshVisibility
 				if (reader.LocalName == "Template" && name != null && (editorOnly != null || initial != null))
 				{
 					templates[name] = (editorOnly, initial);
+				}
+				if (reader.LocalName == "Template" && name != null && properties.Count > 0)
+				{
+					templateProperties[name] = properties;
 				}
 				if (path.Count > 0)
 				{

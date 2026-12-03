@@ -35,10 +35,10 @@ internal static class IslandPicker
 	private const uint SwpNoSize = 0x0001, SwpNoZOrder = 0x0004;
 
 	/// <summary>One table row: the catalog entry plus the columns derived from it.</summary>
-	private sealed record Row(IslandCatalog.Entry Entry, string Name, string Folder, string Region, string Role, string Size, string Grid, int SizeX);
+	private sealed record Row(IslandCatalog.Entry Entry, string Name, string Folder, string Region, string Role, string Size, string Grid, int SizeX, string Versions);
 
-	/// <summary>The shipped data folder and session that group an island (same rule as File &gt; Open Island).</summary>
-	private static string Folder(IslandCatalog.Entry entry) => IslandCatalog.GroupOf(entry);
+	/// <summary>The engine's group of an island (same as File &gt; Open Island): see <see cref="IslandRoleIndex.Group"/>.</summary>
+	private static string Folder(IslandCatalog.Entry entry) => IslandRoleIndex.Group(entry);
 
 	private static SolidColorBrush Brush(int rgb) => new(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
 
@@ -48,7 +48,7 @@ internal static class IslandPicker
 		Row[] all = entries
 			.Where(entry => !entry.InfoPath.Contains("/_benchmark/", StringComparison.OrdinalIgnoreCase))
 			.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-			.Select(e => new Row(e, e.Name, Folder(e), IslandRoleIndex.Region(e), IslandRoleIndex.Text(e), $"{e.MapSizeX} x {e.MapSizeY}", $"{e.ActiveGridX} x {e.ActiveGridY}", e.MapSizeX))
+			.Select(e => new Row(e, e.Name, Folder(e), IslandRoleIndex.Region(e), IslandRoleIndex.Text(e), $"{e.MapSizeX} x {e.MapSizeY}", $"{e.ActiveGridX} x {e.ActiveGridY}", e.MapSizeX, VersionText(e)))
 			.ToArray();
 		int[] sizes = all.Select(r => r.SizeX).Distinct().OrderBy(x => x).ToArray();
 		IslandCatalog.Entry? chosen = null;
@@ -119,9 +119,10 @@ internal static class IslandPicker
 
 		GridView columns = new();
 		columns.Columns.Add(new GridViewColumn { Header = "Island", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Name)), Width = 300 });
-		columns.Columns.Add(new GridViewColumn { Header = "Data folder / session", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Folder)), Width = 190 });
+		columns.Columns.Add(new GridViewColumn { Header = "Engine group (region · size class · type, or template)", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Folder)), Width = 190 });
 		columns.Columns.Add(new GridViewColumn { Header = "Region (shipped)", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Region)), Width = 150 });
 		columns.Columns.Add(new GridViewColumn { Header = "Campaign role (shipped template label)", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Role)), Width = 260 });
+		columns.Columns.Add(new GridViewColumn { Header = "Versions (RandomIsland IslandBaseName)", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Versions)), Width = 260 });
 		columns.Columns.Add(new GridViewColumn { Header = "World size", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Size)), Width = 100 });
 		columns.Columns.Add(new GridViewColumn { Header = "Active grid", DisplayMemberBinding = new System.Windows.Data.Binding(nameof(Row.Grid)), Width = 100 });
 		Style header = new(typeof(GridViewColumnHeader));
@@ -275,5 +276,15 @@ internal static class IslandPicker
 		int y = work.Top + Math.Max(0, (work.Bottom - work.Top - height) / 2);
 		SetWindowPos(hwnd, nint.Zero, x, y, 0, 0, SwpNoSize | SwpNoZOrder);
 		Console.WriteLine($"island   chooser: window {width}x{height} at {x},{y} inside the work area {work.Left},{work.Top}..{work.Right},{work.Bottom}");
+	}
+
+	/// <summary>The other shipped versions of an island (asset names), or empty when no RandomIsland asset links one.</summary>
+	private static string VersionText(IslandCatalog.Entry entry)
+	{
+		IReadOnlyList<SessionDayTime.IslandVersion> versions = IslandRoleIndex.Versions(entry);
+		string own = entry.ContainerPath.Replace('\\', '/');
+		return string.Join(", ", versions
+			.Where(version => !string.Equals(version.Path, own, StringComparison.OrdinalIgnoreCase))
+			.Select(version => version.AssetName));
 	}
 }

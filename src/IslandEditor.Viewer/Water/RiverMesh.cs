@@ -70,7 +70,7 @@ public readonly record struct RiverStrip(string? Guid, int FirstVertex, int Vert
 /// <para>
 /// The point's normal/tangent/bitangent bytes are not recovered from the capture (the audit says so),
 /// so the ribbon carries no normal; the shader uses the wave normal. <c>u0</c> (three flow speeds) is
-/// carried on the knot and not used here: the flow field is built by <see cref="RiverFlowMap"/>.
+/// carried on the knot and not used here: the flow field is built on the GPU by the shipped water_cluster_flow.fx (Dx12Viewer.ShippedInlandWater).
 /// </para>
 /// </summary>
 public sealed record RiverMesh(
@@ -139,7 +139,8 @@ public sealed record RiverMesh(
 	/// document whose value IS this colour — it is not a viewer stand-in. Bytes/255, no sRGB decode,
 	/// like every other <c>WaterColor</c>. 4 of the 6 shipped 1800 lakes carry no colour.
 	/// </summary>
-	public const int DefaultWaterColorArgb = unchecked((int)0xFF0A5596);
+	/// Read from Anno1800.exe (the serializer immediates, <see cref="InlandWaterDefaults"/>); null when the exe is not served.
+	public static int? DefaultWaterColorArgb(bool lake) => lake ? IslandEditor.Viewer.Water.InlandWaterDefaults.LakeColorArgb : IslandEditor.Viewer.Water.InlandWaterDefaults.RiverColorArgb;
 
 	/// <summary>
 	/// Diagnostic (<c>ISLAND_RIVER_CHORD=1</c>): build the ribbon as two vertices per knot — the chord
@@ -225,7 +226,7 @@ public sealed record RiverMesh(
 			int? argb = spline.WaterColorArgb;
 			if (argb is null && game == GameId.Anno1800)
 			{
-				argb = DefaultWaterColorArgb;
+				argb = DefaultWaterColorArgb(spline.Kind == "Lake");
 				defaultedWaterColor++;
 			}
 			if (argb is not { } argbValue)
@@ -278,7 +279,7 @@ public sealed record RiverMesh(
 			// the CPropertyLake serializer FUN_14105e000 writes the same RenderFlags 3 / WaterColor 0xff0a5596,
 			// catalog §29/§30),
 			// matching the 24 captured rivers; it drives the start/end fade only (water_inland_water.fx:630-638).
-			int flags = spline.RenderFlags ?? 3;
+			int flags = spline.RenderFlags ?? (spline.Kind == "Lake" ? IslandEditor.Viewer.Water.InlandWaterDefaults.LakeRenderFlags : IslandEditor.Viewer.Water.InlandWaterDefaults.RiverRenderFlags) ?? 0; // serializer defaults read from the exe
 			if (spline.Kind == "Lake")
 			{
 				// CONFIRMED lake rule (Claude session 2026-11-15: 14 lakes, 9 islands, 2 frames

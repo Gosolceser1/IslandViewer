@@ -19,7 +19,7 @@ public static class GeneratedPropPlacement
 	public const int SkippedGroundType = 1;
 
 	/// <summary>Free-cell share a footprint needs: <c>141f03659 COMISS XMM11,XMM1</c>, XMM11 = [0x14550d644] = 0.33.</summary>
-	public const float MinFreeShare = 0.33f;
+	public static float MinFreeShare => IslandEditor.Core.Games.EngineConstant.Float(0x14550d644, "GeneratedPropMinFreeShare");
 
 	/// <summary>One generated record as the GPU writes it (<c>prop_generate.fx</c> <c>GeneratedProp</c>).</summary>
 	public readonly record struct Record(uint Type, Vector3 Position, uint MaterialSlot);

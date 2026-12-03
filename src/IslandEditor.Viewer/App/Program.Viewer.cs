@@ -86,12 +86,15 @@ internal static partial class Program
 					$"quality  preset {preset.Name}: {unapplied.Length} row(s) this build does not act on, so a Custom preset cannot be represented exactly: {string.Join("; ", unapplied)}");
 			}
 		}
-		// constants: 141e68376/141e68393, inv = 1 / (gamma - 1 + 2.2), cGammaAdjust = inv * 2.2 (ANNO1800-CBPERFRAME-FILL.md section 3).
-		double gamma = EngineIni.Load(EngineIni.DefaultPath)?.Gamma ?? 1.0;
-		Dx12Viewer.GammaAdjust = (float)(2.2 / (gamma - 1.0 + 2.2));
-		Log.Info("quality.gamma", $"quality  gamma {gamma:0.###} from engine.ini gives cGammaAdjust {Dx12Viewer.GammaAdjust:0.####}");
+		// 0x141e6835c-0x141e68393 (sub_141e678a0): cInvGammaAdjusted (cbPerFrame+0x19c) = one / (gamma - one + g22),
+		// cGammaAdjust (+0x1a0) = that * g22, with one = [0x14550d868] and g22 = [0x14550da78]; gamma = [0x1462bc5e0]+0x34.
+		// The constants are read when first used (the exe opens with the island load).
+		Dx12Viewer.Gamma = EngineIni.Load(EngineIni.DefaultPath)?.Gamma;
+		Log.Info("quality.gamma", $"quality  gamma {(Dx12Viewer.Gamma is { } g ? g.ToString("0.###", CultureInfo.InvariantCulture) : "absent (engine default 1.0 at 0x14550d868)")} from engine.ini -> cInvGammaAdjusted / cGammaAdjust by 0x141e6835c-0x141e68393");
 		TextureQuality.Apply(options.TextureTier ?? preset?.Texture); // before the island load decodes any texture
 		TerrainQuality.Apply(options.TerrainTier ?? preset?.Terrain);
+		IslandStage.Current = options.Stage; // before the placements resolve: decides which objects the game hides are drawn
+		Log.Info("island.stage", $"island   stage '{IslandStage.CurrentLabel}' (--stage {IslandStage.Value(IslandStage.Current)}; Options > Island stage)");
 		AntiAliasing.Requested = options.MsaaSamples ?? iniSamples;
 		// A run with nobody at the screen has no loading window: the interactive viewer is the only
 		// caller that shows one. DPI awareness is already set in Main, before the launch picker.
@@ -121,11 +124,27 @@ internal static partial class Program
 				{
 					// Island index + island documents; a named stage so reader changes are measured on
 					// one log line (report.md / run summary "load.session").
-					using (Log.Time("load.session"))
+					// File > Open Island switches in place: the renderer returns with a pending island, the same
+					// archives resolve it, and the same window shows it (Win32Window.TakePendingIsland).
+					Options current = options;
+					while (true)
 					{
-						session.Resolve(options.Island);
+						using (Log.Time("load.session"))
+						{
+							session.Resolve(current.Island);
+						}
+						int exit = RunSession(session, current, gameFolder, defaultedGame);
+						if (Win32Window.TakePendingIsland() is not { } next)
+						{
+							return exit;
+						}
+						Console.WriteLine($"island   switching in place to {next} (same process and window, new renderer and device)");
+						current = current with { Island = next };
+						if (interactive)
+						{
+							LoadingScreen.Show(session.Source, session.Profile);
+						}
 					}
-					return RunSession(session, options, gameFolder, defaultedGame);
 				}
 				finally
 				{
@@ -205,6 +224,7 @@ internal static partial class Program
 
 	private static int DumpProps(ViewerSession session)
 	{
+		Provenance.ViewedIsland = session.Island.BundlePath; // the island Object Info names as the source of placement/spline rows
 		IslandScene scene = IslandSceneLoader.Load(session.Profile, session.Source, session.Island.BundlePath);
 		IslandDataCoverage.Report(scene);
 		PropScene dumpScene = PropScene.Load(scene, session.Source, session.Profile);
@@ -287,6 +307,7 @@ internal static partial class Program
 	private static int DebugDump(ViewerSession session, string gameFolder, string directory)
 	{
 		Directory.CreateDirectory(directory);
+		Provenance.ViewedIsland = session.Island.BundlePath; // the island Object Info names as the source of placement/spline rows
 		IslandScene scene = IslandSceneLoader.Load(session.Profile, session.Source, session.Island.BundlePath);
 		(int resolved, int notDrawable, int missing, int unresolved, int bad, int tilted, SortedDictionary<string, int> groups, List<string> missingPaths) =
 			PlacementCsv.Write(scene, session.Source, session.Profile, session.Island.Name, directory);
@@ -395,7 +416,26 @@ internal static partial class Program
 		LoadProgress.Begin("tint");
 		using (Log.Time("load.tint"))
 		{
-			tint = options.NoTint ? null : TintAtlas.Build(session.Island, session.Source, terrain, D3D12MaxTextureEdge);
+			// The whole-island rd3d rasters (TintsMap, the page sets' BaseTextureData), read in full; the tint base is the
+			// page lookup's last fallback (sub_141dcf890).
+			terrain.Rasters = TerrainIslandRasters.Read(session.Island, session.Source, session.Profile);
+			DdsImage? tintBase = terrain.Rasters.TintBase?.Image;
+			tint = options.NoTint ? null : TintAtlas.Build(session.Island, session.Source, terrain, D3D12MaxTextureEdge, baseTexture: tintBase);
+			if (tint != null)
+			{
+				// Every coarser tint level as its own atlas: a node the page lookup (sub_141dcfe00) maps to that level samples
+				// it, so every shipped tint page is read in full and drawn where the engine draws it.
+				foreach (int level in TintAtlas.ShippedLevels(session.Source, session.Island.PageFolder).Where(level => level > tint.Level))
+				{
+					if (TintAtlas.Build(session.Island, session.Source, terrain, D3D12MaxTextureEdge, level, tintBase) is { } levelAtlas)
+					{
+						terrain.TintLevelAtlases[level] = levelAtlas;
+					}
+				}
+				Console.WriteLine($"tint     engine page levels (sub_141dcfe00): widths {string.Join("/", EngineTintPageLevel.LevelWidths((int)MathF.Round(terrain.GridWorldX / terrain.UnitScale), terrain.TintPageSize))}; node level -> tint level " +
+					string.Join(", ", Enumerable.Range(0, 12).Select(level => (level, tintLevel: EngineTintPageLevel.ForNode(level, (int)MathF.Round(terrain.GridWorldX / terrain.UnitScale), (int)MathF.Round(terrain.GridWorldZ / terrain.UnitScale), terrain.NodeSize, terrain.TintPageSize))).Select(pair => $"L{pair.level}->{pair.tintLevel}")) +
+					$"; atlases: default level {tint.Level}{string.Concat(terrain.TintLevelAtlases.Select(pair => $", level {pair.Key} {pair.Value.Width}x{pair.Value.Height}"))}");
+			}
 		}
 		LoadProgress.Fraction(1);
 		if (options.DebugViewsPath != null)

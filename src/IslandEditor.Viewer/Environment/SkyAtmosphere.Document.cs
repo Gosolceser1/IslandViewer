@@ -94,6 +94,7 @@ internal sealed partial class SkyAtmosphere
 	/// </summary>
 	internal static LightingGraph? Graph(string text, string element, string? next)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "SkyAtmosphere");
 		int start = text.IndexOf("<" + element + ">", StringComparison.Ordinal);
 		if (start < 0)
 		{
@@ -117,6 +118,7 @@ internal sealed partial class SkyAtmosphere
 
 	internal static float? Number(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "SkyAtmosphere");
 		Match match = Regex.Match(text, "<" + Regex.Escape(element) + ">([^<]*)</>", RegexOptions.CultureInvariant);
 		if (!match.Success || !float.TryParse(match.Groups[1].Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
 		{
@@ -127,6 +129,7 @@ internal sealed partial class SkyAtmosphere
 
 	internal static Vector3? Rgb(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "SkyAtmosphere");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + @">\s*<r>([^<]*)</>\s*<g>([^<]*)</>\s*<b>([^<]*)</>",

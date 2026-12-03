@@ -74,8 +74,9 @@ public sealed partial class Dx12Viewer
 			last = now;
 			DrainHostInput();
 			DrainInspectorRequests();
-			_camera.Update(deltaSeconds);
+			// The input above moved the goal; the engine's terrain rule refuses a goal before the camera eases toward it.
 			ApplyCameraTerrainConstraint();
+			_camera.Update(deltaSeconds);
 			WaitForFenceValue(_frameFenceValues[frame]);
 			_frameIndex = frame;
 			_presentSlot = frame % D3DImagePresenter.Slots;
@@ -228,8 +229,9 @@ public sealed partial class Dx12Viewer
 			float deltaSeconds = (float)Math.Clamp(now - last, 0.0, 0.1);
 			last = now;
 			DrainInspectorRequests();
-			_camera.Update(deltaSeconds);
+			// The input above moved the goal; the engine's terrain rule refuses a goal before the camera eases toward it.
 			ApplyCameraTerrainConstraint();
+			_camera.Update(deltaSeconds);
 			// The window is the authority on size, not the swapchain. A WM_SIZE that arrives before
 			// Attach (or a DPI/maximise change during the load) leaves the two out of step, and a
 			// swapchain smaller than the client presents the frame into a corner of the window with
@@ -354,7 +356,10 @@ public sealed partial class Dx12Viewer
 		}
 		described = AppendRenderState(described, index);
 		described = AppendGround(described, instance);
-		PublishSelection(ObjectInspector.WithLog(described, _propScene, index, DebugLog.Snapshot()));
+		// Everything the object comes with, from its own declared documents, judged by this run's trace.
+		string root = _propScene.Models[instance.FileIndex].DescriptorPath ?? _propScene.Models[instance.FileIndex].DeclaredPath;
+		described = LiveTrace.AppendDependencies(described, root, _textureReader);
+		PublishSelection(Provenance.Tag(LiveTrace.Append(described)));
 	}
 
 	/// <summary>
@@ -394,7 +399,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>
 	/// GROUND: the terrain the viewer built under the object (a vertical ray through the same terrain mesh a click
 	/// picks), the object's height above it and the instance's AdaptTerrainHeight flag. The ray starts at the higher of
-	/// the object and the camera (viewer rule: no typed height). Tint/material at the point: NOT FOUND here.
+	/// the object and the camera (viewer rule: no typed height). The material cell and grit/cliff coverage at the point are sampled from the loaded MaterialIDs2 / coverage maps.
 	/// </summary>
 	private IReadOnlyList<InfoEntry> AppendGround(IReadOnlyList<InfoEntry> entries, IslandPropInstance instance)
 	{
@@ -404,14 +409,19 @@ public sealed partial class Dx12Viewer
 		if (TryPickTerrain(origin, -Vector3.UnitY, out float distance))
 		{
 			float ground = origin.Y - distance;
-			result.Add(InfoEntry.Field("terrain height", FormattableString.Invariant($"{ground:0.###}   object {at.Y:0.###}   above ground {at.Y - ground:0.###}")));
+			result.Add(InfoEntry.Derived("terrain height", FormattableString.Invariant($"{ground:0.###}   object {at.Y:0.###}   above ground {at.Y - ground:0.###}"), "downward ray against the built terrain mesh"));
 		}
 		else
 		{
 			result.Add(new InfoEntry(InfoLineKind.Note, "terrain height", "no built terrain under the object (ray from above missed)", "frame"));
 		}
-		result.Add(InfoEntry.Field("adapt terrain height", instance.AdaptTerrainHeight ? "yes" : "no"));
-		result.Add(new InfoEntry(InfoLineKind.Note, "tint / material", "NOT FOUND: the inspector does not sample the material map or tint at this point", "reader"));
+		result.Add(InfoEntry.Island("adapt terrain height", instance.AdaptTerrainHeight ? "yes" : "no", "the placement's AdaptTerrainHeight"));
+		if (_terrain is { } terrain)
+		{
+			bool inside = at.X >= 0f && at.Z >= 0f && at.X < terrain.GridWorldX && at.Z < terrain.GridWorldZ;
+			AppendTerrainMaterial(result, terrain, at, inside);
+			AppendTerrainCoverage(result, terrain, at, inside);
+		}
 		return result;
 	}
 
@@ -500,7 +510,7 @@ public sealed partial class Dx12Viewer
 			Vector3 point = origin + direction * terrainDistance;
 			_statusSelection = $"terrain {point.X:0}, {point.Z:0}";
 			Console.WriteLine($"select   terrain ({point.X:0.##}, {point.Y:0.##}, {point.Z:0.##})");
-			PublishSelection(ObjectInspector.DescribeTerrainEntries(point));
+			PublishSelection(DescribeTerrainPoint(point));
 		}
 	}
 
@@ -538,7 +548,7 @@ public sealed partial class Dx12Viewer
 	/// not, otherwise holding F1/F11/V flips the state on every repeat and the panel flickers.</param>
 	public void OnKeyDown(int key, bool repeat = false)
 	{
-		bool isToggle = key is 0x7A or 0x56 or 0x70 or 0x71 or 0x72 or 0x73 or 0x74 or 0x75 or 0x76 or 0x77 or 0x20 or 0x43 or 0x52 or 0x4C or 0x4F or 0xBF or (>= 0x31 and <= 0x36);
+		bool isToggle = key is 0x7A or 0x56 or 0x70 or 0x71 or 0x72 or 0x73 or 0x74 or 0x75 or 0x76 or 0x77 or 0x78 or 0x20 or 0x43 or 0x52 or 0x4C or 0x4F or 0xBF or (>= 0x31 and <= 0x36);
 		if (repeat && isToggle)
 		{
 			return;
@@ -836,7 +846,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>Title bar: island first (what the window is), then preset and the live numbers.</summary>
 	private static string WindowTitle(double fps)
 	{
-		string tag = string.Join(" · ", new[] { Win32Window.CurrentIslandGroup, Win32Window.CurrentIslandRegion }.Where(part => part.Length > 0));
+		string tag = Win32Window.IslandTag;
 		string island = Win32Window.CurrentIsland is { Length: > 0 } name
 			? name + (tag.Length > 0 ? $" [{tag}]" : "") + " — "
 			: "";
@@ -1020,15 +1030,16 @@ public sealed partial class Dx12Viewer
 	private float? _cameraMinTerrainDistance;
 
 	/// <summary>
-	/// Applies the shipped <c>camera.xml</c> <c>MinFromHeight</c>/<c>MinTerrainDistance</c> to the orbit
-	/// camera. The engine's exact raise instruction is not recovered; this uses the shipped values with
-	/// a nearest terrain sample and is printed as a viewer rule.
+	/// The shipped <c>camera.xml</c> <c>MinFromHeight</c>/<c>MinTerrainDistance</c> for the engine's camera terrain rule
+	/// (<see cref="OrbitCamera.EnforceTerrainRule"/>: <c>sub_1413e46c0</c> refuses a step whose eye is too low or too near
+	/// the terrain). The ground is the island's height pages; the engine queries its session height map
+	/// (<c>sub_140288bc0</c> / <c>sub_14116d8e0</c>), which is coarser.
 	/// </summary>
 	internal void SetCameraTerrainConstraint(float minFromHeight, float minTerrainDistance)
 	{
 		_cameraMinFromHeight = minFromHeight;
 		_cameraMinTerrainDistance = minTerrainDistance;
-		Console.WriteLine($"camera   terrain constraint: MinFromHeight {minFromHeight:0.###}, MinTerrainDistance {minTerrainDistance:0.###} from camera.xml applied (eye >= sampled terrain + height; the engine's exact raise path is not recovered, viewer rule)");
+		Console.WriteLine($"camera   terrain rule: MinFromHeight {minFromHeight:0.###}, MinTerrainDistance {minTerrainDistance:0.###} from camera.xml; a step whose eye is below ground + MinFromHeight or whose view ray meets the ground within MinTerrainDistance is refused (sub_1413e46c0 / sub_1413e6020); ISLAND_CAMERA_TERRAIN_CONSTRAINT=0 flies free");
 	}
 
 	private void ApplyCameraTerrainConstraint()
@@ -1038,7 +1049,7 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 		float minTerrainDistance = _cameraMinTerrainDistance ?? 0f;
-		_camera.ConstrainToTerrain(
+		_camera.EnforceTerrainRule(
 			(float x, float z) => pages.TryHeight(x, z, out float height) ? height : null,
 			minFromHeight,
 			minTerrainDistance);

@@ -123,12 +123,28 @@ internal sealed partial class SkyAtmosphere
 	public required Vector3 LightDirectionUncapped { get; init; }
 
 	/// <summary>The 28 dwords of <c>cbScattering</c> (0x70 bytes) in declaration order.</summary>
-	/// <summary>cbScattering+0x3C cScatteringSunCosOuterAngle, live read (cos of state+0x86c; outer angle 0.0850 rad).</summary>
-	public const float MeasuredSunCosOuterAngle = 0.99639f;
-	/// <summary>cbScattering+0x4C cScatteringSunFactor, live read (1/(cos inner - cos outer); inner 0.0130 rad).</summary>
-	public const float MeasuredSunFactor = 283.624f;
-	/// <summary>cbScattering+0x40 cScatteringSunFalloff, live read (state+0x870, broadcast).</summary>
-	public const float MeasuredSunFalloff = 13f;
+	// The sun disc, decoded (Binary Ninja, Anno1800.exe): the ambient Atmosphere group (ambient +0x7e8, reader
+	// sub_141c6e030) has no tag for +0x80/+0x84/+0x88 - the gap between SunEnabled (+0x6c) and InvertCloudShadows (+0x8c) -
+	// so no shipped document sets them and they keep the group constructor's values (sub_14f901e30, called by the ambient
+	// record ctor sub_14f906fc0): MOV dword [rcx+0x80], imm (inner angle, rad) at 0x14f901f6e, [rcx+0x84] (outer angle) at
+	// 0x14f901f78, [rcx+0x88] (falloff) at 0x14f901f82. The consumer sub_141da2ef0 (0x141da3222..0x141da3286) turns them into
+	// cbScattering: cos outer = cos(+0x86c); factor = SunEnabled (+0x854) ? 1 / (cos(+0x868) - cos outer) : 0 (also 0 when
+	// render flag +0x13c bit 2); falloff = +0x870 broadcast. These replace the former live-register measurements.
+
+	/// <summary>Sun disc inner angle (rad): the Atmosphere group ctor's immediate at 0x14f901f6e.</summary>
+	public static float EngineSunInnerAngle { get; } = IslandEditor.Core.Games.EngineConstant.ImmediateFloat(0x14f901f6e, "C78180000000", "AtmosphereSunInnerAngle");
+
+	/// <summary>Sun disc outer angle (rad): the Atmosphere group ctor's immediate at 0x14f901f78.</summary>
+	public static float EngineSunOuterAngle { get; } = IslandEditor.Core.Games.EngineConstant.ImmediateFloat(0x14f901f78, "C78184000000", "AtmosphereSunOuterAngle");
+
+	/// <summary>cbScattering+0x3C cScatteringSunCosOuterAngle = cos(outer angle) (sub_141da2ef0, 0x141da3236).</summary>
+	public static float EngineSunCosOuterAngle => MathF.Cos(EngineSunOuterAngle);
+
+	/// <summary>cbScattering+0x4C cScatteringSunFactor when SunEnabled = [0x14550d868] / (cos inner - cos outer) (0x141da3253..0x141da3268).</summary>
+	public static float EngineSunFactor => IslandEditor.Core.Games.EngineConstant.Float(0x14550d868, "One") / (MathF.Cos(EngineSunInnerAngle) - EngineSunCosOuterAngle);
+
+	/// <summary>cbScattering+0x40 cScatteringSunFalloff: the Atmosphere group ctor's immediate at 0x14f901f82, broadcast (0x141da3278).</summary>
+	public static float EngineSunFalloff { get; } = IslandEditor.Core.Games.EngineConstant.ImmediateFloat(0x14f901f82, "C78188000000", "AtmosphereSunFalloff");
 
 	/// <summary>The local ambient's &lt;SunEnabled&gt;.</summary>
 	public bool SunEnabled { get; init; }

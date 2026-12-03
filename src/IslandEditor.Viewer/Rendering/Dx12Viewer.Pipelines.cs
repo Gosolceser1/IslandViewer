@@ -54,7 +54,6 @@ public sealed partial class Dx12Viewer
 		_props.RootSignature = _device.CreateRootSignature(PropRootSignatureDescription());
 
 		stage = "prop-pso";
-		CreatePropPipelines();
 
 		// Distance clusters (Anno 1800): the pass's own root signatures and PSOs. Created here, with
 		// the other PSOs, because a PSO cannot be created while the load's command list is recording
@@ -66,23 +65,9 @@ public sealed partial class Dx12Viewer
 			CreateClusterPipelines();
 		}
 
-		// Bloom chain (default.pfx:1-41): its own root signature and six PSOs (see PostChain).
-		stage = "post-root-signature";
-		_post.CreateRootSignature(_device);
 
-		stage = "post-pso";
-		_post.CreatePipelines(_device);
-
-		// Eye adaptation compute chain (eye_adaptation.fx:517-544): four PSOs for the three shipped
-		// techniques plus the merged-histogram zero fill that replaces the shipped in-shader init
-		// (see EyeMergeShaderSource). Each cs entry point declares exactly one SRV at t0 and one UAV
-		// at u0 besides the shared cbuffer, so one.root signature with a 1-entry SRV table, a 1-entry
-		// UAV table and a b0 CBV binds every dispatch without leftover descriptor types.
-		stage = "eye-root-signature";
-		_eye.CreateRootSignature(_device);
-
-		stage = "eye-pso";
-		_eye.CreatePipelines(_device);
+		// Eye adaptation: the shipped eye_adaptation.fx variant for this device's globals; loaded on first use (EyeAdaptationPass).
+		_eye.GlobalsMatch = globals => ShippedGlobalsMatch(globals, _msaaSamples);
 
 		}
 		catch (Exception ex)
@@ -382,7 +367,10 @@ public sealed partial class Dx12Viewer
 			VertexShader = terrainVs,
 			PixelShader = terrainPs,
 			BlendState = BlendDescription.Opaque,
-			RasterizerState = RasterizerDescription.CullNone,
+			// terrain.fxh:1984 sbTerrain (TerrainDefault block 0) sets no CullMode, so the engine default applies: CCW =
+			// back faces culled (ShippedPipelines default Cull 3 -> CullMode.Back). The viewer drew CullNone, which showed
+			// the terrain's underside - and the mirrored reflection camera sees exactly that underside.
+			RasterizerState = new RasterizerDescription(CullMode.Back, FillMode.Solid),
 			DepthStencilState = DepthStencilDescription.Default,
 			InputLayout = new InputLayoutDescription(terrainElements),
 			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
@@ -401,6 +389,9 @@ public sealed partial class Dx12Viewer
 		{
 			GraphicsPipelineStateDescription reflectionDescription = terrainDescription;
 			reflectionDescription.SampleDescription = new SampleDescription(1, 0);
+			// terrain.fxh:2033 TerrainReflectionSimple/Detailed block 0 = sbTerrainReflectionCW: CullMode = CW. The mirror
+			// (det -1) flips the winding, so the engine culls the other face: the terrain's underside never reaches the map.
+			reflectionDescription.RasterizerState = new RasterizerDescription(CullMode.Front, FillMode.Solid);
 			reflectionDescription.DepthStencilFormat = ReflectionPass.DepthFormat;
 			_reflectionTerrainPipeline = _device.CreateGraphicsPipelineState(reflectionDescription);
 		}
@@ -425,122 +416,6 @@ public sealed partial class Dx12Viewer
 			SampleDescription = new SampleDescription(1, 0),
 			SampleMask = uint.MaxValue,
 		});
-	}
-
-	private static string PropPixelSource()
-	{
-		// Diagnostic only (ISLAND_PROP_DEBUG=1): tag which prop lighting term exceeds 16 linear units.
-		string propSource = ViewerSwitches.PropDebug
-			? PropShaderSource
-				.Replace("float3 litColor = baseColor * (1.0f - metallic) * shade;", "float3 litColor = baseColor * (1.0f - metallic) * shade; float3 dbgShade = litColor; float3 dbgSun = 0; float3 dbgEnv = 0;")
-				.Replace("litColor += (F * propRadiance) * ((PI / 4.0f) * D * Vis * propNdotL);", "dbgSun = (F * propRadiance) * ((PI / 4.0f) * D * Vis * propNdotL); litColor += dbgSun;")
-				.Replace("litColor += prefiltered * (specularF0 * ambientShare.rgb * specOcclusion * envBrdf.x + envBrdf.y);", "dbgEnv = prefiltered * (specularF0 * ambientShare.rgb * specOcclusion * envBrdf.x + envBrdf.y); litColor += dbgEnv;")
-			: PropShaderSource;
-		if (propSource != PropShaderSource)
-		{
-			propSource = propSource.Replace("litColor = litColor * extinction + inscattering;", "litColor = litColor * extinction + inscattering; if (max(max(dbgSun.r, dbgSun.g), dbgSun.b) > 16.0f || max(max(dbgEnv.r, dbgEnv.g), dbgEnv.b) > 16.0f || max(max(dbgShade.r, dbgShade.g), dbgShade.b) > 16.0f) { return float4(float3(max(dbgSun.r,0) > 16.0f, max(dbgEnv.r,0) > 16.0f, max(dbgShade.r,0) > 16.0f) * 0.2f, 1.0f); }");
-			Console.WriteLine("diag     ISLAND_PROP_DEBUG=1: prop pixels whose sun/env/shade term exceeds 16 are drawn red/green/blue (diagnostic, not a render)");
-		}
-		return propSource;
-	}
-
-	private static InputElementDescription[] PropInputElements()
-	{
-		InputElementDescription[] propElements =
-		[
-			new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0),
-			new InputElementDescription("NORMAL", 0, Format.R32G32B32_Float, 12, 0),
-			new InputElementDescription("TEXCOORD", 0, Format.R32G32_Float, 24, 0),
-			// The .rdm G4b/B4b semantics (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §4.4). Needed for the normal-map
-			// tangent frame; zero when the mesh does not carry them.
-			new InputElementDescription("TANGENT", 0, Format.R32G32B32_Float, 32, 0),
-			new InputElementDescription("BINORMAL", 0, Format.R32G32B32_Float, 44, 0),
-			// COLOR(0).x of a Plant mesh (the foliage mask, prop_plant.fx:351), -1 otherwise.
-			new InputElementDescription("COLOR", 0, Format.R32_Float, 56, 0),
-		];
-		return propElements;
-	}
-
-	private void CreatePropPipelines()
-	{
-		byte[] propVs = CompileShader(DxcShaderStage.Vertex, "PropVS", PropShaderSource, "Prop.hlsl");
-		string propSource = PropPixelSource();
-		byte[] propPs = CompileShader(DxcShaderStage.Pixel, "PropPS", propSource, "Prop.hlsl");
-		InputElementDescription[] propElements = PropInputElements();
-		GraphicsPipelineStateDescription propDescription = new()
-		{
-			RootSignature = _props.RootSignature,
-			VertexShader = propVs,
-			PixelShader = propPs,
-			BlendState = BlendDescription.Opaque,
-			// model_common.fxh:21-22/:678 CullMode = MODEL_CULL_MODE (CCW): back faces culled, the same D3D9->D3D12
-			// mapping ShippedPipelines applies to the shipped effects (cull 3 -> CullMode.Back). DOUBLE_SIDED materials
-			// use PipelineTwoSided below (no cull).
-			RasterizerState = new RasterizerDescription(CullMode.Back, FillMode.Solid),
-			DepthStencilState = DepthStencilDescription.Default,
-			InputLayout = new InputLayoutDescription(propElements),
-			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
-			RenderTargetFormats = [Format.R16G16B16A16_Float],
-			DepthStencilFormat = FrameDepthFormat,
-			SampleDescription = new SampleDescription((uint)Math.Max(1, _msaaSamples), 0),
-			SampleMask = uint.MaxValue,
-		};
-		_props.Pipeline = _device.CreateGraphicsPipelineState(propDescription);
-		propDescription.RasterizerState = RasterizerDescription.CullNone;
-		_props.PipelineTwoSided = _device.CreateGraphicsPipelineState(propDescription);
-
-		// model_footer.fxh:473-482, the WATER_CUTOUT_ENABLED state block: the model writes
-		// WATER_CUTOUT_STENCIL_REF (1800 bit 1) where it passes the depth test; the ocean's NOT_EQUAL
-		// test on that bit (water_ocean.fx:1228-1239) then leaves the water off the marked pixels.
-		WaterStencil waterCutout = WaterStencil.For(_renderPath.Game);
-		DepthStencilDescription waterCutoutDepth = DepthStencilDescription.Default;
-		DepthStencilOperationDescription waterCutoutFace = new()
-		{
-			StencilFailOp = StencilOperation.Keep,
-			StencilDepthFailOp = StencilOperation.Keep,
-			StencilPassOp = StencilOperation.Replace,
-			StencilFunc = ComparisonFunction.Always,
-		};
-		waterCutoutDepth.StencilEnable = true;
-		waterCutoutDepth.StencilReadMask = (byte)waterCutout.OceanCutoutRef;
-		waterCutoutDepth.StencilWriteMask = (byte)waterCutout.OceanCutoutRef;
-		waterCutoutDepth.FrontFace = waterCutoutFace;
-		waterCutoutDepth.BackFace = waterCutoutFace;
-		propDescription.DepthStencilState = waterCutoutDepth;
-		propDescription.RasterizerState = new RasterizerDescription(CullMode.Back, FillMode.Solid);
-		_props.PipelineWaterCutout = _device.CreateGraphicsPipelineState(propDescription);
-		propDescription.RasterizerState = RasterizerDescription.CullNone;
-		_props.PipelineWaterCutoutTwoSided = _device.CreateGraphicsPipelineState(propDescription);
-		Log.Info("prop.watercutout", $"prop water cut-out: WATER_CUTOUT_ENABLED materials draw with the model pre-pass stencil state (StencilEnable, StencilFunc ALWAYS, StencilPass REPLACE, fail/zfail KEEP, read/write mask {waterCutout.OceanCutoutRef}, per-draw ref {waterCutout.OceanCutoutRef}; model_footer.fxh:473-482) so the ocean's NotEqual {waterCutout.OceanCutoutRef} test skips them");
-
-		// prop_decal.fx:317-334: PREMULT_ALPHA_BLEND_STATES (defines.fxh:266-271), ZWriteEnable FALSE.
-		propDescription.PixelShader = CompileShader(DxcShaderStage.Pixel, "PropPS", "#define PROP_DECAL\n" + propSource, "Prop.hlsl");
-		propDescription.BlendState = new BlendDescription(Blend.One, Blend.InverseSourceAlpha, Blend.InverseDestinationAlpha, Blend.One);
-		DepthStencilDescription decalDepth = DepthStencilDescription.Default;
-		decalDepth.DepthWriteMask = DepthWriteMask.Zero;
-		// The .cfg terrain decal keeps this state without the water gate: the engine bakes that geometry
-		// into the terrain (TerrainBakeDecal) and never runs it through prop_decal.fx.
-		propDescription.DepthStencilState = decalDepth;
-		_props.PipelineTerrainDecal = _device.CreateGraphicsPipelineState(propDescription);
-		// sbProp's "Test water stencil bit" (:321-328): StencilFunc EQUAL, StencilRef/Mask
-		// WATER_STENCIL_REF. The bit is per game (1800 4, 117 8) and the reference is per draw.
-		WaterStencil decalStencil = WaterStencil.For(_renderPath.Game);
-		DepthStencilOperationDescription decalFace = new()
-		{
-			StencilFailOp = StencilOperation.Keep,
-			StencilDepthFailOp = StencilOperation.Keep,
-			StencilPassOp = StencilOperation.Keep,
-			StencilFunc = ComparisonFunction.Equal,
-		};
-		decalDepth.StencilEnable = true;
-		decalDepth.StencilReadMask = (byte)decalStencil.WaterRef;
-		decalDepth.StencilWriteMask = (byte)decalStencil.WaterRef;
-		decalDepth.FrontFace = decalFace;
-		decalDepth.BackFace = decalFace;
-		propDescription.DepthStencilState = decalDepth;
-		_props.PipelineDecal = _device.CreateGraphicsPipelineState(propDescription);
-		Log.Info("prop.decal", $"prop decal: drawn after the water with the shipped blend, depth bias and depth read-only state, and the shipped water-stencil test (StencilEnable, StencilFunc EQUAL, StencilRef/Mask WATER_STENCIL_REF {decalStencil.WaterRef}, fail/zfail/pass KEEP, ZWriteEnable FALSE, prop_decal.fx:317-334) against the bit the ocean (ref {decalStencil.OceanRef}, write mask {decalStencil.WaterRef}) and the inland water (ref {decalStencil.SurfaceRef}, write mask {decalStencil.WaterRef}) write; the FFT and physical wave height are still absent, so cAlignOnWater places the decal at sea level 0, and the shading is the shared prop path rather than the shipped psProp");
-		Log.Omission("prop.cfgDecal", "cfg decal: Terrain decals use the shipped grid, per-vertex terrain height, terrain normal frame and blend, but the shading is the shared prop path rather than psPbrDefault, parallax, wetness, terrain tint and DETAIL scatter are not applied, and Terrain-Baked, Vehicle and Projected decals are not drawn");
 	}
 
 	private static byte[] CompileShader(DxcShaderStage stage, string entryPoint)

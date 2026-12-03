@@ -240,6 +240,12 @@ public sealed class GameFileDatabase : IDisposable
 
 	public int DeletedRecords { get; }
 
+	/// <summary>Tag name -> number of subtrees this parser skipped because it does not consume that tag.</summary>
+	public IReadOnlyDictionary<string, int> SkippedTags { get; private init; } = new Dictionary<string, int>();
+
+	/// <summary>Attribute name -> number of file records that carried it without a field reading it.</summary>
+	public IReadOnlyDictionary<string, int> UnreadRecordAttributes { get; private init; } = new Dictionary<string, int>();
+
 	public int ResidentRecords { get; }
 
 	/// <summary>
@@ -392,6 +398,10 @@ public sealed class GameFileDatabase : IDisposable
 		int resident = 0;
 		int recordsSeen = 0;
 		int unlocated = 0;
+		// Reported, never silently dropped: tags this walk does not consume (their whole subtree is skipped)
+		// and attributes on a file record that no field above reads (e.g. Anno 117's per-record key).
+		Dictionary<string, int> skippedTags = new Dictionary<string, int>(StringComparer.Ordinal);
+		Dictionary<string, int> unreadRecordAttributes = new Dictionary<string, int>(StringComparer.Ordinal);
 
 		Stack<State> states = new Stack<State>();
 		states.Push(State.Root);
@@ -518,6 +528,11 @@ public sealed class GameFileDatabase : IDisposable
 					{
 						record.ResidentBuffer = (int)ReadUnsigned(source, offset, payloadSize, small);
 					}
+					else
+					{
+						string name = attributeNames.TryGetValue(id, out string? known) ? known : $"#{id}";
+						unreadRecordAttributes[name] = unreadRecordAttributes.GetValueOrDefault(name) + 1;
+					}
 				}
 				else if (state == State.ArchiveMap && id == lastArchiveFileId)
 				{
@@ -591,6 +606,11 @@ public sealed class GameFileDatabase : IDisposable
 			else
 			{
 				next = State.Skipped;
+				if (current != State.Skipped)
+				{
+					string name = tagNames.TryGetValue(id, out string? known) ? known : $"#{id}";
+					skippedTags[name] = skippedTags.GetValueOrDefault(name) + 1;
+				}
 			}
 			states.Push(next);
 		}
@@ -623,7 +643,11 @@ public sealed class GameFileDatabase : IDisposable
 			.Select((string name) => RdaArchiveStamp.Of(System.IO.Path.Combine(archiveFolder, System.IO.Path.GetFileName(name))))
 			.ToArray();
 
-		return new GameFileDatabase(path, source, version, archives, archiveNames, sorted, residentBuffers, lastArchiveFile, stopwatch.ElapsedMilliseconds, deleted, resident, unlocated);
+		return new GameFileDatabase(path, source, version, archives, archiveNames, sorted, residentBuffers, lastArchiveFile, stopwatch.ElapsedMilliseconds, deleted, resident, unlocated)
+		{
+			SkippedTags = skippedTags,
+			UnreadRecordAttributes = unreadRecordAttributes,
+		};
 	}
 
 	private static int DetectVersion(RdaByteSource source, string path)

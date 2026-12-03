@@ -48,44 +48,9 @@ public static class IslandCatalog
 
 	public sealed record Catalog(IReadOnlyList<Entry> Entries, int Unreadable, int WithoutContainer);
 
-	/// <summary>
-	/// The shipped data folder and session that group an island in the island list: the first path
-	/// component under <c>data</c> (the pack - <c>dlc03</c>, <c>eoy21</c>, ...; <c>data</c> itself when
-	/// the path is <c>data/sessions/...</c>) plus the island name's own prefix (<c>colony03</c>,
-	/// <c>moderate</c>, <c>campaign</c>, ...). A campaign island is grouped by its <b>chapter</b> folder
-	/// instead, because that folder is the story stage the record was authored for
-	/// (<c>data/sessions/islands/campaign/moderate/chapter04/...</c> → <c>data/campaign/chapter04</c>);
-	/// the map template that places it is the stage selector (docs/evidence/ANNO1800-CAMPAIGN-STAGES-2026-11-29.md).
-	/// The island's parent folder is always <c>pool</c> and is not a group, which is what the picker and
-	/// File &gt; Open Island used to show for every island.
-	/// </summary>
-	public static string GroupOf(Entry entry) => GroupOf(entry.InfoPath, entry.Name);
-
-	/// <inheritdoc cref="GroupOf(Entry)"/>
-	public static string GroupOf(string infoPath, string name)
-	{
-		string[] parts = infoPath.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
-		string pack = "data";
-		for (int i = 0; i + 1 < parts.Length; i++)
-		{
-			if (string.Equals(parts[i], "data", StringComparison.OrdinalIgnoreCase)
-				&& !string.Equals(parts[i + 1], "sessions", StringComparison.OrdinalIgnoreCase))
-			{
-				pack = parts[i + 1];
-				break;
-			}
-		}
-		int islands = Array.FindIndex(parts, part => string.Equals(part, "islands", StringComparison.OrdinalIgnoreCase));
-		if (islands >= 0 && islands + 3 < parts.Length
-			&& string.Equals(parts[islands + 1], "campaign", StringComparison.OrdinalIgnoreCase))
-		{
-			// islands/campaign/<session>/<chapter>/<island>/... - the chapter folder is the stage.
-			return pack + "/campaign/" + parts[islands + 3];
-		}
-		int cut = name.IndexOf('_', StringComparison.Ordinal);
-		string session = cut > 0 ? name[..cut] : name;
-		return pack + "/" + session;
-	}
+	// The island list is grouped the engine's way (IslandRegion, MapGenerator size class, IslandType, or the placing
+	// session template), read from the shipped assets: IslandEditor.Viewer SessionDayTime.EngineGroup. The former
+	// pack/name-prefix rule (VR-10 in the 2026-11-30 audit) was a viewer rule and is removed.
 
 	/// <summary>
 	/// Reads the island record of every island container, in the order the index lists them (the shipped

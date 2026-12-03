@@ -10,6 +10,7 @@ public enum LogPanelMode
 	Lines,
 	Grouped,
 	Timeline,
+	Layers,
 }
 
 /// <summary>
@@ -233,7 +234,9 @@ public sealed record LogPanelInfo(
 	IReadOnlyList<(string Text, bool Attention)> Grouped,
 	IReadOnlyList<LogSubsystemCount> Subsystems,
 	IReadOnlyList<LogTimelineRow> Timeline,
-	string HoverPath);
+	string HoverPath,
+	IReadOnlyList<TraceLayerRow>? Layers = null,
+	IReadOnlyList<TraceFailure>? Failures = null);
 
 /// <summary>The panel for one frame: its lines, the rows on screen, and where the "jump to latest" button is.</summary>
 public sealed class LogPanelFrame
@@ -269,7 +272,7 @@ public static class LogPanelLayout
 	/// <summary>One dim line; <c>?</c> opens the full shortcuts card.</summary>
 	/// <summary>One dim line; <c>?</c> opens the full shortcuts card.</summary>
 	public const string Help =
-		"? all shortcuts   F1 hide  F2 failures/all  1-6 severities  F3 module  F6 code  F5 grouped  F7 timeline  F8 dock  " +
+		"? all shortcuts   F1 hide  F2 failures/all  1-6 severities  F3 module  F6 code  F5 grouped  F7 timeline  F9 engine layers  F8 dock  " +
 		"/ search  wheel/PgUp/PgDn  End latest  Ctrl+C copy  O run folder  L window  Space pause  C clear";
 
 	/// <summary>Chrome lines around the list: title, toggles, filter, summary, column header / footer, hover, help.</summary>
@@ -326,6 +329,9 @@ public static class LogPanelLayout
 				break;
 			case LogPanelMode.Timeline:
 				BuildTimeline(frame, state, info, columns, listCapacity);
+				break;
+			case LogPanelMode.Layers:
+				BuildLayers(frame, state, info, columns, listCapacity);
 				break;
 			default:
 				BuildRows(frame, state, entries, columns, listCapacity);
@@ -482,6 +488,72 @@ public static class LogPanelLayout
 			frame.Lines.Add(new LogPanelLine().Add(1, "no stages recorded yet", LogView.TextTertiary));
 		}
 		frame.Lines.Add(new LogPanelLine().Add(0, $"{info.Timeline.Count} stage(s); stages nest, so they do not add up to the wall time", LogView.TextSecondary));
+	}
+
+	/// <summary>
+	/// The order the panel lists trace operations in: lookup in the engine index, read, resolve, decode, build,
+	/// GPU upload. Presentation only (the trace's own <c>op</c> names); an op not listed sorts last under its name.
+	/// </summary>
+	public static (int Order, string Layer) LayerOf(string op) => op switch
+	{
+		"find" => (0, "1 lookup"),
+		"read" or "read-prefix" => (1, "2 read"),
+		"resolve" => (2, "3 resolve"),
+		_ when op.StartsWith("decode", StringComparison.Ordinal) => (3, "4 decode"),
+		"instance" => (4, "5 build"),
+		"upload" => (5, "6 upload"),
+		_ => (6, "7 " + op),
+	};
+
+	/// <summary>Builds the F9 rows: one per (layer, category/op, result) with counts, then every failure.</summary>
+	public static List<LogPanelLine> LayerLines(LogPanelInfo info, int columns, string search = "")
+	{
+		List<LogPanelLine> lines = [];
+		IReadOnlyList<TraceLayerRow> layers = info.Layers ?? [];
+		IReadOnlyList<TraceFailure> failures = info.Failures ?? [];
+		uint bad = LogView.Rgb(LogSeverity.Error);
+		lines.Add(new LogPanelLine().Add(1, "layer", LogView.TextTertiary).Add(12, "game", LogView.TextTertiary).Add(22, "category/op", LogView.TextTertiary).Add(44, "result / status", LogView.TextTertiary)
+			.Add(56, "count".PadLeft(10), LogView.TextTertiary).Add(68, "bytes".PadLeft(14), LogView.TextTertiary).Add(84, "ms".PadLeft(10), LogView.TextTertiary));
+		foreach (TraceLayerRow row in layers.OrderBy(r => r.Game, StringComparer.Ordinal).ThenBy(r => LayerOf(r.Op).Order).ThenBy(r => r.Category, StringComparer.Ordinal).ThenBy(r => r.Op, StringComparer.Ordinal).ThenByDescending(r => r.Count))
+		{
+			bool failed = Log.IsTraceFailure(row.Result);
+			lines.Add(new LogPanelLine()
+				.Add(1, LayerOf(row.Op).Layer, LogView.TextSecondary)
+				.Add(12, Fit(row.Game.Length > 0 ? row.Game : "(none)", 9), LogView.TextSecondary)
+				.Add(22, Fit($"{row.Category}/{row.Op}", 21), LogView.TextPrimary)
+				.Add(44, Fit($"{row.Result} {Log.StatusOf(row.Op, row.Result)}", 11), failed ? bad : LogView.Rgb(LogSeverity.Pass))
+				.Add(56, row.Count.ToString("N0", CultureInfo.InvariantCulture).PadLeft(10), failed ? bad : LogView.TextPrimary)
+				.Add(68, row.Bytes.ToString("N0", CultureInfo.InvariantCulture).PadLeft(14), LogView.TextSecondary)
+				.Add(84, row.Milliseconds.ToString("N0", CultureInfo.InvariantCulture).PadLeft(10), LogView.TextSecondary));
+		}
+		if (layers.Count == 0)
+		{
+			lines.Add(new LogPanelLine().Add(1, "no trace operations recorded (no run folder, or nothing loaded yet)", LogView.TextTertiary));
+		}
+		// The panel's search box (/) filters the failures by path, caller or reason, so one file's history is found directly.
+		List<TraceFailure> shown = search.Length == 0 ? [.. failures] : [.. failures.Where(f =>
+			f.Subject.Contains(search, StringComparison.OrdinalIgnoreCase) || f.Caller.Contains(search, StringComparison.OrdinalIgnoreCase) || f.Detail.Contains(search, StringComparison.OrdinalIgnoreCase))];
+		lines.Add(new LogPanelLine().Add(0, $"failed operations: {failures.Count:N0}{(search.Length > 0 ? $", {shown.Count:N0} matching '{search}'" : "")}  (status, subject <- caller: detail; per-file history: SequenceCore --resource)", failures.Count > 0 ? bad : LogView.TextSecondary));
+		foreach (TraceFailure f in shown)
+		{
+			string text = $"{f.Game} {Log.StatusOf(f.Op, f.Result)} {f.Category}/{f.Op} {f.Result}  {f.Subject}" + (f.Caller.Length > 0 ? $"  <- {f.Caller}" : "") + (f.Detail.Length > 0 ? $": {f.Detail}" : "");
+			lines.Add(new LogPanelLine().Add(1, Fit(text, columns - 1), bad));
+		}
+		return lines;
+	}
+
+	private static void BuildLayers(LogPanelFrame frame, LogPanelState state, LogPanelInfo info, int columns, int capacity)
+	{
+		List<LogPanelLine> lines = LayerLines(info, columns, state.Filter.Search);
+		frame.Lines.Add(new LogPanelLine().Add(0, "engine layers  (trace.tsv: every asset operation of the run, by layer; failures listed in full below)", LogView.TextTertiary));
+		frame.Total = lines.Count;
+		frame.Capacity = capacity;
+		int first = state.Start(lines.Count, capacity);
+		for (int i = first; i < lines.Count && i < first + capacity; i++)
+		{
+			frame.Lines.Add(lines[i]);
+		}
+		frame.Lines.Add(new LogPanelLine().Add(0, $"rows {Math.Min(first + 1, lines.Count)}-{Math.Min(lines.Count, first + capacity)} of {lines.Count}", LogView.TextSecondary));
 	}
 
 	/// <summary>Cuts to <paramref name="width"/> with a trailing "~" (the atlas has no ellipsis).</summary>

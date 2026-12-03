@@ -36,6 +36,17 @@ public class OptionsParseTests
 	}
 
 	[Fact]
+	public void IslandStageParses()
+	{
+		// Default: every object except editor-only ones (the shipped placeholder cubes of build blockers etc.).
+		Assert.Equal(IslandEditor.Sequence.IslandStageKind.QuestObjects, Options.Parse([]).Stage);
+		Assert.Equal(IslandEditor.Sequence.IslandStageKind.Everything, Options.Parse(["--stage", "everything"]).Stage);
+		Assert.Equal(IslandEditor.Sequence.IslandStageKind.QuestObjects, Options.Parse(["--stage", "quest"]).Stage);
+		Assert.Equal(IslandEditor.Sequence.IslandStageKind.GameStart, Options.Parse(["--stage", "START"]).Stage);
+		Assert.Throws<InvalidDataException>(() => Options.Parse(["--stage", "prewar"]));
+	}
+
+	[Fact]
 	public void PositionalsAreGameThenIsland()
 	{
 		Options options = Options.Parse(["game", "moderate_l_01"]);

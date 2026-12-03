@@ -27,12 +27,22 @@ namespace IslandEditor.Viewer;
 /// <summary>Prop scene upload, prop textures, prop constants, prop and failure-marker draws.</summary>
 public sealed partial class Dx12Viewer
 {
+	/// <summary>The finest mesh LOD the engine streams for this run's Object option (CEngineSettings+0x80, 0x14f8da980 / 0x141e7ee70).</summary>
+	private readonly int _finestStreamedLevel = ReportFinestStreamedLevel();
+
+	private static int ReportFinestStreamedLevel()
+	{
+		int level = ObjectQuality.FinestStreamedLevel(ObjectQuality.Tier);
+		Console.WriteLine($"props    Object option {(ObjectQuality.Tier?.ToString() ?? "absent (engine default)")} -> finest streamed mesh LOD {level} (CEngineSettings+0x80, applier 0x14f8da980, streamer 0x141e7ee70)");
+		return level;
+	}
+
 	/// <summary>
 	/// <c>cShadowAlphaRef</c>'s shipped default, from the effect's own annotation
 	/// (data/shaders/fx/prop_plant.fx:134-140: min 0.01, max 0.99, default 0.3), used when a Plant
 	/// material does not set it - the same rule as the engine's effect parameter default.
 	/// </summary>
-	private const float ShippedShadowAlphaRefDefault = 0.3f;
+	private static float ShippedShadowAlphaRefDefault => ShippedEffectDefaults.Get(EngineShaderPath(0x1451fd600, "PropPlantEffectPath"), "cShadowAlphaRef");
 
 	/// <summary>
 	/// data/shaders/fx/prop_terrain.fx:136-143: <c>cTerrainTexRepetition</c> declares
@@ -40,19 +50,19 @@ public sealed partial class Dx12Viewer
 	/// <c>&lt;TerrainRepetition&gt;</c> (the loader reports the omission). Named so the value is not a
 	/// bare literal (ANNO1800-25 §1.1).
 	/// </summary>
-	private const float ShippedTerrainRepetitionDefault = 4f;
+	private static float ShippedTerrainRepetitionDefault => ShippedEffectDefaults.Get(EngineShaderPath(0x1451fd6e0, "PropTerrainEffectPath"), "cTerrainTexRepetition");
 
 	/// <summary>data/shaders/fx/prop_decal.fx: <c>int cAlignOnWater { min 0, max 2, default 2 }</c> (0=OFF, 1=Y, 2=XYZ) - the decal effect's own default.</summary>
-	private const float ShippedDecalAlignOnWaterDefault = 2f;
+	private static float ShippedDecalAlignOnWaterDefault => ShippedEffectDefaults.Get(EngineShaderPath(0x1451fd540, "PropDecalEffectPath"), "cAlignOnWater");
 
 	/// <summary>data/shaders/fx/prop_decal.fx:108 <c>float cDepthBias { min 0.0, max 1.0, default 0.1 }</c> - the decal effect's own default.</summary>
-	private const float ShippedDecalDepthBiasDefault = 0.1f;
+	private static float ShippedDecalDepthBiasDefault => ShippedEffectDefaults.Get(EngineShaderPath(0x1451fd540, "PropDecalEffectPath"), "cDepthBias");
 
 	/// <summary><c>cOpacity</c>'s shipped default (data/shaders/fx/prop_decal.fx:66-72: min 0, max 1, default 1.0).</summary>
-	private const float ShippedDecalOpacityDefault = 1f;
+	private static float ShippedDecalOpacityDefault => ShippedEffectDefaults.Get(EngineShaderPath(0x1451fd540, "PropDecalEffectPath"), "cOpacity");
 
 	/// <summary><c>cGlossinessFactor</c>'s shipped default (data/shaders/include/model_materials.fxh:89-95: min 0, max 2, default 1.0).</summary>
-	private const float ShippedGlossinessFactorDefault = 1f;
+	private static float ShippedGlossinessFactorDefault => ShippedEffectDefaults.Get(EngineShaderPath(0x1451eae08, "ModelPbrEffectPath"), "cGlossinessFactor");
 
 	/// <summary>Meshes already reported as drawing through the WATER_CUTOUT_ENABLED stencil PSO.</summary>
 	private readonly HashSet<PropGpuMesh> _waterCutoutReported = new();
@@ -137,6 +147,7 @@ public sealed partial class Dx12Viewer
 			(uint)textureCount,
 			DescriptorHeapFlags.ShaderVisible,
 			0));
+		_props.SrvHeap.Name = $"Dx12Viewer.Props:props SrvHeap x{textureCount}";
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle baseHandle = _props.SrvHeap.GetCPUDescriptorHandleForHeapStart();
 		// The last slots are the colour-grading LUT (t1) and cBlueNoiseTex (t2);
@@ -311,13 +322,13 @@ public sealed partial class Dx12Viewer
 					// The shipped effect's declared default when the material omits it:
 				// data/shaders/fx/prop_plant.fx:134-140 cShadowAlphaRef { min 0.01, max 0.99, default 0.3 }.
 				? model.Material.ShadowAlphaRef ?? ShippedShadowAlphaRefDefault
-					: string.Equals(model.Type, "SimplePBR", StringComparison.Ordinal) ? 0.3f : model.Material.AlphaRef,
+					: string.Equals(model.Type, "SimplePBR", StringComparison.Ordinal) ? ShippedSimplePbrAlphaRef : model.Material.AlphaRef,
 				EmissiveLinear = PropEmissiveLinear(model),
 				GlowEnabled = PropGlowEnabled(model),
 				DiffuseColor = model.Material.DiffuseColor,
 				// SimplePBR ignores cAlphaRef: model_materials.fxh:39 defines ALPHA_REF 0.3.
 				// Plant and the other families use the authored .prp cAlphaRef.
-				AlphaRef = string.Equals(model.Type, "SimplePBR", StringComparison.Ordinal) ? 0.3f : model.Material.AlphaRef,
+				AlphaRef = string.Equals(model.Type, "SimplePBR", StringComparison.Ordinal) ? ShippedSimplePbrAlphaRef : model.Material.AlphaRef,
 				DoubleSided = model.Material.DoubleSided,
 				WaterCutout = model.Material.WaterCutout,
 				LocalCenter = (model.Mesh.BoundsMin + model.Mesh.BoundsMax) * 0.5f,
@@ -550,6 +561,7 @@ public sealed partial class Dx12Viewer
 			10, // marker texture + height, two cubes, tint atlas, grit coverage, grit diffuse (root table 7), spec0/spec1/BRDF (root table 2)
 			DescriptorHeapFlags.ShaderVisible,
 			0));
+		_failureSrvHeap.Name = "Dx12Viewer.Props:failure-marker SrvHeap x10";
 		UploadPropTexture(assets.Texture.Rgba, assets.Texture.Width, assets.Texture.Height, _failureSrvHeap.GetCPUDescriptorHandleForHeapStart());
 		uint failureIncrement = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		BindPropHeightAndCubes(_failureSrvHeap.GetCPUDescriptorHandleForHeapStart(), failureIncrement, 1);
@@ -678,33 +690,23 @@ public sealed partial class Dx12Viewer
 	/// <summary>Index of "Decal" in the engine's prop type table (see <see cref="PropTypeIndex"/>).</summary>
 	private const int DecalPropType = 5;
 
-	/// <summary><c>0.8 * cDepthBiasFactor</c> (decal_pbr.fx:226); the factor is 1, or 0.2 when bit 33 of the frame flags is set (<c>141e6860e</c>), and read 1 live (LIVE-READ-2026-11-06.md:177-178).</summary>
-	private const float TerrainDecalDepthBias = 0.8f;
+	/// <summary>Terrain decals: the literal decal_pbr.fx multiplies into <c>cDepthBiasFactor</c> (path from Anno1800.exe 0x14520a560); the factor itself is 1 unless frame flag bit 33 is set (<c>141e6860e</c>).</summary>
+	private static float TerrainDecalDepthBias => ShippedEffectDefaults.FactorOf(EngineShaderPath(0x14520a560, "DecalPbrEffectPath"), "cDepthBiasFactor");
 
-	/// <summary>model_decal.fx:57 <c>ApplyDepthBias(output.Position, output.PositionWS, 0.01)</c>.</summary>
-	private const float ModelDecalDepthBias = 0.01f;
+	/// <summary>The literal bias model_decal.fx passes to <c>ApplyDepthBias(..., bias)</c>, read from the shipped source (path from Anno1800.exe 0x1451eadc0).</summary>
+	private static float ModelDecalDepthBias => ShippedEffectDefaults.CallLiteral(EngineShaderPath(0x1451eadc0, "ModelDecalEffectPath"), "ApplyDepthBias");
+
+	/// <summary>SimplePBR ignores cAlphaRef: the model effect's <c>#define ALPHA_REF</c> (model_materials.fxh), read from the shipped source.</summary>
+	private static float ShippedSimplePbrAlphaRef => ShippedEffectDefaults.Define(EngineShaderPath(0x1451eae08, "ModelPbrEffectPath"), "ALPHA_REF");
 
 	private void DrawProps(Matrix4x4 viewProjection, ReadOnlySpan<Vector4> frustum, bool screenshot, bool decalPass = false)
 	{
-		if (_propScene == null || _props.Pipeline == null || _props.PipelineTwoSided == null || _props.RootSignature == null || _props.SrvHeap == null)
+		if (_propScene == null)
 		{
 			return;
 		}
-		float[] constants = BuildPropConstants(viewProjection);
-		// Shadow block (b1): written on the CPU before the per-frame root tables are bound.
-		WritePropShadowConstants();
-		GpuDescriptorHandle gpuBase = _props.BindFrame(_commandList, _device, out uint increment);
 		int drawn = 0;
 		int culled = 0;
-		ID3D12PipelineState? currentPipeline = null;
-		// Re-binding the same mesh's descriptor tables and input layout is redundant when the previous
-		// instance already used it, which happens in runs of identical props. Skipping it is exactly
-		// neutral: mesh identity fixes tables 1/3/4 and both buffers, so re-setting them cannot change
-		// state. (Reordering instances is deliberately NOT done: BindMeshTextures leaves table 3 from
-		// the previous mesh when MetallicTextureIndex < 0, so a reorder would change which stale
-		// metallic texture a mesh without one picks up.)
-		PropGpuMesh? boundMesh = null;
-		int boundLevel = -1;
 
 		// Per-tier cull inputs, read once per frame from the shipped enginesettings document.
 		// ObjectViewDistance / PropFadeDistanceMultiplier / MinimumObjectSizeInPixels are the three
@@ -847,7 +849,9 @@ public sealed partial class Dx12Viewer
 			int selectedLevel = PropLod.NotDrawn;
 			if (verdict == PropCuller.Verdict.Draw)
 			{
-				selectedLevel = PropLod.NearestShipped(culler.SelectLevel(position, cameraPosition, mesh.PropType, mesh.AlwaysVisible, squaredLodDistances, mesh.DistanceCategory), mesh.HasLevel);
+				// The model streamer 0x141e7ee70 never loads a level finer than CEngineSettings+0x80 (Object option).
+				int byDistance = culler.SelectLevel(position, cameraPosition, mesh.PropType, mesh.AlwaysVisible, squaredLodDistances, mesh.DistanceCategory);
+				selectedLevel = PropLod.NearestShipped(byDistance >= PropLod.NotDrawn ? byDistance : Math.Max(byDistance, _finestStreamedLevel), mesh.HasLevel);
 				if (selectedLevel >= PropLod.NotDrawn)
 				{
 					culledByDistance++;
@@ -907,41 +911,11 @@ public sealed partial class Dx12Viewer
 				continue;
 			}
 
-			ID3D12PipelineState pipeline = decalPass
-				// sbModelDecals (model_decal.fx:76-80) has no water stencil test, like the .cfg terrain decal state.
-				? (mesh.TerrainDecal || mesh.ModelDecal ? _props.PipelineTerrainDecal! : _props.PipelineDecal!)
-				: mesh.WaterCutout
-					? (mesh.DoubleSided ? _props.PipelineWaterCutoutTwoSided! : _props.PipelineWaterCutout!)
-					: mesh.DoubleSided ? _props.PipelineTwoSided : _props.Pipeline;
-			if (!ReferenceEquals(pipeline, currentPipeline))
+			// No shipped effect/variant took this part: the engine would draw it with its compiled prop/model effect, which the
+			// viewer did not select, so it is not drawn (no viewer stand-in) - recorded for Object Info and counted.
+			if (_propUnshippedRecorded.Add((mesh, decalPass)))
 			{
-				_commandList.SetPipelineState(pipeline);
-				currentPipeline = pipeline;
-				// The PSO carries the stencil enable/mask/ops; the reference is per draw (model_footer.fxh:479,
-				// water_ocean.fx:1239). Only the water-cutout PSOs have stencil enabled.
-				if (mesh.WaterCutout)
-				{
-					uint cutoutRef = (uint)(_water?.Stencil ?? WaterStencil.Anno1800).OceanCutoutRef;
-					_commandList.OMSetStencilRef(cutoutRef);
-					if (_waterCutoutReported.Add(mesh))
-					{
-						Console.WriteLine($"prop water cut-out: instance {instanceIndex} {Path.GetFileNameWithoutExtension(_propScene.Models[instance.FileIndex].DeclaredPath)} draws with the WATER_CUTOUT_ENABLED stencil PSO (ref {cutoutRef}); the ocean's NotEqual {cutoutRef} test skips its pixels");
-					}
-				}
-			}
-			// The prop loop is the fallback for a part whose shipped effect/variant was not selected.
-			// A vertex-coloured terrain-adaption part cannot reproduce its lerp here: Prop.hlsl's vertex
-			// layout has no model vertex colour (VERTEX_COLOR_ENABLED is defined by the shipped variant,
-			// model_materials.fxh:415-418), so the part keeps its stored Y and says so.
-			if (!decalPass && mesh.VertexColouredAdapt && instance.AdaptTerrainHeight
-				&& _terrainAdaptFallbackReported.Add(mesh))
-			{
-				Log.Omission("RO-TERRAIN-ADAPT-VARIANT", "placement.terrain-adapt.fallback",
-					$"placement terrain adaption: {Path.GetFileName(_propScene.Models[instance.FileIndex].DeclaredPath)} requests VERTEX_COLORED_TERRAIN_ADAPTION but no shipped model variant was selected, so it draws on Prop.hlsl, whose vertex layout has no model vertex colour; the part keeps its stored Y (the shipped shader's 1 - Color.r lerp is not applied)");
-			}
-			// Record the choice once so Object Info says what actually drew it instead of "pass NOT FOUND".
-			if (!decalPass && _propFallbackRecorded.Add(mesh))
-			{
+				_propUnshippedMeshes++;
 				bool hasChoice;
 				lock (_shaderChoices)
 				{
@@ -949,42 +923,12 @@ public sealed partial class Dx12Viewer
 				}
 				if (!hasChoice)
 				{
-					RecordShaderChoice(mesh, new ShaderChoice(
-						mesh.WaterCutout ? "props (viewer Prop.hlsl, water cut-out stencil)" : "props (viewer Prop.hlsl)",
-						"Prop.hlsl", null, "PropPS", [],
-						"the shipped effect/variant was not selected; the viewer Prop.hlsl path draws it"));
+					RecordShaderChoice(mesh, new ShaderChoice(decalPass ? "decal (not drawn)" : "props (not drawn)", "none", null, null, [],
+						"no shipped effect/variant was selected for this part; it is not drawn (no viewer stand-in)"));
 				}
+				Log.NotFound("NF-PROP-UNSHIPPED", "props.unshipped", $"props    {_propUnshippedMeshes} mesh(es) have no selected shipped effect/variant and are not drawn (first: {Path.GetFileName(_propScene.Models[instance.FileIndex].DeclaredPath)}{(decalPass ? ", decal pass" : "")}); Object Info names the reason per part");
 			}
-
-			WriteInstanceConstants(constants, world, mesh, instance, position.Y);
-			float flags = constants[PropConstantLayout.TextureFlags];
-			if (fade.Fading)
-			{
-				constants[PropConstantLayout.TextureFlags] = flags + PropConstantLayout.EncodeFade(fade.Alpha, fade.FadeIn);
-			}
-			// ISLAND_SHIPPED_DIAG=propdump writes every drawn instance's decision and constant block, so
-			// a run-to-run pixel difference can be attributed to the CPU inputs or to the GPU side.
-			if (ShippedDiag("propdump"))
-			{
-				PropDump(instanceIndex, fade, mesh, constants);
-			}
-			_commandList.SetGraphicsRoot32BitConstants(0, constants, 0);
-			if (!ReferenceEquals(mesh, boundMesh))
-			{
-				BindMeshTextures(mesh, gpuBase, increment);
-				boundMesh = mesh;
-				boundLevel = -1;
-			}
-			DrawPropLevel(mesh, fade.Level, ref boundLevel);
-			individualCalls++;
-			if (fade.Outgoing >= 0)
-			{
-				constants[PropConstantLayout.TextureFlags] = flags + PropConstantLayout.EncodeFade(fade.Alpha, fadeIn: false);
-				_commandList.SetGraphicsRoot32BitConstants(0, constants, 0);
-				DrawPropLevel(mesh, fade.Outgoing, ref boundLevel);
-				individualCalls++;
-			}
-			drawn++;
+			continue;
 		}
 		if (decalPass)
 		{
@@ -1000,7 +944,7 @@ public sealed partial class Dx12Viewer
 		DrawShippedGrass(viewProjection, (float)_width / _height);
 		DrawShippedFamilies(viewProjection, (float)_width / _height);
 		// Distance clusters, after the per-instance props they replace: opaque geometry in the band.
-		DrawDistanceClusters(constants, decalPass);
+		DrawDistanceClusters(viewProjection, decalPass);
 		ReportClusterBands(drawn, individualCalls);
 		if (drawn != _lastDrawnProps || culled != _lastCulledProps)
 		{
@@ -1054,8 +998,8 @@ public sealed partial class Dx12Viewer
 		}
 	}
 
-	private readonly HashSet<PropGpuMesh> _terrainAdaptFallbackReported = [];
-	private readonly HashSet<PropGpuMesh> _terrainAdaptShadowReported = [];
+	private readonly HashSet<(PropGpuMesh, bool)> _propUnshippedRecorded = [];
+	private int _propUnshippedMeshes;
 
 	/// <summary>The per-draw slots of the prop constant block (layout: <see cref="PropConstantLayout"/>).</summary>
 	private void WriteInstanceConstants(float[] constants, Matrix4x4 world, PropGpuMesh mesh, IslandPropInstance instance, float instanceY)
@@ -1233,9 +1177,9 @@ public sealed partial class Dx12Viewer
 		data[32] = _tintColor.ChromaOffset;
 		data[33] = _tintColor.Gamma;
 		data[34] = _tintColor.Scale;
-		data[35] = _tintTexture != null && _terrain is { AtlasWorldX: > 0f, AtlasWorldZ: > 0f } ? 1f : 0f;
-		data[36] = _terrain is { AtlasWorldX: > 0f } t1 ? 1f / t1.AtlasWorldX : 0f;
-		data[37] = _terrain is { AtlasWorldZ: > 0f } t2 ? 1f / t2.AtlasWorldZ : 0f;
+		data[35] = GlobalTintTexture != null && GlobalTintWorld is { X: > 0f, Y: > 0f } ? 1f : 0f;
+		data[36] = GlobalTintWorld.X > 0f ? 1f / GlobalTintWorld.X : 0f;
+		data[37] = GlobalTintWorld.Y > 0f ? 1f / GlobalTintWorld.Y : 0f;
 		data[38] = 0f;
 		data[39] = 0f;
 		if (shadowEnabled && _shadowProjection is { } shadow)
@@ -1380,9 +1324,9 @@ public sealed partial class Dx12Viewer
 		}
 		CpuDescriptorHandle tint = heapStart;
 		tint.Ptr = UIntPtr.Add(tint.Ptr, (int)(increment * (uint)(slot + 3)));
-		if (_tintTexture != null)
+		if (GlobalTintTexture != null)
 		{
-			_device.CreateSrvNoted(_tintTexture, null, tint);
+			_device.CreateSrvNoted(GlobalTintTexture, null, tint);
 		}
 		else
 		{

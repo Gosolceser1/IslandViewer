@@ -163,6 +163,7 @@ public static partial class TerrainBuilder
 		using (Log.Time("terrain.meshpages"))
 		{
 			DecodeMeshLevels(s, island, source, profile);
+			DecodeFinerMeshPages(s, island, source, profile);
 		}
 		Step();
 		if (s.vertices.Count == 0)

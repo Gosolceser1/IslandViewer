@@ -27,6 +27,7 @@ public static partial class Win32Window
 	public const int IdAntiAliasBase = 1160; // + index into AntiAliasChoices
 	public const int IdShaderBase = 1170; // + Shader Quality tier
 	public const int IdFpsCapBase = 1180; // + index into Dx12Viewer.FpsCapChoices
+	public const int IdStageBase = 1190; // + index into IslandStage.Choices
 
 	/// <summary>The Anti-Aliasing row's shipped choices with their sample counts.</summary>
 	private static readonly (string Label, int Samples)[] AntiAliasChoices = [("Off", 1), ("2x", 2), ("4x", 4), ("8x", 8)];
@@ -89,6 +90,8 @@ public static partial class Win32Window
 		nint file = CreatePopupMenu();
 		AppendMenuW(file, MfString, IdOpenGameFolder, "Open &Game Folder...	Ctrl+O");
 		AppendMenuPopup(file, MfPopup, BuildIslandMenu(), $"Open &Island  ({_islands.Count})	Ctrl+I");
+		(nint versions, int versionCount) = BuildVersionMenu();
+		AppendMenuPopup(file, MfPopup, versions, versionCount > 0 ? $"Island &versions of this island  ({versionCount})" : "Island &versions of this island  (none)");
 		AppendMenuW(file, MfSeparator, 0, null);
 		AppendMenuW(file, MfString, IdExit, "E&xit\tEsc");
 
@@ -114,6 +117,14 @@ public static partial class Win32Window
 			AppendMenuW(levels, MfString, IdLevelBase + (int)level, DebugLog.LevelName(level).Trim());
 		}
 		AppendMenuPopup(_optionsMenu, MfPopup, levels, "Log &level");
+		// Island stage: every object is kept; the stage decides whether the ones the game hides
+		// (Mesh/InitialVisibility 0, Mesh/OnlyVisibleInEditor 1) are drawn. Reloads the island in place.
+		nint stages = CreatePopupMenu();
+		for (int i = 0; i < IslandEditor.Sequence.IslandStage.Choices.Length; i++)
+		{
+			AppendMenuW(stages, MfString, IdStageBase + i, IslandEditor.Sequence.IslandStage.Choices[i].Label + " (reloads the island)");
+		}
+		AppendMenuPopup(_optionsMenu, MfPopup, stages, "Island &stage");
 
 		// Rendering: mirrors the game's Options > Graphics screen item for item. Items the renderer can
 		// honour are live; the rest are listed with the reason, never as a dropdown that does nothing.
@@ -367,6 +378,10 @@ public static partial class Win32Window
 		{
 			CheckMenuItem(_optionsMenu, IdLevelBase + (int)level, DebugLog.Threshold == level ? MfChecked : 0);
 		}
+		for (int i = 0; i < IslandEditor.Sequence.IslandStage.Choices.Length; i++)
+		{
+			CheckMenuItem(_optionsMenu, IdStageBase + i, IslandEditor.Sequence.IslandStage.Current == IslandEditor.Sequence.IslandStage.Choices[i].Kind ? MfChecked : 0);
+		}
 	}
 
 	/// <summary>
@@ -388,6 +403,11 @@ public static partial class Win32Window
 		if (id >= IdIslandBase && id < IdIslandBase + _islands.Count)
 		{
 			OpenIsland(id - IdIslandBase);
+			return true;
+		}
+		if (id >= IdStageBase && id < IdStageBase + IslandEditor.Sequence.IslandStage.Choices.Length)
+		{
+			SetIslandStage(IslandEditor.Sequence.IslandStage.Choices[id - IdStageBase].Kind);
 			return true;
 		}
 		if (id >= IdQualityBase && id < IdQualityBase + EngineQualitySettings.TierOrder.Length)

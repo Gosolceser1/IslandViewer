@@ -27,10 +27,10 @@ internal readonly record struct ClusterSettings(
 	bool FromShippedDocument)
 {
 	/// <summary><c>tree+0x48</c>: the level-0 cell size in metres (<c>[0x14550dcc8] = 16.0</c>).</summary>
-	public const float CellSizeMetres = 16f;
+	public static float CellSizeMetres => IslandEditor.Core.Games.EngineConstant.Float(0x14550dcc8, "ClusterCellSize");
 
 	/// <summary><c>tree+0x4c</c>: the accepted position extent (<c>[0x14550df6c] = 4096.0</c>).</summary>
-	public const float ExtentMetres = 4096f;
+	public static float ExtentMetres => IslandEditor.Core.Games.EngineConstant.Float(0x14550df6c, "ClusterExtent");
 
 	/// <summary>50 MiB, the multiplier <c>FUN_141d12360</c> applies to <c>DClusterCacheSizeFactor</c>.</summary>
 	public const long BudgetUnitBytes = 52_428_800;

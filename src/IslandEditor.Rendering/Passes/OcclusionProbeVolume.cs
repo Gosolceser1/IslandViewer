@@ -72,7 +72,7 @@ public static class OcclusionProbeVolume
 	public const int Layers = 7;
 
 	/// <summary>Stored = value / range * 127: <c>0x14550f720</c>, <c>0x14550f7f0</c>; the shader's <c>OCCLUSION_SH_RANGE</c>, functions_probe.fxh:11.</summary>
-	private static readonly Vector4 Range = new(3f, 1.6f, 1.6f, 1.6f);
+	private static Vector4 Range => new(IslandEditor.Core.Games.EngineConstant.Float(0x14550f720, "OcclusionRange", 0), IslandEditor.Core.Games.EngineConstant.Float(0x14550f720, "OcclusionRange", 1), IslandEditor.Core.Games.EngineConstant.Float(0x14550f720, "OcclusionRange", 2), IslandEditor.Core.Games.EngineConstant.Float(0x14550f720, "OcclusionRange", 3));
 	private const float SnormScale = 127f;
 
 	/// <summary>Sums the grids into float voxels, indexed <c>((layer * sizeZ + z) * sizeX + x)</c> (<c>0x141ef731f..0x141ef7377</c>).</summary>

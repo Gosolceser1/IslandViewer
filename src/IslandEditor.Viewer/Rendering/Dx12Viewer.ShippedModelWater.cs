@@ -32,6 +32,9 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
+	/// <summary>The engine's path literal u"data\shaders\fx\model_water.fx" at 0x1451eae48, read from Anno1800.exe.</summary>
+	private static string ModelWaterEffectPath => EngineShaderPath(0x1451eae48, "ModelWaterEffectPath");
+
 	/// <summary><c>cModelMatrixBuffer</c> element: <c>float4x3</c> = 48 bytes (RDEF <c>$Element@0:48</c>).</summary>
 	private const int ShippedModelMatrixBytes = 48;
 
@@ -127,13 +130,13 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
-		if ((ShippedArchive ?? _shippedSource) is not { } source || !_renderPath.Has(RenderPathCapability.ShippedEffectPropPaths) || !source.TryFind("data/shaders/fx/model_water.fx", out _))
+		if ((ShippedArchive ?? _shippedSource) is not { } source || !_renderPath.Has(RenderPathCapability.ShippedEffectPropPaths) || !source.TryFind(ModelWaterEffectPath, out _))
 		{
 			Log.NotFound("NF-MODEL-WATER", "modelwater.source", $"model_water: {parts.Count} ShaderID 7 part(s), but this session has no shipped data/shaders/fx/model_water.fx source to identify the compiled variant; they keep the generic prop shading");
 			return;
 		}
 		using IDisposable timer = Log.Time("init.modelwater");
-		FxoFamily family = LoadShippedFamily1800(source, "data/shaders/fx/model_water.fx", "model_water");
+		FxoFamily family = LoadShippedFamily1800(source, ModelWaterEffectPath, "model_water");
 		ReportModelWaterEngineDefines(family);
 
 		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelVariant1800 Variant)> drawn = [];
@@ -155,7 +158,7 @@ public sealed partial class Dx12Viewer
 			}
 			else
 			{
-				HashSet<string> locals = ShippedModelLocals(source, "data/shaders/fx/model_water.fx", family, fields);
+				HashSet<string> locals = ShippedModelLocals(source, ModelWaterEffectPath, family, fields);
 				path = family.Find(locals);
 				if (path == null)
 				{
@@ -247,7 +250,7 @@ public sealed partial class Dx12Viewer
 							if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 							{
 								int offset = ((m * 2) + nextBlock) * ShippedModelBlockBytes;
-								WriteModelWaterBlock(materialData.Slice(offset, ShippedModelBlockBytes), layout, fields, unwritten, MaterialSchemaFor(source, "data/shaders/fx/model_water.fx"));
+								WriteModelWaterBlock(materialData.Slice(offset, ShippedModelBlockBytes), layout, fields, unwritten, MaterialSchemaFor(source, ModelWaterEffectPath));
 								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ShippedModelBlockBytes), ShippedModelBlockBytes), handle);
 								nextBlock++;
 							}

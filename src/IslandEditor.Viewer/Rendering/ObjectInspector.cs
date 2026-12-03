@@ -51,6 +51,29 @@ public readonly record struct InfoEntry(InfoLineKind Kind, string Term, string V
 
 	/// <summary>A term/value row.</summary>
 	public static InfoEntry Field(string term, string value) => new(InfoLineKind.Field, term, value);
+
+	// Source-tagged rows. Every value row should say where its value comes from; a row built with plain Field and
+	// no path in it is shown as [UNSOURCED] by Provenance.Tag, so a gap is visible instead of passing as viewer state.
+
+	/// <summary>A value read from a game file: <paramref name="field"/> of <paramref name="file"/>, with that file's read in this run.</summary>
+	public static InfoEntry Data(string term, string value, string file, string field) =>
+		Field(term, $"{value} [DATA {field} in {file}{Provenance.ReadNote(file)}]");
+
+	/// <summary>A value read from the island document (.a7t) this run loaded.</summary>
+	public static InfoEntry Island(string term, string value, string field) =>
+		Field(term, $"{value} [DATA {field} in {Provenance.IslandDocument()}]");
+
+	/// <summary>A value the engine supplies (an exe constant or rule), with the address it was read from or decoded at.</summary>
+	public static InfoEntry Exe(string term, string value, string where) => Field(term, $"{value} [EXE {where}]");
+
+	/// <summary>A value computed from other sourced values; <paramref name="from"/> names the inputs and the rule.</summary>
+	public static InfoEntry Derived(string term, string value, string from) => Field(term, $"{value} [DERIVED {from}]");
+
+	/// <summary>A choice the viewer makes itself with no engine counterpart; <paramref name="why"/> says what it stands for.</summary>
+	public static InfoEntry Rule(string term, string value, string why) => Field(term, $"{value} [VIEWER RULE: {why}]");
+
+	/// <summary>Live viewer state at the click (camera, pick ray, clocks) - not game data and not meant to be.</summary>
+	public static InfoEntry State(string term, string value) => Field(term, $"{value} [VIEWER STATE]");
 }
 
 /// <summary>
@@ -203,18 +226,19 @@ public static class ObjectInspector
 		}
 
 		entries.Add(InfoEntry.Section("PLACEMENT"));
-		entries.Add(InfoEntry.Field("position", $"{Num(instance.Position.X)}, {Num(instance.Position.Y)}, {Num(instance.Position.Z)}"));
+		string materialDoc = model.PropDescriptorPath ?? model.DescriptorPath;
+		entries.Add(InfoEntry.Island("position", $"{Num(instance.Position.X)}, {Num(instance.Position.Y)}, {Num(instance.Position.Z)}", "the placement's Position (plus the .cfg part offset)"));
 		(float yaw, float tiltX, float tiltZ) = Euler(instance.Rotation);
-		entries.Add(InfoEntry.Field("rotation", $"turn {Angle(yaw)}   tilt {Angle(tiltX)} / {Angle(tiltZ)}"));
-		entries.Add(InfoEntry.Field("quaternion", Unit(instance.Rotation)));
-		entries.Add(InfoEntry.Field("scale", $"{Num(instance.Scale.X)}, {Num(instance.Scale.Y)}, {Num(instance.Scale.Z)}"));
-		entries.Add(InfoEntry.Field("colour", $"{Num(instance.Color.X)}, {Num(instance.Color.Y)}, {Num(instance.Color.Z)}, {Num(instance.Color.W)}"));
-		entries.Add(InfoEntry.Field("terrain adapt", $"instance {YesNo(instance.AdaptTerrainHeight)}   model {YesNo(model.AdjustToTerrainHeight)}"));
+		entries.Add(InfoEntry.Derived("rotation", $"turn {Angle(yaw)}   tilt {Angle(tiltX)} / {Angle(tiltZ)}", "Euler angles of the quaternion below"));
+		entries.Add(InfoEntry.Island("quaternion", Unit(instance.Rotation), "the placement's Direction / Orientation composed with the .cfg part rotation"));
+		entries.Add(InfoEntry.Island("scale", $"{Num(instance.Scale.X)}, {Num(instance.Scale.Y)}, {Num(instance.Scale.Z)}", "the placement scale times the .cfg part scale"));
+		entries.Add(InfoEntry.Field("colour", $"{Num(instance.Color.X)}, {Num(instance.Color.Y)}, {Num(instance.Color.Z)}, {Num(instance.Color.W)} [VIEWER RULE: per-instance colour; the engine source for static island objects is NOT FOUND (audit row 59)]"));
+		entries.Add(InfoEntry.Data("terrain adapt", $"instance {YesNo(instance.AdaptTerrainHeight)}   model {YesNo(model.AdjustToTerrainHeight)}", model.DescriptorPath, "<AdaptTerrainHeight> / ObjectTerrainAdaption"));
 		if (pickDistance is { } distance)
 		{
 			// The cursor ray starts on the near plane (Dx12Viewer.Input TryCursorRay), so this is the hit
 			// distance from there, not from the eye.
-			entries.Add(InfoEntry.Field("pick distance", $"{Num(distance)} from the near plane along the cursor ray"));
+			entries.Add(InfoEntry.State("pick distance", $"{Num(distance)} from the near plane along the cursor ray"));
 		}
 
 		entries.Add(InfoEntry.Section("INSTANCES"));
@@ -231,8 +255,8 @@ public static class ObjectInspector
 				}
 			}
 		}
-		entries.Add(InfoEntry.Field("sharing model", $"{sharing:N0} placement(s) on this island draw this model"));
-		entries.Add(InfoEntry.Field("this one", $"{ordinal:N0} of {sharing:N0}   (scene instance {index + 1:N0} of {scene.Instances.Count:N0})"));
+		entries.Add(InfoEntry.Derived("sharing model", $"{sharing:N0} placement(s) on this island draw this model", "count of the scene instances that use this model"));
+		entries.Add(InfoEntry.State("this one", $"{ordinal:N0} of {sharing:N0}   (scene instance {index + 1:N0} of {scene.Instances.Count:N0})"));
 
 		entries.Add(InfoEntry.Section("SOURCE"));
 		entries.Add(InfoEntry.Field("document", model.DescriptorPath));
@@ -245,49 +269,49 @@ public static class ObjectInspector
 			entries.Add(InfoEntry.Field("prop document", propDocument));
 		}
 		entries.Add(InfoEntry.Field("declared by", model.DeclaredPath));
-		entries.Add(InfoEntry.Field("type", $"{Dashed(model.Type)}   from .prp {YesNo(model.TypeFromPropDocument)}   always visible {YesNo(model.AlwaysVisible)}"));
+		entries.Add(InfoEntry.Data("type", $"{Dashed(model.Type)}   from .prp {YesNo(model.TypeFromPropDocument)}   always visible {YesNo(model.AlwaysVisible)}", materialDoc, "<Type> <AlwaysVisible>"));
 		if (scene.PlacementOrigins.TryGetValue(index, out IslandPlacementInstance? origin))
 		{
 			entries.Add(InfoEntry.Section("DOCUMENT"));
-			Fields(entries, origin);
+			Fields(entries, origin, Provenance.IslandDocument());
 		}
 
 		entries.Add(InfoEntry.Section("MESH"));
-		entries.Add(InfoEntry.Field("geometry", $"{model.Mesh.Vertices.Length:N0} vertices   {model.Mesh.Indices.Length / 3:N0} triangles"));
-		entries.Add(InfoEntry.Field("bounds min", $"{Num(model.Mesh.BoundsMin.X)}, {Num(model.Mesh.BoundsMin.Y)}, {Num(model.Mesh.BoundsMin.Z)}"));
-		entries.Add(InfoEntry.Field("bounds max", $"{Num(model.Mesh.BoundsMax.X)}, {Num(model.Mesh.BoundsMax.Y)}, {Num(model.Mesh.BoundsMax.Z)}"));
+		entries.Add(InfoEntry.Data("geometry", $"{model.Mesh.Vertices.Length:N0} vertices   {model.Mesh.Indices.Length / 3:N0} triangles", model.DeclaredPath, "vertex / index buffers"));
+		entries.Add(InfoEntry.Data("bounds min", $"{Num(model.Mesh.BoundsMin.X)}, {Num(model.Mesh.BoundsMin.Y)}, {Num(model.Mesh.BoundsMin.Z)}", model.DeclaredPath, "mesh bounds"));
+		entries.Add(InfoEntry.Data("bounds max", $"{Num(model.Mesh.BoundsMax.X)}, {Num(model.Mesh.BoundsMax.Y)}, {Num(model.Mesh.BoundsMax.Z)}", model.DeclaredPath, "mesh bounds"));
 		Vector3 extent = model.Mesh.BoundsMax - model.Mesh.BoundsMin;
-		entries.Add(InfoEntry.Field("world size", $"{Num(extent.X * instance.Scale.X)}, {Num(extent.Y * instance.Scale.Y)}, {Num(extent.Z * instance.Scale.Z)}   (local bounds x scale)"));
+		entries.Add(InfoEntry.Field("world size", $"{Num(extent.X * instance.Scale.X)}, {Num(extent.Y * instance.Scale.Y)}, {Num(extent.Z * instance.Scale.Z)}   (local bounds x scale) [DERIVED mesh bounds x placement scale]"));
 		int levels = model.LevelMeshes?.Count(level => level != null) ?? 0;
-		entries.Add(InfoEntry.Field("uv", $"{YesNo(model.Mesh.HasUv)}   level meshes {(model.LevelMeshes == null ? "not read" : levels == 0 ? "none decoded" : levels.ToString(CultureInfo.InvariantCulture))}"));
+		entries.Add(InfoEntry.Field("uv", $"{YesNo(model.Mesh.HasUv)}   level meshes {(model.LevelMeshes == null ? "not read" : levels == 0 ? "none decoded" : levels.ToString(CultureInfo.InvariantCulture))} [DATA vertex format and LOD meshes in {model.DeclaredPath}]"));
 
 		entries.Add(InfoEntry.Section("MATERIAL"));
-		entries.Add(InfoEntry.Field("diffuse", Dashed(model.DiffusePath)));
-		entries.Add(InfoEntry.Field("normal", $"{Authored(model.Material.NormalPath)}   switch {(normalSampled ? "on" : "off")}"));
-		entries.Add(InfoEntry.Field("metallic", Authored(model.Material.MetallicPath)));
+		entries.Add(InfoEntry.Field("diffuse", Dashed(model.DiffusePath) + $" [DATA diffuse texture key in {materialDoc}]"));
+		entries.Add(InfoEntry.Field("normal", $"{Authored(model.Material.NormalPath)}   switch {(normalSampled ? "on" : "off")} [DATA normal key in {materialDoc}; switch from the matched .fxo defines]"));
+		entries.Add(InfoEntry.Field("metallic", Authored(model.Material.MetallicPath) + $" [DATA metallic key in {materialDoc}]"));
 		entries.Add(InfoEntry.Field("flags", string.Join("   ",
 			$"terrain material {YesNo(model.Material.TerrainMaterial)}",
 			$"double sided {YesNo(model.Material.DoubleSided)}",
 			$"glow {YesNo(model.Material.Glow)}",
-			$"alpha ref {Num(model.Material.AlphaRef)}")));
-		entries.Add(InfoEntry.Field("tint", $"use {YesNo(model.UseTerrainTint)}   intensity {Num(model.TerrainTintIntensity)}   boost {YesNo(model.BoostTerrainTint)}"));
-		entries.Add(InfoEntry.Field("decal", $"terrain {YesNo(model.TerrainDecal)}   model {YesNo(model.ModelDecal)}"));
+			$"alpha ref {Num(model.Material.AlphaRef)}") + $" [DATA material keys in {materialDoc}]"));
+		entries.Add(InfoEntry.Field("tint", $"use {YesNo(model.UseTerrainTint)}   intensity {Num(model.TerrainTintIntensity)}   boost {YesNo(model.BoostTerrainTint)} [DATA tint keys in {materialDoc}]"));
+		entries.Add(InfoEntry.Field("decal", $"terrain {YesNo(model.TerrainDecal)}   model {YesNo(model.ModelDecal)} [DATA decal flags in {materialDoc}]"));
 		if (model.LevelMeshes != null)
 		{
 			entries.Add(InfoEntry.Section("LOD LEVELS"));
-			entries.Add(InfoEntry.Field("level 0", $"{model.Mesh.Vertices.Length:N0} vertices   {model.Mesh.Indices.Length / 3:N0} triangles   (base mesh)"));
+			entries.Add(InfoEntry.Field("level 0", $"{model.Mesh.Vertices.Length:N0} vertices   {model.Mesh.Indices.Length / 3:N0} triangles   (base mesh) [DATA {model.DeclaredPath}]"));
 			for (int level = 1; level < model.LevelMeshes.Length; level++)
 			{
 				RdmMesh? mesh = model.LevelMeshes[level];
-				entries.Add(InfoEntry.Field($"level {level}", mesh == null ? Missing : $"{mesh.Vertices.Length:N0} vertices   {mesh.Indices.Length / 3:N0} triangles"));
+				entries.Add(InfoEntry.Field($"level {level}", (mesh == null ? Missing : $"{mesh.Vertices.Length:N0} vertices   {mesh.Indices.Length / 3:N0} triangles") + $" [DATA LOD {level} mesh declared by {model.DescriptorPath}]"));
 			}
 		}
 		entries.Add(InfoEntry.Section("MATERIAL RECORD"));
-		Fields(entries, model.Material);
+		Fields(entries, model.Material, materialDoc);
 		if (model.ModelWaterMaterial is { } waterMaterial)
 		{
 			entries.Add(InfoEntry.Section("MODEL_WATER MATERIAL"));
-			Fields(entries, waterMaterial);
+			Fields(entries, waterMaterial, materialDoc);
 		}
 
 		return entries;
@@ -346,7 +370,7 @@ public static class ObjectInspector
 			{
 				foreach ((string term, string value) in ledger)
 				{
-					result.Add(InfoEntry.Field(term, value));
+					result.Add(InfoEntry.Derived(term, value, "the viewer's placement ledger record of this placement (placements.jsonl)"));
 				}
 			}
 			else
@@ -357,10 +381,10 @@ public static class ObjectInspector
 		if (origin != null && IslandEditor.Sequence.PlacedAssetRecords.Find(origin.Guid) is { } asset)
 		{
 			result.Add(InfoEntry.Section("ASSET"));
-			result.Add(InfoEntry.Field("guid", origin.Guid!));
-			result.Add(InfoEntry.Field("template", asset.Template ?? Missing));
-			result.Add(InfoEntry.Field("name", asset.Name ?? Missing));
-			result.Add(InfoEntry.Field("values sections", asset.ValuesSections.Count == 0 ? Missing : string.Join("\n", asset.ValuesSections)));
+			result.Add(InfoEntry.Island("guid", origin.Guid!, "placement GUID"));
+			result.Add(InfoEntry.Data("template", asset.Template ?? Missing, "data/config/export/main/asset/assets.xml", $"<Template> of Asset {origin.Guid}"));
+			result.Add(InfoEntry.Data("name", asset.Name ?? Missing, "data/config/export/main/asset/assets.xml", $"<Name> of Asset {origin.Guid}"));
+			result.Add(InfoEntry.Data("values sections", asset.ValuesSections.Count == 0 ? Missing : string.Join("\n", asset.ValuesSections), "data/config/export/main/asset/assets.xml", $"<Values> of Asset {origin.Guid}"));
 			result.Add(InfoEntry.Section("ASSET VALUES"));
 			result.AddRange(AssetValueTree(asset.ValueFields));
 		}
@@ -392,15 +416,51 @@ public static class ObjectInspector
 		return result;
 	}
 
+	/// <summary>
+	/// The terrain pick plus every omission / not-found / error line of this run in the F1 "Terrain" group (and the shipped
+	/// terrain/bake codes), so the panel shows the terrain's open items instead of an empty, falsely green check list.
+	/// </summary>
+	public static IReadOnlyList<InfoEntry> WithTerrainLog(IReadOnlyList<InfoEntry> entries, IReadOnlyList<LogEntry> log)
+	{
+		List<InfoEntry> result = [.. entries, InfoEntry.Section("RUN LOG - TERRAIN GROUP (load-time messages, not specific to this point)")];
+		int matched = 0;
+		foreach (LogEntry line in log)
+		{
+			if (line.Kind is not (LogKind.Omission or LogKind.NotFound or LogKind.Error))
+			{
+				continue;
+			}
+			string code = line.Code ?? (line.Kind switch
+			{
+				LogKind.Omission => Log.OmissionCode(line.Text),
+				LogKind.NotFound => Log.NotFoundCode(line.Text),
+				_ => "ERROR",
+			});
+			if (Log.SubsystemOf(code) != "Terrain" && !code.Contains("TERRAIN", StringComparison.Ordinal) && !code.Contains("BAKE", StringComparison.Ordinal))
+			{
+				continue;
+			}
+			// A Note, not a Warn: these lines were written at load and describe the whole terrain, so they must not
+			// drive this point's status (only the checks read from game data at the clicked point do).
+			result.Add(new InfoEntry(InfoLineKind.Note, code, line.Text, "log " + line.Kind));
+			matched++;
+		}
+		if (matched == 0)
+		{
+			result.Add(new InfoEntry(InfoLineKind.Note, "none", "no omission, not-found or error line of this run is in the Terrain group", "log"));
+		}
+		return result;
+	}
+
 	/// <summary>The terrain pick as entries: a position is a fact, not a check.</summary>
 	public static IReadOnlyList<InfoEntry> DescribeTerrainEntries(Vector3 point) =>
 	[
 		new InfoEntry(InfoLineKind.Title, "Terrain", "picked"),
 		InfoEntry.Section("PICK"),
-		InfoEntry.Field("position", $"{Num(point.X)}, {Num(point.Y)}, {Num(point.Z)}"),
-		InfoEntry.Field("position x", Num(point.X)),
-		InfoEntry.Field("height", Num(point.Y)),
-		InfoEntry.Field("position z", Num(point.Z)),
+		InfoEntry.State("position", $"{Num(point.X)}, {Num(point.Y)}, {Num(point.Z)}"),
+		InfoEntry.State("position x", Num(point.X)),
+		InfoEntry.Derived("height", Num(point.Y), "terrain height pages at the picked point"),
+		InfoEntry.State("position z", Num(point.Z)),
 	];
 
 	/// <summary>The plain-text form of <see cref="DescribeEntries"/>, for logs and text-only consumers.</summary>
@@ -531,13 +591,13 @@ public static class ObjectInspector
 	}
 
 
-	private static void Fields(List<InfoEntry> entries, object record, params string[] skip)
+	private static void Fields(List<InfoEntry> entries, object record, string source, params string[] skip)
 	{
 		foreach (PropertyInfo property in record.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance).OrderBy(p => p.Name, StringComparer.Ordinal))
 		{
 			if (property.GetIndexParameters().Length == 0 && !skip.Contains(property.Name) && property.Name != "EqualityContract")
 			{
-				entries.Add(InfoEntry.Field(property.Name, Format(property.GetValue(record))));
+				entries.Add(InfoEntry.Field(property.Name, $"{Format(property.GetValue(record))} [DATA {property.Name} in {source}]"));
 			}
 		}
 	}

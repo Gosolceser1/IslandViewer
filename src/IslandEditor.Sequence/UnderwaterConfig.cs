@@ -33,7 +33,7 @@ public sealed record UnderwaterConfig(
 			.Concat(GroundTextures.Values))
 		{
 			string? resolved = null;
-			if (source.TryFind(path, out _))
+			if (source.Probe(path))
 			{
 				resolved = path;
 			}
@@ -42,7 +42,7 @@ public sealed record UnderwaterConfig(
 				string stem = path[..^System.IO.Path.GetExtension(path).Length];
 				foreach (string candidate in new[] { stem + "_0.dds", stem + ".dds" })
 				{
-					if (source.TryFind(candidate, out _))
+					if (source.Probe(candidate))
 					{
 						resolved = candidate;
 						break;

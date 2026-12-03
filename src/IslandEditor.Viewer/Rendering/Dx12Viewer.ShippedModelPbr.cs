@@ -43,6 +43,7 @@ public sealed partial class Dx12Viewer
 	private bool _modelPbrGlobalsWritten;
 	private double _modelPbrLogTime = -10;
 	private readonly Dictionary<ShippedModelVariant1800, ShippedModelVariant1800> _modelPbrPrePasses = [];
+	private readonly Dictionary<ShippedModelVariant1800, ShippedModelVariant1800> _modelPbrShadows = [];
 	private readonly Dictionary<PropGpuMesh, int> _modelPbrBones = [];
 	private readonly Dictionary<PropGpuMesh, ShippedModelAnimation> _modelPbrAnimation = [];
 	private int _modelPbrMatrixCapacity;
@@ -104,13 +105,13 @@ public sealed partial class Dx12Viewer
 			Log.Omission("RO-MODEL-PBR", "modelpbr.off", $"model_pbr: {parts.Count} ShaderID 8 MODEL part(s) keep Prop.hlsl: ISLAND_SHIPPED_MODELPBR=0 disables the compiled model_pbr pass (diagnostic)");
 			return;
 		}
-		if ((ShippedArchive ?? _shippedSource) is not { } source || !_renderPath.Has(RenderPathCapability.ShippedEffectPropPaths) || !source.TryFind("data/shaders/fx/model_pbr.fx", out _))
+		if ((ShippedArchive ?? _shippedSource) is not { } source || !_renderPath.Has(RenderPathCapability.ShippedEffectPropPaths) || !source.TryFind(Dx12Viewer.EngineShaderPath(0x1451eae08, "ModelPbrEffectPath"), out _))
 		{
 			Log.NotFound("NF-MODEL-PBR", "modelpbr.source", $"model_pbr: {parts.Count} ShaderID 8 MODEL part(s), but this session has no shipped data/shaders/fx/model_pbr.fx source to identify the compiled variant; they keep the opaque generic prop shading");
 			return;
 		}
 		using IDisposable timer = Log.Time("init.modelpbr");
-		string hash2 = Convert.ToHexString(MD5.HashData(source.Read("data/shaders/fx/model_pbr.fx")));
+		string hash2 = Convert.ToHexString(MD5.HashData(source.Read(Dx12Viewer.EngineShaderPath(0x1451eae08, "ModelPbrEffectPath"))));
 		FxoFamily family = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), ShippedTerrainDefines.IndexPath(hash2), globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		Console.WriteLine($"shipped  model_pbr: {family.Variants} local define set(s) for this device, vocabulary {string.Join(' ', family.Vocabulary.Order(StringComparer.Ordinal))}");
 
@@ -132,7 +133,7 @@ public sealed partial class Dx12Viewer
 				// WATER_CUTOUT_ENABLED is a pre-pass state define (model_footer.fxh:473-482), not a colour-shader
 				// define: the colour variant must be selected without it, then the colour PSO writes the same
 				// stencil bit. Including it made every water-cutout material miss its colour variant (NF-MODEL-PBR).
-				HashSet<string> locals = ShippedModelLocals(source, "data/shaders/fx/model_pbr.fx", family, fields);
+				HashSet<string> locals = ShippedModelLocals(source, Dx12Viewer.EngineShaderPath(0x1451eae08, "ModelPbrEffectPath"), family, fields);
 				bool waterCutout = fields.GetValueOrDefault("WATER_CUTOUT_ENABLED") == "1";
 				locals.Remove("WATER_CUTOUT_ENABLED");
 				string? path = family.Find(locals);
@@ -192,7 +193,8 @@ public sealed partial class Dx12Viewer
 		_modelPbrPixelBase = ShippedGlobalSlots * FrameCount;
 		int materialBase = _modelPbrPixelBase + (_modelPbrPixelSlots * FrameCount * _modelPbrPixelOrder.Count);
 		int materialSlots = drawn.Sum(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Material));
-		_modelPbrHeap = CreateShaderVisibleSrvHeap(materialBase + materialSlots);
+		// + the shadow pass' copy of the global tables at the heap's end (PropShadowGlobalBase).
+		_modelPbrHeap = CreateShaderVisibleSrvHeap(materialBase + materialSlots + ShadowGlobalTableSlots);
 		CpuDescriptorHandle start = _modelPbrHeap.GetCPUDescriptorHandleForHeapStart();
 		_modelPbrMaterials = CreateUploadBuffer((ulong)(drawn.Count * 2 * ShippedModelBlockBytes));
 		Span<byte> materialData = _modelPbrMaterials.Map<byte>(0, drawn.Count * 2 * ShippedModelBlockBytes);
@@ -225,7 +227,7 @@ public sealed partial class Dx12Viewer
 						{
 							if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 							{
-								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten, MaterialSchemaFor(source, "data/shaders/fx/model_pbr.fx"));
+								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten, MaterialSchemaFor(source, Dx12Viewer.EngineShaderPath(0x1451eae08, "ModelPbrEffectPath")));
 								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ShippedModelBlockBytes), ShippedModelBlockBytes), handle);
 								nextBlock++;
 							}
@@ -292,7 +294,8 @@ public sealed partial class Dx12Viewer
 		HashSet<int> pbrModels = [.. _propMeshByModel.Where(pair => pair.Value.ModelPbr != null).Select(pair => pair.Key)];
 		_modelPbrCapacity = Math.Max(1, props.Instances.Count(instance => pbrModels.Contains(instance.FileIndex)));
 		_modelPbrMatrixCapacity = Math.Max(1, props.Instances.Where(instance => pbrModels.Contains(instance.FileIndex)).Sum(instance => _modelPbrBones[_propMeshByModel[instance.FileIndex]]));
-		_modelPbrInstances = CreateUploadBuffer((ulong)(((_modelPbrMatrixCapacity * ShippedModelMatrixBytes) + (_modelPbrCapacity * ShippedModelInstanceBytes)) * FrameCount));
+		// Two regions per frame: the main view's instances and the shadow pass' instances.
+		_modelPbrInstances = CreateUploadBuffer((ulong)(((_modelPbrMatrixCapacity * ShippedModelMatrixBytes) + (_modelPbrCapacity * ShippedModelInstanceBytes)) * FrameCount * 2));
 		int skinnedParts = _modelPbrBones.Count(pair => pair.Value > 1);
 		if (skinnedParts > 0)
 		{
@@ -425,6 +428,36 @@ public sealed partial class Dx12Viewer
 				Log.Omission("RO-MODEL-PBR", "modelpbr.prepass.normals", "model_pbr: the ModelNormalsDepth pre-pass runs with its colour writes masked - its normals output feeds the engine's normals/SSAO consumers, which the viewer does not run; only its depth is kept");
 			}
 		}
+		// The model shadow caster (sub_141c389b0 "Model Shadow"): technique ModelObj2Shadow (model_footer.fxh:488) for the
+		// shadow map - no colour target, the map's depth format, one sample.
+		if (document.Techniques.FirstOrDefault(item => item.Name == "ModelObj2Shadow") is { Passes.Count: > 0 } shadowTechnique
+			&& !string.IsNullOrEmpty(shadowTechnique.Passes[0].VertexShader) && shadowTechnique.Passes[0].StateBlocks.Count > 0)
+		{
+			FxoPass shadowPass = shadowTechnique.Passes[0];
+			ID3D12RootSignature shadowRoot = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, shadowTechnique));
+			GraphicsPipelineStateDescription shadowDescription = ShippedPipelines.Pipeline(document, effect, shadowPass, 0, shadowRoot, ShippedPipelines.InputLayout(vertexFormat), [], ShadowPass.MapFormat, 1);
+			Dictionary<(char, string, uint, uint), string> shadowNames = [];
+			foreach ((char stage, string entry) in new[] { ('v', shadowPass.VertexShader), ('p', shadowPass.PixelShader) })
+			{
+				if (string.IsNullOrEmpty(entry) || effect.Find(entry)?.Dxbc is not { } dxbc)
+				{
+					continue;
+				}
+				foreach (DxbcShader.Binding binding in DxbcShader.ReadBindings(dxbc).Bindings)
+				{
+					for (int i = 0; i < Math.Max(1, binding.BindCount); i++)
+					{
+						shadowNames[(stage, KindClass(binding.Kind), (uint)binding.Space, (uint)(binding.BindPoint + i))] = binding.Name;
+					}
+					if (binding.Name == "cbShadowPartition" && binding.Space == 0)
+					{
+						_shadowPartitionRegister = binding.BindPoint;
+					}
+				}
+			}
+			ShippedPipelines.PipelineState shadowState = ShippedPipelines.ApplyStates(document.RenderStates[shadowPass.StateBlocks[0]]);
+			_modelPbrShadows[variant] = new ShippedModelVariant1800 { Path = path, Root = shadowRoot, Pipeline = _device.CreateGraphicsPipelineState(shadowDescription), Technique = shadowTechnique, Names = shadowNames, Buffers = buffers, StencilRef = shadowState.StencilRef ?? 0 };
+		}
 		Console.WriteLine($"shipped  model_pbr: variant {Path.GetFileName(path)} [{string.Join(' ', document.LocalDefines)}], layout {vertexFormat}, state block {pass.StateBlocks[slot]}");
 		return variant;
 	}
@@ -468,11 +501,13 @@ public sealed partial class Dx12Viewer
 		CpuDescriptorHandle cpu = _modelPbrHeap.GetCPUDescriptorHandleForHeapStart();
 		GpuDescriptorHandle gpu = _modelPbrHeap.GetGPUDescriptorHandleForHeapStart();
 		int frame = _frameIndex;
+		// The shadow pass writes its own instance region (frames FrameCount..2*FrameCount-1).
+		int region = frame + (_propShadowPass ? FrameCount : 0);
 
 		int matrixRegion = _modelPbrMatrixCapacity * ShippedModelMatrixBytes, instanceRegion = _modelPbrCapacity * ShippedModelInstanceBytes;
 		uint matrixCursor = 0;
 		int frameBytes = matrixRegion + instanceRegion;
-		Span<byte> data = _modelPbrInstances.Map<byte>(0, frameBytes * FrameCount).Slice(frame * frameBytes, frameBytes);
+		Span<byte> data = _modelPbrInstances.Map<byte>(0, frameBytes * FrameCount * 2).Slice(region * frameBytes, frameBytes);
 		List<(ShippedModelDraw Key, uint First, uint Count)> draws = [];
 		uint index = 0;
 		foreach ((ShippedModelDraw key, List<(Matrix4x4 World, IslandPropInstance Instance)> list) in _modelPbrBatches)
@@ -521,11 +556,15 @@ public sealed partial class Dx12Viewer
 		_modelPbrBatches.Clear();
 
 		_commandList.SetDescriptorHeaps(_modelPbrHeap);
-		_commandList.OMSetRenderTargets(rtv, dsv);
-		_commandList.RSSetViewport(new Vortice.Mathematics.Viewport(0, 0, _width, _height));
-		_commandList.RSSetScissorRect(new Vortice.Mathematics.RectI(0, 0, _width, _height));
+		if (!_propShadowPass)
+		{
+			_commandList.OMSetRenderTargets(rtv, dsv);
+			_commandList.RSSetViewport(new Vortice.Mathematics.Viewport(0, 0, _width, _height));
+			_commandList.RSSetScissorRect(new Vortice.Mathematics.RectI(0, 0, _width, _height));
+		}
 		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
-		ulong matrices = _modelPbrInstances.GPUVirtualAddress + (ulong)(frame * frameBytes);
+		ulong matrices = _modelPbrInstances.GPUVirtualAddress + (ulong)(region * frameBytes);
+		GpuDescriptorHandle? globals = _propShadowPass ? Offset(gpu, increment, PropShadowGlobalBase(_modelPbrHeap, terrain: true)) : null;
 		ulong constants = matrices + (ulong)matrixRegion;
 		ulong context = _shippedFrameConstants!.GPUVirtualAddress + (ulong)((frame * _shippedFrameBytes) + 2816);
 		Dictionary<ShippedModelVariant1800, int> pixelTables = [];
@@ -548,12 +587,21 @@ public sealed partial class Dx12Viewer
 		ShippedModelVariant1800? bound = null;
 		int parts = 0;
 		// Phase 0: ModelNormalsDepth writes the depth; phase 1: ModelDefault sbModel (ZFunc EQUAL) shades it.
-		for (int phase = 0; phase < 2; phase++)
+		// Shadow mode: one phase with ModelObj2Shadow.
+		for (int phase = _propShadowPass ? 2 : 0; phase < (_propShadowPass ? 3 : 2); phase++)
 		foreach ((ShippedModelDraw key, uint first, uint count) in draws)
 		{
 			ShippedModelMesh1800 pbr = key.Mesh.ModelPbr!;
 			ShippedModelVariant1800 variant = pbr.Variant;
-			if (phase == 0)
+			if (phase == 2)
+			{
+				if (!_modelPbrShadows.TryGetValue(variant, out ShippedModelVariant1800? shadow))
+				{
+					continue;
+				}
+				variant = shadow;
+			}
+			else if (phase == 0)
 			{
 				if (!_modelPbrPrePasses.TryGetValue(variant, out ShippedModelVariant1800? pre))
 				{
@@ -568,7 +616,7 @@ public sealed partial class Dx12Viewer
 				_commandList.SetPipelineState(variant.Pipeline);
 				_commandList.OMSetStencilRef(variant.StencilRef);
 			}
-			BindModelWaterRoot(variant, pbr, first, gpu, increment, frame, pixelTables.GetValueOrDefault(pbr.Variant), matrices, constants, context);
+			BindModelWaterRoot(variant, pbr, first, gpu, increment, frame, pixelTables.GetValueOrDefault(pbr.Variant), matrices, constants, context, globals);
 			ID3D12Resource vertices = pbr.VertexBuffers[key.Level]!;
 			_commandList.IASetVertexBuffers(0, new VertexBufferView(vertices.GPUVirtualAddress, (uint)vertices.Description.Width, pbr.Stride));
 			PropLevelBuffers? level = key.Level == 0 ? null : key.Mesh.Levels?[key.Level];
@@ -579,9 +627,12 @@ public sealed partial class Dx12Viewer
 			_commandList.DrawIndexedInstanced(indexCount, count, 0, 0, 0);
 			parts++;
 		}
-		RestoreViewerRoot();
+		if (!_propShadowPass)
+		{
+			RestoreViewerRoot();
+		}
 		double now = _overlayClock.Elapsed.TotalSeconds;
-		if (now - _modelPbrLogTime >= 2.0)
+		if (!_propShadowPass && now - _modelPbrLogTime >= 2)
 		{
 			_modelPbrLogTime = now;
 			Console.WriteLine($"shipped  model_pbr: {parts} draw(s), {index} instance(s) with technique ModelDefault");
@@ -592,6 +643,7 @@ public sealed partial class Dx12Viewer
 	{
 		DisposeShippedVariants(_modelPbrVariants);
 		DisposeShippedVariants(_modelPbrPrePasses);
+		DisposeShippedVariants(_modelPbrShadows);
 		_modelPbrBones.Clear();
 		DisposeShippedTextures(_modelPbrTextures);
 		_modelPbrHeap?.Dispose();

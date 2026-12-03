@@ -63,8 +63,15 @@ public static class Placeholders
 		string? name = NameOf(resource);
 		if (name == null)
 		{
+			// A real resource written over a slot that held a placeholder: the slot now carries game data. Printed once,
+			// so a "placeholder bound" line followed by this one means the neutral was replaced before it mattered.
+			if (resource != null && !slot.StartsWith("line ", StringComparison.Ordinal) && HoldsPlaceholder.TryRemove((pass, slot), out string? previous) && Replaced.TryAdd((pass, slot), 0))
+			{
+				Log.Info($"placeholder.replaced.{pass}.{slot}", $"placeholder replaced: {pass} {slot} <- a game resource (was {previous})");
+			}
 			return false;
 		}
+		HoldsPlaceholder[(pass, slot)] = name;
 		long count = BoundCounts.AddOrUpdate((pass, slot), 1, (_, c) => c + 1);
 		if (count == 1)
 		{
@@ -74,6 +81,9 @@ public static class Placeholders
 		}
 		return true;
 	}
+
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Pass, string Slot), string> HoldsPlaceholder = new();
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Pass, string Slot), byte> Replaced = new();
 
 	/// <summary>Every (pass, slot) that bound a placeholder, with its write count.</summary>
 	public static IReadOnlyDictionary<(string Pass, string Slot), long> Bound => BoundCounts;

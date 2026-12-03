@@ -64,12 +64,23 @@ internal sealed class ViewerSession : IDisposable
 		RdaFileSystem index = RdaFileSystem.FromFileDatabase(database);
 		RdaFileSystemReader reader = index.OpenReader();
 		GameInstall install = GameInstall.Detect(gameFolder);
+		IslandEditor.Core.Logging.Log.TraceGame = install.Profile.Id.ToString();
+		// The engine's own constants are read from this install's executable at run time (GameExecutable), not typed in.
+		if (install.Profile.Id == GameId.Anno1800)
+		{
+			GameExecutable.Anno1800 = install.Executable != null ? GameExecutable.Open(install.Executable) : null;
+			Console.WriteLine(GameExecutable.Anno1800 is { } exe
+				? $"engine   constants are read from {exe.Path} (image base 0x{exe.ImageBase:x}) at run time"
+				: $"NOT FOUND engine executable: {install.Executable ?? "(none detected)"} - every exe-read engine constant reports NOT FOUND");
+		}
 		// The shipped prop-shader path (Dx12Viewer.CreateShippedPlants) needs the raw archive source for
 		// its path list and .fxo reads. It used to open the whole index again, which cost a second
 		// 1.6 s index build; it takes this one instead.
 		ArchiveGameDataSource archive = new(index, reader);
 		Dx12Viewer.ShippedArchive = archive;
 		TracedGameDataSource source = new(archive);
+		// Texture-resolver candidates are probes (traced as probe/absent), not requests.
+		EngineTextureName.CandidateProbe = path => source.Probe(path, out _);
 		try
 		{
 			UnderwaterConfig underwater = UnderwaterConfig.Read(archive);
@@ -109,6 +120,10 @@ internal sealed class ViewerSession : IDisposable
 		{
 			IslandRoleIndex.Load(SessionDayTime.For(Source, Profile));
 			Console.WriteLine($"island roles: {IslandRoleIndex.Count} island(s) carry a shipped template role label");
+			Console.WriteLine($"island versions: {IslandRoleIndex.VersionGroupCount} group(s) of shipped files linked by RandomIsland/IslandBaseName (File > Island versions)");
+			var engineGroups = catalog.Entries.GroupBy(IslandRoleIndex.Group).ToArray();
+			Console.WriteLine($"island groups: {engineGroups.Length} engine group(s) over {catalog.Entries.Count} island(s) (RandomIsland region · MapGenerator size class · type, or the placing session template); "
+				+ $"{engineGroups.Where(g => g.Key.StartsWith("no RandomIsland", StringComparison.Ordinal)).Sum(g => g.Count())} island(s) have neither");
 		}
 		LoadProgress.Fraction(0.5);
 		bool defaulted = islandStem.Length == 0;

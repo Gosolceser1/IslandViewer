@@ -49,6 +49,8 @@ Usage:
     python live_read.py --no-scan      # CEngineSettings + CAmbientSettings only
     python live_read.py --scan         # also verify cbPerFrame by signature scan
     python live_read.py --full-scan    # remove the scan byte budget
+    python live_read.py --chain 0x1462bc740,0x8,0xc0,0x8:16   # read-only pointer walk from an exe static
+                                       # (repeatable; prints every hop; ":N" dumps N bytes at the end)
 
 Exit code 0 = values printed, 1 = no live session (reason printed on stdout).
 """
@@ -466,6 +468,7 @@ def main(argv):
     budget = DEFAULT_SCAN_BYTES
     no_scan = False
     force_scan = False
+    chains = []
 
     if "-h" in args or "--help" in args:
         print(__doc__.strip())
@@ -487,6 +490,11 @@ def main(argv):
                 budget = int(args[index + 1], 0)
             except ValueError:
                 return fail(f"--scan-bytes: {args[index + 1]!r} is not a number")
+            index += 1
+        elif arg == "--chain":
+            if index + 1 >= len(args):
+                return fail("--chain needs STATIC[,off,...][:size]")
+            chains.append(args[index + 1])
             index += 1
         elif arg.isdigit():
             pid = int(arg)
@@ -510,9 +518,46 @@ def main(argv):
 
     handle = open_process(pid)
     try:
+        if chains:
+            print(f"pid {pid}   module base 0x{base:X}")
+            return 0 if all(read_chain(handle, base, chain) for chain in chains) else 1
         return run(handle, base, pid, no_scan, force_scan, budget)
     finally:
         kernel32.CloseHandle(handle)
+
+
+def read_chain(handle, base, spec):
+    """--chain STATIC[,off1,off2,...][:size] - read-only pointer walk from a static in Anno1800.exe.
+
+    STATIC is the exe VA of a pointer global (rebased by the live module base, so ASLR does not
+    matter). Each offset is added to the pointer read so far and the qword there is read; the
+    final address's qword (and `size` raw bytes when given) is printed. Every hop is printed, so a
+    null link shows where the chain ends. Example (the ocean's cUnderwaterHeightMap source,
+    sub_141d1a460): --chain 0x1462bc740,0x8,0xc0,0x8
+    """
+    body, _, size_text = spec.partition(":")
+    parts = [p for p in body.split(",") if p]
+    try:
+        static = int(parts[0], 16)
+        offsets = [int(p, 16) for p in parts[1:]]
+        size = int(size_text, 0) if size_text else 0
+    except ValueError:
+        print(f"chain {spec}: not hex numbers")
+        return False
+    value = global_ptr(handle, base, static)
+    print(f"chain {spec}")
+    print(f"  [0x{static:X}] = {('0x%X' % value) if value is not None else 'unreadable'}")
+    for offset in offsets:
+        if not value:
+            print(f"  stop: null/unreadable link before +0x{offset:X}")
+            return True
+        address = value + offset
+        value = read_u64(handle, address)
+        print(f"  [0x{address:X}] (+0x{offset:X}) = {('0x%X' % value) if value is not None else 'unreadable'}")
+    if size and value:
+        raw = read(handle, value, size)
+        print(f"  {size} byte(s) at 0x{value:X}: {raw.hex() if raw else 'unreadable'}")
+    return True
 
 
 def run(handle, base, pid, no_scan, force_scan, budget):

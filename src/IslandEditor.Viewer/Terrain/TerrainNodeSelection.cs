@@ -34,6 +34,31 @@ public static class TerrainNodeSelection
 			int j = Math.Clamp((int)(z / size), 0, nz - 1);
 			return (min[j * nx + i], max[j * nx + i]);
 		}
+
+		/// <summary>
+		/// The node's world box: the island's shipped per-node height range for this level
+		/// (<c>MinYArray</c>/<c>MaxYArray</c>, <see cref="TerrainLevel.MinY"/>) and the node's own XZ extent.
+		/// This is the box <c>sub_141de21d0</c> tests, so no margin is added - padding would be a viewer rule
+		/// and the reflection visibility test must use the engine's box, not a conservative substitute.
+		/// False when the node's level has no height grid, i.e. it is not a level the island ships.
+		/// </summary>
+		public bool TryBox(Node node, out Vector3 lo, out Vector3 hi)
+		{
+			lo = default;
+			hi = default;
+			if (!Grid.TryGetValue(node.Level, out var grid))
+			{
+				return false;
+			}
+			var (nx, nz, min, max) = grid;
+			int size = NodeSize[node.Level];
+			int i = Math.Clamp((int)((node.X + (node.Size * 0.5f)) / size), 0, nx - 1);
+			int j = Math.Clamp((int)((node.Z + (node.Size * 0.5f)) / size), 0, nz - 1);
+			int k = (j * nx) + i;
+			lo = new Vector3(node.X, min[k], node.Z);
+			hi = new Vector3(node.X + node.Size, max[k], node.Z + node.Size);
+			return true;
+		}
 	}
 
 	/// <summary>

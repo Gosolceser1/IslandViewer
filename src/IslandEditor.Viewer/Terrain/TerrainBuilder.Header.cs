@@ -10,6 +10,8 @@ using IslandEditor.Core.Terrain;
 using IslandEditor.Formats.Archive;
 using IslandEditor.Formats.FileDb;
 using IslandEditor.Sequence;
+using IslandEditor.Core.Logging;
+using IslandEditor.Rendering;
 // Core.Terrain also declares a MeshPage; the terrain chunk-mesh page used here is the Sequence reader.
 using MeshPage = IslandEditor.Sequence.MeshPage;
 
@@ -121,6 +123,17 @@ public static partial class TerrainBuilder
 				}
 			}
 			finestLevel = hasPage ? fromTable!.Value : finestPageLevel;
+			// CreateTerrainQuadNode (sub_141de21d0, 0x141de2237..0x141de2253): the floor is 0 when sub_141eb74d0() (CEngineSettings
+			// +0x179, the top Terrain tier of applier 0x14f8dd560, and terrain-scene +0xb8 bit 2 clear) and the island's
+			// UsingSplitImageHeightMaps (+0xe4) hold; otherwise MinMeshLevel (+0xd8). No node is built below the floor.
+			bool topTier = EngineSettingsImage.For(WaterQuality.Tier, TerrainQuality.Tier) is { } settings && settings.Length > 0x179 && settings[0x179] != 0;
+			int engineFloor = topTier && header.UsingSplitImageHeightMaps ? 0 : header.MinMeshLevel;
+			Log.Omission(Placeholders.BoundCode, "terrain.floor.sceneflag", "terrain mesh floor: bit 2 of the terrain scene's +0xb8 ([0x1462bc758], read by sub_141eb74d0) has no traced writer; it is taken as clear (the shipped default state is not decoded)");
+			Console.WriteLine(header.Flags is { } islandFlags && (islandFlags & 0xf) != 0
+				? $"RenderOmission  terrain mirrored chunks: Terrain/Flags 0x{islandFlags:x} has a non-zero low nibble, so the engine runs a second DrawTerrainNode pass with the CW state blocks for chunks with flip bits 01/10; the viewer reads no chunk mirror bytes and draws one unmirrored pass"
+				: $"terrain  mirrored chunks: Terrain/Flags {(header.Flags is { } f ? $"0x{f:x}" : "absent")} low nibble 0, so the engine draws only state block slot 0 (no CW pass), as the viewer does");
+			Console.WriteLine($"lod      engine floor {engineFloor} (settings+0x179 {(topTier ? 1 : 0)}, UsingSplitImageHeightMaps {(header.UsingSplitImageHeightMaps ? 1 : 0)}, MinMeshLevel {header.MinMeshLevel}, MaxMeshLevel {header.MaxMeshLevel}); finest level with geometry {finestPageLevel}");
+			finestLevel = Math.Max(finestLevel, engineFloor);
 			Console.WriteLine($"lod      start level {finestLevel} ({(hasPage ? "from enginesettings LODDistances" : $"from the finest page level {finestPageLevel}; engine LOD {fromTable?.ToString() ?? "UNKNOWN"} has no mesh pages")})");
 		}
 		return finestLevel;

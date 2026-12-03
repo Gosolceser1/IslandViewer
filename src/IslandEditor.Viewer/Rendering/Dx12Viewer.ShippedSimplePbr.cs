@@ -72,6 +72,9 @@ public sealed partial class Dx12Viewer
 		// the experimental shipped terrain pass, ShippedTerrainBakeLive.cs:28, which is why prop_terrain uses PROPTERRAIN).
 		public string PrePassTechnique { get; init; } = "PropNormalsDepth";
 
+		/// <summary>The family's shadow technique (prop_simple_pbr.fx:447 / prop_terrain.fx:799 PropShadow).</summary>
+		public string ShadowTechnique { get; init; } = "PropShadow";
+
 		public FxoFamily? Family;
 		public Dictionary<string, bool> Defaults = new(StringComparer.Ordinal);
 		public readonly Dictionary<(string Path, string Format, bool PrePass), ShippedPlantVariant> Variants = [];
@@ -97,20 +100,20 @@ public sealed partial class Dx12Viewer
 	[
 		new PropFamily
 		{
-			Name = "prop_simple_pbr", EffectFile = "data/shaders/fx/prop_simple_pbr.fx", Classes = ["SimplePBR", "Arctic"], Code = "SIMPLEPBR",
+			Name = "prop_simple_pbr", EffectFile = Dx12Viewer.EngineShaderPath(0x1451fd4e0, "PropSimplePbrEffectPath"), Classes = ["SimplePBR", "Arctic"], Code = "SIMPLEPBR",
 			MaterialsFile = SimplePbrMaterialsFile, MaterialBuffer = "cbMaterialModelCommon", OpaqueSlot = 0, EqualSlot = 1,
 			PrePass = PrePassRule.ForceZPrePass, RefuseForceAlpha = true,
 			StateEvidence = "sbProp without a pre-pass, sbPropEqual behind PropNormalsDepth only for <ForceZPrePass> 1 (prop_simple_pbr.fx:471-472)",
 		},
 		new PropFamily
 		{
-			Name = "prop_terrain", EffectFile = "data/shaders/fx/prop_terrain.fx", Classes = ["Terrain"], Code = "PROPTERRAIN",
+			Name = "prop_terrain", EffectFile = Dx12Viewer.EngineShaderPath(0x1451fd6e0, "PropTerrainEffectPath"), Classes = ["Terrain"], Code = "PROPTERRAIN",
 			MaterialBuffer = "cbMaterialPropTerrain", OpaqueSlot = 1, EqualSlot = 0, PrePass = PrePassRule.Always, TerrainGlobals = true,
 			StateEvidence = "PropNormalsDepth pre-pass then sbProp (ZFunc EQUAL, no depth write, prop_terrain.fx:750-756); sbPropWithoutZPrePass when the variant has no pre-pass",
 		},
 		new PropFamily
 		{
-			Name = "prop_decal_detail", EffectFile = "data/shaders/fx/prop_decal_detail.fx", Classes = ["Decal Detail"], Code = "DECALDETAIL",
+			Name = "prop_decal_detail", EffectFile = Dx12Viewer.EngineShaderPath(0x1451fd690, "PropDecalDetailEffectPath"), Classes = ["Decal Detail"], Code = "DECALDETAIL",
 			MaterialBuffer = "cbMaterialPropDecalDetail", OpaqueSlot = 1, EqualSlot = 0, PrePass = PrePassRule.Always,
 			Technique = "DecalDetailDefault", PrePassTechnique = "DecalDetailNormalsDepth",
 			StateEvidence = "DecalDetailNormalsDepth pre-pass then sbDecalDetail (ZFunc EQUAL, no depth write, prop_decal_detail.fx:602-610, slot 0 at :688); sbDecalDetailWithoutZPrePass (slot 1) when the variant has no pre-pass",
@@ -132,6 +135,9 @@ public sealed partial class Dx12Viewer
 			CreateShippedFamily(family, props, textures, normals);
 		}
 	}
+
+	/// <summary>True when one of the compiled prop families owns <paramref name="mesh"/>.</summary>
+	private bool FamilyOwns(PropGpuMesh mesh) => _propFamilies.Any(family => family.Meshes.ContainsKey(mesh));
 
 	private bool QueueShippedFamilies(PropGpuMesh mesh, IslandPropInstance instance, int level, bool fading, float alpha, out bool owned)
 	{
@@ -268,7 +274,7 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 
-		f.Heap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (built.Count * f.TableWidth)), DescriptorHeapFlags.ShaderVisible);
+		f.Heap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (built.Count * f.TableWidth) + ShadowGlobalTableSlots), DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle heapStart = f.Heap.GetCPUDescriptorHandleForHeapStart();
 		f.Materials = CreateUploadBuffer((ulong)(built.Count * FamilyMaterialBytes));
 		Span<byte> materialData = f.Materials.Map<byte>(0, built.Count * FamilyMaterialBytes);
@@ -356,7 +362,7 @@ public sealed partial class Dx12Viewer
 		int instanceCount = props.Instances.Count;
 		int maxBatches = (f.Meshes.Count * PropLod.NotDrawn * 2) + (instanceCount / ShippedInstancesPerBatch) + 1;
 		f.InstanceBytesPerFrame = AlignRootCbv(maxBatches * (ShippedInstanceBufferBytes + 256));
-		f.InstanceBuffer = CreateUploadBuffer((ulong)(f.InstanceBytesPerFrame * FrameCount));
+		f.InstanceBuffer = CreateUploadBuffer((ulong)(f.InstanceBytesPerFrame * FrameCount * 2));
 		EnsureShippedFrameResources(f.Meshes.Values.First().Variant.Buffers);
 		Console.WriteLine($"shipped  {f.Name}: {f.Meshes.Count} {string.Join("/", f.Classes)} mesh(es) on the game's own shader through {f.Variants.Count} variant(s) ({f.Variants.Keys.Select(k => k.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count()} distinct .fxo file(s)), {prePassMeshes} with the PropNormalsDepth pre-pass ({f.StateEvidence}); {refused.Values.Sum()} left on Prop.hlsl");
 		Log.Omission("RO-PROP-" + f.Code + "-SHADOW", "shipped." + f.Name + ".shadow",
@@ -536,6 +542,7 @@ public sealed partial class Dx12Viewer
 			MaterialSrvs = materialSrvs,
 			MaterialSrvNames = materialSrvNames,
 			PrePass = pre,
+			Shadow = BuildShadowPass(document, effect, f.ShadowTechnique, layout),
 			Equal = pre == null ? null : _device.CreateGraphicsPipelineState(ShippedPipelines.Pipeline(document, effect, pass, f.EqualSlot, root, layout, Format.R16G16B16A16_Float, FrameDepthFormat, _msaaSamples)),
 		};
 		if (f.Variants.Count == 0)
@@ -602,8 +609,8 @@ public sealed partial class Dx12Viewer
 		}
 		WriteShippedFrameOnce(aspect, viewProjection);
 		List<(ShippedDraw Key, ulong Address, uint Count)> draws = [];
-		int frameOffset = (int)_frameIndex * f.InstanceBytesPerFrame;
-		Span<byte> instances = f.InstanceBuffer!.Map<byte>(0, f.InstanceBytesPerFrame * FrameCount);
+		int frameOffset = ((int)_frameIndex + (_propShadowPass ? FrameCount : 0)) * f.InstanceBytesPerFrame;
+		Span<byte> instances = f.InstanceBuffer!.Map<byte>(0, f.InstanceBytesPerFrame * FrameCount * 2);
 		int cursor = 0;
 		foreach ((ShippedDraw key, List<Vector4[]> list) in f.Batches)
 		{
@@ -641,7 +648,7 @@ public sealed partial class Dx12Viewer
 		_commandList.SetDescriptorHeaps(f.Heap);
 		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		ulong contextAddress = _shippedFrameConstants!.GPUVirtualAddress + (ulong)((_frameIndex * _shippedFrameBytes) + 2816);
-		DrawShippedBatches(draws, key => f.Meshes[key.Mesh], f.Heap.GetGPUDescriptorHandleForHeapStart(), increment, contextAddress);
+		DrawShippedBatches(draws, key => f.Meshes[key.Mesh], f.Heap.GetGPUDescriptorHandleForHeapStart(), increment, contextAddress, PropShadowGlobalBase(f.Heap, f.TerrainGlobals));
 	}
 	/// <summary>
 	/// The .prp class of each placed mesh against where it draws: a compiled family (a ShaderChoice with an .fxo) or the

@@ -124,8 +124,7 @@ public static partial class IslandReferenceAudit
 			GamePathTable paths = profile.Paths;
 			if (TagValue(text, "GlobalName") is { } globalName)
 			{
-				string? relative = paths.AmbientGlobalFile(globalName);
-				string? globalPath = relative == null ? null : paths.GamePath(relative);
+				string? globalPath = AmbientDocumentIndex.GlobalPath(source, paths, globalName);
 				bool resolved = globalPath != null && (Resolve(globalPath) || Resolve(LowerLeaf(globalPath)));
 				Add("ambient.global", globalName, resolved);
 				census.Add("ambient.xml", "GlobalName", globalName, resolved);

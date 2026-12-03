@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace IslandEditor.Core.Games;
 
@@ -23,27 +24,47 @@ public static class EngineTextureName
 	}
 
 	/// <summary>
-	/// The bytes the engine would open for <paramref name="engineName"/>: the named file, else its
-	/// <see cref="Mip0"/>. <paramref name="resolved"/> is the path that answered (the engine name when neither ships).
+	/// The bytes the engine would open for <paramref name="engineName"/>, through <see cref="EngineTextureResolver"/>
+	/// (Anno 1800 rules: named file, else the <c>_N.dds</c> slice for <paramref name="qualityIndex"/>, else the
+	/// engine's fallback — not decoded, so null). <paramref name="resolved"/> is the path that answered (the engine
+	/// name when nothing did); <paramref name="trace"/> says which rule fired.
 	/// </summary>
-	public static byte[]? Read(Func<string, byte[]?>? read, string engineName, out string resolved)
+	/// <summary>Existence check for resolver candidates, set by the session to its traced probe (GameDataProbe); null = read to test.</summary>
+	public static Func<string, bool>? CandidateProbe { get; set; }
+
+	public static byte[]? Read(Func<string, byte[]?>? read, string engineName, out string resolved, int qualityIndex = 0) =>
+		Read(read, engineName, out resolved, out _, qualityIndex);
+
+	public static byte[]? Read(Func<string, byte[]?>? read, string engineName, out string resolved, out string trace, int qualityIndex = 0)
 	{
 		resolved = engineName;
+		trace = "no reader";
 		if (read == null)
 		{
 			return null;
 		}
-		byte[]? bytes = read(engineName);
-		if (bytes != null)
+		Dictionary<string, byte[]?> seen = new(StringComparer.OrdinalIgnoreCase);
+		bool Exists(string path)
 		{
-			return bytes;
+			// A resolver candidate is an expected-maybe-absent check: with a probe hook the session traces it as a probe
+			// (not a request) and only the file that answers is read.
+			if (CandidateProbe is { } probe)
+			{
+				return probe(path);
+			}
+			if (!seen.TryGetValue(path, out byte[]? bytes))
+			{
+				seen[path] = bytes = read(path);
+			}
+			return bytes != null;
 		}
-		string mip0 = Mip0(engineName);
-		bytes = read(mip0);
-		if (bytes != null)
+		TextureResolution resolution = EngineTextureResolver.Resolve(GameId.Anno1800, engineName, Exists, qualityIndex);
+		trace = resolution.Trace;
+		if (resolution.Path == null)
 		{
-			resolved = mip0;
+			return null;
 		}
-		return bytes;
+		resolved = resolution.Path;
+		return seen.TryGetValue(resolution.Path, out byte[]? hit) ? hit : read(resolution.Path);
 	}
 }

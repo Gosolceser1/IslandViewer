@@ -27,7 +27,7 @@ namespace IslandEditor.Viewer;
 /// blur 0 = the pure bloom branch of <c>posteffect_aa_bloom.fx:431-434</c>).
 /// </para>
 /// </summary>
-internal sealed record BloomSettings(string DocumentPath, float? Bias, float? Brightness, float? PostBlur)
+internal sealed record BloomSettings(string DocumentPath, float? Bias, float? Brightness, float? PostBlur, float? GlowBrightness = null, float? NightGlowBrightness = null)
 {
 	/// <summary>
 	/// Resolves the ambient document the same way the rest of the viewer does
@@ -53,7 +53,10 @@ internal sealed record BloomSettings(string DocumentPath, float? Bias, float? Br
 			ambient.Path,
 			Number(text, "BloomBias"),
 			Number(text, "BloomBrightness"),
-			Number(text, "PostBlur"));
+			Number(text, "PostBlur"),
+			// CAmbientSettings +0xc28 / +0xc2c: sub_141e79570 publishes pow(x, 2.2) as cGlowBrightness / cNightGlowBrightness.
+			Number(text, "GlowBrightness"),
+			Number(text, "NightGlowBrightness"));
 	}
 
 	/// <summary>
@@ -63,6 +66,7 @@ internal sealed record BloomSettings(string DocumentPath, float? Bias, float? Br
 	/// </summary>
 	private static float? Number(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "BloomSettings");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + ">([^<]*)</>",

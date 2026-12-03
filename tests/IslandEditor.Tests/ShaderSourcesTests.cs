@@ -8,8 +8,6 @@ public class ShaderSourcesTests
 {
 	[Theory]
 	[InlineData("Terrain.hlsl", new[] { "VSMain", "PSMain", "PSBake", "SkyVS", "SkyPS" })]
-	[InlineData("Prop.hlsl", new[] { "PropVS", "PropPS" })]
-	[InlineData("Post.hlsl", new[] { "PostVS", "PSBright", "PSBlurHorizontal", "PSBlurVertical", "PSBlurHorizontalWide", "PSBlurVerticalWide", "PSCombine" })]
 	[InlineData("Text.hlsl", new[] { "TextVS", "TextPS", "TextBackgroundPS" })]
 	public void EmbeddedShaderLoadsWithEntryPoints(string file, string[] entryPoints)
 	{

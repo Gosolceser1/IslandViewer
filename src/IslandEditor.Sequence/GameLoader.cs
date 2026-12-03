@@ -110,6 +110,8 @@ internal sealed class GameLoader
 	/// </summary>
 	private readonly GamePathTable? _paths;
 
+	private byte[]? ReadPath(string path) => _index.TryFind(path, out RdaFileSystemEntry entry) ? _reader.ReadBytes(entry) : null;
+
 	public GameLoader(MaindataReader reader, RdaFileSystem index, IReadOnlyDictionary<string, string[]>? assetConfigs = null, GamePathTable? paths = null)
 	{
 		_reader = reader;
@@ -371,17 +373,24 @@ internal sealed class GameLoader
 		ReferenceRule rule;
 		if (string.Equals(node.Name, "GlobalAmbientName", StringComparison.Ordinal))
 		{
-			target = _paths.GamePath(_paths.AmbientLocalFile(value));
+			// The engine's lookup: the local document whose AmbientArea/Name equals the value (AmbientDocumentIndex).
+			target = AmbientDocumentIndex.LocalPath(_index.Files.Select(f => f.Path), ReadPath, _paths, value);
 			rule = ReferenceRule.AmbientName;
+			if (target == null)
+			{
+				// No local document carries this Name: the engine's lookup fails, recorded as such (not replaced by a file name).
+				return new GameReference(doc.SourcePath, node.Path, $"ambient AmbientArea/Name '{value}'", null, ReferenceRule.NotFound);
+			}
 		}
 		else if (string.Equals(node.Name, "GlobalName", StringComparison.Ordinal)
 			&& doc.SourcePath.Contains("/ambientsettings/", StringComparison.OrdinalIgnoreCase))
 		{
-			if (_paths.AmbientGlobalFile(value) is not { } global)
+			string? global = AmbientDocumentIndex.GlobalPath(_index.Files.Select(f => f.Path), ReadPath, _paths, value);
+			if (global == null)
 			{
 				return null;
 			}
-			target = _paths.GamePath(global);
+			target = global;
 			rule = ReferenceRule.AmbientGlobal;
 		}
 		else

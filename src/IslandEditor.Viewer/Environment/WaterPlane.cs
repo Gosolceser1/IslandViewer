@@ -14,7 +14,7 @@ namespace IslandEditor.Viewer;
 /// <see cref="OceanFftConstants.From"/>), in which case the sea keeps the shipped small-wave volumes.
 /// </summary>
 /// <summary>One other island's shipped WaterInfos/Flow block, placed in the session map cell grid.</summary>
-public sealed record SessionWaterLayer(WaterGrid? Infos, WaterGrid? Flow, int CellX, int CellZ);
+public sealed record SessionWaterLayer(WaterGrid? Infos, WaterGrid? Flow, int CellX, int CellZ, int Rotation90 = 0, string Island = "");
 
 public sealed record WaterPlane(
 	Vector3 Color,

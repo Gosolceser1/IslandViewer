@@ -182,6 +182,29 @@ internal static class ShippedPipelines
 		return new RootSignatureDescription1((RootSignatureFlags)flags, parameters, document.Samplers.Select(StaticSampler).ToArray());
 	}
 
+	/// <summary>D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND: the range starts right after the previous one.</summary>
+	private const uint RangeOffsetAppend = uint.MaxValue;
+
+	/// <summary>
+	/// Each range's resolved offset from the table start, and the table's width, by the D3D12 rule: a range whose
+	/// OffsetInDescriptorsFromTableStart is APPEND (0xFFFFFFFF, what the shipped .fxo root signatures store) follows the
+	/// previous range. Adding the raw value wrapped every append range to "table start - 1": the views landed one slot
+	/// before the table and the table width wrapped to 0 (black post chain, 2026-12-02).
+	/// </summary>
+	public static (int[] Offsets, int Width) RangeOffsets(IReadOnlyList<FxoDescriptorRange> ranges)
+	{
+		int[] offsets = new int[ranges.Count];
+		long next = 0, width = 0;
+		for (int i = 0; i < ranges.Count; i++)
+		{
+			long start = ranges[i].OffsetInTable == RangeOffsetAppend ? next : ranges[i].OffsetInTable;
+			offsets[i] = (int)start;
+			next = start + ranges[i].Count;
+			width = Math.Max(width, next);
+		}
+		return (offsets, (int)width);
+	}
+
 	private static uint Field(FxoRootParameter parameter, string name) =>
 		parameter.Raw.TryGetValue(name, out byte[]? raw) ? Little(raw) : 0u;
 
@@ -201,6 +224,8 @@ internal static class ShippedPipelines
 	/// from the shipped names (cLinearWrapSampler records neither key). A comparison sampler taking the
 	/// comparison filter bit is INFERRED from D3D12's encoding.
 	/// </summary>
+	private static readonly HashSet<string> SamplerReported = [];
+
 	internal static StaticSamplerDescription StaticSampler(FxoSampler sampler)
 	{
 		int filter = Remap(45);
@@ -231,6 +256,12 @@ internal static class ShippedPipelines
 					};
 					break;
 			}
+		}
+		if (SamplerReported.Add(sampler.Name))
+		{
+			// Trace: every shipped sampler's raw state records and what the viewer derives from them, once per name.
+			string raw = string.Join(" ", sampler.States.Select(state => FormattableString.Invariant($"0x{state.Type:x}={state.Value}")));
+			Console.WriteLine(FormattableString.Invariant($"shipped  sampler {sampler.Name} s{sampler.TableOffset}: states [{(raw.Length == 0 ? "none" : raw)}] -> filter {(Filter)filter}, address {(TextureAddressMode)u}/{(TextureAddressMode)v}/{(TextureAddressMode)w}, border {border}"));
 		}
 		return new StaticSamplerDescription((uint)sampler.TableOffset, (Filter)filter, (TextureAddressMode)u, (TextureAddressMode)v, (TextureAddressMode)w,
 			0f, anisotropy, compare, border, 0f, float.MaxValue, ShaderVisibility.All, 0);

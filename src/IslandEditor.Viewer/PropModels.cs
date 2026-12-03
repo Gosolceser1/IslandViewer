@@ -69,6 +69,15 @@ public sealed partial class PropScene
 	/// <summary>The document <see cref="GrassTint"/> was read from, so the log can name it.</summary>
 	public string? GrassTintSource { get; init; }
 
+	/// <summary>
+	/// &lt;LeafTint&gt; / &lt;TrunkTint&gt; of the ambient document -> cbPerFrame cLeafTint / cTrunkTint (+0x2c0 / +0x2d0).
+	/// Proven 2026-12-02: CAmbientSettings_SerializeInfo 0x141c70b20 stores them at serializer +0x718 / +0x728 =
+	/// CAmbientSettings +0x7b8 / +0x7c8, which cbPerFrame_Fill 0x141e678a0 copies. Null when the document lacks the tag.
+	/// </summary>
+	public Vector3? LeafTint { get; init; }
+
+	public Vector3? TrunkTint { get; init; }
+
 	public int VertexCount => Models.Sum(m => m.Mesh.Vertices.Length);
 	public int TriangleCount => Models.Sum(m => m.Mesh.Indices.Length / 3);
 
@@ -82,8 +91,9 @@ public sealed partial class PropScene
 	{
 		int staticPropInstances = Math.Min(propGridInstances ?? scene.PropInstances.Count, scene.PropInstances.Count);
 		scene = AddVegetationFiles(scene, source, out List<List<int>>? vegetationModels);
-		TextureRelocations.Clear();
-		_ddsByName = null;
+		TextureMisses.Clear();
+		TextureGame = profile.Id;
+		DescriptorSubstitutionsDropped.Clear();
 		PropDescriptor.ResetReports();
 		List<PropModel> models = new();
 		List<string> unresolved = new();
@@ -114,6 +124,7 @@ public sealed partial class PropScene
 		// Anno 117's PropGrid names <prop>.cfg (the object-config format the placement path reads);
 		// Anno 1800's names <prop>.prp. These counters are the 117 side only, so the 1800 lines above
 		// and below are unchanged.
+		int brpOnlyProps = 0;
 		int cfgDocuments = 0;
 		int cfgParts = 0;
 		int cfgDrawModels = 0;
@@ -196,6 +207,7 @@ public sealed partial class PropScene
 				// of SH light probes (rocks_coast/rock_coast_01..03.brp: no mesh or material reference).
 				// No shipped document read here links the prop to a mesh, so nothing is drawn and the
 				// gap is classified, not counted as an unresolved reference (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §5).
+				brpOnlyProps++;
 				Console.WriteLine($"RenderOmission  prop {declared}: the .prp display descriptor is not shipped; only {descriptorPath} is, and a .brp names no display mesh, so this PropGrid prop is not drawn (docs/anno1800/island/PROP-MODELS.md §5)");
 				models.Add(PropModel.Empty(declared));
 				continue;
@@ -239,6 +251,34 @@ public sealed partial class PropScene
 		}
 
 		Console.WriteLine($"props    PropGrid {scene.PropFiles.Count} prop file(s), {descriptors} descriptor(s), {meshes} .rdm mesh(es), {scene.PropInstances.Count:N0} instance(s)");
+		// The shipped .ifo bounds of every model, compared with the mesh bounds (DeepSeek 00a3edb; consumer NOT traced).
+		ReportModelInfo(source, models);
+		// Engine request rule (BN re-check of 0x141e91ed0, 2026-11-30): the resolver always requests the
+		// declared descriptor AND a .brp companion, with no "only when absent" condition. What each of the
+		// two files is for beyond being requested is not shown by the code (INFERRED: IslandFileAudit
+		// calls the .brp a binary prop document). The viewer instead resolves one descriptor with .prp
+		// preferred and reads a .brp only when it is the descriptor itself (the probe-grid path reads .brp
+		// separately), so this stage is APPROXIMATE, not the engine's two-request behaviour.
+		Log.Omission("RO-PROP-COMPANION", "prop.companion",
+			$"prop descriptor stage: requests follow the engine's resolver 0x141e91ed0 (declared descriptor kind 0 + .brp companion kind 1, both traced as model/resolve and model/companion); {brpOnlyProps:N0} prop(s) of {scene.PropFiles.Count:N0} ship only the companion. The companion's bytes are not consumed when the .prp ships (what the engine reads from it is not traced), so this stage stays APPROXIMATE");
+		if (!DescriptorSubstitutionsDropped.IsEmpty)
+		{
+			Log.Omission("RO-PROP-DESCRIPTOR-RULE", "prop.descriptor-rule",
+				$"{DescriptorSubstitutionsDropped.Count:N0} prop request(s) the removed viewer rule 'open the same-stem .prp' answered differently from the engine resolver (not drawn: the engine requests a declared .brp as kind 0 into its text prop loader 0x141f04220, which finds no Prop root and reads no MeshFileName, so it has no display mesh either - INFERRED, docs/anno1800/engine/ANNO1800-FILE-TYPE-ENGINE-MAP.md section 5): " + string.Join("; ", DescriptorSubstitutionsDropped));
+		}
+		if (cfgDocuments > 0)
+		{
+			// Anno 117 config companion: the request rule is NOT traced in Anno117.exe. Binary Ninja's
+			// indexed string list cannot be used to prove absence: it does not index UTF-16 paths (0 hits
+			// for "effects/water" where a Ghidra byte search finds 9 on Anno 1800). No resolver was
+			// located, and the Anno 117 Ghidra project is missing on disk, so the 117 byte search is
+			// blocked. The install ships 19,469 .bfg beside 19,444 .cfg (archive inventory, 2026-11-30),
+			// which is consistent with a companion request but does not prove one. The viewer reads the
+			// text .cfg only; what the .bfg additionally carries is INFERRED at most (IslandFileAudit
+			// calls it a binary config).
+			Log.Omission("RO-CFG-COMPANION", "cfg.companion",
+				$"117 model config stage: whether the engine requests a .bfg companion beside the .cfg is UNKNOWN (no resolver traced in Anno117.exe; the 117 Ghidra project is missing and BN does not index UTF-16 strings, so absence is not established; the install ships 19,469 .bfg beside 19,444 .cfg). The viewer reads {cfgDocuments:N0} text .cfg document(s) and never requests a companion, so any companion data stays unread");
+		}
 		if (cfgDocuments > 0)
 		{
 			Console.WriteLine($"props    117 prop documents: {cfgDocuments} .cfg ({cfgParts} MODEL/DECAL part(s) -> {cfgDrawModels} draw model(s)), {cfgFbxReferences} .fbx reference(s) named by these documents -> {cfgFbxResolved} sibling .rdm resolved, {cfgFbxMissing} NOT FOUND; {cfgDecalParts} terrain decal(s), {cfgNestedParts} nested PROP/FILE part(s), {cfgInvisibleParts} start-invisible, {cfgCutoutParts} cutout volume(s), {cfgNoUvParts} without UV, {cfgUntexturedParts} with no texture key");
@@ -400,7 +440,9 @@ public sealed partial class PropScene
 					detail: FormattableString.Invariant($"pos {instance.Position.X:0.###} {instance.Position.Y:0.###} {instance.Position.Z:0.###}; scale {instance.Scale.X:0.####} {instance.Scale.Y:0.####} {instance.Scale.Z:0.####}; mesh {size.X:0.###} {size.Y:0.###} {size.Z:0.###}; meshMinY {model.Mesh.BoundsMin.Y:0.###}"));
 			}
 		}
-		(Vector3? grassTint, string? grassTintSource) = ReadGrassTint(scene, source);
+		(Vector3? grassTint, string? grassTintSource) = ReadAmbientTint(scene, source, "GrassTint");
+		(Vector3? leafTint, _) = ReadAmbientTint(scene, source, "LeafTint");
+		(Vector3? trunkTint, _) = ReadAmbientTint(scene, source, "TrunkTint");
 		return new PropScene
 		{
 			Models = models,
@@ -411,6 +453,8 @@ public sealed partial class PropScene
 			AmbientPath = scene.Ambient.Path,
 			GrassTint = grassTint,
 			GrassTintSource = grassTintSource,
+			LeafTint = leafTint,
+			TrunkTint = trunkTint,
 			Scatter = scene.Vegetation.Set is { } scatterSet && vegetationModels != null
 				? new VegetationScatterInput(scatterSet, vegetationModels, staticPropInstances, scene.MaterialSet.Materials, scene.MaterialSet.Name)
 				: null,
@@ -430,14 +474,14 @@ public sealed partial class PropScene
 	/// the gap; nothing is substituted.
 	/// </para>
 	/// </summary>
-	private static (Vector3? Tint, string? Source) ReadGrassTint(IslandScene scene, IGameDataSource source)
+	private static (Vector3? Tint, string? Source) ReadAmbientTint(IslandScene scene, IGameDataSource source, string tag)
 	{
 		if (scene.Ambient.Path is not { } path || !source.TryFind(path, out _))
 		{
 			return (null, null);
 		}
 		string text = Encoding.UTF8.GetString(source.Read(path));
-		Match match = Regex.Match(text, @"<GrassTint>\s*<r>([^<]*)</>\s*<g>([^<]*)</>\s*<b>([^<]*)</>", RegexOptions.CultureInvariant);
+		Match match = Regex.Match(text, "<" + tag + @">\s*<r>([^<]*)</>\s*<g>([^<]*)</>\s*<b>([^<]*)</>", RegexOptions.CultureInvariant);
 		if (!match.Success)
 		{
 			return (null, path);
@@ -448,7 +492,7 @@ public sealed partial class PropScene
 		{
 			return (new Vector3(r, g, b), path);
 		}
-		Console.WriteLine($"NOT FOUND  {path} <GrassTint> is not three numbers; the grass tint is not applied");
+		Console.WriteLine($"NOT FOUND  {path} <{tag}> is not three numbers; the tint is not applied");
 		return (null, path);
 	}
 
@@ -628,30 +672,32 @@ public sealed partial class PropScene
 
 	}
 
-	/// <summary>Prefers <c>&lt;stem&gt;.prp</c>; falls back to the declared file (a <c>.brp</c>).</summary>
+	/// <summary>
+	/// The declared prop document through the engine's model resolver (<see cref="EngineModelResolver"/>): the
+	/// declared file (kind 0), else its companion (kind 1) when only that ships. The former viewer rule
+	/// "open the same-stem .prp" is removed; every request it would have answered differently is listed in
+	/// <see cref="DescriptorSubstitutionsDropped"/> and reported, not drawn.
+	/// </summary>
 	internal static string? ResolveDescriptor(IGameDataSource source, string declared, out string reason)
 	{
-		reason = "";
-		string stem = declared[..^Path.GetExtension(declared).Length].Replace('\\', '/');
-		string prp = stem + ".prp";
-		if (source.TryFind(prp, out _))
+		ModelResolution r = EngineModelResolver.Resolve(TextureGame, declared, candidate => source.TryFind(candidate, out _));
+		Log.Trace("model", "resolve", r.Status.ToString(), declared, detail: r.Trace, caller: "PropModels.ResolveDescriptor");
+		if (r.Companion != null)
 		{
-			return prp;
+			Log.Trace("model", "companion", r.CompanionShips ? "ok" : "MISS", r.Companion, detail: "kind 1 request beside " + declared, caller: "PropModels.ResolveDescriptor");
 		}
-		if (source.TryFind(declared, out _))
+		string normal = declared.Replace('\\', '/');
+		string stemPrp = normal[..^Path.GetExtension(normal).Length] + ".prp";
+		if (!string.Equals(stemPrp, normal, StringComparison.OrdinalIgnoreCase) && !string.Equals(r.Path, stemPrp, StringComparison.OrdinalIgnoreCase) && source.TryFind(stemPrp, out _))
 		{
-			return declared;
+			DescriptorSubstitutionsDropped.Add($"{declared} (the removed viewer rule opened {stemPrp}; the engine resolver opens {r.Path ?? "nothing"})");
 		}
-		// The PropGrid can name a .prp the install does not ship while the same-stem .brp exists
-		// (colony01_m_06: rocks_coast/rock_coast_01..03). Return the .brp so the caller classifies it.
-		string brp = stem + ".brp";
-		if (source.TryFind(brp, out _))
-		{
-			return brp;
-		}
-		reason = "descriptor NOT FOUND";
-		return null;
+		reason = r.Found ? "" : "descriptor NOT FOUND: " + r.Trace;
+		return r.Path;
 	}
+
+	/// <summary>Requests the removed "prefer &lt;stem&gt;.prp" viewer rule would have answered differently (printed per load).</summary>
+	internal static readonly System.Collections.Concurrent.ConcurrentBag<string> DescriptorSubstitutionsDropped = new();
 
 	/// <summary>
 	/// A stable fingerprint of a placement part's material list, used to decide whether two parts that
@@ -856,7 +902,8 @@ public sealed partial class PropScene
 			if (!LevelMeshCache.TryGetValue(path, out RdmMesh? decoded))
 			{
 				decoded = null;
-				if (source.TryFind(path, out _))
+				// LOD levels past the last shipped one are expected to be absent (GameDataProbe).
+				if (source.Probe(path))
 				{
 					decoded = RdmMesh.Read(source.Read(path), path, out string error);
 					if (decoded == null)
@@ -876,59 +923,36 @@ public sealed partial class PropScene
 		return levels;
 	}
 
-	/// <summary>Resolves a shipped <c>.psd</c>/<c>.png</c> material path to its <c>_0.dds</c>.</summary>
+	/// <summary>
+	/// Resolves a material texture path the way the engine does (<see cref="EngineTextureResolver"/>): Anno 1800's
+	/// decoded resolver + loader rules (named file, else the <c>_N.dds</c> slice for the quality index
+	/// <see cref="TextureQuality.StartLevel"/>, else the engine's fallback texture, whose path is not decoded), and for
+	/// Anno 117 the labelled data-inferred lookup. The former "unique basename anywhere in the archive" relocation is
+	/// gone: the engine never does it. Every request that ends in a fallback or a rejection is recorded and printed.
+	/// </summary>
 	internal static string? ResolveTexture(IGameDataSource source, string? path)
 	{
 		if (string.IsNullOrWhiteSpace(path))
 		{
 			return null;
 		}
-		string stem = path[..^Path.GetExtension(path).Length].Replace('\\', '/');
-		string? level = TextureQuality.Resolve(stem, TextureQuality.StartLevel, candidate => source.TryFind(candidate, out _));
-		if (level != null)
+		TextureResolution resolution = EngineTextureResolver.Resolve(TextureGame, path, candidate => source.Probe(candidate), TextureQuality.StartLevel);
+		Log.Trace("texture", "resolve", resolution.Status.ToString(), path, detail: resolution.Trace);
+		if (!resolution.Found)
 		{
-			return level;
+			TextureMisses.Add($"{path} [{resolution.Status}] {resolution.Trace}");
 		}
-		string dds = stem + "_0.dds";
-		// A shipped .cfg can name a directory the install no longer carries because the asset moved
-		// between patches (campaign_moderate_enemy01_01: world_fair_02_diff.psd under
-		// buildings/public/world_fair, shipped under campaign/buildings/tunnel/maps). When exactly
-		// one shipped .dds carries the declared basename, use it and print the substitution; an
-		// ambiguous or absent stem stays unresolved. This is a viewer resolution rule, not a
-		// shipped mapping.
-		_ddsByName ??= BuildDdsNameIndex(source);
-		string name = Path.GetFileName(dds);
-		if (_ddsByName.TryGetValue(name, out List<string>? matches) && matches.Count == 1)
+		else if (resolution.Path != null)
 		{
-			string used = matches[0];
-			TextureRelocations.Add($"{dds} -> {used}");
-			return used;
+			IslandEditor.Core.Logging.LoadUse.MarkResolved(resolution.Path, path);
 		}
-		return null;
+		return resolution.Path;
 	}
 
-	private static Dictionary<string, List<string>>? _ddsByName;
-	private static readonly List<string> TextureRelocations = new();
+	/// <summary>The game whose resolver rules apply; set by <see cref="Load"/> from the session's profile.</summary>
+	internal static GameId TextureGame { get; set; } = GameId.Anno1800;
 
-	private static Dictionary<string, List<string>> BuildDdsNameIndex(IGameDataSource source)
-	{
-		Dictionary<string, List<string>> index = new(StringComparer.OrdinalIgnoreCase);
-		foreach (string path in source.Paths)
-		{
-			if (!path.EndsWith(".dds", StringComparison.OrdinalIgnoreCase))
-			{
-				continue;
-			}
-			string name = Path.GetFileName(path);
-			if (!index.TryGetValue(name, out List<string>? list))
-			{
-				list = new List<string>();
-				index[name] = list;
-			}
-			list.Add(path);
-		}
-		return index;
-	}
+	private static readonly List<string> TextureMisses = new();
 
 	/// <summary>
 	/// One draw model of a 117 <c>.cfg</c> prop document and the transform the document authors for

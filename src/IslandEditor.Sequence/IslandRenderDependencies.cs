@@ -44,9 +44,9 @@ public static class IslandRenderDependencies
 		{
 			string ambientText = System.Text.Encoding.UTF8.GetString(ambientBytes);
 			string? globalName = Leaf(ambientText, "GlobalName");
-			if (globalName != null && profile.Paths.AmbientGlobalFile(globalName) is { } globalRelative)
+			// Reader-only caller: the engine index must already exist (built by the session's full-archive ambient load).
+			if (globalName != null && AmbientDocumentIndex.GlobalPathForReader(profile.Paths, globalName) is { } globalPath)
 			{
-				string globalPath = profile.Paths.GamePath(globalRelative);
 				if (read(globalPath) == null)
 				{
 					int slash = globalPath.LastIndexOf('/');

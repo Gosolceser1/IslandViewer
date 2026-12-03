@@ -23,7 +23,7 @@ namespace IslandEditor.Viewer;
 internal sealed record TerrainVariant(int? ShaderType, string SetPath, string Effect, string Defines)
 {
 	/// <summary>The three effect names, in the engine's <c>ShaderType</c> order.</summary>
-	public static readonly string[] Effects = ["terrain", "terrain_arctic", "terrain_africa"];
+	public static string[] Effects => ShippedTerrainDefines.Effects; // the engine table 0x1451f56f0, read from Anno1800.exe
 
 	/// <summary>No material set resolved: the model is unknown, so nothing is assumed and the log says so.</summary>
 	public static TerrainVariant Unknown { get; } = new(null, "", "", "");

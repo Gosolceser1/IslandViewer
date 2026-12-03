@@ -34,6 +34,54 @@ public static class DxbcShader
 	}
 
 	/// <summary>
+	/// The compute shader's <c>numthreads</c> (the SM5 <c>dcl_thread_group</c> declaration in the SHEX/SHDR chunk: opcode
+	/// 0x9b, length 4, then x, y, z); null when the bytecode has no such declaration.
+	/// </summary>
+	public static (int X, int Y, int Z)? ReadThreadGroup(ReadOnlySpan<byte> dxbc)
+	{
+		if (dxbc.Length < 32)
+		{
+			return null;
+		}
+		int chunks = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(dxbc[28..]);
+		for (int c = 0; c < chunks && 32 + (c * 4) + 4 <= dxbc.Length; c++)
+		{
+			int offset = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(dxbc[(32 + (c * 4))..]);
+			if (offset < 0 || offset + 8 > dxbc.Length)
+			{
+				continue;
+			}
+			uint tag = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(dxbc[offset..]);
+			if (tag != 0x58454853 && tag != 0x52444853) // "SHEX", "SHDR"
+			{
+				continue;
+			}
+			int size = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(dxbc[(offset + 4)..]);
+			ReadOnlySpan<byte> body = dxbc.Slice(offset + 8, Math.Min(size, dxbc.Length - offset - 8));
+			// version token, length token, then instructions; each instruction's length is in bits 24..30 of its token.
+			int pos = 8;
+			while (pos + 4 <= body.Length)
+			{
+				uint token = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(body[pos..]);
+				uint opcode = token & 0x7ff;
+				int length = (int)((token >> 24) & 0x7f);
+				if (opcode == 0x9b && length == 4 && pos + 16 <= body.Length)
+				{
+					return ((int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(body[(pos + 4)..]),
+						(int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(body[(pos + 8)..]),
+						(int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(body[(pos + 12)..]));
+				}
+				if (length == 0)
+				{
+					break; // customdata blocks carry their length in the next dword; the declarations come before them.
+				}
+				pos += length * 4;
+			}
+		}
+		return null;
+	}
+
+	/// <summary>
 	/// Reads the vertex-input signature. Empty for a pixel or compute shader, and for a vertex shader
 	/// that takes only <c>SV_VertexID</c>/<c>SV_InstanceID</c>.
 	/// </summary>

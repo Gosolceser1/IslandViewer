@@ -10,6 +10,8 @@ namespace IslandEditor.Viewer;
 
 internal static class ViewerApp
 {
+	private static nint _retainedHwnd;
+
 	public static int Run(Options options, GameProfile profile, TerrainMesh terrain, TintAtlas? tint, WaterPlane? water = null, PropScene? props = null, Func<string, byte[]?>? textureReader = null, EngineCameraPreset? cameraPreset = null, IslandEditor.Viewer.Water.WaterfallScene? waterfalls = null)
 	{
 		// DPI awareness is set before the loading window (Program.RunViewer): the splash and the viewer
@@ -41,7 +43,9 @@ internal static class ViewerApp
 			// WPF D3DImage has no Win32 child window: the bridge presents the D3D12 frame itself.
 			return WpfViewerHost.Run(options, profile, terrain, tint, water, props, textureReader, cameraPreset);
 		}
-		nint hwnd = Win32Window.Create($"Island Viewer - {options.Island}", options.Width, options.Height, visible: false, useSavedSize: !options.ExplicitSize);
+		// An in-place island switch keeps the window: the next island's renderer draws into the same one.
+		nint hwnd = _retainedHwnd != nint.Zero ? _retainedHwnd : Win32Window.Create($"Island Viewer - {options.Island}", options.Width, options.Height, visible: false, useSavedSize: !options.ExplicitSize);
+		_retainedHwnd = nint.Zero;
 		try
 		{
 			// Headless screenshots must honour --size exactly; the window's client rect differs from
@@ -82,7 +86,7 @@ internal static class ViewerApp
 				Console.WriteLine("RenderOmission  camera pitch sign: the binary camera-config reader stores -Pitch; using XML Pitch as positive viewer eye elevation is inferred (docs/anno1800/engine/ENGINE-CAMERA.md §5)");
 				Console.WriteLine("camera   height: 0x1413e57d0 offsets the eye by Height along a HORIZONTAL direction (the y lane is multiplied by zero at 0x1413e5abc); the viewer converts that ground-plane Height to the orbit radius with the shipped Pitch (Height / cos(Pitch)), so the eye is raised by the same Pitch. The exact instruction that raises the eye was not recovered (INFERRED, docs/anno1800/engine/ENGINE-CAMERA.md §5)");
 				Console.WriteLine("RenderOmission  camera azimuth: camera.xml has no yaw and the running game's camera state is unavailable; viewer starts at the neutral yaw (0)");
-				Console.WriteLine($"RenderOmission  camera terrain constraint path: the engine ships MinFromHeight {preset.MinFromHeight?.ToString("0.###") ?? "NOT FOUND"} and MinTerrainDistance {preset.MinTerrainDistance?.ToString("0.###") ?? "NOT FOUND"} (camera.xml <Normal><Settings>); the exact instruction that raises the eye was not recovered, so the viewer leaves the eye unclamped by default; ISLAND_CAMERA_TERRAIN_CONSTRAINT=1 applies an inferred nearest-sample elevation clamp for the underwater-view diagnostic");
+				Console.WriteLine($"camera   terrain rule: MinFromHeight {preset.MinFromHeight?.ToString("0.###") ?? "NOT FOUND"}, MinTerrainDistance {preset.MinTerrainDistance?.ToString("0.###") ?? "NOT FOUND"} (camera.xml <Normal><Settings>, settings +0x28/+0x2c); interactive steps that would take the eye below the ground + MinFromHeight or within MinTerrainDistance of it along the view ray are refused as the engine's zoom step sub_1413e46c0 refuses them; ISLAND_CAMERA_TERRAIN_CONSTRAINT=0 flies free (inspection)");
 			}
 			else
 			{
@@ -136,13 +140,6 @@ internal static class ViewerApp
 				Console.WriteLine($"camera   screenshot fit distance {fit:0.###} at {clientWidth}x{clientHeight} for island bounds {frameMin} .. {frameMax} (built vertices at/above sea level; TerrainMesh.Min/Max {terrain.Min} .. {terrain.Max} also cover the submerged grid); the bounds fill {filled:P0} of the smaller screen axis. Viewer fit, not the shipped camera.xml distance");
 			}
 			camera.Snap();
-			if (ViewerSwitches.CameraTerrainConstraint && cameraPreset is { MinFromHeight: { } cameraMinFromHeight })
-			{
-				camera.ConstrainToTerrain(
-					(float x, float z) => terrain.HeightPages is { } pages && pages.TryHeight(x, z, out float height) ? height : null,
-					cameraMinFromHeight,
-					cameraPreset.MinTerrainDistance ?? 0f);
-			}
 			Console.WriteLine($"framing  camera distance {camera.Distance:0.###} at {clientWidth}x{clientHeight}, vertical FOV {camera.FieldOfView:0.###} rad, pitch {camera.Pitch:0.###} rad, target {camera.Target}; FOV/pitch are the shipped camera.xml values and the distance is the shipped camera.xml height unless --distance, --pitch, --yaw or the screenshot fit overrode it");
 			if (!options.Software)
 			{
@@ -188,6 +185,8 @@ internal static class ViewerApp
 				}
 				LoadProgress.Fraction(1);
 				LoadProgress.Finish();
+				// Resolved-but-never-loaded files at the end of the load (green resolve rows that no pass read).
+				IslandEditor.Core.Logging.LoadUse.Report("at load end");
 				LoadingScreen.Close();
 				if (!headless)
 				{
@@ -275,7 +274,15 @@ internal static class ViewerApp
 		}
 		finally
 		{
-			Win32Window.Destroy(hwnd);
+			if (Win32Window.SwitchPending && !headless)
+			{
+				_retainedHwnd = hwnd;
+				Win32Window.Detach();
+			}
+			else
+			{
+				Win32Window.Destroy(hwnd);
+			}
 		}
 	}
 

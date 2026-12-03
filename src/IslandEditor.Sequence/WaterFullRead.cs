@@ -23,47 +23,58 @@ namespace IslandEditor.Sequence;
 /// </summary>
 public static class WaterFullRead
 {
-	private static readonly string[] WaterFields =
+	/// <summary>
+	/// The <c>&lt;Water&gt;</c> tags the engine reads, in its order: <c>sub_141c70b20</c> (the ambient-state reader,
+	/// Anno1800.exe) enters <c>Water</c> (string 0x1450763a8) and reads exactly these into the state at dword 0x2cc..0x2da
+	/// with the float reader <c>sub_140090960</c>, the int reader <c>sub_1400903e0</c> (WaveSeed) and the vec3 reader
+	/// <c>sub_141c240f0</c> (the two colours). Anything else under <c>&lt;Water&gt;</c> is never read by the engine.
+	/// </summary>
+	internal static readonly (string Tag, string Kind, int Dword)[] EngineWaterTags =
 	[
-		"WaveAmplitude", "WaveChoppiness", "WaveSize", "WindDamping", "WaveSeed",
-		"ViewDepth", "LightDepth", "Absorption", "CausticsIntensity",
-		"WaterColorDeep", "WaterColorShallow", "WindDirection",
+		("WaveAmplitude", "float", 0x2cc), ("WaveChoppiness", "float", 0x2cd), ("WaveSize", "float", 0x2ce),
+		("WindDamping", "float", 0x2cf), ("WaveSeed", "int", 0x2d0), ("ViewDepth", "float", 0x2d1),
+		("LightDepth", "float", 0x2d2), ("Absorption", "float", 0x2d3), ("CausticsIntensity", "float", 0x2d4),
+		("WaterColorDeep", "vec3", 0x2d5), ("WaterColorShallow", "vec3", 0x2d8),
 	];
 
-	private static readonly string[] WaterTextures =
+	/// <summary>
+	/// The water textures the engine opens by literal UTF-16 path in Anno1800.exe, with the code that loads each. A search
+	/// of the exe for every UTF-16 <c>effects/water/</c> path finds exactly the nine water-folder entries below, so the
+	/// list is the engine's, not a guess.
+	/// </summary>
+	private static readonly Dictionary<string, string> EngineTextureLoaders = new(StringComparer.OrdinalIgnoreCase)
+	{
+		["data/graphics/effects/water/caustics.dds"] = "sub_141ec3510 -> water object +0x88",
+		["data/graphics/effects/water/foam01.psd"] = "sub_141ec3510 -> +0x90, bound as cWaterFoamMap",
+		["data/graphics/effects/noise/perlin_noise.dds"] = "sub_141ec3510 -> +0x98",
+		["data/graphics/effects/environment/rainsplash2_bump.dds"] = "sub_141ec3510 -> +0xa0, bound as cWaterRippleBumpMap",
+		["data/graphics/effects/water/duckweed.psd"] = "sub_141ec3510 -> +0xa8",
+		["data/graphics/effects/water/duckweed_norm.psd"] = "sub_141ec3510 -> +0xb0",
+		["data/graphics/effects/water/algae.psd"] = "sub_141ec3510 -> +0xb8",
+		["data/graphics/effects/water/algae_norm.psd"] = "sub_141ec3510 -> +0xc0",
+		["data/graphics/effects/water/particles_spray2.psd"] = "sub_141ec3510 -> +0x1d8",
+		["data/graphics/effects/water/waves_small_xz.dds"] = "string 0x1451f64ec (loaded at 0x141d16933)",
+		["data/graphics/effects/water/waves_small_y.dds"] = "string 0x1451f659c (loaded at 0x141d169a0)",
+	};
+
+
+	/// <summary>
+	/// Water shader paths that are literal UTF-16 strings in Anno1800.exe (searched by prefix), so the engine's own loaders
+	/// open them. Other water shaders (model_water, model_planet_water, water_physical_waves, water_reflection) are reached
+	/// by material ShaderID or by name: the reader does not list shaders, it finds every shipped .fx that includes a water
+	/// include and marks which of them the exe names literally.
+	/// </summary>
+	private static readonly string[] ExeLiteralWaterShaders =
 	[
-		"data/graphics/effects/water/caustics.dds",
-		"data/graphics/effects/water/foam01.psd",
-		"data/graphics/effects/noise/perlin_noise.dds",
-		"data/graphics/effects/environment/rainsplash2_bump.dds",
-		"data/graphics/effects/water/duckweed.psd",
-		"data/graphics/effects/water/duckweed_norm.psd",
-		"data/graphics/effects/water/algae.psd",
-		"data/graphics/effects/water/algae_norm.psd",
-		"data/graphics/effects/water/particles_spray2.psd",
-		"data/graphics/effects/water/waves_small_xz.dds",
-		"data/graphics/effects/water/waves_small_y.dds",
+		"data/shaders/fx/water_inland_water.fx", "data/shaders/fx/water_effects.fx", "data/shaders/fx/water_ocean.fx",
+		"data/shaders/fx/water_cluster_flow.fx", "data/shaders/fx/underwater.fx", "data/shaders/fx/underwater_builder.fx",
 	];
 
-	private static readonly string[] WaterShaders =
-	[
-		"data/shaders/fx/model_planet_water.fx",
-		"data/shaders/fx/model_water.fx",
-		"data/shaders/fx/underwater.fx",
-		"data/shaders/fx/underwater_builder.fx",
-		"data/shaders/fx/water_cluster_flow.fx",
-		"data/shaders/fx/water_effects.fx",
-		"data/shaders/fx/water_inland_water.fx",
-		"data/shaders/fx/water_ocean.fx",
-		"data/shaders/fx/water_physical_waves.fx",
-		"data/shaders/fx/water_reflection.fx",
-	];
-
+	/// <summary>The water includes the exe names literally (strings 0x14520054a, 0x1451fd9da); the shader discovery keys on them.</summary>
 	private static readonly string[] WaterIncludes =
 	[
 		"data/shaders/include/constants_water.fxh",
 		"data/shaders/include/constants_inland_water.fxh",
-		"data/shaders/include/functions_water.fxh",
 	];
 
 	public static int Run(string gameFolder, string? outPath)
@@ -78,6 +89,8 @@ public static class WaterFullRead
 		RdaFileSystem index = RdaFileSystem.FromFileDatabase(database);
 		using RdaFileSystemReader reader = index.OpenReader();
 		GameInstall install = GameInstall.Detect(gameFolder);
+		// Discovery goes through the asset registry (one shared view of the engine index), not a per-reader rescan.
+		using Discovery.AssetRegistry registry = Discovery.AssetRegistry.Open(install);
 		ArchiveGameDataSource source = new(index, reader);
 
 		string[] allPaths = source.Paths.ToArray();
@@ -90,9 +103,9 @@ public static class WaterFullRead
 			ReadAtUtc = DateTime.UtcNow.ToString("O"),
 			ArchivePaths = allPaths.Length,
 			AmbientDocuments = ReadAmbientDocuments(source, allPaths, pathSet),
-			Underwater = ReadUnderwaterConfig(source, pathSet),
+			Underwater = ReadUnderwaterConfig(source, allPaths, pathSet),
 			Textures = ReadTextures(source, allPaths, pathSet),
-			Shaders = ReadShaders(source, allPaths, pathSet),
+			Shaders = ReadShaders(source, registry, allPaths, pathSet),
 			Islands = ReadIslands(source, install),
 		};
 
@@ -112,53 +125,63 @@ public static class WaterFullRead
 
 	private static AmbientSection ReadAmbientDocuments(ArchiveGameDataSource source, string[] allPaths, HashSet<string> pathSet)
 	{
+		// How the engine enumerates ambient documents is NOT traced; the archive's ambientsettings XML are read and the
+		// filter is printed in the summary.
 		List<string> documents = allPaths
 			.Where(path => path.Contains("ambientsettings", StringComparison.OrdinalIgnoreCase)
 				&& path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
 			.Order(StringComparer.OrdinalIgnoreCase)
 			.ToList();
-		Dictionary<string, int> fieldPresence = WaterFields.ToDictionary(field => field, _ => 0, StringComparer.Ordinal);
+		HashSet<string> engineTags = new(EngineWaterTags.Select(tag => tag.Tag), StringComparer.Ordinal);
+		Dictionary<string, int> fieldPresence = EngineWaterTags.ToDictionary(tag => tag.Tag, _ => 0, StringComparer.Ordinal);
+		Dictionary<string, int> unreadTags = new(StringComparer.Ordinal);
 		List<AmbientWaterDocument> rows = [];
 		foreach (string document in documents)
 		{
 			string text = Decode(source.Read(document));
-			bool hasWater = text.Contains("<Water>", StringComparison.Ordinal);
 			Dictionary<string, List<string>> values = ParsePseudoXml(text);
-			Dictionary<string, string?> fields = new(StringComparer.Ordinal);
-			foreach (string field in WaterFields)
+			// Every direct child of every <Water> element, as the document carries it.
+			HashSet<string> present = new(StringComparer.Ordinal);
+			foreach (string key in values.Keys)
 			{
-				string? value = FirstSuffix(values, $"Water/{field}");
-				if (value == null && (field == "WaterColorDeep" || field == "WaterColorShallow"))
+				string[] parts = key.Split('/');
+				for (int i = 0; i + 1 < parts.Length; i++)
 				{
-					string? x = FirstSuffix(values, $"Water/{field}/x");
-					string? y = FirstSuffix(values, $"Water/{field}/y");
-					string? z = FirstSuffix(values, $"Water/{field}/z");
-					if (x != null && y != null && z != null)
+					if (parts[i] == "Water")
 					{
-						value = $"{x} {y} {z}";
+						present.Add(parts[i + 1]);
 					}
 				}
-				if (value == null && field == "WindDirection")
-				{
-					// The engine reads the wind direction outside <Water> (weather); the few documents
-					// that carry the tag put it next to <WindStrength> as a nested <x>/<y> pair.
-					Match wind = Regex.Match(text, "<WindDirection>\\s*<x>([^<]*)</>\\s*<y>([^<]*)</>", RegexOptions.CultureInvariant);
-					if (wind.Success)
-					{
-						value = $"{wind.Groups[1].Value.Trim()} {wind.Groups[2].Value.Trim()}";
-					}
-				}
-				fields[field] = value;
+			}
+			Dictionary<string, string?> fields = new(StringComparer.Ordinal);
+			List<string> missing = [];
+			foreach ((string tag, string kind, _) in EngineWaterTags)
+			{
+				string? value = kind == "vec3"
+					? (FirstSuffix(values, $"Water/{tag}/x") is { } x && FirstSuffix(values, $"Water/{tag}/y") is { } y && FirstSuffix(values, $"Water/{tag}/z") is { } z ? $"{x} {y} {z}" : FirstSuffix(values, $"Water/{tag}"))
+					: FirstSuffix(values, $"Water/{tag}");
+				fields[tag] = value;
 				if (value != null)
 				{
-					fieldPresence[field] += 1;
+					fieldPresence[tag] += 1;
 				}
+				else if (present.Count > 0)
+				{
+					missing.Add(tag);
+				}
+			}
+			List<string> unread = present.Where(tag => !engineTags.Contains(tag)).Order(StringComparer.Ordinal).ToList();
+			foreach (string tag in unread)
+			{
+				unreadTags[tag] = unreadTags.GetValueOrDefault(tag) + 1;
 			}
 			rows.Add(new AmbientWaterDocument
 			{
 				Path = document,
-				HasWater = hasWater,
+				HasWater = present.Count > 0 || text.Contains("<Water>", StringComparison.Ordinal),
 				Fields = fields,
+				TagsNotReadByEngine = unread,
+				EngineTagsAbsent = missing,
 			});
 		}
 		return new AmbientSection
@@ -166,11 +189,19 @@ public static class WaterFullRead
 			DocumentCount = documents.Count,
 			WithWater = rows.Count(row => row.HasWater),
 			FieldPresence = fieldPresence,
+			TagsNotReadByEngine = unreadTags,
 			Documents = rows,
 		};
 	}
 
-	private static UnderwaterSection ReadUnderwaterConfig(ArchiveGameDataSource source, HashSet<string> pathSet)
+	/// <summary>
+	/// <c>underwater.xml</c> as the engine reads it (<c>sub_141dedaa0</c>, Anno1800.exe; the path is the literal string
+	/// 0x145202648): <c>Underwater/Objects</c> children named by the table 0x145f04e78 (<c>Grass</c>, <c>Rock</c>), each
+	/// with <c>FileName</c> and <c>Chance</c> (default 0x64 = 100; kind 0 for <c>.cfg</c>, 1 for <c>.prp</c>);
+	/// <c>SplatHeightmaps/Heightmap/FileName</c> loaded as textures; <c>GroundTextures</c> with the six names of table
+	/// 0x1451fa208. Every other element is listed as not read by the engine.
+	/// </summary>
+	private static UnderwaterSection ReadUnderwaterConfig(ArchiveGameDataSource source, string[] allPaths, HashSet<string> pathSet)
 	{
 		const string ConfigPath = "data/config/engine/underwater/underwater.xml";
 		UnderwaterSection section = new() { Path = ConfigPath, Exists = pathSet.Contains(ConfigPath) };
@@ -180,28 +211,53 @@ public static class WaterFullRead
 		}
 		string text = Decode(source.Read(ConfigPath));
 		Dictionary<string, List<string>> values = ParsePseudoXml(text);
-		foreach (string kind in new[] { "Grass", "Rock" })
+		string[] objectKinds = ["Grass", "Rock"];
+		string[] groundKinds = ["SandDiffuse", "SandNormal", "RockDiffuse", "RockNormal", "WeedDiffuse", "WeedNormal"];
+		// One entry per object element, FileName and Chance taken from that element (the engine reads both inside the
+		// child, sub_14008db50 / sub_14008b3e0); Chance absent -> the engine default 0x64 = 100.
+		foreach ((string kind, string? file, string? chanceText) in ReadUnderwaterObjects(text, objectKinds))
 		{
-			foreach (string path in All(values, $"Underwater/Objects/{kind}/FileName"))
+			string path = file ?? "";
+			section.Objects.Add(new UnderwaterEntry
 			{
-				section.Objects.Add(new UnderwaterEntry { Kind = kind, Path = path });
-			}
+				Kind = kind,
+				Path = path,
+				Chance = chanceText == null ? 100 : int.TryParse(chanceText, out int chance) ? chance : null,
+				ChanceSource = chanceText == null ? "engine default 100" : int.TryParse(chanceText, out _) ? "document" : $"unparsable '{chanceText}'",
+				FileKind = path.EndsWith(".cfg", StringComparison.OrdinalIgnoreCase) ? "cfg (0)" : path.EndsWith(".prp", StringComparison.OrdinalIgnoreCase) ? "prp (1)" : "neither .cfg nor .prp",
+				Resolves = file != null && pathSet.Contains(path),
+			});
 		}
 		section.SplatHeightmaps.AddRange(All(values, "Underwater/SplatHeightmaps/Heightmap/FileName"));
-		foreach (string kind in new[] { "SandDiffuse", "SandNormal", "RockDiffuse", "RockNormal", "WeedDiffuse", "WeedNormal" })
+		// Loaded by the engine texture loader sub_141ebca50, the same one the water textures use: resolve with its rule.
+		section.SplatHeightmapTextures = section.SplatHeightmaps.Select(path => Resolve(source, allPaths, pathSet, path)).ToList();
+		foreach (string kind in groundKinds)
 		{
 			foreach (string path in All(values, $"Underwater/GroundTextures/{kind}"))
 			{
-				section.GroundTextures.Add(new UnderwaterEntry { Kind = kind, Path = path });
+				TextureRecord resolved = Resolve(source, allPaths, pathSet, path);
+				section.GroundTextures.Add(new UnderwaterEntry { Kind = kind, Path = path, Resolves = resolved.ResolvedPath != null, ResolvedPath = resolved.ResolvedPath, Chain = $"caller sub_141dedaa0 (GroundTextures/{kind}) | resolver -> {resolved.NormalizedPath} | loader: {resolved.Resolution}" });
 			}
 		}
+		HashSet<string> read = new(StringComparer.Ordinal) { "Underwater/SplatHeightmaps/Heightmap/FileName" };
+		foreach (string kind in objectKinds)
+		{
+			read.Add($"Underwater/Objects/{kind}/FileName");
+			read.Add($"Underwater/Objects/{kind}/Chance");
+		}
+		foreach (string kind in groundKinds)
+		{
+			read.Add($"Underwater/GroundTextures/{kind}");
+		}
+		section.ElementsNotReadByEngine = values.Keys.Where(key => !read.Contains(key)).Order(StringComparer.Ordinal).ToList();
+		section.SplatHeightmapsMissing = section.SplatHeightmapTextures.Where(texture => texture.ResolvedPath == null).Select(texture => texture.EnginePath).ToList();
 		return section;
 	}
 
 	private static List<TextureRecord> ReadTextures(ArchiveGameDataSource source, string[] allPaths, HashSet<string> pathSet)
 	{
 		List<TextureRecord> records = [];
-		foreach (string texture in WaterTextures)
+		foreach (string texture in EngineTextureLoaders.Keys)
 		{
 			records.Add(Resolve(source, allPaths, pathSet, texture));
 		}
@@ -210,57 +266,56 @@ public static class WaterFullRead
 
 	private static TextureRecord Resolve(ArchiveGameDataSource source, string[] allPaths, HashSet<string> pathSet, string enginePath)
 	{
-		TextureRecord record = new() { EnginePath = enginePath };
-		if (pathSet.Contains(enginePath))
+		TextureRecord record = new() { EnginePath = enginePath, LoadedBy = EngineTextureLoaders.GetValueOrDefault(enginePath) };
+		// The shared engine resolver (IslandEditor.Core.Games.EngineTextureResolver): Anno 1800's decoded rules, one
+		// implementation for every caller. The water reader reports slice 0 (High) as the existence proof and lists
+		// every present slice; the slice a session opens depends on its Texture quality.
+		TextureResolution resolution = EngineTextureResolver.Resolve(GameId.Anno1800, enginePath, pathSet.Contains, 0);
+		record.NormalizedPath = resolution.Normalized;
+		record.Slices = [.. resolution.SlicesPresent];
+		record.Resolution = $"{resolution.Status}: {resolution.Trace}";
+		if (resolution.Path != null)
 		{
-			record.ResolvedPath = enginePath;
-			record.Bytes = source.Read(enginePath).Length;
-			return record;
+			record.ResolvedPath = resolution.Path;
+			record.Bytes = source.Read(resolution.Path).Length;
 		}
-		string extension = Path.GetExtension(enginePath);
-		if (extension.Equals(".psd", StringComparison.OrdinalIgnoreCase) || extension.Equals(".png", StringComparison.OrdinalIgnoreCase))
-		{
-			string stem = enginePath[..^extension.Length];
-			string? slice = allPaths
-				.Where(path => path.StartsWith(stem + "_", StringComparison.OrdinalIgnoreCase)
-					&& path.EndsWith(".dds", StringComparison.OrdinalIgnoreCase))
-				.Order(StringComparer.OrdinalIgnoreCase)
-				.FirstOrDefault();
-			if (slice != null)
-			{
-				record.ResolvedPath = slice;
-				record.Bytes = source.Read(slice).Length;
-				record.Resolution = "stem + _<mip>.dds";
-				return record;
-			}
-			string dds = stem + ".dds";
-			if (pathSet.Contains(dds))
-			{
-				record.ResolvedPath = dds;
-				record.Bytes = source.Read(dds).Length;
-				record.Resolution = "stem + .dds";
-				return record;
-			}
-		}
-		record.Resolution = "NOT FOUND";
 		return record;
 	}
 
-	private static List<ShaderRecord> ReadShaders(ArchiveGameDataSource source, string[] allPaths, HashSet<string> pathSet)
+	private static List<ShaderRecord> ReadShaders(ArchiveGameDataSource source, Discovery.AssetRegistry registry, string[] allPaths, HashSet<string> pathSet)
 	{
 		List<ShaderRecord> records = [];
-		foreach (string shader in WaterShaders)
+		string[] includeNames = WaterIncludes.Select(include => Path.GetFileName(include)).ToArray();
+		foreach (string shader in registry.Under("data/shaders/fx").Where(record => record.Extension == ".fx" && !record.IsNested).Select(record => record.Path).Order(StringComparer.OrdinalIgnoreCase))
 		{
-			records.Add(ReadShader(source, allPaths, pathSet, shader));
+			string text = Decode(source.Read(shader));
+			string[] includes = includeNames.Where(name => text.Contains(name, StringComparison.OrdinalIgnoreCase)).ToArray();
+			bool literal = ExeLiteralWaterShaders.Contains(shader, StringComparer.OrdinalIgnoreCase);
+			if (includes.Length == 0 && !literal)
+			{
+				continue;
+			}
+			ShaderRecord record = ReadShader(source, allPaths, pathSet, shader);
+			record.ExeLiteral = literal;
+			record.WaterIncludes = [.. includes];
+			records.Add(record);
+		}
+		foreach (string literal in ExeLiteralWaterShaders.Where(path => !pathSet.Contains(path)))
+		{
+			records.Add(new ShaderRecord { Path = literal, ExeLiteral = true, Missing = true });
 		}
 		foreach (string include in WaterIncludes)
 		{
-			ShaderRecord record = new() { Path = include, IsInclude = true };
+			ShaderRecord record = new() { Path = include, IsInclude = true, ExeLiteral = true };
 			if (pathSet.Contains(include))
 			{
 				byte[] bytes = source.Read(include);
 				record.Bytes = bytes.Length;
 				record.Md5 = Convert.ToHexStringLower(MD5.HashData(bytes));
+			}
+			else
+			{
+				record.Missing = true;
 			}
 			records.Add(record);
 		}
@@ -329,17 +384,110 @@ public static class WaterFullRead
 
 	private static string? Describe(WaterGrid? grid) => grid == null ? null : $"{grid.Width}x{grid.Height}";
 
+	/// <summary>
+	/// The debugger view: for every source, what the engine reads, calls or loads (with the exe site), whether the game
+	/// data carries it, and everything on either side that the other does not have. Nothing is dropped silently.
+	/// </summary>
 	private static List<string> BuildSummary(WaterReadReport report)
 	{
 		List<string> lines = [];
-		lines.Add($"ambient documents: {report.AmbientDocuments.DocumentCount}, with <Water>: {report.AmbientDocuments.WithWater}");
-		lines.Add("ambient field presence: " + string.Join(", ", report.AmbientDocuments.FieldPresence.Where(pair => pair.Value > 0).Select(pair => $"{pair.Key} {pair.Value}")));
-		lines.Add($"underwater.xml: {(report.Underwater.Exists ? "present" : "NOT FOUND")}, objects {report.Underwater.Objects.Count}, splat heightmaps {report.Underwater.SplatHeightmaps.Count}, ground textures {report.Underwater.GroundTextures.Count}");
-		int resolved = report.Textures.Count(texture => texture.ResolvedPath != null);
-		lines.Add($"water textures: {resolved}/{report.Textures.Count} resolved");
-		lines.Add("water shaders: " + string.Join(", ", report.Shaders.Where(shader => !shader.IsInclude).Select(shader => $"{Path.GetFileName(shader.Path)} {shader.CacheVariants} variant(s)")));
-		lines.Add($"islands: {report.Islands.Count(record => record.Error == null)}/{report.Islands.Count} with WaterInfos/WaterFlow read");
+		AmbientSection ambient = report.AmbientDocuments;
+		lines.Add($"ambient documents: {ambient.DocumentCount} (archive filter 'ambientsettings' + .xml; the engine's own enumeration is NOT traced), with <Water>: {ambient.WithWater}");
+		foreach ((string tag, string kind, int dword) in EngineWaterTags)
+		{
+			lines.Add($"  engine reads <Water>/{tag} ({kind}, state dword 0x{dword:x}, sub_141c70b20): present in {ambient.FieldPresence.GetValueOrDefault(tag)}/{ambient.WithWater} document(s) with <Water>");
+		}
+		lines.Add(ambient.TagsNotReadByEngine.Count == 0
+			? "  <Water> tags in the data that the engine does NOT read: none"
+			: "  <Water> tags in the data that the engine does NOT read (document count): " + string.Join(", ", ambient.TagsNotReadByEngine.Select(pair => $"{pair.Key} {pair.Value}")));
+		int absentDocs = ambient.Documents.Count(row => row.EngineTagsAbsent.Count > 0);
+		lines.Add($"  documents with <Water> missing an engine tag (the engine keeps its previous/default value): {absentDocs}" + (absentDocs > 0 ? " - " + string.Join("; ", ambient.Documents.Where(row => row.EngineTagsAbsent.Count > 0).Take(8).Select(row => $"{Path.GetFileName(row.Path)}: {string.Join(" ", row.EngineTagsAbsent)}")) + (absentDocs > 8 ? " ..." : "") : ""));
+
+		UnderwaterSection under = report.Underwater;
+		lines.Add($"underwater.xml (sub_141dedaa0, path literal 0x145202648): {(under.Exists ? "present" : "NOT FOUND")}");
+		if (under.Exists)
+		{
+			lines.Add($"  Objects (Grass/Rock, table 0x145f04e78): {under.Objects.Count}, unresolved files {under.Objects.Count(entry => !entry.Resolves)}, chance from document {under.Objects.Count(entry => entry.ChanceSource == "document")}, engine default 100 {under.Objects.Count(entry => entry.ChanceSource == "engine default 100")}, unparsable {under.Objects.Count(entry => entry.Chance == null)}, neither .cfg nor .prp {under.Objects.Count(entry => entry.FileKind == "neither .cfg nor .prp")}");
+			lines.Add($"  SplatHeightmaps/Heightmap: {under.SplatHeightmaps.Count}, missing in the archive {under.SplatHeightmapsMissing.Count}{(under.SplatHeightmapsMissing.Count > 0 ? " (" + string.Join(", ", under.SplatHeightmapsMissing) + ")" : "")}");
+			foreach (TextureRecord splat in under.SplatHeightmapTextures)
+			{
+				lines.Add($"    {(splat.ResolvedPath != null ? "loaded " : "NOT FOUND")} {splat.EnginePath} <- caller sub_141dedaa0 -> sub_141ebca50 (mode 3, immediate) | resolver -> {splat.NormalizedPath} | loader: {splat.Resolution}");
+			}
+			lines.Add($"  GroundTextures (6 names, table 0x1451fa208): {under.GroundTextures.Count}, unresolved {under.GroundTextures.Count(entry => !entry.Resolves)}");
+			foreach (UnderwaterEntry ground in under.GroundTextures)
+			{
+				lines.Add($"    {(ground.Resolves ? "loaded " : "NOT FOUND")} {ground.Kind} {ground.Path} <- {ground.Chain}");
+			}
+			lines.Add(under.ElementsNotReadByEngine.Count == 0
+				? "  elements in the file the engine does NOT read: none"
+				: "  elements in the file the engine does NOT read: " + string.Join(", ", under.ElementsNotReadByEngine));
+		}
+
+		lines.Add($"water textures the engine loads by literal path: {report.Textures.Count(texture => texture.ResolvedPath != null)}/{report.Textures.Count} resolved");
+		foreach (TextureRecord texture in report.Textures)
+		{
+			lines.Add($"  {(texture.ResolvedPath != null ? "loaded " : "NOT FOUND")} {texture.EnginePath} <- caller {texture.LoadedBy} | resolver -> {texture.NormalizedPath} | loader: {texture.Resolution}");
+		}
+
+		lines.Add($"water shaders (every shipped .fx including {string.Join(" / ", WaterIncludes.Select(include => Path.GetFileName(include)))}, plus the exe's literal paths):");
+		foreach (ShaderRecord shader in report.Shaders)
+		{
+			lines.Add($"  {(shader.Missing ? "NOT FOUND" : shader.IsInclude ? "include  " : "shader   ")} {shader.Path}{(shader.ExeLiteral ? " [literal in exe]" : " [reached by ShaderID/name]")}{(shader.IsInclude ? "" : $", {shader.CacheVariants} cache variant(s)")}{(shader.WaterIncludes.Count > 0 ? ", includes " + string.Join(" ", shader.WaterIncludes) : "")}");
+		}
+
+		int failed = report.Islands.Count(record => record.Error != null);
+		lines.Add($"islands: {report.Islands.Count - failed}/{report.Islands.Count} with WaterInfos/WaterFlow read" + (failed > 0 ? $"; FAILED {failed}: " + string.Join("; ", report.Islands.Where(record => record.Error != null).Take(8).Select(record => $"{record.Container}: {record.Error}")) : ""));
 		return lines;
+	}
+
+	/// <summary>
+	/// The children of <c>Underwater/Objects</c> in document order: each element whose name is one of
+	/// <paramref name="kinds"/> becomes one entry with its own <c>FileName</c> and <c>Chance</c> (null when absent).
+	/// </summary>
+	private static List<(string Kind, string? File, string? Chance)> ReadUnderwaterObjects(string text, string[] kinds)
+	{
+		List<(string, string?, string?)> objects = [];
+		List<string> stack = [];
+		string? kind = null, file = null, chance = null;
+		foreach (Match match in Regex.Matches(text, "<(/?)([A-Za-z0-9_]*)?>|([^<]+)", RegexOptions.CultureInvariant))
+		{
+			if (match.Groups[3].Success)
+			{
+				string value = match.Groups[3].Value.Trim();
+				if (kind != null && value.Length > 0 && stack.Count == 4)
+				{
+					if (stack[3] == "FileName")
+					{
+						file = value;
+					}
+					else if (stack[3] == "Chance")
+					{
+						chance = value;
+					}
+				}
+			}
+			else if (match.Groups[1].Value == "/")
+			{
+				if (stack.Count == 3 && kind != null)
+				{
+					objects.Add((kind, file, chance));
+					kind = file = chance = null;
+				}
+				if (stack.Count > 0)
+				{
+					stack.RemoveAt(stack.Count - 1);
+				}
+			}
+			else if (match.Groups[2].Value.Length > 0)
+			{
+				stack.Add(match.Groups[2].Value);
+				if (stack.Count == 3 && stack[0] == "Underwater" && stack[1] == "Objects" && kinds.Contains(stack[2]))
+				{
+					kind = stack[2];
+				}
+			}
+		}
+		return objects;
 	}
 
 	/// <summary>
@@ -431,6 +579,7 @@ public sealed class AmbientSection
 	public int DocumentCount { get; set; }
 	public int WithWater { get; set; }
 	public Dictionary<string, int> FieldPresence { get; set; } = new(StringComparer.Ordinal);
+	public Dictionary<string, int> TagsNotReadByEngine { get; set; } = new(StringComparer.Ordinal);
 	public List<AmbientWaterDocument> Documents { get; set; } = [];
 }
 
@@ -439,6 +588,8 @@ public sealed class AmbientWaterDocument
 	public string Path { get; set; } = "";
 	public bool HasWater { get; set; }
 	public Dictionary<string, string?> Fields { get; set; } = new(StringComparer.Ordinal);
+	public List<string> TagsNotReadByEngine { get; set; } = [];
+	public List<string> EngineTagsAbsent { get; set; } = [];
 }
 
 public sealed class UnderwaterSection
@@ -448,17 +599,29 @@ public sealed class UnderwaterSection
 	public List<UnderwaterEntry> Objects { get; set; } = [];
 	public List<string> SplatHeightmaps { get; set; } = [];
 	public List<UnderwaterEntry> GroundTextures { get; set; } = [];
+	public List<string> ElementsNotReadByEngine { get; set; } = [];
+	public List<string> SplatHeightmapsMissing { get; set; } = [];
+	public List<TextureRecord> SplatHeightmapTextures { get; set; } = [];
 }
 
 public sealed class UnderwaterEntry
 {
 	public string Kind { get; set; } = "";
 	public string Path { get; set; } = "";
+	public int? Chance { get; set; }
+	public string? ChanceSource { get; set; }
+	public string? ResolvedPath { get; set; }
+	public string? FileKind { get; set; }
+	public bool Resolves { get; set; }
+	public string? Chain { get; set; }
 }
 
 public sealed class TextureRecord
 {
 	public string EnginePath { get; set; } = "";
+	public string? LoadedBy { get; set; }
+	public string? NormalizedPath { get; set; }
+	public List<int> Slices { get; set; } = [];
 	public string? ResolvedPath { get; set; }
 	public int Bytes { get; set; }
 	public string? Resolution { get; set; }
@@ -468,6 +631,9 @@ public sealed class ShaderRecord
 {
 	public string Path { get; set; } = "";
 	public bool IsInclude { get; set; }
+	public bool ExeLiteral { get; set; }
+	public bool Missing { get; set; }
+	public List<string> WaterIncludes { get; set; } = [];
 	public int Bytes { get; set; }
 	public string? Md5 { get; set; }
 	public int CacheVariants { get; set; }

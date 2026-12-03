@@ -18,7 +18,23 @@ public sealed partial class EngineQualitySettings
 			return null;
 		}
 		string text = Encoding.UTF8.GetString(source.Read(documentPath));
-		return Parse(text, documentPath);
+		EngineQualitySettings? parsed = Parse(text, documentPath);
+		// The extended ladder ships beside the default one (data/config/engine/enginesettings/extended.xml,
+		// 3,868 B: the same five QualityLevelN blocks with larger distances). Which setting selects it is
+		// UNKNOWN: the ExtendedCameraDistance / ExtendedCameraDistanceEnabled keys exist in Anno1800.exe
+		// (0x1450ff818 / 0x14515ffe8), but neither engine.ini nor any of the 154 extracted
+		// data/config/engine documents carries them. The viewer therefore keeps the default document and
+		// reports the extended one as shipped-but-unread rather than choosing it by guess.
+		int slash = documentPath.LastIndexOf('/');
+		string extendedPath = (slash < 0 ? "" : documentPath[..(slash + 1)]) + "extended.xml";
+		if (extendedPath != documentPath && source.TryFind(extendedPath, out _))
+		{
+			EngineQualitySettings? extended = Parse(Encoding.UTF8.GetString(source.Read(extendedPath)), extendedPath);
+			string level0 = extended == null ? "NOT PARSED" : extended.Describe(0);
+			IslandEditor.Core.Logging.Log.Omission("RO-ENGINE-SETTINGS-EXTENDED", "settings.extended",
+				$"engine settings: the shipped extended view-distance ladder ({extendedPath}) is not applied - which setting selects it is UNKNOWN (ExtendedCameraDistance/ExtendedCameraDistanceEnabled exist in the exe at 0x1450ff818/0x14515ffe8, but engine.ini and the 154 extracted data/config/engine documents carry neither). Its level 0 is {level0}; the viewer uses {documentPath}");
+		}
+		return parsed;
 	}
 
 	/// <summary>

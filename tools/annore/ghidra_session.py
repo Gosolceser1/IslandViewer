@@ -918,6 +918,43 @@ class _PeImage:
                 out.append((va + start, f"rip-rel op{blob[i]:02x}"))
         return out
 
+    def scan_refs_many(self, targets) -> dict:
+        """{target: [(site, kind)]} for many targets in ONE pass (scan_refs walks the sections once per target).
+
+        Code sections: RIP-relative operands (same prefilter as _scan_rip) and `mov r64, imm64`. Data sections:
+        8-byte-aligned absolute pointers. Only exact hits on a wanted target are kept.
+        """
+        import re
+        import struct
+
+        wanted = {t & 0xFFFFFFFFFFFFFFFF for t in targets}
+        out = {t: [] for t in wanted}
+        mask = 0xFFFFFFFFFFFFFFFF
+        rx = re.compile(b"[" + self._RIP_OPS + b"][" + self._RIP_MODRM + b"]")
+        for name, va, raw, size in self.exec_sections:
+            blob = self._mm[raw:raw + size]
+            for m in rx.finditer(blob):
+                i = m.start()
+                if i + 6 > len(blob):
+                    break
+                t = (va + i + 6 + struct.unpack_from("<i", blob, i + 2)[0]) & mask
+                if t in wanted:
+                    start = i - 1 if i >= 1 and 0x40 <= blob[i - 1] <= 0x4F else i
+                    out[t].append((va + start, f"rip-rel op{blob[i]:02x}"))
+            for m in re.finditer(b"\x48[\xb8-\xbf]", blob):
+                i = m.start()
+                if i + 10 <= len(blob):
+                    t = struct.unpack_from("<Q", blob, i + 2)[0]
+                    if t in wanted:
+                        out[t].append((va + i, "mov r64,imm64"))
+        for name, va, raw, size in self.data_sections:
+            blob = self._mm[raw:raw + size]
+            for off in range(0, len(blob) - 7, 8):
+                t = struct.unpack_from("<Q", blob, off)[0]
+                if t in wanted:
+                    out[t].append((va + off, "qword pointer"))
+        return out
+
     def scan_refs(self, target: int, limit: int = 500) -> list:
         """(site, kind) for exact byte-encoded references to `target`."""
         import struct
@@ -1209,7 +1246,12 @@ def open_session(project: str | None = None, program: str | None = None,
 
     project_dir = os.path.abspath(
         project if os.path.isdir(project) else os.path.join(root, project))
-    project_name = find_project_name(project_dir)
+    if not os.path.isdir(project_dir) and os.path.isfile(os.path.join(root, project + ".gpr")):
+        # Loose layout: <root>\<project>.gpr + .rep (e.g. ghproj_117 created with analyzeHeadless <root> ghproj_117).
+        project_dir = os.path.abspath(root)
+        project_name = project
+    else:
+        project_name = find_project_name(project_dir)
 
     t0 = time.time()
     proj = open_project_locked(pyghidra, project_dir, project_name)

@@ -52,15 +52,18 @@ public sealed partial class Dx12Viewer
 		return parts;
 	}
 	/// <summary>One ShaderVisible CBV/SRV/UAV heap of at least one slot: the shipped families' heap rule.</summary>
-	private ID3D12DescriptorHeap CreateShaderVisibleSrvHeap(int slots) =>
-		DescriptorHeapFactory.CreateShaderVisibleSrv(_device, (uint)Math.Max(1, slots));
+	private ID3D12DescriptorHeap CreateShaderVisibleSrvHeap(int slots,
+		[System.Runtime.CompilerServices.CallerFilePath] string file = "", [System.Runtime.CompilerServices.CallerLineNumber] int line = 0) =>
+		DescriptorHeapFactory.CreateShaderVisibleSrv(_device, (uint)Math.Max(1, slots), file, line);
 
 	/// <summary>Reports a family view that had to be bound as null, once per name.</summary>
 	private static void ReportShippedUnbound(HashSet<string> seen, string code, string keyPrefix, string label, string name, string reason)
 	{
-		if (seen.Add(name))
+		// Keyed by name AND reason: one material lacking the field must not stand in for another whose declared texture
+		// did not resolve (the old name-only key printed whichever reason came first for every model).
+		if (seen.Add(name + "|" + reason))
 		{
-			Log.Omission(code, keyPrefix + name, $"{label}: {name} is bound as a null view - {reason}");
+			Log.Omission(code, keyPrefix + name + "|" + reason, $"{label}: {name} is bound as a null view - {reason}");
 		}
 	}
 

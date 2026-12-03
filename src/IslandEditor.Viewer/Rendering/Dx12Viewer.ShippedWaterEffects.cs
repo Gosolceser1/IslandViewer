@@ -66,7 +66,7 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 
-		(FxoDocument Document, FxoEffectFile Effect, string Path)? variant = LoadSingleVariant(source, "water_effects");
+		(FxoDocument Document, FxoEffectFile Effect, string Path)? variant = LoadSingleVariant(source, EngineShaderPath(0x1452004d0, "WaterEffectsEffectPath"));
 		if (variant == null)
 		{
 			return;
@@ -128,11 +128,19 @@ public sealed partial class Dx12Viewer
 		// descriptor set apart from wrong geometry/constants when the update state is empty.
 		_wfxZero = Placeholder2D("wfx.zero", "water-effects render diagnostic: a cleared particle map", new byte[16], 1, 1, WaterParticleFormat, false, 16, ResourceStates.AllShaderResource);
 		// cDiffuseMap0: the spray atlas psWaterEffectsRender samples as 9 columns x 2 rows (:412-415). The engine loads
-		// data/graphics/effects/water/particles_spray2.psd at 0x141ec3a9b next to the other water textures; that it is the
-		// texture bound to cDiffuseMap0 (handle 0x141d1bc80 set, ANNO1800-WATER.md:2855-2857) is INFERRED, printed.
+		// data/graphics/effects/water/particles_spray2.psd at 0x141ec3a9b and stores it at water manager +0x1d8 (0x141ec3af8;
+		// loader sub_141ec3510 called by sub_141ec2550 on the manager). PROVEN binding (BN, Anno1800.exe): the water-effects
+		// loaded callback sub_141d1bc80 stores the "cDiffuseMap0" handle at +0x1b8, and sub_141d1ba30 sets that handle to
+		// [[0x1462bc748]+0x1d8] (0x141d1babb, 0x141d1bc14).
 		_wfxSpray = UploadEngineTexture(EngineWaterTextures.SprayParticles);
-		Log.Omission("RO-WATER-EFFECTS-SPRAY", "water.effects.spray",
-			$"water effects: cDiffuseMap0 <- {EngineWaterTextures.SprayParticles.Path} ({(_wfxSpray != null ? $"{_wfxSpray.Description.Width}x{_wfxSpray.Description.Height}" : "NOT FOUND, null view")}); the engine loads it at 0x141ec3a9b, its pairing with cDiffuseMap0 is INFERRED (the only spray texture the water loader opens; its 9 x 2 frame layout is what psWaterEffectsRender indexes, water_effects.fx:412-413)");
+		if (_wfxSpray == null)
+		{
+			Log.NotFound("NF-WATER-EFFECTS-SPRAY", "water.effects.spray", $"water effects: {EngineWaterTextures.SprayParticles.Path} did not load; cDiffuseMap0 (engine: [[0x1462bc748]+0x1d8], sub_141d1ba30) gets a null view");
+		}
+		else
+		{
+			Console.WriteLine($"water    effects: cDiffuseMap0 <- {EngineWaterTextures.SprayParticles.Path} ({_wfxSpray.Description.Width}x{_wfxSpray.Description.Height}); engine: loaded at 0x141ec3a9b into water manager +0x1d8, bound by sub_141d1ba30 to handle +0x1b8 = cDiffuseMap0 (sub_141d1bc80) - PROVEN");
+		}
 		Console.WriteLine($"water    effects: {Path.GetFileName(variant.Value.Path)} ({sizeDefine}), {_wfxSize}x{_wfxSize} particle maps x 3 x 2 sets {WaterParticleFormat}, update + {WaterEffectsRenderTechniques.Length} render technique(s), {_wfxSize * _wfxSize} instance(s) per render draw (water_effects.fx:879-933; ENGINE-READERS-CATALOG.md §23)");
 	}
 
@@ -158,7 +166,7 @@ public sealed partial class Dx12Viewer
 	/// The descriptors only this pass names. <paramref name="parity"/> is the table set: the update with parity p reads
 	/// set p and writes set 1 - p; the render with parity p reads the set the update just wrote (1 - p).
 	/// </summary>
-	private bool WriteWaterEffectsDescriptor(CpuDescriptorHandle handle, string name, int parity)
+	private bool WriteWaterEffectsDescriptor(CpuDescriptorHandle handle, string name, int parity, int frame)
 	{
 		if (_allocatingPass == null || !WaterEffectsPasses().Contains(_allocatingPass))
 		{
@@ -204,13 +212,21 @@ public sealed partial class Dx12Viewer
 				return RecreateWaterSlot(handle, name, WaterPass.FlowSrvSlot);
 			case "cPhysicalWavesMap0":
 			case "cPhysicalWavesMap1":
-				// The surface's physical maps are still the viewer's port, not the shipped
-				// csPhysicalWaves state/normal pair; binding them here would present a viewer
-				// simulation as the engine's effect input (ANNO1800-13 E4). Keep the neutral view.
+				// The engine ocean runs the shipped csPhysicalWaves (Dx12Viewer.EngineOceanSurf, window per sub_141ec5e50); its
+				// state/normal pair is the engine's effect input. Bound by frame slot exactly as the ocean binds it: frame f
+				// samples the parity the step of frame f wrote (1 - f).
+				ID3D12Resource? physical = name == "cPhysicalWavesMap0"
+					? (frame == 0 ? _oceanSurfState1 : _oceanSurfState0)
+					: (frame == 0 ? _oceanSurfNormal1 : _oceanSurfNormal0);
+				if (physical != null)
+				{
+					ShippedSrv(handle, physical);
+					return true;
+				}
 				if (!_wfxPhysicalReported.Contains(name))
 				{
 					_wfxPhysicalReported.Add(name);
-					Log.Omission("RO-WATER-EFFECTS-PHYS", "water.effects.physical", $"water effects: {name} is a null view - the shipped csPhysicalWaves state/normal pair is not generated; the viewer's surface port is not bound as the engine's effect input");
+					Log.Omission("RO-WATER-EFFECTS-PHYS", "water.effects.physical", $"water effects: {name} is a null view - the engine ocean's csPhysicalWaves pass did not build in this run (see NF-OCEAN-SURF)");
 				}
 				WriteNullTexture2DSrv(handle);
 				return true;

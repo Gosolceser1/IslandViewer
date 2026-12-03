@@ -40,7 +40,7 @@ public sealed record AmbientWater(
 	// Ambient <WindDirection><x/><y/>: a shipped field (7 of the 116 extracted ambient documents, always
 	// immediately above <WindStrength>; e.g. moderate_session_2.xml = (1, 0)), which is what feeds
 	// cbPerFrame.cWindDirection = [weather+0x2c, +0x30] (ANNO1800-CBPERFRAME-FILL.md:61). Absent stays
-	// null: the ocean FFT then reports the omission and uses its labelled neutral unit vector.
+	// null: the ocean FFT then reports the omission and uses the weather ctor's initial wind (exe).
 	Vector2? WindDirection = null,
 	// Anno 117's wave vocabulary (its ambient documents have no <WaveSize>/<WaveAmplitude>/
 	// <WaveChoppiness>/<WindDamping>): two wave sets, coastal and offshore, each a JONSWAP/TMA sea state
@@ -93,8 +93,8 @@ public sealed record AmbientWater(
 			return new AmbientWater(null, null, null, null, null, null, null, null, null, null, null, null);
 		}
 		GamePathTable paths = profile.Paths;
-		string ambientPath = paths.GamePath(paths.AmbientLocalFile(name));
-		if (!source.TryFind(ambientPath, out _))
+		string? ambientPath = AmbientDocumentIndex.LocalPath(source, paths, name);
+		if (ambientPath == null)
 		{
 			return new AmbientWater(name, null, null, null, null, null, null, null, null, null, null, null);
 		}
@@ -214,6 +214,7 @@ public sealed record AmbientWater(
 	/// <summary>Parses a <c>&lt;x&gt;/&lt;y&gt;</c> pair (the ambient document's 2-vectors).</summary>
 	private static Vector2? Vector2OrNull(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientWater");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + @">\s*<x>([^<]*)</>\s*<y>([^<]*)</>",
@@ -228,6 +229,7 @@ public sealed record AmbientWater(
 	/// <summary>Parses a <c>&lt;x&gt;/&lt;y&gt;/&lt;z&gt;</c> colour block.</summary>
 	private static Vector3? Rgb(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientWater");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + @">\s*<x>([^<]*)</>\s*<y>([^<]*)</>\s*<z>([^<]*)</>",
@@ -243,6 +245,7 @@ public sealed record AmbientWater(
 
 	private static float? Number(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientWater");
 		Match match = Regex.Match(text, "<" + Regex.Escape(element) + ">([^<]*)</>", RegexOptions.CultureInvariant);
 		return match.Success && float.TryParse(match.Groups[1].Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
 			? value

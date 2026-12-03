@@ -48,4 +48,21 @@ internal static class IslandRoleIndex
 	/// </summary>
 	public static string Region(IslandCatalog.Entry entry) =>
 		_dayTime?.RegionOf(entry.ContainerPath.Replace('\\', '/'), out _) ?? "";
+
+	/// <summary>
+	/// The shipped versions of this island (itself included): the <c>RandomIsland</c> assets that share its
+	/// <c>IslandBaseName</c> (base and <c>_river_01</c> files, for example); empty when the assets link it to no other file.
+	/// </summary>
+	internal static IReadOnlyList<SessionDayTime.IslandVersion> Versions(IslandCatalog.Entry entry) =>
+		_dayTime?.VersionsOf(entry.ContainerPath) ?? [];
+
+	/// <summary>
+	/// The engine's group of this island (<see cref="SessionDayTime.EngineGroup"/>): IslandRegion · size class · IslandType
+	/// for a pool island, TemplateRegion · template for a template-placed one.
+	/// </summary>
+	public static string Group(IslandCatalog.Entry entry) =>
+		_dayTime?.EngineGroup(entry.ContainerPath, entry.ActiveMapRect) ?? "session data not loaded";
+
+	/// <summary>Version groups with more than one shipped file (the last load).</summary>
+	public static int VersionGroupCount => _dayTime?.VersionGroupCount ?? 0;
 }

@@ -63,7 +63,7 @@ public sealed partial class Dx12Viewer
 		// Measured 2026-11-06 with ReadProcessMemory on a running session (docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md):
 		// cbPerFrame+0x1a0 = 1.0, so the value the viewer uploads equals the game's on the default
 		// Window.Gamma; the branch that depends on device+0x34 is still not recovered.
-		Console.WriteLine("post     gamma: cGammaAdjust (constants.fxh:144, cbPerFrame+0x1a0) = 1.0, the value read live from a running session (docs/anno1800/audit/LIVE-READ-2026-11-06.md); a non-default in-game gamma setting (device+0x34 branch, 0x141e678a0) is not modelled");
+		Console.WriteLine($"post     gamma: cGammaAdjust (cbPerFrame+0x1a0) = {CGammaAdjust:0.####}, cInvGammaAdjusted (+0x19c) = {InvGammaAdjusted:0.####} from engine.ini gamma by 0x141e6835c-0x141e68393 (1/(g-1+2.2), x2.2)");
 		// Bloom chain (default.pfx:12-41). Three claims are reported rather than guessed:
 		Console.WriteLine("post     bloom: 3 x half-res R11G11B10F bright targets, Bright -> BlurH -> BlurV -> BlurHWide -> BlurVWide -> BloomCombineAA (default.pfx:12-41, posteffect_aa_bloom.fx:517-601); no mip chain");
 		Console.WriteLine("RenderOmission  bloom: the eye-adaptation gate byte [CPostEffectManager+0x330] (read as char at FUN_141ee6030) has exactly one byte-wide store in the whole 403,488,768-byte image - the constructor's MOV byte [RDI+0x330],0 at 0x141e8416e; the dword stores at 0x141ee0a59/0x141ee1133/0x141c39ad5 (FUN_141ee09a0/FUN_141ee0ae0/FUN_141c398e0) write 1.0f or an unresolved float copy whose low byte is 0 for 1.0f, so the shipped gate reads off and the viewer keeps the scene multiply off by default (--eye-adaptation applies it); FUN_141e98260's DISABLE_EYE_ADAPTATION define path is likewise unresolved (docs/anno1800/engine/ENGINE-EYE-ADAPTATION.md §2.6/§6)");
@@ -636,6 +636,7 @@ public sealed partial class Dx12Viewer
 				ResourceStates.PixelShaderResource,
 				// The frame clears this target to ClearColor; without it the runtime reports d3d12:820.
 				new ClearValue(Format.R16G16B16A16_Float, ClearColor));
+			_sceneColor.Name = "scene colour (g_ColorInput)";
 			stage = "bright";
 			// cColorBufferCopy (water_ocean.fx:488): the opaque scene colour before the water, which the
 			// refraction/caustics block samples. A copy of the scene target, created with it so a
@@ -650,7 +651,6 @@ public sealed partial class Dx12Viewer
 				null);
 			_post.CreateTargets(_device, _width, _height);
 			_sceneColorState = ResourceStates.PixelShaderResource;
-			_post.ResetTargetStates();
 
 			stage = "rtv";
 			CpuDescriptorHandle rtv = _post.RtvHeap.GetCPUDescriptorHandleForHeapStart();
@@ -757,9 +757,20 @@ public sealed partial class Dx12Viewer
 	/// <summary>Runs the bloom chain and the combine (<see cref="PostChain.Record"/>).</summary>
 	private void DrawPostEffects()
 	{
-		_post.Record(_device, _commandList, _sceneColor, ref _sceneColorState, _renderTargets[_frameIndex], _rtvHeap, _frameIndex, _width, _height,
-			new PostTailInputs(_exposure, _toneMapMaxLinear, _toneMapWhite, _toneMappingEnabled, CDarkeningFactor, CGammaAdjust, _lutEnabled, _blueNoiseEnabled, EyeAdaptationMultiply && !_eye.Failed));
+		if (DrawShippedPostEffects())
+		{
+			return;
+		}
+		// No viewer stand-in: without the shipped script/effects the back buffer gets the scene colour unprocessed.
+		if (!_postMissingReported)
+		{
+			_postMissingReported = true;
+			Log.NotFound("NF-POST", "post.shipped.missing", "post: the shipped default.pfx chain could not run (see the post lines above); the frame is shown without post effects - no viewer stand-in");
+		}
+		_commandList.ResourceBarrierTransition(_renderTargets[_frameIndex], ResourceStates.Present, ResourceStates.RenderTarget);
 	}
+
+	private bool _postMissingReported;
 
 	/// <summary>
 	/// Emits the <c>D3D12_RESOURCE_BARRIER</c> UAV form (<c>using-resource-barriers</c>: all prior

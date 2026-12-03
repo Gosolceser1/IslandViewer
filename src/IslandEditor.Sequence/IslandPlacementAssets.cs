@@ -439,7 +439,7 @@ public static partial class IslandPlacementAssets
 		Dictionary<string, IslandAssetResolution> resolutions = ResolveVariations(placements, source, assetDocuments);
 		Dictionary<string, PlacementGraphic> graphics = new(StringComparer.OrdinalIgnoreCase);
 		// Absent/malformed transform fields are counted and printed; the engine's own defaults
-		// (Floats.Scale ?? 1, Floats.Quaternion ?? -Direction yaw) are applied only after the
+		// (Floats.Scale ?? 1, Floats.Quaternion ?? the Mesh constructor orientation) are applied only after the
 		// absence is reported, so a missing field cannot look like a real shipped value.
 		int missingScale = 0;
 		int malformedScale = 0;
@@ -447,9 +447,13 @@ public static partial class IslandPlacementAssets
 		int malformedOrientation = 0;
 		List<string> malformedTransform = new();
 		int colored = 0;
+		int collectableSnapped = 0;
 		int colorAlphaNeutral = 0;
 		int malformedColor = 0;
 		int placementIndex = -1;
+		// Objects the game hides in a running session that the active IslandStage draws (InitialVisibility 0 /
+		// OnlyVisibleInEditor 1), counted per reason with examples for the stage summary.
+		Dictionary<string, (int Count, List<string> Examples)> stageDrawn = new(StringComparer.Ordinal);
 		foreach (AreaObjectPlacement placement in placements)
 		{
 			placementIndex++;
@@ -510,6 +514,23 @@ public static partial class IslandPlacementAssets
 				Outcome("resolved", "PL-BAD-POSITION", $"position '{placement.Position}' is not three numbers");
 				continue;
 			}
+			if (resolution.Collectable)
+			{
+				// Engine (sub_140c102a0, island load): a Collectable object's x and z are snapped to the tile centre,
+				// floorf(v) + [0x14550d700], before the island transform (addss at 0x140c10c16 / 0x140c10c2f).
+				float half = EngineConstant.Is(0x140c10c16, "F30F5805E2CA8F04", "CollectableSnapAdd")
+					? EngineConstant.Float(0x14550d700, "CollectableSnapOffset")
+					: float.NaN;
+				if (float.IsNaN(half))
+				{
+					Console.WriteLine($"NOT FOUND  collectable snap: {placement.Guid} keeps its stored x/z (the exe's snap offset was not read)");
+				}
+				else
+				{
+					position = new Float3(MathF.Floor(position.X) + half, position.Y, MathF.Floor(position.Z) + half);
+					collectableSnapped++;
+				}
+			}
 			float yaw = 0f;
 			if (!string.IsNullOrWhiteSpace(placement.Direction)
 				&& !float.TryParse(placement.Direction, NumberStyles.Float, CultureInfo.InvariantCulture, out yaw))
@@ -538,7 +559,7 @@ public static partial class IslandPlacementAssets
 				}
 				// A mesh-less config with a sibling feedback file (the engine's .cfg -> .fc rule, 0x140ca8960) is a feedback
 				// object: its actors are what it shows, so it is kept for FeedbackActors with its transform, not dropped.
-				feedbackOnly = graphic.TerrainDecalCount == 0 && feedbackPlacements != null && FeedbackDocument.PathFor(configPath) is { } feedbackPath && source.TryFind(feedbackPath, out _);
+				feedbackOnly = graphic.TerrainDecalCount == 0 && feedbackPlacements != null && FeedbackDocument.PathFor(configPath) is { } feedbackPath && source.Probe(feedbackPath, out _);
 				if (!feedbackOnly && graphic.TerrainDecalCount == 0)
 				{
 					foreach ((AssetGap gap, string message) in AbsenceMessages(placement, configPath, graphic))
@@ -555,7 +576,7 @@ public static partial class IslandPlacementAssets
 			}
 			// Engine transform (IslandGameObject.Read / ConfigTransform.Compose):
 			//   World = S(Mesh/Scale) * R(Mesh/Orientation) * T(Position)
-			// with the yaw used only when Mesh/Orientation is absent, and negated
+			// with the Mesh constructor's orientation [0x145e64e78] when Mesh/Orientation is absent (sub_1410640a0, sub_1410663d0)
 			// (Quaternion.CreateFromAxisAngle(UnitY, -Direction)).
 			Vector3 scale;
 			string scaleOrigin = "shipped";
@@ -577,7 +598,17 @@ public static partial class IslandPlacementAssets
 			Quaternion rotation;
 			if (!TryParseQuaternion(placement.Orientation, out rotation))
 			{
-				rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -yaw); // engine fallback
+				// Engine: the Mesh component is constructed with the orientation [0x145e64e78] (sub_1410640a0:
+				// movups xmm0, [rel 0x145e64e78] at 0x141064142 -> [mesh+0x30]); the object reader (sub_141067810) only
+				// replaces it when Orientation is stated, and the render description (sub_1410663d0) always takes mesh +0x30
+				// - Direction is not used for the mesh rotation.
+				if (MeshDefaultOrientation() is not { } meshDefault)
+				{
+					unresolved.Add($"{placement.Guid}: no Orientation and the Mesh constructor default [0x145e64e78] was not read from the exe");
+					Outcome("resolved", "PL-NO-ORIENTATION", "no Orientation; the Mesh constructor default [0x145e64e78] (sub_1410640a0) was not read from the exe");
+					continue;
+				}
+				rotation = meshDefault;
 				if (string.IsNullOrWhiteSpace(placement.Orientation))
 				{
 					missingOrientation++;
@@ -615,10 +646,22 @@ public static partial class IslandPlacementAssets
 				}
 			}
 			bool terrainDecalOnly = graphic.Meshes.Count == 0 && graphic.TerrainDecalCount > 0;
+			string stageNote = "";
+			if (resolution.HiddenInGame is { } hiddenInGame)
+			{
+				string kind = hiddenInGame.StartsWith("Mesh/OnlyVisibleInEditor", StringComparison.Ordinal) ? "OnlyVisibleInEditor 1" : "InitialVisibility 0";
+				(int count, List<string> examples) = stageDrawn.TryGetValue(kind, out var entry) ? entry : (0, new List<string>());
+				if (examples.Count < 6 && !examples.Contains(resolution.AssetName ?? placement.Guid!, StringComparer.Ordinal))
+				{
+					examples.Add(resolution.AssetName ?? placement.Guid!);
+				}
+				stageDrawn[kind] = (count + 1, examples);
+				stageNote = $"; drawn by island stage '{IslandStage.CurrentLabel}' although the game hides it: {hiddenInGame}";
+			}
 			Outcome("resolved", feedbackOnly ? "PL-FEEDBACK-OBJECT" : terrainDecalOnly ? "PL-DECAL-TERRAIN" : "PL-RESOLVED",
-				feedbackOnly ? "mesh-less config with a .fc: its actors are expanded"
+				(feedbackOnly ? "mesh-less config with a .fc: its actors are expanded"
 				: terrainDecalOnly ? $"decal-only config ({graphic.TerrainDecalCount} of {graphic.DecalCount} DECAL entr(ies) Type Terrain): the viewer draws it with the compiled decal_pbr variant"
-				: "graphic resolved");
+				: "graphic resolved") + stageNote);
 			(feedbackOnly ? feedbackPlacements! : instances).Add(new IslandPlacementInstance(
 				placement.Guid,
 				placement.Variation,
@@ -640,14 +683,22 @@ public static partial class IslandPlacementAssets
 				CurrentSequenceId = placement.CurrentSequenceId,
 			});
 		}
+		Console.WriteLine(stageDrawn.Count == 0
+			? $"island stage '{IslandStage.CurrentLabel}': no placement the game hides was drawn"
+			: $"island stage '{IslandStage.CurrentLabel}': drawn although the game hides them - "
+				+ string.Join("; ", stageDrawn.Select(pair => $"{pair.Value.Count} with {pair.Key} (e.g. {string.Join(", ", pair.Value.Examples)})")));
 		if (missingScale > 0 || malformedScale > 0 || missingOrientation > 0 || malformedOrientation > 0)
 		{
 			// An absent field is expected shipped data: the engine itself applies Floats.Scale ?? 1 and
-			// Floats.Quaternion ?? -Direction yaw. Only a PRESENT value that does not parse is a defect,
+			// the Mesh constructor orientation [0x145e64e78]. Only a PRESENT value that does not parse is a defect,
 			// so the line is a NOTICE and names the malformed placements.
 			Console.WriteLine(
-				$"placement transform: scale missing {missingScale} (engine default 1), scale malformed {malformedScale}, orientation missing {missingOrientation} (engine default -Direction yaw), orientation malformed {malformedOrientation}" +
+				$"placement transform: scale missing {missingScale} (engine default 1), scale malformed {malformedScale}, orientation missing {missingOrientation} (Mesh constructor default [0x145e64e78], sub_1410640a0), orientation malformed {malformedOrientation}" +
 				(malformedTransform.Count == 0 ? "" : $"; malformed placements: {string.Join(", ", malformedTransform.Take(10))}"));
+		}
+		if (collectableSnapped > 0)
+		{
+			Console.WriteLine($"placement transform: {collectableSnapped} Collectable placement(s) snapped to the tile centre (engine sub_140c102a0: floorf(x/z) + [0x14550d700])");
 		}
 		if (colored > 0 || malformedColor > 0)
 		{
@@ -694,8 +745,9 @@ public static partial class IslandPlacementAssets
 		string[] assetDocuments)
 	{
 		Dictionary<string, IslandAssetResolution> resolutions = new(StringComparer.Ordinal);
+		// The placed GUIDs and their SkinGuid assets (a skin's SkinVariations name the graphic, sub_140ca60e0).
 		string[] guids = placements
-			.Select(placement => placement.Guid)
+			.SelectMany(placement => new[] { placement.Guid }.Concat(placement.SkinGuids))
 			.Where(guid => !string.IsNullOrWhiteSpace(guid))
 			.Select(guid => guid!)
 			.Distinct(StringComparer.Ordinal)
@@ -972,7 +1024,25 @@ public static partial class IslandPlacementAssets
 		.Where(path => path.EndsWith("assets.xml", StringComparison.OrdinalIgnoreCase))
 		.ToArray();
 
-	private static string Key(AreaObjectPlacement placement) => placement.Guid + "|" + placement.Variation;
+	// GUID, Variation and SkinGuid together select the graphic (sub_140ca60e0), so all three key the resolution cache.
+	/// <summary>
+	/// The Mesh component's constructor orientation (sub_1410640a0 copies the 16 bytes at 0x145e64e78 into mesh +0x30),
+	/// read from Anno1800.exe after checking the instruction; null when it cannot be read.
+	/// </summary>
+	private static Quaternion? MeshDefaultOrientation()
+	{
+		if (!EngineConstant.Is(0x141064142, "0F10052F0DE004", "MeshCtorOrientationLoad"))
+		{
+			return null;
+		}
+		float x = EngineConstant.Float(0x145e64e78, "MeshDefaultOrientation", 0);
+		float y = EngineConstant.Float(0x145e64e78, "MeshDefaultOrientation", 1);
+		float z = EngineConstant.Float(0x145e64e78, "MeshDefaultOrientation", 2);
+		float w = EngineConstant.Float(0x145e64e78, "MeshDefaultOrientation", 3);
+		return float.IsNaN(x) || float.IsNaN(y) || float.IsNaN(z) || float.IsNaN(w) ? null : new Quaternion(x, y, z, w);
+	}
+
+	private static string Key(AreaObjectPlacement placement) => placement.Guid + "|" + placement.Variation + "|" + string.Join(",", placement.SkinGuids);
 
 	/// <summary>True when the resolved record names the shipped waterfall effect family.</summary>
 	private static bool ResolutionNamesWaterfall(IslandAssetResolution resolution) =>

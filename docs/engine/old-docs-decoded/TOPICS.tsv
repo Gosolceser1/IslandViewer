@@ -1,0 +1,510 @@
+area	topic	rows
+config	.cfg ConfigTypes	1
+config	.cfg population	1
+config	.cfg tokeniser	2
+config	.prp population	1
+config	.prp section markers	1
+config	.prp/.cfg grammar	1
+config	0x141174580 template envelope	1
+config	DISABLE_PLANT_GLOSSINESS	1
+config	FADE_OUT_SHADOW	1
+config	MapTemplate Filename and elements	1
+config	MapTemplate body fields	1
+config	MapTemplate serializer	1
+config	ObjectConfig fields	1
+config	PseudoXML CDATA	2
+config	PseudoXML accessor	1
+config	PseudoXML code cluster	1
+config	PseudoXML document	1
+config	PseudoXML entities	1
+config	PseudoXML escape table	1
+config	PseudoXML grammar	1
+config	PseudoXML node	1
+config	PseudoXML shipped forms	1
+config	PseudoXML tokeniser	2
+config	PseudoXML tree	1
+config	PseudoXML writer	1
+config	SELF_SHADOWING_ENABLED	1
+config	ShaderID	1
+config	TemplateElement manager factory	1
+config	USE_TERRAIN_TINT	1
+config	ambient wind values	1
+config	cAlphaRef on SimplePBR	1
+config	cGritSkirtHeight	1
+config	cMixTerrainTexWithDiffuse	1
+config	cWindColorBoost	1
+config	cfg tag coverage	1
+config	dead .prp keys (1/2)	1
+config	dead .prp keys (2/2)	1
+config	dead key hardcoded constants	1
+config	default material set	1
+config	key reader literals	1
+config	literal scan	1
+config	live .prp keys (material)	1
+config	live .prp keys (terrain/wind)	1
+config	manager name literals 1	1
+config	manager name literals 2	1
+config	manager name literals 3	1
+config	manager name literals 4	1
+config	manager type registry	1
+config	night glow	1
+config	parallax keys	1
+config	self-closing tags	1
+config	terrain prop key census	1
+config	wind ripples	1
+containers	.a7m entries	1
+containers	.a7m header	1
+containers	.a7m member records	1
+containers	.a7minfo	1
+containers	.prp vs .brp headers	1
+containers	.rdm descriptor walk	1
+containers	.rdm meta records	1
+containers	.rdp particles / LowPolyData	1
+containers	2D byte-array serializer	1
+containers	CArchive_Mount	1
+containers	CArchive_MountEx	1
+containers	CArchive_ReadDirectory	1
+containers	CFileIO read	1
+containers	CFileTree_ReadSections	1
+containers	ChunkLoadCTT cell layout	1
+containers	FUN_140077110	1
+containers	FileDB byte walk	1
+containers	FileDB chunk	1
+containers	FileDB dialect A	1
+containers	FileDB dialect B	1
+containers	FileDB document	1
+containers	FileDB document object	1
+containers	FileDB footers	1
+containers	FileDB name table	1
+containers	FileDB node grammar	1
+containers	FileDB top-level scan	1
+containers	FileDB typed reads	1
+containers	FileDB version detection	1
+containers	FileDB walker	1
+containers	FileDB writers	1
+containers	FileDb codec direction	1
+containers	FileDb int32 accessor	1
+containers	FileDb mode byte	1
+containers	FileDb record type 0x10	1
+containers	FileDb record type 0x18	1
+containers	FileDb record type 0xc	1
+containers	FileDb record type 1	1
+containers	FileDb record type 4	1
+containers	None bands pair by order	1
+containers	Page struct	1
+containers	PageA and Delta structs	1
+containers	Pages resize gate	1
+containers	PathTrie_Find	1
+containers	PathTrie_Insert	1
+containers	RDA .a7m blocks	1
+containers	RDA block chain	1
+containers	RDA block descriptor	3
+containers	RDA block layout	1
+containers	RDA compression	2
+containers	RDA entry record	2
+containers	RDA header	2
+containers	RDA magic	1
+containers	RDA nesting	1
+containers	RDA obfuscation	1
+containers	RDA stream class	1
+containers	RDA stream object	2
+containers	RDA stream seek	1
+containers	RDA stream size	1
+containers	RDA writer	1
+containers	Rda_LoadBlock	1
+containers	Rda_NextBlock	1
+containers	Rda_ReadHeader	1
+containers	ResidentBuffers	1
+containers	ScaleFactor per-band copy	1
+containers	VFS entry	3
+containers	VFS_Exists	1
+containers	archive order	1
+containers	archive override	1
+containers	band count is data	1
+containers	boot chain	1
+containers	ctt QuantBits population	1
+containers	ctt attribute ids	1
+containers	ctt byte asymmetry	1
+containers	ctt container layout	1
+containers	ctt declared length unchecked	1
+containers	ctt decode steps	1
+containers	ctt dictionaries	1
+containers	ctt document schema	1
+containers	ctt map element sizes	1
+containers	ctt rdata name pool	1
+containers	ctt reader FUN_141dcf910	1
+containers	ctt serialization variants	1
+containers	ctt size examples	1
+containers	ctt tag ids	1
+containers	ctt zlib stream	1
+containers	decoded height page object	1
+containers	decoded page order	1
+containers	delta element writer	1
+containers	delta shift-8 decode	1
+containers	file.db attribute table	1
+containers	file.db flags	1
+containers	file.db footer	1
+containers	file.db interning	1
+containers	file.db measured	1
+containers	file.db records	1
+containers	file.db tag table	1
+containers	gamedata root object	1
+containers	gamedata root serializer	1
+containers	gamedata.data container path	1
+containers	gamedata.data root	1
+containers	height document size	1
+containers	island bundle .a7m	1
+containers	island bundle a7m	1
+containers	island containers	1
+containers	island gamedata	1
+containers	island gamedata.data tag census	1
+containers	island page naming rule	1
+containers	member inflate	1
+containers	no DLC page kind	1
+containers	page FileDB versions	1
+containers	page path builder	1
+containers	rd3d.data PropGrid	1
+containers	rd3d.data roots	1
+containers	rd3d.data tag census	1
+containers	resident link	1
+containers	session map files	1
+containers	writer pins three bands	1
+island	.a7t contents	1
+island	CHeightPage +0x10	1
+island	CHeightPage +0x58/+0x5c	1
+island	CHeightPage +0x64/+0x65	1
+island	CHeightPage dir strings	1
+island	CHeightPage grid vectors	1
+island	CTerrainIsland sub-objects	1
+island	FUN_1411763e0 blob hand-off	1
+island	FUN_1411763e0 call graph	1
+island	FUN_141dbeeb0 role	1
+island	Nuggets absence	1
+island	ObjectGroups reader	1
+island	ObjectGroups writer	1
+island	PageDesc	1
+island	PageDesc Cell	1
+island	PropGrid FileNames codec	1
+island	PropGrid Instances codec	1
+island	PropGrid extremes	1
+island	PropGrid file types	1
+island	PropGrid instance colour	1
+island	PropGrid literal	1
+island	PropGrid object layout	1
+island	PropGrid per-island range	1
+island	PropGrid population	1
+island	PropGrid read body	1
+island	PropGrid registration	1
+island	PropGrid tag lookup	1
+island	PropGrid whole-game cross-check	1
+island	Regions field	1
+island	UnitScale tag	1
+island	absent document names	1
+island	ctt page invariants	1
+island	decoded page allocation	1
+island	empty PropGrid islands	1
+island	engine island readers	1
+island	geometry pages at L0/L1	1
+island	island gamedata attribute ids	1
+island	island gamedata layout	1
+island	island load chain	1
+island	islands with pages	1
+island	legacy Props record	1
+island	mesh level settings	1
+island	mesh vertex XZ domain	1
+island	mesh vs height grid offset	1
+island	page free path	1
+island	page grid formulas	1
+island	page level histogram	1
+island	page level outliers	1
+island	page save dispatch	1
+island	page stored bytes	1
+island	per-level page inventory	1
+island	rd3d.data literal	1
+island	shipped page population	1
+island	terrain page folders	1
+island	terrain settings block	1
+island	tint page inventory	1
+island	tint/grit/page settings	1
+island	tmc empty pages	1
+island	tmc index coverage	1
+lighting	LSAO probe volume	1
+lighting	glow composite	1
+meshes	.rdm VertId record	1
+meshes	.rdm blobToMat	1
+meshes	.rdm block caps	1
+meshes	.rdm block framing	1
+meshes	.rdm block walk	1
+meshes	.rdm bounds	1
+meshes	.rdm colour channels	1
+meshes	.rdm descriptor census	1
+meshes	.rdm exportInfo	1
+meshes	.rdm file layout	1
+meshes	.rdm header checks	1
+meshes	.rdm indexFormat	1
+meshes	.rdm indices	1
+meshes	.rdm magic	1
+meshes	.rdm meshInfo	1
+meshes	.rdm meta record	1
+meshes	.rdm multi-mesh	1
+meshes	.rdm population	1
+meshes	.rdm root objects	1
+meshes	.rdm root record	1
+meshes	.rdm semantic population	1
+meshes	.rdm semantic sequences	1
+meshes	.rdm semantics	1
+meshes	.rdm skin block	1
+meshes	.rdm vertex descriptor	1
+meshes	.rdm vertex stride	1
+meshes	LOD ladder	1
+meshes	LOD naming	1
+meshes	LOD reachability	1
+meshes	N4b/G4b/B4b decode	1
+meshes	RDM vertex example	1
+meshes	animation descriptor	1
+meshes	animation track	1
+meshes	bone matrix evaluation	1
+meshes	bone pose accumulator	1
+meshes	no morph streams	1
+meshes	packed converter	1
+meshes	packed vector 4th byte	1
+meshes	packed vector alphabet	1
+meshes	packed vector divisor	1
+meshes	plant .rdm vertex format	1
+meshes	prop vertex formats	2
+meshes	second UV set	1
+meshes	skeleton links	1
+meshes	skin semantics W/I	1
+meshes	vertex animation (VAT)	1
+props	.brp container	1
+props	.prp Colors	1
+props	.prp DIFFUSE_ENABLED	1
+props	.prp Type table	1
+props	AirQualityAlphaRefModify	1
+props	COLOR0 foliage mask	1
+props	COLOR1 light probe	1
+props	DECAL population	1
+props	DIFFUSE_ENABLED	1
+props	FORCE_ALPHA_BLEND	1
+props	Grass double-sided cull	1
+props	Index to FileNames mapping	1
+props	LOD sibling resolve	1
+props	LowPolyData UV	1
+props	LowPolyData block	1
+props	LowPolyData population	1
+props	LowPolyData vertex	1
+props	MAIN bounding box	1
+props	PROP_TINT formula	1
+props	Plant BRDF inputs	1
+props	Plant alpha cutout	1
+props	Plant double-sided cull	1
+props	Plant tint gating	1
+props	Prop/Type enum	1
+props	PropGrid instances	1
+props	PropGrid render gate	1
+props	PropInstance +0x00 Index	1
+props	PropInstance +0x04 Position	1
+props	PropInstance +0x10 Rotation	1
+props	PropInstance +0x20 Scale	1
+props	PropInstance +0x2c Color	1
+props	PropInstance +0x3c AdaptTerrainHeight	1
+props	SimplePBR alpha cutout	1
+props	SimplePBR gloss	1
+props	Terrain-Baked decals	1
+props	Terrain/Grass cutout	1
+props	cGlossinessFactor	1
+props	cShadowAlphaRef	1
+props	cUseTerrainTinting (Plant)	1
+props	cameraAlpha	1
+props	cluster atlas	1
+props	cutout draw rule	1
+props	cutout population	1
+props	cutout volume	1
+props	decal Extents	1
+props	decal mesh	2
+props	dye and scroll keys	1
+props	island references	1
+props	legacy Props record layout	1
+props	no back-face normal flip	1
+props	object config chain	1
+props	parallax keys	1
+props	prop descriptor reader	1
+props	prop draw population	1
+props	prop effect selection	1
+props	prop file resolution	1
+props	prop instance flag bits	1
+props	prop material slot order	1
+props	prop mesh uniformity	1
+props	prop render consumers	1
+props	prop_culler.fx	1
+props	prop_grass.fx defines	1
+props	prop_plant.fx techniques	1
+props	prop_simple_pbr.fx techniques	1
+props	prop_terrain.fx techniques	1
+props	psGrass	1
+props	psPlant	1
+props	psProp / SimplePBR	1
+props	sunLitSpot	1
+renderer	CompressLDR	1
+renderer	GPU culling	1
+renderer	Z pre-pass	1
+renderer	cModelMatrixBuffer	1
+renderer	cloth object	1
+renderer	cloth renderer	1
+renderer	cloth simulation buffers	1
+renderer	cloth step	1
+renderer	cloth wind	1
+renderer	decal passes	1
+renderer	default cull mode	1
+renderer	environment keys	1
+renderer	model batching	1
+renderer	model palette indexing	1
+renderer	palette upload	1
+renderer	premultiplied alpha	1
+renderer	renderer factory	1
+renderer	sRGB decode	1
+shaders	AO intensity constants	1
+shaders	AlphaTest	1
+shaders	BRDF_TRANSLUCENCY	1
+shaders	COLOR0/COLOR1 decode	1
+shaders	DOUBLE_SIDED	1
+shaders	FixBC7GlowArtifacts	1
+shaders	Plant normal-map decode	1
+shaders	SimplePBR glow	1
+shaders	SimplePBR normal-map decode	1
+shaders	Terrain normal-map decode	1
+shaders	UnpackPropColor	2
+shaders	VSInputPlant	1
+shaders	VSInputProp	1
+shaders	band parameter tables	1
+shaders	band table load sites	1
+shaders	cAccumulatedWind	1
+shaders	cAlphaRef	1
+shaders	cModelMetallicTex channels	1
+shaders	cOverrideMetallic*	1
+shaders	cbTerrainCompress band fields	1
+shaders	csSynthesize	1
+shaders	decal_pbr.fx	1
+shaders	define-list construction	1
+shaders	height page GPU names	1
+shaders	inlined band table copy	1
+shaders	input layout	1
+shaders	metallic BRDF algebra	1
+shaders	normal map decode	1
+shaders	prop shading contract	1
+shaders	proven key absence	1
+shaders	shader key declarations	1
+shaders	shader source shipping	1
+shaders	terrain_compress dequantize	1
+shaders	wind cbPerFrame constants	1
+terrain	528 page size	1
+terrain	AdjustToTerrainHeight	1
+terrain	BRDF_FLAG_DISABLE_UNDISCOVERED	1
+terrain	BlendTerrainGrit	1
+terrain	BuildHeightTexture	1
+terrain	CSession::ProcessResource	1
+terrain	CSessionTerrain::GetHeight	1
+terrain	ENABLE_TERRAIN_MATERIAL normal	1
+terrain	FindIsland	1
+terrain	GetHeight 0x141dd8730	1
+terrain	GetHeight sampling rule	1
+terrain	GetHeightEx 0x141dd87c0	1
+terrain	GetNormal	1
+terrain	HeightPageBorderTexels	1
+terrain	LOD level derivation	1
+terrain	Levels/None/LevelSizeX	1
+terrain	Levels/None/LevelSizeZ	1
+terrain	Levels/None/NodeSizeWS	1
+terrain	RayCastNode	1
+terrain	SerializeBinary sub-reads	1
+terrain	SetHeightmapBlock dimensions	1
+terrain	Terrain container	1
+terrain	Terrain/ActiveMap	1
+terrain	Terrain/AllNormalMapLevels	1
+terrain	Terrain/CoarseHeightMap	1
+terrain	Terrain/Flags	1
+terrain	Terrain/GridHeight	1
+terrain	Terrain/GridWidth	1
+terrain	Terrain/GritMap legacy array	1
+terrain	Terrain/GritMap2	1
+terrain	Terrain/GritMapHeight	1
+terrain	Terrain/GritMapWidth	1
+terrain	Terrain/HeightPageBorderTexels	1
+terrain	Terrain/Levels lookup	1
+terrain	Terrain/MaterialAlphas2	1
+terrain	Terrain/MaterialIDBlockSize	1
+terrain	Terrain/MaterialIDs2	1
+terrain	Terrain/MaterialMapHeight	1
+terrain	Terrain/MaterialMapWidth	1
+terrain	Terrain/MaterialSetFileName	1
+terrain	Terrain/MaxMeshLevel	1
+terrain	Terrain/MinMeshLevel	1
+terrain	Terrain/NodeSize	1
+terrain	Terrain/NodesPerMeshCluster	1
+terrain	Terrain/PageSize	1
+terrain	Terrain/SlushMap	1
+terrain	Terrain/TintMapHeight	1
+terrain	Terrain/TintMapLevels	1
+terrain	Terrain/TintMapWidth	1
+terrain	Terrain/TintPageSize	1
+terrain	Terrain/Tints legacy array	1
+terrain	Terrain/TintsMap	1
+terrain	Terrain/UnitScale	1
+terrain	Terrain/UsingSplitImageHeightMaps	1
+terrain	Terrain/Version gate	1
+terrain	Version failure arms	1
+terrain	band bias and step	1
+terrain	band heights second page	1
+terrain	bilinear vs nearest agreement	1
+terrain	border texel purpose	1
+terrain	cTerrainTexRepetition	1
+terrain	coarse height sampler 0x141dd8a00	1
+terrain	coarse map producer	1
+terrain	coarse map range	1
+terrain	coarse map tag size	1
+terrain	cross-island band params	1
+terrain	derived map sizes	1
+terrain	island to world matrix	1
+terrain	level manager NodeSizeWS	1
+terrain	mesh height vs coarse map	1
+terrain	mip mapped to page index	1
+terrain	no CPU height page copy	1
+terrain	no CPU page-pyramid sampler	1
+terrain	node dword packing	1
+terrain	normal pass texture creation	1
+terrain	per-level node arrays	1
+terrain	per-node BoxMin/BoxMax fallback	1
+terrain	per-node MinY/MaxY	1
+terrain	per-node record HasMesh	1
+terrain	psProp terrain	1
+terrain	raycast height fallback	1
+terrain	raycast vertex decode	1
+terrain	rd3d path setter	1
+terrain	reconstruction error vs mesh	1
+terrain	session height chain	1
+terrain	shipped band parameters	1
+terrain	terrain adaption keys	1
+terrain	terrain high-pass	1
+terrain	terrain normal shadowFix	1
+terrain	terrain settings block copy	1
+terrain	terrainBlendFactor	1
+terrain	three height stores	1
+textures	DDS header	1
+textures	TMMU budget	1
+textures	cNoiseTex2	1
+textures	cutout texel	1
+textures	height page upload checks	1
+textures	imageinfos.dat	2
+textures	material texture resolution	1
+textures	prop texture rule	1
+vegetation	ComputeFieldWind	1
+vegetation	ComputeWind	1
+vegetation	Rand hash	1
+vegetation	cAlignToTerrainNormal	1
+vegetation	distance clusters	1
+vegetation	field wind output	1
+vegetation	ground objects	1
+vegetation	plant wind constants	1
+vegetation	prop_sets.xml	1
+vegetation	wind displacement	1
+vegetation	wind ripple keys	1

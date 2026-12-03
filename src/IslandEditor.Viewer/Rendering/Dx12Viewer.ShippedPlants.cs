@@ -42,14 +42,77 @@ public sealed partial class Dx12Viewer
 
 	private const int PropFlagAdaptTerrainHeight = 0x01, PropFlagNoVisibilityCheck = 0x08, PropFlagIsTree = 0x40;
 
-	/// <summary>Cascade radius kernel of <c>cShadowSampleOffsets</c> (<c>0x14550e0f8</c>, ENGINE-SHADOWS.md 6.8), each divided by 2048 by the engine.</summary>
-	private static readonly float[] ShippedShadowOffsets =
-	[
-		-0.326212f, -0.405810f, -0.840144f, -0.073580f, -0.695914f, 0.457137f, -0.203345f, 0.620716f,
-		0.962340f, -0.194983f, 0.473434f, -0.480026f, 0.519456f, 0.767022f, 0.185461f, -0.893124f,
-		0.507431f, 0.064425f, 0.896420f, 0.412458f, -0.321940f, -0.932615f, -0.791559f, -0.597710f,
-		-0.591559f, -0.397710f, -0.753430f, 0.597710f, 0.151559f, 0.297710f, -0.297710f, -0.297710f,
-	];
+	/// <summary>
+	/// The 16 Poisson-disc <c>cShadowSampleOffsets</c> as the shadow pass writer <c>sub_141ea0830</c> builds them: entry i is
+	/// (s / shadowMapWidth * x_i, s / shadowMapHeight * y_i, 0) at pass+0x78 + 16 i, s = [0x14550d868]. The x_i / y_i are the
+	/// .rdata floats its <c>mulss xmm, [rip+disp]</c> instructions multiply in before each <c>movss [rbx+off], xmm</c> store,
+	/// decoded from Anno1800.exe at run time (x, y pairs in entry order, already scaled by s). Empty (NOT FOUND) when the
+	/// code cannot be read.
+	/// </summary>
+	private static float[] ShippedShadowOffsets => _shippedShadowOffsets ??= ReadShadowOffsets();
+
+	private static float[]? _shippedShadowOffsets;
+
+	private static float[] ReadShadowOffsets()
+	{
+		const ulong Start = 0x141ea0891;
+		const ulong End = 0x141ea0cb0;
+		// Every movss store fed by an .rdata multiply, keyed by its pass offset; the offsets are the x, y pairs in entry order.
+		SortedDictionary<int, float> stores = [];
+		if (IslandEditor.Core.Games.GameExecutable.Anno1800?.Read(Start, (int)(End - Start), out _) is not { } code)
+		{
+			Log.NotFound("NF-ENGINE-CONSTANT", "shadow.sample_offsets", "cShadowSampleOffsets: Anno1800.exe 0x141ea0891 not readable; no offsets");
+			return [];
+		}
+		float scale = IslandEditor.Core.Games.EngineConstant.Float(0x14550d868, "ShadowSampleOffsetNumerator");
+		ulong?[] lastMul = new ulong?[8];
+		for (int i = 0; i + 4 < code.Length; i++)
+		{
+			// movaps xmmA, xmmB (0F 28 /r, mod 11): A takes B's state.
+			if (code[i] == 0x0F && code[i + 1] == 0x28 && (code[i + 2] & 0xC0) == 0xC0)
+			{
+				lastMul[(code[i + 2] >> 3) & 7] = lastMul[code[i + 2] & 7];
+				i += 2;
+				continue;
+			}
+			if (code[i] != 0xF3 || code[i + 1] != 0x0F)
+			{
+				continue;
+			}
+			byte op = code[i + 2], modrm = code[i + 3];
+			int reg = (modrm >> 3) & 7;
+			if (op == 0x59 && (modrm & 0xC7) == 0x05 && i + 8 <= code.Length)
+			{
+				// mulss xmmR, [rip+disp32]: rip = next instruction.
+				int disp = BitConverter.ToInt32(code, i + 4);
+				lastMul[reg] = (ulong)((long)Start + i + 8 + disp);
+				i += 7;
+			}
+			else if (op == 0x10 && (modrm & 0xC0) == 0xC0)
+			{
+				lastMul[reg] = null;
+			}
+			else if (op == 0x11 && (modrm & 7) == 3 && (modrm & 0xC0) is 0x40 or 0x80)
+			{
+				// movss [rbx+disp], xmmR
+				int disp = (modrm & 0xC0) == 0x40 ? (sbyte)code[i + 4] : BitConverter.ToInt32(code, i + 4);
+				if (lastMul[reg] is { } source)
+				{
+					stores[disp] = scale * IslandEditor.Core.Games.EngineConstant.Float(source, $"ShadowSampleOffset+0x{disp:x}");
+				}
+				i += (modrm & 0xC0) == 0x40 ? 4 : 7;
+			}
+		}
+		float[] result = [.. stores.Values];
+		if (result.Length == 0 || result.Length % 2 != 0 || result.Any(float.IsNaN))
+		{
+			Log.NotFound("NF-ENGINE-CONSTANT", "shadow.sample_offsets", $"cShadowSampleOffsets: decoded {result.Length} components from sub_141ea0830 (need x, y pairs); no offsets");
+			return [];
+		}
+		string values = string.Join(" ", result.Select(v => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture)));
+		Log.Info("shadow.sample_offsets", $"shadow   cShadowSampleOffsets ({result.Length / 2} entries at pass+0x{stores.Keys.First():x}) read from Anno1800.exe sub_141ea0830: {values}");
+		return result;
+	}
 
 	private static ShippedRootLayout ReadRootLayout(FxoTechnique technique)
 	{
@@ -77,7 +140,20 @@ public sealed partial class Dx12Viewer
 	/// Its colour writes are masked (the scene target stays bound): the technique's normals output (RTT for the engine's normals/SSAO consumers) has no
 	/// viewer consumer, so it is discarded and printed as an omission. Null when the .fxo carries no such technique.
 	/// </summary>
-	private ShippedPrePass? BuildPrePass(FxoDocument document, FxoEffectFile effect, string name, InputElementDescription[] layout)
+	/// <summary>
+	/// The family's compiled shadow technique (<c>PlantShadow</c>, <c>PropShadow</c>, <c>GrassShadow</c>) for the shadow map: no
+	/// colour target, the map's depth format, one sample. Null when the .fxo has no such technique or it carries no vertex
+	/// shader (prop_decal.fx's PropShadow is empty: "Not needed").
+	/// </summary>
+	private ShippedPrePass? BuildShadowPass(FxoDocument document, FxoEffectFile effect, string name, InputElementDescription[] layout)
+	{
+		FxoTechnique? technique = document.Techniques.FirstOrDefault(item => item.Name == name);
+		return technique is { Passes.Count: > 0 } && !string.IsNullOrEmpty(technique.Passes[0].VertexShader)
+			? BuildPrePass(document, effect, name, layout, [], ShadowPass.MapFormat, 1, maskColour: false)
+			: null;
+	}
+
+	private ShippedPrePass? BuildPrePass(FxoDocument document, FxoEffectFile effect, string name, InputElementDescription[] layout, Format[]? targets = null, Format? depth = null, int? samples = null, bool maskColour = true)
 	{
 		FxoTechnique? technique = document.Techniques.FirstOrDefault(item => item.Name == name);
 		if (technique == null || technique.Passes.Count == 0 || technique.Passes[0].StateBlocks.Count == 0)
@@ -88,10 +164,13 @@ public sealed partial class Dx12Viewer
 		ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
 		// The scene colour target stays bound (the caller's render targets), so the description names its format and masks
 		// every colour write: the normals output has no viewer consumer (see the prepass.normals omission).
-		GraphicsPipelineStateDescription description = ShippedPipelines.Pipeline(document, effect, pass, 0, root, layout, Format.R16G16B16A16_Float, FrameDepthFormat, _msaaSamples);
-		BlendDescription blend = description.BlendState;
-		blend.RenderTarget[0].RenderTargetWriteMask = ColorWriteEnable.None;
-		description.BlendState = blend;
+		GraphicsPipelineStateDescription description = ShippedPipelines.Pipeline(document, effect, pass, 0, root, layout, targets ?? [Format.R16G16B16A16_Float], depth ?? FrameDepthFormat, samples ?? _msaaSamples);
+		if (maskColour)
+		{
+			BlendDescription blend = description.BlendState;
+			blend.RenderTarget[0].RenderTargetWriteMask = ColorWriteEnable.None;
+			description.BlendState = blend;
+		}
 		ID3D12PipelineState pipeline = _device.CreateGraphicsPipelineState(description);
 		ShippedRootLayout rootLayout = ReadRootLayout(technique);
 		// The pre-pass declares one root CBV whose visibility differs from the default technique's, so the visibility rule of
@@ -109,6 +188,10 @@ public sealed partial class Dx12Viewer
 				if (KindClass(binding.Kind) == "cbv")
 				{
 					cbvNames.TryAdd(((uint)binding.BindPoint, (uint)binding.Space), binding.Name);
+				}
+				if (binding.Name == "cbShadowPartition" && binding.Space == 0)
+				{
+					_shadowPartitionRegister = binding.BindPoint;
 				}
 			}
 		}
@@ -161,13 +244,14 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource? _shippedFrameConstants;
 	private ID3D12Resource? _shippedInstanceBuffer;
 	private ID3D12Resource? _shippedShadowInformation;
+	private int _shadowTraceLines;
 	private ID3D12Resource? _emptyLightClusters;
 	private ID3D12Resource? _shippedHeightTexture;
 	private int _shippedInstanceBytesPerFrame;
 	private int _shippedFrameBytes;
 	private bool _shippedGlobalsWritten;
 	private ShippedPlantVariant? _shippedLayoutSource;
-	private IReadOnlyDictionary<string, DxbcShader.ConstantBuffer>? _shippedFrameLayout;
+	private Dictionary<string, DxbcShader.ConstantBuffer>? _shippedFrameLayout;
 
 	/// <summary>Incremented once per rendered frame; the shared blocks are written once per value.</summary>
 	private long _shippedFrameSerial;
@@ -246,13 +330,13 @@ public sealed partial class Dx12Viewer
 		// is absent there. That miss used to abort DX12 device init at stage 'props' and drop the whole
 		// viewer onto the software rasteriser; it must instead leave every Plant on the model path,
 		// which is exactly what a mesh with no matching variant already does.
-		if (!source.TryFind("data/shaders/fx/prop_plant.fx", out _))
+		if (!source.TryFind(Dx12Viewer.EngineShaderPath(0x1451fd600, "PropPlantEffectPath"), out _))
 		{
 			Log.Omission("RO-SHIPPED-PLANT", "shipped.plant.source",
 				"shipped plants: this data source ships no data/shaders/fx/prop_plant.fx, so the shipped Plant effect cannot be identified here (the 1800 path hashes that source to pick its .fxo variant; Anno 117 ships compiled bytecode under data/shaders/cache and no .fx source), and every Plant mesh keeps the model path - no wind, no foliage mask, no Plant normal-map frame");
 			return;
 		}
-		byte[] effectSource = source.Read("data/shaders/fx/prop_plant.fx");
+		byte[] effectSource = source.Read(Dx12Viewer.EngineShaderPath(0x1451fd600, "PropPlantEffectPath"));
 		string hash2 = Convert.ToHexString(MD5.HashData(effectSource));
 		// The effect declares each compile define with a default (`define DIFFUSE_ENABLED { default = true }`,
 		// prop_plant.fx:56-63). A material that does not name a default-true define still compiles WITH it,
@@ -307,7 +391,7 @@ public sealed partial class Dx12Viewer
 		}
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		int materialBase = (ShippedGlobalSlots * FrameCount) + 2;
-		_shippedHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (plants.Count * ShippedMaterialSlots)), DescriptorHeapFlags.ShaderVisible);
+		_shippedHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (plants.Count * ShippedMaterialSlots) + ShadowGlobalTableSlots), DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle heapStart = _shippedHeap.GetCPUDescriptorHandleForHeapStart();
 		const int MaterialBytes = 256;
 		_shippedMaterials = CreateUploadBuffer((ulong)(plants.Count * MaterialBytes));
@@ -366,7 +450,8 @@ public sealed partial class Dx12Viewer
 		// key plus one per ShippedInstancesPerBatch instances.
 		int maxBatches = (plants.Count * PropLod.NotDrawn * 2) + (instanceCount / ShippedInstancesPerBatch) + 1;
 		_shippedInstanceBytesPerFrame = AlignRootCbv(maxBatches * (ShippedInstanceBufferBytes + 256));
-		_shippedInstanceBuffer = CreateUploadBuffer((ulong)(_shippedInstanceBytesPerFrame * FrameCount));
+		// Two regions per frame: the main view's batches and the shadow pass' batches (written in the same frame).
+		_shippedInstanceBuffer = CreateUploadBuffer((ulong)(_shippedInstanceBytesPerFrame * FrameCount * 2));
 		EnsureShippedFrameResources(_shippedLayoutSource!.Buffers);
 		CreateOcclusionVolume(props, source);
 		Console.WriteLine($"shipped  prop_plant: {plants.Count} Plant mesh(es) on the game's own shaders through {_shippedVariants.Count} variant(s); {unresolved} left on the older path");
@@ -377,7 +462,7 @@ public sealed partial class Dx12Viewer
 		float windStrength = _terrain?.WindStrength ?? 0f;
 		string windSource = _terrain?.WindDirectionShipped == true
 			? $"{_terrain.AmbientPath} <WindDirection>"
-			: "the labelled neutral unit vector because the ambient document carries no <WindDirection> (see the wind omission line)";
+			: "the weather object's initial wind read from Anno1800.exe (ctor sub_141e73650 MOV [rdi+0x2c] at 0x141e7376a; live value = (cos, sin) of game-state angle +0xbc8 in sub_141e73f10, angle source NOT FOUND) because the ambient document carries no <WindDirection> (see the wind omission line)";
 		string strengthSource = _terrain?.WindStrengthShipped == true
 			? $"{_terrain.AmbientPath} <WindStrength>"
 			: "0 because the document carries no <WindStrength> (see the wind omission line)";
@@ -579,6 +664,7 @@ public sealed partial class Dx12Viewer
 			Root = root, Opaque = opaque, Fade = fade, GlobalTable = global, MaterialTable = material,
 			PerContext = context, Instances = instances, VertexTable = vertexTable, Buffers = buffers, RootSrvs = rootSrvs,
 			PrePass = prePass,
+			Shadow = BuildShadowPass(document, effect, "PlantShadow", layout),
 			Equal = prePass == null ? null : _device.CreateGraphicsPipelineState(ShippedPipelines.Pipeline(document, effect, pass, 0, root, layout, Format.R16G16B16A16_Float, FrameDepthFormat, _msaaSamples)),
 		};
 		ReportPrePass("prop_plant", path, prePass, pass.StateBlocks[0]);
@@ -597,7 +683,7 @@ public sealed partial class Dx12Viewer
 	/// the slots only the terrain effects read: t13 cTerrainGritTex, t14 cGritDiffuseTex, t17/t18 cPrefilteredSpecularCube0/1,
 	/// t21 cPrefilteredBRDF (constants.fxh). The plant tables keep their earlier content.
 	/// </summary>
-	private void WriteShippedGlobalTables(CpuDescriptorHandle start, int clearSlots, bool terrain)
+	private void WriteShippedGlobalTables(CpuDescriptorHandle start, int clearSlots, bool terrain, ID3D12Resource? frameBuffer = null)
 	{
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		for (int slot = 0; slot < clearSlots; slot++)
@@ -607,7 +693,7 @@ public sealed partial class Dx12Viewer
 		for (int frame = 0; frame < FrameCount; frame++)
 		{
 			int baseSlot = frame * ShippedGlobalSlots;
-			ulong address = _shippedFrameConstants!.GPUVirtualAddress + (ulong)(frame * _shippedFrameBytes);
+			ulong address = (frameBuffer ?? _shippedFrameConstants!).GPUVirtualAddress + (ulong)(frame * _shippedFrameBytes);
 			foreach ((int register, int offset, int size) in new[] { (0, 0, 1024), (1, 1024, 1024), (2, 2048, 256), (3, 2304, 512) })
 			{
 				_device.CreateConstantBufferView(new ConstantBufferViewDescription(address + (ulong)offset, (uint)size), Handle(start, increment, baseSlot + register));
@@ -637,7 +723,8 @@ public sealed partial class Dx12Viewer
 				}
 			}
 			ShippedSrv(Handle(start, increment, Srv(11)), _shippedHeightTexture ?? _propHeightTexture);
-			ShippedSrv(Handle(start, increment, Srv(12)), _tintTexture);
+			// t12 cTerrainTintTex (constants.fxh:319): the island's TintsMap texture (sub_141ddac20).
+			ShippedSrv(Handle(start, increment, Srv(12)), GlobalTintTexture);
 			// t16 cWaterRippleBumpMap (constants.fxh:323, register t16): the engine opens
 			// data/graphics/effects/environment/rainsplash2_bump.dds at 0x141ec377a and the shipped
 			// applyRainRipples samples it only when cRainDensity > 0. The global table holds the shipped
@@ -696,11 +783,21 @@ public sealed partial class Dx12Viewer
 	/// <summary>
 	/// The per-frame blocks every shipped effect shares (cbPerFrame, cbCamera, cbScattering, cbShadow, cbPerContext), the
 	/// shadow information element, the packed height texture and the light cluster buffer. Created once, by whichever
-	/// shipped pass comes first; <paramref name="layout"/> is the reflected layout of those blocks (identical in every effect).
+	/// shipped pass comes first. <paramref name="layout"/> is one effect's reflected layout; an effect reflects only the
+	/// shared blocks it declares (the particle effect has no cbShadow), so every effect's blocks are merged by name. Taking
+	/// the first effect's layout alone left cbShadow unwritten (cUsedShadowPartitions 0), so GetCascadedShadowTexCoord
+	/// (functions_shadow.fxh:284) returned "lit" for every receiver.
 	/// </summary>
 	private void EnsureShippedFrameResources(IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> layout)
 	{
-		_shippedFrameLayout ??= layout;
+		_shippedFrameLayout ??= new Dictionary<string, DxbcShader.ConstantBuffer>(StringComparer.Ordinal);
+		foreach ((string name, DxbcShader.ConstantBuffer buffer) in layout)
+		{
+			if (name is "cbPerFrame" or "cbCamera" or "cbScattering" or "cbShadow" or "cbPerContext" && _shippedFrameLayout.TryAdd(name, buffer) && _shippedFrameConstants != null)
+			{
+				Console.WriteLine($"shipped  frame layout: {name} ({buffer.Size} B) first declared by a later effect, merged into the shared per-frame layout");
+			}
+		}
 		if (_shippedFrameConstants != null)
 		{
 			return;
@@ -750,9 +847,14 @@ public sealed partial class Dx12Viewer
 		_shippedShadowInformation.Unmap(0, null);
 	}
 
+	private Matrix4x4 _mainView = Matrix4x4.Identity, _mainProjection = Matrix4x4.Identity, _mainViewProjection = Matrix4x4.Identity;
+	private Matrix4x4 _prevView = Matrix4x4.Identity, _prevProjection = Matrix4x4.Identity, _prevViewProjection = Matrix4x4.Identity;
+	private bool _hasMainCamera;
+	private long _cameraFrameSerial = -1;
+
 	private float? _shippedFrameClock;
 
-	private void WriteShippedFrame(Span<byte> frame, float aspect, Matrix4x4 viewProjection)
+	private void WriteShippedFrame(Span<byte> frame, float aspect, Matrix4x4 viewProjection, (Vector3 Eye, Vector3 Target, Matrix4x4 View, Matrix4x4 Projection)? cameraOverride = null)
 	{
 		IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers = _shippedFrameLayout!;
 		Span<byte> perFrame = frame[..1024];
@@ -771,7 +873,8 @@ public sealed partial class Dx12Viewer
 		// trunks sway: TRUNK_WIND_DEFLECTION * plantScale.y is non-zero even with cWindStrength 0).
 		float seconds = (float)SceneSeconds;
 		float worldX = _terrain?.GridWorldX ?? 0f, worldZ = _terrain?.GridWorldZ ?? 0f;
-		float atlasX = _terrain?.AtlasWorldX ?? 0f, atlasZ = _terrain?.AtlasWorldZ ?? 0f;
+		// cTerrainTintTex is the island's own TintsMap texture (covers the terrain grid) when it was read; else the atlas.
+		float atlasX = GlobalTintWorld.X, atlasZ = GlobalTintWorld.Y;
 		// cTimer.y is the frame's delta time (constants.fxh:81 "x = renderTime clamped, y = deltaTime, z = renderTime"),
 		// read by water_effects.fx:246-251/634-639 (particle motion and ageing) and environment.fx:384/470/476; until
 		// 2026-11-27 it was 0 everywhere. The delta is this scene clock's step since the last written frame - a
@@ -791,6 +894,15 @@ public sealed partial class Dx12Viewer
 		// functions.fxh:739-761). One writer, resolved from the session's ambient document.
 		WriteShippedWind(buffers, perFrame, seconds);
 		Set(buffers, "cbPerFrame", perFrame, "cTimeOfDay", _timeOfDay.X, _timeOfDay.Y, _timeOfDay.Z, _timeOfDay.W);
+		// cMtxSkyRotDay / cMtxSkyRotNight / cSkyCloudDensity (constants.fxh:85-87): read by ComputeSkyBoxColor /
+		// ComputeCloudBoxColor (functions_sky.fxh:36, 41, 55, 57, 69-82) in the shipped sky box, the moon and every water
+		// reflection (water_ocean.fx:369, water_inland_water.fx:400/807). Never written before 2026-12-01, so the water
+		// sampled the cloud and night cubes along a zero direction and with cloud density 0. Rotation from cTimeOfDay.x
+		// as the session clock writer 0x141e95bc0 builds it; density = the ambient <SkyCloudDensity> (CAmbientSettings+0x3b0).
+		(Matrix4x4 skyDay, Matrix4x4 skyNight) = SkyFrameConstants.SkyRotation(_timeOfDay.X);
+		SetMatrix(buffers, "cbPerFrame", perFrame, "cMtxSkyRotDay", skyDay);
+		SetMatrix(buffers, "cbPerFrame", perFrame, "cMtxSkyRotNight", skyNight);
+		Set(buffers, "cbPerFrame", perFrame, "cSkyCloudDensity", _skyPass?.SkyCloudDensity ?? 0f);
 		Set(buffers, "cbPerFrame", perFrame, "cDayNight", _dayNight.X, _dayNight.Y, _dayNight.Z, _dayNight.W);
 		Set(buffers, "cbPerFrame", perFrame, "cLgtDirection", _cLgtDirection.X, _cLgtDirection.Y, _cLgtDirection.Z);
 		Set(buffers, "cbPerFrame", perFrame, "cLgtDirectionUncapped", _cLgtDirection.X, _cLgtDirection.Y, _cLgtDirection.Z);
@@ -813,6 +925,18 @@ public sealed partial class Dx12Viewer
 		Set(buffers, "cbPerFrame", perFrame, "cBackBufferSize", _width, _height);
 		Set(buffers, "cbPerFrame", perFrame, "cBackBufferSizeRec", 1f / Math.Max(1, _width), 1f / Math.Max(1, _height));
 		Set(buffers, "cbPerFrame", perFrame, "cViewportCropFactor", 1f, 1f);
+		// Upscale block (0x141e683a0 fill, docs ANNO1800-CBPERFRAME-FILL.md:105): U = sub_141ee3200() - a switch on the
+		// upscaling mode [[0x1462bc5e8]+0x7c]: 1..4 -> [0x14550d8c8]/[0x14550d908]/[0x14550d970]/[0x14550da48], else
+		// [0x14550d868] (1.0). cUpscaleMipBias = (1 - 2^(U-1)) * CPostEffectManager+0x328 (ctor immediate 0x3f000000 at
+		// 0x141e8411f); cUpscaleMipBiasGrad = 1 / (log2(1 - that) + 1). Every post vertex shader scales its quad by U, so the
+		// 0 the viewer left here collapsed the whole post chain (black screen, posttrace 2026-12-02).
+		// INFERRED: the mode is 0 (no upscaling) - its writer is not decoded; engine.ini has no upscaling key the viewer reads.
+		float upscale = EngineConstant.Float(0x14550d868, "UpscaleFactorDefault");
+		float mipBiasStrength = BitConverter.Int32BitsToSingle((int)(EngineConstant.Immediate(0x141e8411f, "C78728030000", 4, "PostMipBiasStrength") ?? 0));
+		float mipBias = (1f - MathF.Pow(2f, upscale - 1f)) * mipBiasStrength;
+		Set(buffers, "cbPerFrame", perFrame, "cUpscaleFactor", upscale);
+		Set(buffers, "cbPerFrame", perFrame, "cUpscaleMipBias", mipBias);
+		Set(buffers, "cbPerFrame", perFrame, "cUpscaleMipBiasGrad", 1f / (MathF.Log2(1f - mipBias) + 1f));
 		Set(buffers, "cbPerContext", perContext, "cViewport", 0f, 0f, _width, _height);
 		// cScreenReflectEnabled / ResFactor / FrameCounter (cbPerFrame +0x104/+0x108/+0x10c, 0x141e68100-0x141e6811b):
 		// 0 / 0 because the settings object the engine copies them from (singleton +0x70, field +0xc) has no
@@ -833,13 +957,20 @@ public sealed partial class Dx12Viewer
 			Set(buffers, "cbPerFrame", perFrame, "cWaterLightDepth", lightDepth);
 			Set(buffers, "cbPerFrame", perFrame, "cWaterViewDepth", viewDepth);
 		}
+		// cPhysicalWaves (constants.fxh): the surf simulation window the surface maps a world position into
+		// (functions_water.fxh ComputePhysicalWaves: (pos.xz - xy) * zw). It must be the same window the
+		// csPhysicalWaves dispatch uses (cbWaterPhysicalWaves.cSettings0/1), so both call one helper.
+		Vector2 surfWindow = OceanSurfStateOrigin;
+		Set(buffers, "cbPerFrame", perFrame, "cPhysicalWaves", surfWindow.X, surfWindow.Y, 1f / OceanSurfWindowMetres, 1f / OceanSurfWindowMetres);
 		// cWaterQuality (constants.fxh:205) lerps POLLUTED_WATER_COLOR/ABSORPTION -> the region's water: 1 in every
-		// Anno 1800 capture (anno-editor-trunk FRAME.md:822, "gameplay: 1 (clean)"); its writer is NOT FOUND, printed once.
+		// Anno 1800 capture (anno-editor-trunk FRAME.md:822, "gameplay: 1 (clean)"). The cbPerFrame filler sub_141e678a0 writes it
+		// as game state [[0x1462bc7d0]+0x4d60]+0x4d2c / [0x14550dde8] (100.0), beside cAirQuality = +0x4d28 / 100 (sign = rain
+		// tint flag +0x129). The percentage is gameplay pollution state with no file source; 1 = 100 %, as captured.
 		Set(buffers, "cbPerFrame", perFrame, "cWaterQuality", 1f);
 		if (!_waterQualityReported)
 		{
 			_waterQualityReported = true;
-			Log.Omission("RO-WATER", "water.quality", "cbPerFrame cWaterQuality = 1 (clean water): the value every Anno 1800 capture binds (anno-editor-trunk FRAME.md:822); the gameplay writer that would lower it is NOT FOUND");
+			Log.Omission("RO-WATER", "water.quality", "cbPerFrame cWaterQuality = 1 (clean water): the value every Anno 1800 capture binds (anno-editor-trunk FRAME.md:822); decoded as game state +0x4d2c / 100 (sub_141e678a0, divisor [0x14550dde8]); that percentage is island pollution state, not in any file, and its writer is NOT FOUND");
 		}
 		// The set's grit/cliff layer values (cbPerFrame +0x1C4..+0x1D8, constants.fxh), read by the terrain effects.
 		Set(buffers, "cbPerFrame", perFrame, "cGritTilingRec", _gritTilingRec);
@@ -853,22 +984,58 @@ public sealed partial class Dx12Viewer
 		Set(buffers, "cbPerFrame", perFrame, "cAOIntensity", _terrain?.AOIntensity ?? 0f);
 		Set(buffers, "cbPerFrame", perFrame, "cSOIntensity", _terrain?.SOIntensity ?? 0f);
 		WriteOcclusionConstants(buffers, perFrame);
+		// The post combine's tone-map inputs (constants.fxh:139-142), from the ambient document (<Exposure>, <ToneMapping*>).
+		// Decoded 2026-12-02 from sub_141e678a0 / sub_141e79570 (light singleton [0x1462bc798]):
+		// cGlowBrightness = [+0x150] = pow(ambient <GlowBrightness> (+0xc28), 2.2); cNightGlowBrightness = [+0x154] =
+		// pow(<NightGlowBrightness> (+0xc2c), 2.2) - the 2.2 is [0x14550da78], the same exponent as the bloom pow.
+		float glowExponent = EngineConstant.Float(0x14550da78, "GlowGammaExponent");
+		if (_post.GlowBrightness is { } glow)
+		{
+			Set(buffers, "cbPerFrame", perFrame, "cGlowBrightness", MathF.Pow(glow, glowExponent));
+		}
+		if (_post.NightGlowBrightness is { } nightGlow)
+		{
+			Set(buffers, "cbPerFrame", perFrame, "cNightGlowBrightness", MathF.Pow(nightGlow, glowExponent));
+		}
+		// cDepthBiasFactor (+0xec) = [0x14550d868] (1.0), or [0x3e4ccccd] 0.2 when frame flag bit 33 of [+0x310] is set
+		// (0x141e68... end of sub_141e678a0); the viewer runs no command that sets that flag.
+		Set(buffers, "cbPerFrame", perFrame, "cDepthBiasFactor", EngineConstant.Float(0x14550d868, "DepthBiasFactorDefault"));
+		// cPrefilteredSpecCubeSizeLog2 (+0x16c) = [0x1462bc798+0x13c] = round(log2(active specular cube size))
+		// (sub_141e79570); the viewer's loaded SpecularCubePath0/1 edge.
+		Set(buffers, "cbPerFrame", perFrame, "cPrefilteredSpecCubeSizeLog2", MathF.Round(_specCubeLog2));
+		// cLeafTint / cTrunkTint (+0x2c0 / +0x2d0) = CAmbientSettings +0x7b8 / +0x7c8 (cbPerFrame_Fill 0x141e678a0), the ambient
+		// document's <LeafTint> / <TrunkTint> (CAmbientSettings_SerializeInfo 0x141c70b20: serializer +0x718 / +0x728 = +0xa0 base).
+		// Written only when the document carries them: the CAmbientSettings constructor default is NOT FOUND, so an absent tag
+		// stays visible in the constant-coverage check instead of being filled with a guessed default.
+		if (_propScene?.LeafTint is { } leafTint)
+		{
+			Set(buffers, "cbPerFrame", perFrame, "cLeafTint", leafTint.X, leafTint.Y, leafTint.Z);
+		}
+		if (_propScene?.TrunkTint is { } trunkTint)
+		{
+			Set(buffers, "cbPerFrame", perFrame, "cTrunkTint", trunkTint.X, trunkTint.Y, trunkTint.Z);
+		}
+		Set(buffers, "cbPerFrame", perFrame, "cExposure", _exposure);
+		Set(buffers, "cbPerFrame", perFrame, "cToneMappingEnabled", _toneMappingEnabled);
+		Set(buffers, "cbPerFrame", perFrame, "cToneMappingMaxLinear", _toneMapMaxLinear);
+		Set(buffers, "cbPerFrame", perFrame, "cToneMappingWhite", _toneMapWhite);
 		Set(buffers, "cbPerFrame", perFrame, "cGammaAdjust", GammaAdjust);
-		Set(buffers, "cbPerFrame", perFrame, "cInvGammaAdjusted", GammaAdjust / 2.2f);
+		Set(buffers, "cbPerFrame", perFrame, "cInvGammaAdjusted", InvGammaAdjusted);
 		SetMatrix(buffers, "cbPerFrame", perFrame, "cMtxEnvironmentRotation", Matrix4x4.CreateRotationY(_environmentRotation));
 
-		Vector3 eye = _camera.Position;
-		Vector3 zAxis = Vector3.Normalize(_camera.Target - eye);
+		Vector3 eye = cameraOverride?.Eye ?? _camera.Position;
+		Vector3 lookAt = cameraOverride?.Target ?? _camera.Target;
+		Vector3 zAxis = Vector3.Normalize(lookAt - eye);
 		Vector3 xAxis = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, zAxis));
 		Vector3 yAxis = Vector3.Cross(zAxis, xAxis);
-		Matrix4x4 view = new(
+		Matrix4x4 view = cameraOverride?.View ?? new(
 			xAxis.X, yAxis.X, zAxis.X, 0f,
 			xAxis.Y, yAxis.Y, zAxis.Y, 0f,
 			xAxis.Z, yAxis.Z, zAxis.Z, 0f,
 			-Vector3.Dot(eye, xAxis), -Vector3.Dot(eye, yAxis), -Vector3.Dot(eye, zAxis), 1f);
 		Set(buffers, "cbCamera", camera, "cCamPosition", eye.X, eye.Y, eye.Z, 1f);
 		// The probe fade is measured from this point (functions_lighting_base.fxh:212).
-		Set(buffers, "cbCamera", camera, "cCamLookAt", _camera.Target.X, _camera.Target.Y, _camera.Target.Z, 1f);
+		Set(buffers, "cbCamera", camera, "cCamLookAt", lookAt.X, lookAt.Y, lookAt.Z, 1f);
 		SetMatrix(buffers, "cbCamera", camera, "cMtxView", view);
 		SetMatrix(buffers, "cbCamera", camera, "cMtxViewProj", viewProjection);
 		// The inverse view and the projection pair the volume-line VS (GetVertexDataForLineSegment,
@@ -876,7 +1043,7 @@ public sealed partial class Dx12Viewer
 		// viewProjection implies for this view (proj = view^-1 * viewProjection), so the pair stays consistent.
 		if (Matrix4x4.Invert(view, out Matrix4x4 viewInverse))
 		{
-			Matrix4x4 projection = viewInverse * viewProjection;
+			Matrix4x4 projection = cameraOverride?.Projection ?? (viewInverse * viewProjection);
 			SetMatrix(buffers, "cbCamera", camera, "cMtxViewInv", viewInverse);
 			SetMatrix(buffers, "cbCamera", camera, "cMtxProj", projection);
 			if (Matrix4x4.Invert(projection, out Matrix4x4 projectionInverse))
@@ -888,6 +1055,31 @@ public sealed partial class Dx12Viewer
 		{
 			SetMatrix(buffers, "cbCamera", camera, "cMtxViewProjInv", viewProjectionInverse);
 		}
+		// The main camera's matrices; a mirrored reflection draw (cameraOverride) keeps the last main ones.
+		if (cameraOverride == null)
+		{
+			Matrix4x4 mainProjection = Matrix4x4.Invert(view, out Matrix4x4 mainViewInverse) ? mainViewInverse * viewProjection : Matrix4x4.Identity;
+			if (_cameraFrameSerial != _shippedFrameSerial)
+			{
+				// Previous frame = the main matrices of the last frame that wrote them (motion vectors / motion blur).
+				(_prevView, _prevProjection, _prevViewProjection) = _hasMainCamera ? (_mainView, _mainProjection, _mainViewProjection) : (view, mainProjection, viewProjection);
+				_cameraFrameSerial = _shippedFrameSerial;
+			}
+			(_mainView, _mainProjection, _mainViewProjection, _hasMainCamera) = (view, mainProjection, viewProjection, true);
+		}
+		// constants.fxh:235 cMtxViewUnmirrored / cMtxViewProjUnmirrored: the main camera's, "not mirrored during the ocean
+		// reflection render pass" (ANNO1800-WATER.md:1534).
+		SetMatrix(buffers, "cbCamera", camera, "cMtxViewUnmirrored", _hasMainCamera ? _mainView : view);
+		SetMatrix(buffers, "cbCamera", camera, "cMtxViewProjUnmirrored", _hasMainCamera ? _mainViewProjection : viewProjection);
+		// constants.fxh:232 cMtxViewProjTex: the main camera's world -> [0,1]^2 texture projection, y flipped (ANNO1800-WATER.md:2944):
+		// clip * (x*0.5+0.5w, -y*0.5+0.5w); a row-vector scale/bias after the view-projection.
+		Matrix4x4 clipToTexture = new(0.5f, 0f, 0f, 0f, 0f, -0.5f, 0f, 0f, 0f, 0f, 1f, 0f, 0.5f, 0.5f, 0f, 1f);
+		SetMatrix(buffers, "cbCamera", camera, "cMtxViewProjTex", (_hasMainCamera ? _mainViewProjection : viewProjection) * clipToTexture);
+		SetMatrix(buffers, "cbCamera", camera, "cMtxViewPrev", _prevView);
+		SetMatrix(buffers, "cbCamera", camera, "cMtxProjPrev", _prevProjection);
+		SetMatrix(buffers, "cbCamera", camera, "cMtxViewProjPrev", _prevViewProjection);
+		// INFERRED: the motion-blur variant equals the plain previous view-projection (no separate engine writer traced).
+		SetMatrix(buffers, "cbCamera", camera, "cMtxViewProjPrevMotionBlur", _prevViewProjection);
 		Set(buffers, "cbCamera", camera, "cCamDirection", zAxis.X, zAxis.Y, zAxis.Z, 0f);
 		// x near, y far, z FOV, w aspect (constants.fxh:218): the viewer camera's own planes (Camera.NearPlane/FarPlane,
 		// viewer projection rule). vsTerrain fades by cProjDesc.y (terrain.fxh:617-624), so it may not stay 0.
@@ -897,8 +1089,16 @@ public sealed partial class Dx12Viewer
 		// cbScattering is the first 25 dwords of the block the older passes already fill (constants_scattering.fxh:18-33).
 		UploadScattering();
 		System.Runtime.InteropServices.MemoryMarshal.AsBytes(_scattering.AsSpan(0, 25)).CopyTo(scattering);
+		MarkWrittenBelow(buffers, "cbScattering", 25 * sizeof(float));
 
 		Set(buffers, "cbShadow", shadow, "cUsedShadowPartitions", BitConverter.Int32BitsToSingle(_shadowProjection != null && !ShippedDiag("noshadow") ? 1 : 0));
+		if (ShippedDiag("shadowtrace") && _shadowTraceLines < 6)
+		{
+			_shadowTraceLines++;
+			bool hasLayout = buffers.TryGetValue("cbShadow", out DxbcShader.ConstantBuffer? traceLayout);
+			int? partitionOffset = traceLayout?.Variables?.FirstOrDefault(item => item.Name == "cUsedShadowPartitions")?.Offset;
+			Console.WriteLine($"diag     shadowtrace frame {_frameIndex} serial {_shippedFrameSerial}: projection {(_shadowProjection != null ? "set" : "NULL")}, cbShadow in frame layout {hasLayout} (size {traceLayout?.Size}), cUsedShadowPartitions offset {partitionOffset?.ToString() ?? "absent"} value {(partitionOffset is { } o ? BitConverter.ToUInt32(shadow.Slice(o, 4)) : 0)}, override camera {cameraOverride != null}");
+		}
 		// A layout without cbShadow (the variant declares none) has nothing to fill; Set above skips it the same way.
 		if (buffers.TryGetValue("cbShadow", out DxbcShader.ConstantBuffer? shadowBlock) && shadowBlock.Variables?.FirstOrDefault(item => item.Name == "cShadowSampleOffsets") is { } offsets)
 		{
@@ -906,6 +1106,7 @@ public sealed partial class Dx12Viewer
 			{
 				SetFloats(shadow, offsets.Offset + (i * 16), ShippedShadowOffsets[i * 2] / ShadowPass.MapSize, ShippedShadowOffsets[(i * 2) + 1] / ShadowPass.MapSize);
 			}
+			MarkWritten("cbShadow", "cShadowSampleOffsets");
 		}
 		Set(buffers, "cbShadow", shadow, "cShadowPartitionDivision", 0f, 0f, 1f, 1f);
 		Set(buffers, "cbShadow", shadow, "cShadowMapSize", ShadowPass.MapSize, ShadowPass.MapSize);
@@ -992,7 +1193,7 @@ public sealed partial class Dx12Viewer
 		}
 		string directionSource = _terrain?.WindDirectionShipped == true
 			? $"{source} <WindDirection>"
-			: "the labelled neutral unit vector (the document carries no <WindDirection>, see the wind omission line)";
+			: "the weather object's initial wind read from Anno1800.exe (ctor sub_141e73650 MOV [rdi+0x2c] at 0x141e7376a; live value = (cos, sin) of game-state angle +0xbc8 in sub_141e73f10, angle source NOT FOUND) (the document carries no <WindDirection>, see the wind omission line)";
 		string strengthSource = _terrain?.WindStrengthShipped == true
 			? $"{source} <WindStrength>"
 			: "0, because the document carries no <WindStrength> (see the wind omission line)";
@@ -1042,6 +1243,10 @@ public sealed partial class Dx12Viewer
 		if (buffers.TryGetValue(buffer, out DxbcShader.ConstantBuffer? layout) && layout.Variables?.FirstOrDefault(item => item.Name == name) is { } variable)
 		{
 			SetFloats(target, variable.Offset, values);
+			lock (WrittenConstants)
+			{
+				WrittenConstants.Add(buffer + "." + name);
+			}
 			return;
 		}
 		// Never a silent no-op (ENGINEERING-STANDARDS "no silent fallback"): a constant the viewer computes but the
@@ -1050,6 +1255,68 @@ public sealed partial class Dx12Viewer
 	}
 
 	private static readonly HashSet<string> UnwrittenConstants = new(StringComparer.Ordinal);
+
+	/// <summary>Every "buffer.variable" the viewer has written through <see cref="Set"/> (constant coverage diagnostic).</summary>
+	private static readonly HashSet<string> WrittenConstants = new(StringComparer.Ordinal);
+
+	/// <summary>Records a field written outside <see cref="Set"/> (raw span copies), so constant coverage does not report it.</summary>
+	private static void MarkWritten(string buffer, string name)
+	{
+		lock (WrittenConstants)
+		{
+			WrittenConstants.Add(buffer + "." + name);
+		}
+	}
+
+	/// <summary>Records every variable of <paramref name="buffer"/> that lies inside a raw copy of the first <paramref name="bytes"/> bytes.</summary>
+	private static void MarkWrittenBelow(IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers, string buffer, int bytes)
+	{
+		if (buffers.TryGetValue(buffer, out DxbcShader.ConstantBuffer? layout))
+		{
+			foreach (DxbcShader.Variable variable in layout.Variables ?? [])
+			{
+				if (variable.Offset + variable.Size <= bytes)
+				{
+					MarkWritten(buffer, variable.Name);
+				}
+			}
+		}
+	}
+
+	private bool _constantCoverageReported;
+
+	/// <summary>
+	/// Constant coverage (debugging aid, always on, printed once): after <paramref name="frames"/> frames, every variable the
+	/// shipped shaders declare in the shared frame blocks (cbPerFrame, cbCamera, cbScattering, cbShadow, cbPerContext - the
+	/// merged RDEF layouts of every shipped effect loaded so far) that the viewer never wrote. Such a field reads 0 on the GPU:
+	/// cUpscaleFactor = 0 collapsed every post quad (black screen, 2026-12-02) and nothing reported it. Each line names the
+	/// buffer, field and offset so the engine writer (sub_141e678a0 for cbPerFrame) can be looked up directly.
+	/// </summary>
+	private void ReportConstantCoverage(long frames)
+	{
+		if (_constantCoverageReported || _shippedFrameLayout == null || _shippedFrameSerial < frames)
+		{
+			return;
+		}
+		_constantCoverageReported = true;
+		List<string> missing = [];
+		lock (WrittenConstants)
+		{
+			foreach ((string bufferName, DxbcShader.ConstantBuffer layout) in _shippedFrameLayout.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+			{
+				foreach (DxbcShader.Variable variable in layout.Variables ?? [])
+				{
+					if (!variable.Name.EndsWith("__", StringComparison.Ordinal) && !WrittenConstants.Contains(bufferName + "." + variable.Name))
+					{
+						missing.Add($"{bufferName}.{variable.Name}@0x{variable.Offset:x}");
+					}
+				}
+			}
+		}
+		Console.WriteLine($"constcov after {frames} frames: {missing.Count} shipped frame-block field(s) never written by the viewer (they read 0 on the GPU): {(missing.Count == 0 ? "none" : string.Join(" ", missing))}");
+		// An Error the log panel counts: a field the shipped shaders read but nothing writes reads 0 on the GPU.
+		Log.Check("gpu.frame-constants-written", missing.Count == 0, $"{missing.Count} shipped frame-block field(s) are never written and read 0 on the GPU: {string.Join(" ", missing)}");
+	}
 
 	private static void ReportUnwrittenConstant(IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> buffers, string buffer, string name)
 	{
@@ -1136,8 +1403,8 @@ public sealed partial class Dx12Viewer
 		WriteShippedFrameOnce(aspect, viewProjection);
 
 		List<(ShippedDraw Key, ulong Address, uint Count)> draws = [];
-		int frameOffset = (int)_frameIndex * _shippedInstanceBytesPerFrame;
-		Span<byte> instances = _shippedInstanceBuffer!.Map<byte>(0, _shippedInstanceBytesPerFrame * FrameCount);
+		int frameOffset = ((int)_frameIndex + (_propShadowPass ? FrameCount : 0)) * _shippedInstanceBytesPerFrame;
+		Span<byte> instances = _shippedInstanceBuffer!.Map<byte>(0, _shippedInstanceBytesPerFrame * FrameCount * 2);
 		int cursor = 0;
 		foreach ((ShippedDraw key, List<Vector4[]> list) in _shippedBatches)
 		{
@@ -1173,7 +1440,7 @@ public sealed partial class Dx12Viewer
 		_commandList.SetDescriptorHeaps(_shippedHeap);
 		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		ulong contextAddress = _shippedFrameConstants!.GPUVirtualAddress + (ulong)((_frameIndex * _shippedFrameBytes) + 2816);
-		DrawShippedBatches(draws, key => key.Mesh.Shipped!, heap, increment, contextAddress);
+		DrawShippedBatches(draws, key => key.Mesh.Shipped!, heap, increment, contextAddress, PropShadowGlobalBase(_shippedHeap, terrain: false));
 	}
 
 	/// <summary>
@@ -1182,9 +1449,10 @@ public sealed partial class Dx12Viewer
 	/// thinned by FadeState = data0.w, then the colour pass draws with the default technique's slot-0 state (ZFunc EQUAL,
 	/// no depth write), so only the surviving pixels are shaded. Without a pre-pass the single-pass states are used as before.
 	/// </summary>
-	private void DrawShippedBatches(List<(ShippedDraw Key, ulong Address, uint Count)> draws, Func<ShippedDraw, ShippedPlantMesh> meshOf, GpuDescriptorHandle heap, uint increment, ulong contextAddress)
+	private void DrawShippedBatches(List<(ShippedDraw Key, ulong Address, uint Count)> draws, Func<ShippedDraw, ShippedPlantMesh> meshOf, GpuDescriptorHandle heap, uint increment, ulong contextAddress, int globalBase = 0)
 	{
-		for (int phase = 0; phase < 2; phase++)
+		// Shadow mode (the shadow pass): one phase with each variant's compiled shadow technique and the shadow global table.
+		for (int phase = _propShadowPass ? 1 : 0; phase < 2; phase++)
 		{
 			bool pre = phase == 0;
 			ShippedPlantVariant? boundVariant = null;
@@ -1194,18 +1462,19 @@ public sealed partial class Dx12Viewer
 			{
 				ShippedPlantMesh shipped = meshOf(key);
 				ShippedPlantVariant variant = shipped.Variant;
-				if (pre && variant.PrePass == null)
+				ShippedPrePass? special = _propShadowPass ? variant.Shadow : pre ? variant.PrePass : null;
+				if ((pre || _propShadowPass) && special == null)
 				{
 					continue;
 				}
 				if (!ReferenceEquals(boundVariant, variant))
 				{
 					boundVariant = variant;
-					layout = pre
-						? variant.PrePass!.Layout
+					layout = special != null
+						? special.Layout
 						: new ShippedRootLayout((int)variant.GlobalTable, (int)variant.MaterialTable, (int)variant.PerContext, (int)variant.Instances, variant.VertexTable, variant.RootSrvs) { InstanceAliases = variant.InstanceAliases };
-					_commandList.SetGraphicsRootSignature(pre ? variant.PrePass!.Root : variant.Root);
-					if (layout.GlobalTable >= 0) _commandList.SetGraphicsRootDescriptorTable((uint)layout.GlobalTable, Offset(heap, increment, (int)_frameIndex * ShippedGlobalSlots));
+					_commandList.SetGraphicsRootSignature(special?.Root ?? variant.Root);
+					if (layout.GlobalTable >= 0) _commandList.SetGraphicsRootDescriptorTable((uint)layout.GlobalTable, Offset(heap, increment, globalBase + ((int)_frameIndex * ShippedGlobalSlots)));
 					if (layout.PerContext >= 0) _commandList.SetGraphicsRootConstantBufferView((uint)layout.PerContext, contextAddress);
 					foreach (uint rootSrv in layout.RootSrvs)
 					{
@@ -1216,7 +1485,7 @@ public sealed partial class Dx12Viewer
 						_commandList.SetGraphicsRootDescriptorTable((uint)layout.VertexTable, Offset(heap, increment, ShippedGlobalSlots * FrameCount));
 					}
 				}
-				ID3D12PipelineState pipeline = pre ? variant.PrePass!.Pipeline : variant.Equal ?? (key.Fade ? variant.Fade : variant.Opaque);
+				ID3D12PipelineState pipeline = special != null ? special.Pipeline : variant.Equal ?? (key.Fade ? variant.Fade : variant.Opaque);
 				if (!ReferenceEquals(boundPipeline, pipeline))
 				{
 					boundPipeline = pipeline;

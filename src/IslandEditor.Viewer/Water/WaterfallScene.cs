@@ -224,6 +224,15 @@ public sealed record WaterfallScene(
 						material = emitter.Particle.Materials[materialIndex];
 					}
 				}
+				// A WaveParticle material (record +0x13, sub_141edc370 at 0x141edcb0d) gets technique mode 6 = PARTICLE_WAVE_PARTICLE
+				// (sub_141cb6f40), whose vertex shader writes PositionPS in cParticlePhysicalWavesArea space (particle.fx:228-235):
+				// it is drawn into the physical-wave map, not the colour target. Drawing it as a colour quad was a visible square.
+				// INFERRED: that mode-6 draws are routed out of the colour pass; the wave-map contribution is not built here.
+				if (material?.WaveParticle is int wave && wave != 0)
+				{
+					skipped.Add($"{document} emitter {emitter.Index}: {emitter.ParticlePath} is a WaveParticle material (PARTICLE_WAVE_PARTICLE writes the physical-wave map, particle.fx:228-235); not drawn as a colour quad, and its wave-map contribution is NOT built");
+					continue;
+				}
 				// One draw binds one blend state, so a stream whose materials disagree on Additive is drawn
 				// with the primary material's blend; the mismatch is listed, not hidden.
 				if (material != null && emitter.Particle.Materials.Any(m => ((m.Additive ?? 0) != 0) != ((material.Additive ?? 0) != 0))
@@ -277,16 +286,16 @@ public sealed record WaterfallScene(
 					movieTexture,
 					material?.ViewAligned ?? false,
 					(material?.Additive ?? 0) != 0,
-					// §8 item 6: both depth-bias keys come from the .cfg; an absent key is false, the
-					// shipped documents all declare it explicitly.
-					emitter.UseDepthBias ?? false,
-					emitter.UseVeryHighDepthBias ?? false,
-					emitter.DarkenAtNight ?? false,
-					emitter.ReceiveShadows ?? false,
-					emitter.SoftParticles ?? false,
-					// The shipped ColorBoost is a byte scaled into the engine's factor; an absent value
-					// is the same arithmetic on byte 0, i.e. 1, so nothing is brightened by default.
-					material?.ColorBoost is { } boost ? MathF.Pow(boost * 0.07f, 2.1f) + 1f : 1f));
+					// An absent cfg key keeps the PARTICLE cfg reset value (sub_141cb5ed0, read from the exe by
+					// WaterfallEngineValues): DarkenAtNight 1, the other flags 0. A default the exe cannot serve is false
+					// and NF-ENGINE-CONSTANT says so.
+					emitter.UseDepthBias ?? WaterfallEngineValues.UseDepthBiasDefault ?? false,
+					emitter.UseVeryHighDepthBias ?? WaterfallEngineValues.UseVeryHighDepthBiasDefault ?? false,
+					emitter.DarkenAtNight ?? WaterfallEngineValues.DarkenAtNightDefault ?? false,
+					emitter.ReceiveShadows ?? WaterfallEngineValues.ReceiveShadowsDefault ?? false,
+					emitter.SoftParticles ?? WaterfallEngineValues.SoftParticlesDefault ?? false,
+					// sub_14f9c75a0: pow(byte x 7 / 100, 2.2) + 1, every constant read from the exe; absent = byte 0.
+					WaterfallEngineValues.ColorBoost(material?.ColorBoost)));
 			}
 		}
 		int noScale = emitters.Count(e => e.Emitter.TransformScale is null);

@@ -67,7 +67,7 @@ public static class ObjectConfigInspector
 			{
 				string name = material.Child("Name")?.Value ?? ObjectInspector.Missing;
 				string shader = material.Child("ShaderID")?.Value ?? ObjectInspector.Missing;
-				result.Add(InfoEntry.Field($"part {i + 1} material", $"{name}   ShaderID {shader}"));
+				result.Add(InfoEntry.Data($"part {i + 1} material", $"{name}   ShaderID {shader}", cfgPath, "Materials/Config/Name, ShaderID"));
 			}
 		}
 

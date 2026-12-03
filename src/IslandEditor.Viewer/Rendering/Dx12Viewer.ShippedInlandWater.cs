@@ -29,7 +29,7 @@ namespace IslandEditor.Viewer;
 /// width squares around each point overlap, 1 texel per world unit over floor(min)..ceil(max); cleared to 0, every
 /// river strip of the cluster drawn in <c>RenderOrder</c> order with the shipped <c>vsClusterFlow</c>/<c>psClusterFlow</c>
 /// (<c>water_cluster_flow.fx</c> technique ClusterFlow, its own dual-source state block), then one shipped
-/// <c>csDilateFlow</c>. No <c>csExpandFlow</c>: the dumped engine map shows none. Built on the GPU, once.</para>
+/// <c>csExpandFlow</c> into InlandWater_TempFlowTex, then <c>csDilateFlow</c> back into the cluster texture (sub_141e41340). Built on the GPU, once.</para>
 ///
 /// <para><b>Surface</b> (<c>water_inland_water.fx</c>): rivers draw technique RiverDefault - pass 0
 /// <c>vsRiverClearDepth</c> (depth reset where the ocean set the water stencil bit), pass 1 <c>vsRiver</c>/<c>psRiver</c>;
@@ -82,16 +82,20 @@ public sealed partial class Dx12Viewer
 		public required int Height { get; init; }
 		public required ID3D12Resource Raster { get; init; }
 		public required ID3D12Resource Flow { get; init; }
+
+		/// <summary>"InlandWater_TempFlowTex": csExpandFlow's destination and csDilateFlow's source (sub_141e41340).</summary>
+		public required ID3D12Resource Temp { get; init; }
 	}
 
 	private InlandPass? _inlandClearDepth;
 	private InlandPass? _inlandRiver;
 	private InlandPass? _inlandLake;
 	private InlandPass? _inlandFlowRaster;
-	private ID3D12RootSignature? _inlandDilateRoot;
-	private ID3D12PipelineState? _inlandDilatePipeline;
-	private Dictionary<(char, string, uint, uint), string>? _inlandDilateNames;
-	private FxoTechnique? _inlandDilateTechnique;
+	/// <summary>One water_cluster_flow compute technique: its root, pipeline, technique and reflected names.</summary>
+	private sealed record FlowCompute(string Name, ID3D12RootSignature Root, ID3D12PipelineState Pipeline, FxoTechnique Technique, Dictionary<(char, string, uint, uint), string> Names);
+
+	private FlowCompute? _inlandExpand;
+	private FlowCompute? _inlandDilate;
 	private ID3D12DescriptorHeap? _inlandHeap;
 	private ID3D12DescriptorHeap? _inlandRtvHeap;
 	private ID3D12Resource? _inlandVertices;
@@ -120,7 +124,7 @@ public sealed partial class Dx12Viewer
 		_inlandSlotCursor = _inlandTableStart;
 		_skyMipTables.Clear(); // re-created after the inland tables by the next sky cube render
 		_ssrCopyTable = -1; // re-created after the inland tables by the next SSR copy
-		foreach (InlandPass? pass in new[] { _inlandClearDepth, _inlandRiver, _inlandLake, _inlandFlowRaster, _skyCubePass, _ssrStrip, _ssrList, _ssrBlurX, _ssrBlurY }.Where(pass => true).Concat(WaterEffectsPasses()))
+		foreach (InlandPass? pass in new[] { _inlandClearDepth, _inlandRiver, _inlandLake, _inlandFlowRaster, _skyCubePass, _skyCubeGreyPass, _skyBoxPass, _ssrStrip, _ssrList, _ssrBlurX, _ssrBlurY }.Where(pass => true).Concat(WaterEffectsPasses()))
 		{
 			if (pass != null)
 			{
@@ -136,6 +140,26 @@ public sealed partial class Dx12Viewer
 	private bool ShippedInlandActive => (_inlandRiver != null || _inlandLake != null) && _inlandObjects.Count > 0;
 
 	/// <summary>Builds everything once the water pass and the island's water splines exist.</summary>
+	/// <summary>
+	/// An island without rivers or lakes still needs the engine's sky cube (skyCubeMap, sub_141eae440): the ocean samples
+	/// it everywhere. The cube pass binds through the inland heap, so the heap, the per-frame blocks and the cube are created
+	/// without any river/lake mesh.
+	/// </summary>
+	private void CreateSkyCubeOnlyHeap(ArchiveGameDataSource source)
+	{
+		Dictionary<string, DxbcShader.ConstantBuffer> skyBuffers = new(StringComparer.Ordinal);
+		_inlandHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, InlandHeapSlots, DescriptorHeapFlags.ShaderVisible);
+		_inlandSlotCursor = ShippedGlobalSlots * FrameCount;
+		_inlandObjectConstants = CreateUploadBuffer((ulong)InlandObjectBlockBytes);
+		_inlandWaterBlocks = CreateUploadBuffer((ulong)(InlandWaterBlockBytes * FrameCount));
+		_inlandClusterConstants = CreateUploadBuffer((ulong)InlandObjectBlockBytes);
+		CreateShippedSkyCube(source, skyBuffers);
+		_inlandBuffers = skyBuffers;
+		EnsureShippedFrameResources(skyBuffers);
+		_inlandTableStart = _inlandSlotCursor;
+		_inlandTablesStale = true;
+	}
+
 	private void CreateShippedInlandWater(TerrainMesh terrain)
 	{
 		if (!ShippedInlandRequested)
@@ -152,11 +176,12 @@ public sealed partial class Dx12Viewer
 		using IDisposable timer = Log.Time("shipped.inland.create");
 		if (terrain.WaterSplines is not { Count: > 0 } splines)
 		{
-			Console.WriteLine("shipped  inland: the island declares no water spline; nothing to draw");
+			Console.WriteLine("shipped  inland: the island declares no water spline; nothing to draw - the heap and the sky cube are still created for the ocean");
+			CreateSkyCubeOnlyHeap(source);
 			return;
 		}
-		(FxoDocument Document, FxoEffectFile Effect, string Path)? inland = LoadSingleVariant(source, "water_inland_water");
-		(FxoDocument Document, FxoEffectFile Effect, string Path)? cluster = LoadSingleVariant(source, "water_cluster_flow");
+		(FxoDocument Document, FxoEffectFile Effect, string Path)? inland = LoadSingleVariant(source, EngineShaderPath(0x1451fd990, "InlandEffectPath"));
+		(FxoDocument Document, FxoEffectFile Effect, string Path)? cluster = LoadSingleVariant(source, EngineShaderPath(0x14520abf0, "ClusterFlowEffectPath"));
 		if (inland == null || cluster == null)
 		{
 			return;
@@ -165,7 +190,11 @@ public sealed partial class Dx12Viewer
 		BuildInlandObjects(splines);
 		if (_inlandObjects.Count == 0)
 		{
-			Console.WriteLine("shipped  inland: no River/Lake object of this island builds a mesh; nothing to draw");
+			// No river or lake to draw, but the engine's sky cube (skyCubeMap, sub_141eae440) does not depend on
+			// rivers: the ocean samples it on every island. The cube pass binds through this heap, so the heap, the
+			// frame constants and the cube are still created; only the river/lake meshes are skipped.
+			Console.WriteLine("shipped  inland: no River/Lake object of this island builds a mesh; nothing to draw - the heap and the sky cube are still created for the ocean");
+			CreateSkyCubeOnlyHeap(source);
 			return;
 		}
 		Dictionary<string, DxbcShader.ConstantBuffer> buffers = new(StringComparer.Ordinal);
@@ -191,7 +220,9 @@ public sealed partial class Dx12Viewer
 		if (rivers)
 		{
 			_inlandFlowRaster = CreateInlandPass(cluster.Value.Document, cluster.Value.Effect, "ClusterFlow", 0, [Format.R8G8B8A8_UNorm], Format.Unknown, 1, buffers);
-			CreateDilatePass(cluster.Value.Document, cluster.Value.Effect);
+			// sub_141e41340 runs technique 1 (ExpandFlow, `lea r8d,[r15+1]` 0x141e4165e) then technique 2 (Dilate, 0x141e416f6).
+			_inlandExpand = CreateFlowCompute(cluster.Value.Document, cluster.Value.Effect, "ExpandFlow");
+			_inlandDilate = CreateFlowCompute(cluster.Value.Document, cluster.Value.Effect, "Dilate");
 		}
 		CreateShippedInlandSsr(inland.Value, source, buffers);
 		CreateShippedWaterEffects(source, buffers);
@@ -263,10 +294,11 @@ public sealed partial class Dx12Viewer
 		}
 	}
 
-	private (FxoDocument Document, FxoEffectFile Effect, string Path)? LoadSingleVariant(ArchiveGameDataSource source, string effectName)
+	private (FxoDocument Document, FxoEffectFile Effect, string Path)? LoadSingleVariant(ArchiveGameDataSource source, string fx)
 	{
-		string fx = $"data/shaders/fx/{effectName}.fx";
-		if (!source.TryFind(fx, out _))
+		// fx is the engine's own path literal (EngineShaderPath), never a typed path.
+		string effectName = Path.GetFileNameWithoutExtension(fx);
+		if (fx.Length == 0 || !source.TryFind(fx, out _))
 		{
 			Log.NotFound("NF-WATER-INLAND", "water.inland.effect", $"shipped inland: this data source ships no {fx}, so its compiled variants cannot be identified");
 			return null;
@@ -322,19 +354,19 @@ public sealed partial class Dx12Viewer
 		return new InlandPass { Root = root, Pipeline = pipeline, Technique = technique, StencilRef = state.StencilRef ?? 0, Names = names };
 	}
 
-	private void CreateDilatePass(FxoDocument document, FxoEffectFile effect)
+	private FlowCompute CreateFlowCompute(FxoDocument document, FxoEffectFile effect, string techniqueName)
 	{
-		FxoTechnique technique = document.Techniques.First(item => item.Name == "Dilate");
+		FxoTechnique technique = document.Techniques.First(item => item.Name == techniqueName);
 		string entry = technique.Passes[0].ComputeShader;
 		byte[] dxbc = effect.Find(entry)?.Dxbc ?? throw new InvalidDataException($"water_cluster_flow: entry point {entry} has no bytecode");
-		_inlandDilateRoot = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
-		_inlandDilatePipeline = _device.CreateComputePipelineState(new ComputePipelineStateDescription { RootSignature = _inlandDilateRoot, ComputeShader = dxbc });
-		_inlandDilateTechnique = technique;
-		_inlandDilateNames = [];
+		ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
+		ID3D12PipelineState pipeline = _device.CreateComputePipelineState(new ComputePipelineStateDescription { RootSignature = root, ComputeShader = dxbc });
+		Dictionary<(char, string, uint, uint), string> names = [];
 		foreach (DxbcShader.Binding binding in DxbcShader.ReadBindings(dxbc).Bindings)
 		{
-			_inlandDilateNames[('c', KindClass(binding.Kind), (uint)binding.Space, (uint)binding.BindPoint)] = binding.Name;
+			names[('c', KindClass(binding.Kind), (uint)binding.Space, (uint)binding.BindPoint)] = binding.Name;
 		}
+		return new FlowCompute(techniqueName, root, pipeline, technique, names);
 	}
 
 	/// <summary>Reflection kind -> descriptor range class: SRV, UAV, CBV or sampler.</summary>
@@ -359,11 +391,18 @@ public sealed partial class Dx12Viewer
 			{
 				continue;
 			}
-			int argb = spline.WaterColorArgb ?? RiverMesh.DefaultWaterColorArgb;
+			// Absent WaterColor = the serializer's own default (InlandWaterDefaults: river imm32 0x140da60ba, lake 0x14105e02a).
+			int argb = spline.WaterColorArgb ?? (lake ? IslandEditor.Viewer.Water.InlandWaterDefaults.LakeColorArgb : IslandEditor.Viewer.Water.InlandWaterDefaults.RiverColorArgb) ?? 0;
 			// cbInlandWater colour = ((c >> 16) & 255, (c >> 8) & 255, c & 255) / 255, no sRGB (FUN_141e42910).
 			Vector3 color = new(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f);
-			List<WaterKnot> points = lake ? spline.Knots.ToList() : spline.Knots.Where(knot => knot.Width is > 0f).ToList();
-			if (points.Count < (lake ? 3 : 2))
+			List<WaterKnot> points = lake ? spline.Knots.ToList() : spline.Knots.ToList(); // the engine keeps every knot, a zero width included (strip builder FUN_141e3fff0; audit row 19)
+			int? minPoints = lake ? IslandEditor.Viewer.Water.InlandWaterDefaults.LakeMinPoints : IslandEditor.Viewer.Water.InlandWaterDefaults.RiverMinPoints;
+			if (minPoints is not int needed)
+			{
+				skipped++;
+				continue;
+			}
+			if (points.Count < needed)
 			{
 				skipped++;
 				continue;
@@ -372,7 +411,7 @@ public sealed partial class Dx12Viewer
 			Vector2 min = new(float.MaxValue), max = new(float.MinValue);
 			foreach (WaterKnot knot in points)
 			{
-				float half = lake ? 0f : knot.Width!.Value * 0.5f;
+				float half = lake ? 0f : (knot.Width ?? 0f) * IslandEditor.Viewer.Water.InlandWaterDefaults.BoundsHalf;
 				min = Vector2.Min(min, new Vector2(knot.Position.X - half, knot.Position.Z - half));
 				max = Vector2.Max(max, new Vector2(knot.Position.X + half, knot.Position.Z + half));
 			}
@@ -380,21 +419,30 @@ public sealed partial class Dx12Viewer
 			{
 				Label = spline.Guid ?? "(no guid)",
 				Lake = lake,
-				Order = spline.RenderOrder ?? 0, // CPropertyRiver default 0 (FUN_140da6080)
+				Order = spline.RenderOrder ?? IslandEditor.Viewer.Water.InlandWaterDefaults.RenderOrder ?? 0, // serializer default (xor r9d,r9d 0x140da6620)
 				FirstVertex = 0,
 				VertexCount = 0,
 				Color = color,
-				Flags = (uint)(spline.RenderFlags ?? 3), // default 3 (FUN_140da6080 / FUN_14105e000)
-				Turbidity = spline.Turbidity ?? 1f, // default 1.0, written only when != 1 (FUN_140da6080)
+				Flags = (uint)(spline.RenderFlags ?? (lake ? IslandEditor.Viewer.Water.InlandWaterDefaults.LakeRenderFlags : IslandEditor.Viewer.Water.InlandWaterDefaults.RiverRenderFlags) ?? 0), // serializer defaults read from the exe
+				Turbidity = spline.Turbidity ?? IslandEditor.Viewer.Water.InlandWaterDefaults.Turbidity, // [0x14550d868], written only when different (0x140da60f7)
 				BoundsMin = min,
 				BoundsMax = max,
 				Points = points,
 			});
 		}
-		_inlandObjects.Sort((a, b) => a.Order.CompareTo(b.Order));
+		if (_inlandObjects.Any(item => item.Lake) && splines.Where(spline => spline.Kind == "Lake").Any(spline => spline.Turbidity == null))
+		{
+			Log.Omission(Placeholders.BoundCode, "water.inland.lake.turbidity", "shipped inland: a lake's turbidity has no engine source - CPropertyLake (sub_14105e000) serializes no Turbidity and the gameplay code that builds the lake descriptor is not decoded - so lakes use the river serializer's default [0x14550d868] as a PLACEHOLDER");
+		}
+		// sub_141e771a0: one list per type, each sorted by RenderOrder (+0x20, sort call 0x141e772e5); the lists are drawn
+		// lakes then rivers (technique table 0x145208c10). Ordering by type, then RenderOrder, then arrival keeps each list's
+		// own order and the list order in one sequence.
+		List<InlandObject> ordered = [.. _inlandObjects.Select((item, index) => (item, index)).OrderBy(pair => pair.item.Lake ? 0 : 1).ThenBy(pair => pair.item.Order).ThenBy(pair => pair.index).Select(pair => pair.item)];
+		_inlandObjects.Clear();
+		_inlandObjects.AddRange(ordered);
 		if (skipped > 0)
 		{
-			Console.WriteLine($"shipped  inland: {skipped} River/Lake object(s) have too few points with a width (river < 2, lake < 3) and build no mesh, as in FUN_141e3fff0/FUN_141e3f440");
+			Console.WriteLine($"shipped  inland: {skipped} River/Lake object(s) have too few points with a width (river < {IslandEditor.Viewer.Water.InlandWaterDefaults.RiverMinPoints?.ToString() ?? "NOT FOUND"}, lake < {IslandEditor.Viewer.Water.InlandWaterDefaults.LakeMinPoints?.ToString() ?? "NOT FOUND"}, read from 0x141e4001f / 0x141e3f4ae) and build no mesh, as in sub_141e3fff0/sub_141e3f440");
 		}
 	}
 
@@ -548,13 +596,38 @@ public sealed partial class Dx12Viewer
 		List<InlandObject> rivers = _inlandObjects.Where(item => !item.Lake && item.VertexCount > 0).ToList();
 		int[] parent = Enumerable.Range(0, rivers.Count).ToArray();
 		int Find(int i) => parent[i] == i ? i : parent[i] = Find(parent[i]);
-		for (int a = 0; a < rivers.Count; a++)
+		// sub_141e42f30 (PROVEN, inland audit item 4): every river AABB covers the cells (int)(min x [0x14550d5ac]) ..
+		// (int)((max + [0x14550dc58]) x [0x14550d5ac]), both ends inclusive (0x141e42fa1/0x141e42fa9, loops `<=`); a cell
+		// another river already owns merges the two clusters. cvttss2si = truncation toward zero.
+		float cellScale = IslandEditor.Core.Games.EngineConstant.Float(0x14550d5ac, "InlandClusterCellScale");
+		float cellPad = IslandEditor.Core.Games.EngineConstant.Float(0x14550dc58, "InlandClusterCellPad");
+		if (float.IsNaN(cellScale) || float.IsNaN(cellPad))
 		{
-			for (int b = a + 1; b < rivers.Count; b++)
+			Log.NotFound("NF-WATER-INLAND", "water.inland.cluster.cells", "shipped inland: the cluster cell constants 0x14550d5ac / 0x14550dc58 were not read from Anno1800.exe; every river keeps its own flow cluster");
+		}
+		else
+		{
+			Dictionary<(int X, int Z), int> owner = [];
+			for (int r = 0; r < rivers.Count; r++)
 			{
-				if (Find(a) != Find(b) && SquaresOverlap(rivers[a], rivers[b]))
+				int x0 = (int)(rivers[r].BoundsMin.X * cellScale), z0 = (int)(rivers[r].BoundsMin.Y * cellScale);
+				int x1 = (int)((rivers[r].BoundsMax.X + cellPad) * cellScale), z1 = (int)((rivers[r].BoundsMax.Y + cellPad) * cellScale);
+				for (int z = z0; z <= z1; z++)
 				{
-					parent[Find(a)] = Find(b);
+					for (int x = x0; x <= x1; x++)
+					{
+						if (owner.TryGetValue((x, z), out int other))
+						{
+							if (Find(other) != Find(r))
+							{
+								parent[Find(other)] = Find(r);
+							}
+						}
+						else
+						{
+							owner[(x, z)] = r;
+						}
+					}
 				}
 			}
 		}
@@ -567,36 +640,22 @@ public sealed partial class Dx12Viewer
 				min = Vector2.Min(min, rivers[i].BoundsMin);
 				max = Vector2.Max(max, rivers[i].BoundsMax);
 			}
-			Vector2 origin = new(MathF.Floor(min.X), MathF.Floor(min.Y));
+			// sub_141e41340: origin by CVTTSS2SI (0x141e41367 / 0x141e4136e) - truncation, not floor.
+			Vector2 origin = new(MathF.Truncate(min.X), MathF.Truncate(min.Y));
 			int width = (int)(MathF.Ceiling(max.X) - origin.X);
 			int height = (int)(MathF.Ceiling(max.Y) - origin.Y);
 			ResourceDescription texture = ResourceDescription.Texture2D(Format.R8G8B8A8_UNorm, (uint)Math.Max(1, width), (uint)Math.Max(1, height), 1, 1, 1, 0, ResourceFlags.AllowRenderTarget | ResourceFlags.AllowUnorderedAccess);
 			ID3D12Resource raster = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, texture, ResourceStates.RenderTarget, new ClearValue(Format.R8G8B8A8_UNorm, new Vortice.Mathematics.Color4(0f, 0f, 0f, 0f)));
 			ID3D12Resource flow = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, texture, ResourceStates.UnorderedAccess, null);
+			ID3D12Resource temp = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, texture, ResourceStates.UnorderedAccess, null);
 			clusterOfRoot[group.Key] = _inlandClusters.Count;
-			_inlandClusters.Add(new InlandCluster { Origin = origin, Width = Math.Max(1, width), Height = Math.Max(1, height), Raster = raster, Flow = flow });
+			_inlandClusters.Add(new InlandCluster { Origin = origin, Width = Math.Max(1, width), Height = Math.Max(1, height), Raster = raster, Flow = flow, Temp = temp });
 		}
 		for (int i = 0; i < rivers.Count; i++)
 		{
 			rivers[i].Cluster = clusterOfRoot[Find(i)];
 		}
 
-		static bool SquaresOverlap(InlandObject a, InlandObject b)
-		{
-			foreach (WaterKnot p in a.Points)
-			{
-				float ha = p.Width!.Value * 0.5f;
-				foreach (WaterKnot q in b.Points)
-				{
-					float hb = q.Width!.Value * 0.5f;
-					if (MathF.Abs(p.Position.X - q.Position.X) <= ha + hb && MathF.Abs(p.Position.Z - q.Position.Z) <= ha + hb)
-					{
-						return true;
-					}
-				}
-			}
-			return false;
-		}
 	}
 
 	/// <summary>The engine textures psRiver/psLake read that no viewer pass uploads: cNoiseTex and the duckweed pair.</summary>
@@ -645,12 +704,14 @@ public sealed partial class Dx12Viewer
 			SetUInt(layout, "cbInlandWater", block, "cInlandWaterFlags", item.Flags);
 			// Diagnostic only: ISLAND_SHIPPED_DIAG=inlandturb0 writes turbidity 0, so psRiver shows refraction * absorption alone.
 			Set(layout, "cbInlandWater", block, "cInlandWaterTurbidity", ShippedDiag("inlandturb0") ? 0f : item.Turbidity);
-			// Object +0x68 (FUN_141e42910): 0 in all 96 inland draws of frame 100367; its runtime source (the river-level
-			// animation, CurrentOffset/SetMoveRiverLevel) is NOT FOUND, so the neutral 0 is written and printed.
+			// River object +0x68, copied to the block's +0x7c by sub_141e42910. It only changes through the synced game command
+			// "MoveRiverLevel"(level, ms): sender sub_141b851c0 (string 0x1451d9f28, single reference), and its only caller is the
+			// script binding River.SetMoveRiverLevel (0x1412416f2), used by debug-menu strings only. With no script issuing it,
+			// the value is the object's initial 0, which all 96 inland draws of capture frame 100367 show.
 			Set(layout, "cbInlandWater", block, "cInlandWaterHeightOffset", 0f);
 		}
 		_inlandObjectConstants.Unmap(0, null);
-		Log.Omission("RO-WATER", "water.inland.heightoffset", "shipped inland: cInlandWaterHeightOffset = 0 (object +0x68; 0 in every captured inland draw, its runtime writer - the river-level animation - is NOT FOUND)");
+		Log.Omission("RO-WATER", "water.inland.heightoffset", "shipped inland: cInlandWaterHeightOffset = 0 (river object +0x68 -> block +0x7c, sub_141e42910; it moves only through the scripted MoveRiverLevel command, sender sub_141b851c0 called only by the River.SetMoveRiverLevel binding 0x1412416f2; no script issues it in a still scene; 0 in all 96 captured inland draws). The river object ctor that sets the initial 0 is not located");
 	}
 
 	private void WriteClusterConstants()
@@ -795,7 +856,7 @@ public sealed partial class Dx12Viewer
 			}, handle);
 			return;
 		}
-		if (name != null && WriteWaterEffectsDescriptor(handle, name, cluster))
+		if (name != null && WriteWaterEffectsDescriptor(handle, name, cluster, frame))
 		{
 			return;
 		}
@@ -842,10 +903,8 @@ public sealed partial class Dx12Viewer
 				Recreate(WaterPass.ReflectionDepthSrvSlot);
 				return;
 			case "cUnderwaterHeightMap":
-				// The engine's cUnderwaterHeightMap is the underwater_builder destination. Bounded negative:
-				// the builder has no dispatch slot/reachable dispatch, RTT_UNDERWATER_BUILDER (25) is never
-				// registered, and builder+0xb8 / scene+0xc0 have no writer in the examined direct flow.
-				ReportInlandUnbound(name, "the underwater_builder destination is not generated; builder+0xb8/scene+0xc0 have no writer and RTT_UNDERWATER_BUILDER is never registered in the examined build");
+				// The engine's cUnderwaterHeightMap is the underwater_builder destination; its requester is not traced (see NF-OCEAN-UNDERWATER).
+				ReportInlandUnbound(name, "NOT traced: cUnderwaterHeightMap is the underwater_builder output. Ghidra (Anno1800.exe): its bind function 0x141def130 is slot 1 of the vtable at 0x1451fa278, which the pass factory 0x141c3dd70 stores in its case 33 (0x141c3e5cc) and the destructor 0x141ded6e0 restores; the factory is reached only through pointers (0x141d1d416 / 0x141d37db7, type from a register), so whether pass type 33 is ever requested is not traced. No viewer producer: the map is bound as a null view here and the underwater depth correction is absent");
 				WriteNullTexture2DSrv(handle);
 				return;
 			case "cPropBlurredVisibilityTex":
@@ -859,7 +918,17 @@ public sealed partial class Dx12Viewer
 				return;
 			case "cPhysicalWavesMap0":
 			case "cPhysicalWavesMap1":
-				ReportInlandUnbound(name, "the shipped csPhysicalWaves pass is not dispatched, so no physical-wave state/normals map exists");
+				// The engine ocean runs the shipped csPhysicalWaves (EngineOceanSurf); bound per frame slot exactly as the ocean
+				// and the water effects bind it (frame f samples the parity frame f's step wrote, 1 - f).
+				ID3D12Resource? physical = name == "cPhysicalWavesMap0"
+					? (frame == 0 ? _oceanSurfState1 : _oceanSurfState0)
+					: (frame == 0 ? _oceanSurfNormal1 : _oceanSurfNormal0);
+				if (physical != null)
+				{
+					ShippedSrv(handle, physical);
+					return;
+				}
+				ReportInlandUnbound(name, "the engine ocean's csPhysicalWaves pass did not build in this run (see NF-OCEAN-SURF / RO-OCEAN-SURF)");
 				WriteNullTexture2DSrv(handle);
 				return;
 			case "cNoiseTex3D":
@@ -908,6 +977,9 @@ public sealed partial class Dx12Viewer
 			case "cCloudBoxDense" when _skyPass?.CloudBoxDenseTexture is { } dense:
 				WriteCubeSrv(handle, 0, dense, dense.Description.Format, (int)dense.Description.MipLevels);
 				return;
+			case "cMoonMap" when _skyMoonTexture != null:
+				ShippedSrv(handle, _skyMoonTexture);
+				return;
 			case "cSkyBoxNight" when _skyPass?.NightSkyBoxTexture is { } night:
 				WriteCubeSrv(handle, 0, night, night.Description.Format, (int)night.Description.MipLevels);
 				return;
@@ -920,7 +992,8 @@ public sealed partial class Dx12Viewer
 		{
 			"cScreenReflectMap" or "cScreenReflectNormalMap" => "the inland SSR passes (ScreenSpaceReflectTriStrip + posteffect_ssr) were not created",
 			"cSkyRenderTarget" => "the shipped sky cube (sky.fx SkyCubeMap) was not created",
-			"cSkyBoxNight" or "cCloudBoxDense" or "cCloudBoxSparse" => "the ambient preset's sky box (SkyBoxPath / CloudBoxDensePath / SkyBoxPathNight) did not resolve in the sky pass",
+			"cCloudBoxDense" => "<CloudBoxDensePath> is empty in every shipped ambient document (RO-SKY), so there is no file for the engine either (NOT PRESENT in game data); the shader weight saturate((cSkyCloudDensity - 0.5) * 2) is 0 while density <= 0.5",
+			"cSkyBoxNight" or "cCloudBoxSparse" => "the ambient preset's sky box (SkyBoxPath / CloudBoxDensePath / SkyBoxPathNight) did not resolve in the sky pass",
 			_ => "no viewer resource is wired to this name",
 		});
 		WriteNullTexture2DSrv(handle);
@@ -1018,21 +1091,28 @@ public sealed partial class Dx12Viewer
 			_commandList.ResourceBarrierTransition(cluster.Raster, ResourceStates.RenderTarget, ResourceStates.CopySource);
 			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.UnorderedAccess, ResourceStates.CopyDest);
 			_commandList.CopyResource(cluster.Flow, cluster.Raster);
-			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.CopyDest, ResourceStates.UnorderedAccess);
 			_commandList.ResourceBarrierTransition(cluster.Raster, ResourceStates.CopySource, ResourceStates.NonPixelShaderResource);
-			DispatchDilate(cluster, increment);
+			// sub_141e41340: ExpandFlow reads the cluster texture and writes "InlandWater_TempFlowTex" (functor 0x145202fc8),
+			// then Dilate reads TempFlowTex and writes the cluster texture (functor 0x145203000). Dilate returns on covered
+			// texels, so those keep the raster; the rim is dilated from the expanded map.
+			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.CopyDest, ResourceStates.NonPixelShaderResource);
+			DispatchFlowCompute(_inlandExpand!, cluster, source: cluster.Flow, destination: cluster.Temp, increment);
+			_commandList.ResourceBarrierTransition(cluster.Temp, ResourceStates.UnorderedAccess, ResourceStates.NonPixelShaderResource);
+			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
+			DispatchFlowCompute(_inlandDilate!, cluster, source: cluster.Temp, destination: cluster.Flow, increment);
+			_commandList.ResourceBarrierTransition(cluster.Temp, ResourceStates.NonPixelShaderResource, ResourceStates.UnorderedAccess);
 			_commandList.ResourceBarrierTransition(cluster.Flow, ResourceStates.UnorderedAccess, ResourceStates.PixelShaderResource | ResourceStates.NonPixelShaderResource);
 		}
-		Console.WriteLine($"shipped  inland: {_inlandClusters.Count} flow map(s) built on the GPU (vsClusterFlow/psClusterFlow, then one csDilateFlow; no csExpandFlow, as the dumped engine map shows)");
+		Console.WriteLine($"shipped  inland: {_inlandClusters.Count} flow map(s) built on the GPU (vsClusterFlow/psClusterFlow, then csExpandFlow -> TempFlowTex and csDilateFlow -> cluster texture, as sub_141e41340)");
 	}
 
-	private void DispatchDilate(InlandCluster cluster, uint increment)
+	private void DispatchFlowCompute(FlowCompute pass, InlandCluster cluster, ID3D12Resource source, ID3D12Resource destination, uint increment)
 	{
 		CpuDescriptorHandle start = _inlandHeap!.GetCPUDescriptorHandleForHeapStart();
 		GpuDescriptorHandle gpu = _inlandHeap.GetGPUDescriptorHandleForHeapStart();
-		_commandList.SetComputeRootSignature(_inlandDilateRoot);
-		_commandList.SetPipelineState(_inlandDilatePipeline!);
-		FxoTechnique technique = _inlandDilateTechnique!;
+		_commandList.SetComputeRootSignature(pass.Root);
+		_commandList.SetPipelineState(pass.Pipeline);
+		FxoTechnique technique = pass.Technique;
 		for (int p = 0; p < technique.Parameters.Count; p++)
 		{
 			FxoRootParameter parameter = technique.Parameters[p];
@@ -1044,24 +1124,24 @@ public sealed partial class Dx12Viewer
 					for (uint i = 0; i < range.Count; i++)
 					{
 						string kind = RangeClass(range.Type);
-						string? name = NameFor(_inlandDilateNames!, 0, kind, range.Space, range.BaseRegister + i);
+						string? name = NameFor(pass.Names, 0, kind, range.Space, range.BaseRegister + i);
 						CpuDescriptorHandle handle = Handle(start, increment, _inlandSlotCursor++);
 						if (name == "cExpandFlowSrc")
 						{
-							ShippedSrv(handle, cluster.Raster);
+							ShippedSrv(handle, source);
 						}
 						else if (name == "cExpandFlowDst")
 						{
-							_device.CreateUnorderedAccessView(cluster.Flow, null, new UnorderedAccessViewDescription { Format = Format.R8G8B8A8_UNorm, ViewDimension = UnorderedAccessViewDimension.Texture2D }, handle);
+							_device.CreateUnorderedAccessView(destination, null, new UnorderedAccessViewDescription { Format = Format.R8G8B8A8_UNorm, ViewDimension = UnorderedAccessViewDimension.Texture2D }, handle);
 						}
 						else if (kind == "uav")
 						{
-							ReportInlandUnbound(name ?? "(unnamed UAV)", "csDilateFlow names a UAV the viewer does not provide");
-							_device.CreateUnorderedAccessView(cluster.Flow, null, new UnorderedAccessViewDescription { Format = Format.R8G8B8A8_UNorm, ViewDimension = UnorderedAccessViewDimension.Texture2D }, handle);
+							ReportInlandUnbound(name ?? "(unnamed UAV)", $"{pass.Name} names a UAV the viewer does not provide");
+							_device.CreateUnorderedAccessView(destination, null, new UnorderedAccessViewDescription { Format = Format.R8G8B8A8_UNorm, ViewDimension = UnorderedAccessViewDimension.Texture2D }, handle);
 						}
 						else
 						{
-							ReportInlandUnbound(name ?? $"(unnamed {kind})", "csDilateFlow names a resource the viewer does not provide");
+							ReportInlandUnbound(name ?? $"(unnamed {kind})", $"{pass.Name} names a resource the viewer does not provide");
 							WriteNullTexture2DSrv(handle);
 						}
 					}
@@ -1134,12 +1214,20 @@ public sealed partial class Dx12Viewer
 	/// Draws after the ocean surface, as the engine orders it (frame 100367: ocean, then clear depth, then psRiver).
 	/// The scene target and the frame depth are bound by the caller.
 	/// </summary>
-	private void DrawShippedInland(float aspect, Matrix4x4 viewProjection, CpuDescriptorHandle rtv, CpuDescriptorHandle dsv)
+	/// <summary>
+	/// The inland heap's per-frame setup (tables, globals, frame constants) and the sky cube draw, once per frame. The
+	/// frame calls it before the engine ocean: the render graph hands <c>skyCubeMap</c> to the water passes as an input
+	/// (sub_141c398e0), so the cube must be drawn before any water samples it. It used to run inside the inland draw,
+	/// after the ocean, so the ocean sampled the previous frame's cube (an empty one on the first frame).
+	/// </summary>
+	private void PrepareShippedInlandFrame(float aspect, Matrix4x4 viewProjection)
 	{
-		if (!ShippedInlandActive || _inlandHeap == null)
+		// Gated on the heap only: an island without rivers/lakes still draws the sky cube the ocean samples.
+		if (_inlandHeap == null || _inlandPreparedSerial == _shippedFrameSerial)
 		{
 			return;
 		}
+		_inlandPreparedSerial = _shippedFrameSerial;
 		// A table copies the water pass's view at write time (RecreateSrv). A source the water pass replaces later - the scene
 		// colour copy is a 1x1 placeholder until its first frame-sized copy exists - would leave psRiver sampling the old
 		// resource, so the tables are rewritten whenever a recorded source no longer matches.
@@ -1170,6 +1258,23 @@ public sealed partial class Dx12Viewer
 		CheckInlandSlotSources();
 		_commandList.SetDescriptorHeaps(_inlandHeap);
 		RenderShippedSkyCube();
+	}
+
+	private long _inlandPreparedSerial = -1;
+
+	private void DrawShippedInland(float aspect, Matrix4x4 viewProjection, CpuDescriptorHandle rtv, CpuDescriptorHandle dsv)
+	{
+		if (!ShippedInlandActive || _inlandHeap == null)
+		{
+			return;
+		}
+		PrepareShippedInlandFrame(aspect, viewProjection);
+		if (_inlandObjects.Count == 0)
+		{
+			return;
+		}
+		// Frame preparation may have run before an intervening pass changed the command list's heap.
+		_commandList.SetDescriptorHeaps(_inlandHeap);
 		_commandList.OMSetRenderTargets(rtv, dsv);
 		_commandList.RSSetViewport(new Vortice.Mathematics.Viewport(0, 0, _width, _height));
 		_commandList.RSSetScissorRect(new Vortice.Mathematics.RectI(0, 0, _width, _height));
@@ -1177,38 +1282,48 @@ public sealed partial class Dx12Viewer
 		_commandList.IASetIndexBuffer(_inlandIndices!.GPUVirtualAddress, (uint)Math.Max(4, _inlandObjects.Sum(item => item.IndexCount) * 4), Format.R32_UInt);
 		int frame = _frameIndex;
 		int rivers = 0, lakes = 0;
-		for (int o = 0; o < _inlandObjects.Count; o++)
+		// sub_141e42910: one list per inland type, drawn in the technique table's order (.rdata 0x145208c10, sub_141e42270:
+		// lakes, then rivers), and inside a list the technique's PASS loop (sub_141cdd240 at 0x141e42ab9) is the outer loop:
+		// every object draws pass 0 before any object draws pass 1. For rivers that means all clear-depth draws, then all
+		// psRiver draws - a later river's clear-depth never erases an earlier river's depth (PROVEN, inland audit item 2).
+		if (_inlandLake != null)
 		{
-			InlandObject item = _inlandObjects[o];
-			if (item.VertexCount == 0)
+			_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
+			_commandList.SetGraphicsRootSignature(_inlandLake.Root);
+			_commandList.SetPipelineState(_inlandLake.Pipeline);
+			_commandList.OMSetStencilRef(_inlandLake.StencilRef);
+			for (int o = 0; o < _inlandObjects.Count; o++)
 			{
-				continue;
-			}
-			if (item.Lake)
-			{
-				if (_inlandLake == null || item.IndexCount == 0)
+				InlandObject item = _inlandObjects[o];
+				if (!item.Lake || item.VertexCount == 0 || item.IndexCount == 0)
 				{
 					continue;
 				}
-				_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
-				_commandList.SetGraphicsRootSignature(_inlandLake.Root);
-				_commandList.SetPipelineState(_inlandLake.Pipeline);
-				_commandList.OMSetStencilRef(_inlandLake.StencilRef);
 				BindInlandRoot(_inlandLake, frame, Math.Max(0, item.Cluster), o);
 				_commandList.DrawIndexedInstanced((uint)item.IndexCount, 1, (uint)item.FirstIndex, 0, 0);
 				lakes++;
-				continue;
 			}
-			_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleStrip);
-			foreach (InlandPass pass in new[] { _inlandClearDepth!, _inlandRiver! })
+		}
+		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleStrip);
+		foreach (InlandPass pass in new[] { _inlandClearDepth!, _inlandRiver! })
+		{
+			_commandList.SetGraphicsRootSignature(pass.Root);
+			_commandList.SetPipelineState(pass.Pipeline);
+			_commandList.OMSetStencilRef(pass.StencilRef);
+			for (int o = 0; o < _inlandObjects.Count; o++)
 			{
-				_commandList.SetGraphicsRootSignature(pass.Root);
-				_commandList.SetPipelineState(pass.Pipeline);
-				_commandList.OMSetStencilRef(pass.StencilRef);
+				InlandObject item = _inlandObjects[o];
+				if (item.Lake || item.VertexCount == 0)
+				{
+					continue;
+				}
 				BindInlandRoot(pass, frame, item.Cluster, o);
 				_commandList.DrawInstanced((uint)item.VertexCount, 1, (uint)item.FirstVertex, 0);
+				if (pass == _inlandRiver)
+				{
+					rivers++;
+				}
 			}
-			rivers++;
 		}
 		RestoreViewerRoot();
 		double now = _overlayClock.Elapsed.TotalSeconds;
@@ -1222,6 +1337,17 @@ public sealed partial class Dx12Viewer
 	private void WriteInlandWaterBlocks()
 	{
 		IReadOnlyDictionary<string, DxbcShader.ConstantBuffer> layout = _inlandBuffers!;
+		// Sky-cube-only heap (no river/lake on this island): no shader of this heap reflects cbOceanFFT/cbWater, so there is
+		// no consumer to write for. The ocean and terrain fill their own copies through their own layouts.
+		if (!layout.ContainsKey("cbOceanFFT") && !layout.ContainsKey("cbWater"))
+		{
+			if (!_inlandInfoReported)
+			{
+				_inlandInfoReported = true;
+				Console.WriteLine($"shipped  inland: no inland pass on this island - the heap's shaders ({string.Join(", ", layout.Keys.Order(StringComparer.Ordinal))}) read no cbOceanFFT/cbWater, so none is written");
+			}
+			return;
+		}
 		Span<byte> blocks = _inlandWaterBlocks!.Map<byte>(0, InlandWaterBlockBytes * FrameCount);
 		Span<byte> frameBlock = blocks.Slice(_frameIndex * InlandWaterBlockBytes, InlandWaterBlockBytes);
 		frameBlock.Clear();
@@ -1239,7 +1365,7 @@ public sealed partial class Dx12Viewer
 			{
 				Log.Omission("RO-WATER", "water.inland.infoorigin", $"shipped inland: the island's water-info block starts at ({p.MinX}, {p.MinZ}), but the shipped lookup is positionWS.xz * cWaterInfoCoord with no origin (functions_water.fxh:51), so the inland surfaces read it shifted by that origin");
 			}
-			Log.Omission("RO-WATER", "water.inland.causticsoffset", "shipped inland: cbWater.cWaterCausticsOffset and cbOceanFFT.cWaterInfoDebugMode are 0 - their writers are not traced");
+			Log.Omission("RO-WATER", "water.inland.causticsoffset", "shipped inland: cbOceanFFT.cWaterInfoDebugMode is 0, as in the engine: its only writer is a debug command (0x141c4d494 in the command handler 0x141c46150, int argument -> [[0x1462bc658]+0x44]); cbWater.cWaterCausticsOffset is the engine scroll of sub_141daaf70");
 		}
 	}
 
@@ -1306,10 +1432,12 @@ public sealed partial class Dx12Viewer
 			pass?.Pipeline.Dispose();
 			pass?.Root.Dispose();
 		}
-		_inlandDilatePipeline?.Dispose();
+		_inlandDilate?.Pipeline.Dispose();
+		_inlandExpand?.Pipeline.Dispose();
 		DisposeShippedSkyCube();
 		DisposeShippedInlandSsr();
-		_inlandDilateRoot?.Dispose();
+		_inlandDilate?.Root.Dispose();
+		_inlandExpand?.Root.Dispose();
 		_inlandHeap?.Dispose();
 		DisposeShippedWaterEffects();
 		_inlandRtvHeap?.Dispose();
@@ -1325,6 +1453,7 @@ public sealed partial class Dx12Viewer
 		{
 			cluster.Raster.Dispose();
 			cluster.Flow.Dispose();
+			cluster.Temp.Dispose();
 		}
 	}
 
@@ -1380,5 +1509,4 @@ public sealed partial class Dx12Viewer
 		}
 	}
 }
-
 

@@ -1,3 +1,4 @@
+using IslandEditor.Core.Games;
 namespace IslandEditor.Viewer;
 
 /// <summary>
@@ -34,35 +35,35 @@ namespace IslandEditor.Viewer;
 public sealed record EyeAdaptationSettings
 {
 	/// <summary><c>[engine+0x338]</c> = <c>0xc1400000</c>: low end of the log2-luminance window.</summary>
-	public float HistogramMin { get; init; } = -12f;
+	public float HistogramMin { get; init; } = EngineConstant.ImmediateFloat(0x141e8417f, "C78738030000", "EyeAdaptation.HistogramMin");
 
 	/// <summary><c>[engine+0x33c]</c> = <c>0x40800000</c>: high end; the shader receives max − min.</summary>
-	public float HistogramMax { get; init; } = 4f;
+	public float HistogramMax { get; init; } = EngineConstant.ImmediateFloat(0x141e84189, "C7873C030000", "EyeAdaptation.HistogramMax");
 
 	/// <summary><c>[engine+0x340]</c> = <c>0x3f000000</c>: fraction of samples dropped from the dark end.</summary>
-	public float HistogramFilterMin { get; init; } = 0.5f;
+	public float HistogramFilterMin { get; init; } = EngineConstant.ImmediateFloat(0x141e84193, "C78740030000", "EyeAdaptation.HistogramFilterMin");
 
 	/// <summary><c>[engine+0x344]</c> = <c>0x3f666666</c>: fraction of the rest that may contribute.</summary>
-	public float HistogramFilterMax { get; init; } = 0.9f;
+	public float HistogramFilterMax { get; init; } = EngineConstant.ImmediateFloat(0x141e8419d, "C78744030000", "EyeAdaptation.HistogramFilterMax");
 
 	/// <summary><c>[engine+0x348]</c> = <c>0x3f800000</c>: lower bound of the computed exposure.</summary>
-	public float MinExposure { get; init; } = 1f;
+	public float MinExposure { get; init; } = EngineConstant.ImmediateFloat(0x141e841a7, "C78748030000", "EyeAdaptation.MinExposure");
 
 	/// <summary><c>[engine+0x34c]</c> = <c>0x40066666</c>: upper bound of the computed exposure.</summary>
-	public float MaxExposure { get; init; } = 2.1f;
+	public float MaxExposure { get; init; } = EngineConstant.ImmediateFloat(0x141e841b1, "C7874C030000", "EyeAdaptation.MaxExposure");
 
 	/// <summary><c>[engine+0x350]</c> = byte <c>1</c>: the temporal blend is on.</summary>
-	public bool Progressive { get; init; } = true;
+	public bool Progressive { get; init; } = EngineConstant.Immediate(0x141e841bb, "C68750030000", 1, "EyeAdaptation.Progressive") is not (null or 0);
 
 	/// <summary><c>[engine+0x354]</c> = <c>0x3f800000</c>: blend speed when the exposure rises.</summary>
-	public float AdaptationSpeedUp { get; init; } = 1f;
+	public float AdaptationSpeedUp { get; init; } = EngineConstant.ImmediateFloat(0x141e841c2, "C78754030000", "EyeAdaptation.AdaptationSpeedUp");
 
 	/// <summary><c>[engine+0x358]</c> = <c>0x3f4ccccd</c>: blend speed when the exposure falls.</summary>
-	public float AdaptationSpeedDown { get; init; } = 0.8f;
+	public float AdaptationSpeedDown { get; init; } = EngineConstant.ImmediateFloat(0x141e841cc, "C78758030000", "EyeAdaptation.AdaptationSpeedDown");
 
 	/// <summary><c>[engine+0x33c] − [engine+0x338]</c>, the subtraction at <c>141ee8942</c>.</summary>
 	public float HistogramRange => HistogramMax - HistogramMin;
 
 	/// <summary>The shipped default set; every field traces to a constructor immediate above.</summary>
-	public static EyeAdaptationSettings Shipped { get; } = new();
+	public static EyeAdaptationSettings Shipped => new();
 }

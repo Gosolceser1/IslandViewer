@@ -389,12 +389,16 @@ public sealed partial class Dx12Viewer
 		bool diagnosticOff = ShippedDiag("nowetness");
 		if (bound && _waterPlane is { } plane)
 		{
+			// The bound texture is the session-wide grid (island block at local (0,0)) when the .a7tinfo places the island,
+			// so the lookup is the engine's: positionWS.xz * (1 / session size), origin 0 - the same cWaterInfoCoord the ocean,
+			// shipped terrain and inland passes upload. Only without a session grid is it the island block over its footprint.
+			bool session = plane.SessionWidth > 0f && plane.SessionHeight > 0f;
 			float spanX = plane.MaxX - plane.MinX;
 			float spanZ = plane.MaxZ - plane.MinZ;
-			_scattering[55] = spanX > 0f ? 1f / spanX : 0f;
-			_scattering[56] = spanZ > 0f ? 1f / spanZ : 0f;
-			_scattering[57] = plane.MinX;
-			_scattering[58] = plane.MinZ;
+			_scattering[55] = session ? plane.InfoReciprocal.X : spanX > 0f ? 1f / spanX : 0f;
+			_scattering[56] = session ? plane.InfoReciprocal.Y : spanZ > 0f ? 1f / spanZ : 0f;
+			_scattering[57] = session ? 0f : plane.MinX;
+			_scattering[58] = session ? 0f : plane.MinZ;
 			_scattering[59] = !diagnosticOff && _scattering[55] > 0f && _scattering[56] > 0f ? 1f : 0f;
 		}
 		else
@@ -427,6 +431,13 @@ public sealed partial class Dx12Viewer
 			Log.Omission("RO-TERRAIN", "terrain.wetness.data", _waterPlane == null
 				? "no water plane in this session (--no-water or a missing water ambient document), so cWaterInfoMap is not bound and the shoreline wetness term (terrain.fxh:1421-1460) does not run"
 				: "the island ships no WaterInfos grid (NF-WATER-INFOS), so cWaterInfoMap holds a 1x1 placeholder and the shoreline wetness term (terrain.fxh:1421-1460) does not run");
+		}
+		else if (ViewerSwitches.ShippedTerrain)
+		{
+			// The shipped psTerrain draws the terrain: its table binds cLargeWaveDisplacementMap / cSmallWaveDisplacementMapY
+			// (the water pass's views) and cbOceanFFT (cUVScale, cWaveTime) is written per frame by WriteTerrainWaterBlocks, so
+			// GetFFTWaveHeight (terrain.fxh:1435) runs with the live waves wherever the variant's SHADER_QUALITY compiles it.
+			Log.Info("terrain.wetness.displacement", "terrain  shoreline wetness: the shipped psTerrain runs the wave-streak displacement (terrain.fxh:1430-1436) on the bound ocean displacement maps and cbOceanFFT");
 		}
 		else
 		{
@@ -600,6 +611,54 @@ public sealed partial class Dx12Viewer
 	/// Uploads the tint atlas. A missing tint clears the descriptor; the shader's flag then skips
 	/// the tint multiply. No 1x1 neutral texel is fabricated.
 	/// </summary>
+	/// <summary>The island's <c>Terrain/TintsMap</c> as uploaded by <c>sub_141ddac20</c>: the whole-terrain tint texture.</summary>
+	private ID3D12Resource? _terrainTintMapTexture;
+
+	/// <summary>
+	/// <c>cTerrainTintTex</c> (constants.fxh:319, "a color texture across the whole terrain"): the island's TintsMap texture
+	/// (<c>sub_141ddac20</c>; INFERRED: its global-table writer is not traced). Only when the island ships no TintsMap the
+	/// streamed-page atlas stands in, reported once.
+	/// </summary>
+	private ID3D12Resource? GlobalTintTexture => _terrainTintMapTexture ?? _tintTexture;
+
+	/// <summary>The world extent <see cref="GlobalTintTexture"/> covers: the terrain grid for TintsMap, the atlas world otherwise.</summary>
+	private Vector2 GlobalTintWorld => _terrainTintMapTexture != null && _terrain != null
+		? new Vector2(_terrain.GridWorldX, _terrain.GridWorldZ)
+		: new Vector2(_terrain?.AtlasWorldX ?? 0f, _terrain?.AtlasWorldZ ?? 0f);
+
+	private void CreateTerrainTintMapTexture(TerrainMesh terrain)
+	{
+		_terrainTintMapTexture?.Dispose();
+		_terrainTintMapTexture = null;
+		if (terrain.Rasters?.TintsMap is not { } tintsMap)
+		{
+			Log.Omission(Placeholders.BoundCode, "terrain.tintsmap.placeholder", "cTerrainTintTex: the island ships no readable Terrain/TintsMap, so the streamed tint-page atlas stands in for the whole-terrain tint texture props and plants sample");
+			return;
+		}
+		ResourceDescription description = ResourceDescription.Texture2D(Format.R8G8B8A8_UNorm, (uint)tintsMap.Image.Width, (uint)tintsMap.Image.Height, 1, 1);
+		_terrainTintMapTexture = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None, description, ResourceStates.CopyDest, null);
+		_terrainTintMapTexture.Name = "cTerrainTintTex (Terrain/TintsMap)";
+		PlacedSubresourceFootPrint[] footprints = new PlacedSubresourceFootPrint[1];
+		uint[] rows = new uint[1];
+		ulong[] rowSizes = new ulong[1];
+		_device.GetCopyableFootprints(description, 0, 1, 0, footprints, rows, rowSizes, out ulong totalBytes);
+		ID3D12Resource upload = CreateTransferBuffer(totalBytes);
+		Span<byte> mapped = upload.Map<byte>(0, (int)totalBytes);
+		uint rowPitch = footprints[0].Footprint.RowPitch;
+		for (int y = 0; y < tintsMap.Image.Height; y++)
+		{
+			tintsMap.Image.Rgba.AsSpan(y * tintsMap.Image.Width * 4, tintsMap.Image.Width * 4).CopyTo(mapped.Slice((int)(y * rowPitch), tintsMap.Image.Width * 4));
+		}
+		upload.Unmap(0, null);
+		ID3D12Resource texture = _terrainTintMapTexture;
+		SubmitCopy(list =>
+		{
+			list.CopyTextureRegion(new TextureCopyLocation(texture, 0), 0, 0, 0, new TextureCopyLocation(upload, footprints[0]), null);
+			list.ResourceBarrierTransition(texture, ResourceStates.CopyDest, ResourceStates.AllShaderResource);
+		});
+		Console.WriteLine($"terrain  cTerrainTintTex = Terrain/TintsMap {tintsMap.Image.Width}x{tintsMap.Image.Height} over the {terrain.GridWorldX}x{terrain.GridWorldZ} WS terrain grid (sub_141ddac20); props and plants sample it, the terrain draw samples its node tint page");
+	}
+
 	private void CreateTintTexture(TintAtlas? tint)
 	{
 		CreateTintColorBuffer();
@@ -1277,7 +1336,7 @@ public sealed partial class Dx12Viewer
 	/// (141da64ce CMP byte [scene+0x1d8],0 / 141da64db MOV EAX,0x270f / 141da64e0 CMOVNZ EDX,EAX)
 	/// replaces settings+0x170 with 0x270f = 9999.
 	/// </summary>
-	private const int EngineBakeLimitBypass = 0x270f;
+	private static int EngineBakeLimitBypass => (int)(IslandEditor.Core.Games.EngineConstant.Immediate(0x141da64db, "B8", 4, "TerrainBakeLimitBypass") ?? 0);
 
 	/// <summary>
 	/// scene+0x1d8 (gTerrainScene = [0x1462bc670]): set by render message 0x9b

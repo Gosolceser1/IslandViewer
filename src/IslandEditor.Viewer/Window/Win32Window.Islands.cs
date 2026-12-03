@@ -12,11 +12,20 @@ public static partial class Win32Window
 	/// <summary>The island this viewer opened (title and status bar).</summary>
 	public static string CurrentIsland => _currentIsland;
 
-	/// <summary>The shipped group of <see cref="CurrentIsland"/> (<c>dlc03/colony03</c>, <c>data/campaign/chapter03</c>), or empty.</summary>
+	/// <summary>The engine group of <see cref="CurrentIsland"/> (<c>Moderate · Large · Normal;Starter</c>, <c>Colony01 · template campaign_chapter03_colony01.a7t</c>), or empty.</summary>
 	public static string CurrentIslandGroup => _currentIslandGroup;
 
 	/// <summary>The shipped <c>.a7tinfo</c> role label of <see cref="CurrentIsland"/> (e.g. <c>Campaign_SA_IzabelBurntIsland</c>), or empty.</summary>
 	public static string CurrentIslandRole => _currentIslandRole;
+
+	/// <summary>
+	/// Title / status-bar tag: the engine group, plus the region only when the group does not already start with it
+	/// (pool and template groups carry the region first).
+	/// </summary>
+	public static string IslandTag =>
+		_currentIslandRegion.Length > 0 && !_currentIslandGroup.StartsWith(_currentIslandRegion, StringComparison.Ordinal)
+			? string.Join(" · ", new[] { _currentIslandGroup, _currentIslandRegion }.Where(part => part.Length > 0))
+			: _currentIslandGroup;
 
 	/// <summary>The shipped region key of <see cref="CurrentIsland"/> (<c>Arctic</c>, <c>Enbesa</c>, ...), or empty.</summary>
 	public static string CurrentIslandRegion => _currentIslandRegion;
@@ -28,13 +37,13 @@ public static partial class Win32Window
 		_islands = entries.Where(e => !e.InfoPath.Contains("/_benchmark/", StringComparison.OrdinalIgnoreCase)).ToArray();
 		_currentIsland = current;
 		IslandEditor.Sequence.IslandCatalog.Entry? chosen = entries.FirstOrDefault(entry => string.Equals(entry.Name, current, StringComparison.OrdinalIgnoreCase));
-		_currentIslandGroup = chosen is { } ? IslandEditor.Sequence.IslandCatalog.GroupOf(chosen) : "";
+		_currentIslandGroup = chosen is { } ? IslandRoleIndex.Group(chosen) : "";
 		_currentIslandRole = chosen is { } ? IslandRoleIndex.Text(chosen) : "";
 		_currentIslandRegion = chosen is { } ? IslandRoleIndex.Region(chosen) : "";
 	}
 
-	/// <summary>The shipped data folder and session that group an island (the same rule the picker uses).</summary>
-	private static string IslandGroup(IslandEditor.Sequence.IslandCatalog.Entry entry) => IslandEditor.Sequence.IslandCatalog.GroupOf(entry);
+	/// <summary>The engine's group of an island (region · size class · type, or region · template), the same as the picker.</summary>
+	private static string IslandGroup(IslandEditor.Sequence.IslandCatalog.Entry entry) => IslandRoleIndex.Group(entry);
 
 	/// <summary>
 	/// File &gt; Open Island: every shipped island, grouped by its data folder; a group with more than
@@ -77,6 +86,54 @@ public static partial class Win32Window
 		return root;
 	}
 
+	/// <summary>
+	/// File &gt; Island versions: the shipped files the <c>RandomIsland</c> assets link to the open island through
+	/// <c>IslandBaseName</c> (base and river versions), each with its own <c>AllowedGameType</c> / <c>IslandDifficulty</c>.
+	/// Picking one opens it in place. An island no asset links (every campaign island) shows why the list is empty.
+	/// </summary>
+	private static (nint Menu, int Count) BuildVersionMenu()
+	{
+		nint root = CreatePopupMenu();
+		IslandEditor.Sequence.IslandCatalog.Entry? current = _islands.FirstOrDefault(entry => string.Equals(entry.Name, _currentIsland, StringComparison.OrdinalIgnoreCase));
+		IReadOnlyList<SessionDayTime.IslandVersion> versions = current is { } ? IslandRoleIndex.Versions(current) : [];
+		if (versions.Count == 0)
+		{
+			AppendMenuW(root, MfString | MfGrayed, 0, current == null
+				? "(no island open)"
+				: "(no RandomIsland asset links this island to another file - one shipped version)");
+			return (root, 0);
+		}
+		foreach (SessionDayTime.IslandVersion version in versions)
+		{
+			int index = -1;
+			for (int i = 0; i < _islands.Count; i++)
+			{
+				if (string.Equals(_islands[i].ContainerPath.Replace('\\', '/'), version.Path, StringComparison.OrdinalIgnoreCase))
+				{
+					index = i;
+					break;
+				}
+			}
+			string text = $"{version.AssetName}   ({version.Path[(version.Path.LastIndexOf('/') + 1)..]})";
+			if (version.BaseName is { } baseName && !string.Equals(baseName, version.AssetName, StringComparison.OrdinalIgnoreCase))
+			{
+				text += $"   [version of {baseName}]";
+			}
+			if (version.AllowedGameType is { } gameType)
+			{
+				text += $"   [AllowedGameType {gameType}]";
+			}
+			if (version.Difficulty is { } difficulty)
+			{
+				text += $"   [IslandDifficulty {difficulty}]";
+			}
+			bool open = current != null && index >= 0 && ReferenceEquals(_islands[index], current);
+			AppendMenuW(root, index < 0 ? MfString | MfGrayed : MfString | (open ? MfChecked : 0), index < 0 ? 0 : IdIslandBase + index,
+				index < 0 ? text + "   (no .a7minfo record in the index)" : text);
+		}
+		return (root, versions.Count);
+	}
+
 	private static void AppendIsland(nint menu, IslandEditor.Sequence.IslandCatalog.Entry entry, int index)
 	{
 		bool current = string.Equals(entry.Name, _currentIsland, StringComparison.OrdinalIgnoreCase);
@@ -91,13 +148,19 @@ public static partial class Win32Window
 		{
 			text += $"   [{role}]";
 		}
+		int versions = IslandRoleIndex.Versions(entry).Count;
+		if (versions > 1)
+		{
+			text += $"   [{versions} versions]";
+		}
 		AppendMenuW(menu, MfString | (current ? MfChecked : 0), IdIslandBase + index, text);
 	}
 
 	/// <summary>
-	/// Opens another island by starting a fresh viewer with the same options and closing this one. A new
-	/// process gives the new island a clean D3D12 device: tearing the scene down in place is exactly the
-	/// resource-lifetime work that caused a GPU driver reset on resize (2026-11-07).
+	/// Opens another island in place: the island is recorded as pending and the render loop is ended with WM_QUIT (the
+	/// window is kept). The caller (Program) resolves it on the same archives and ViewerApp runs it in the same window
+	/// with a new Dx12Viewer, whose new device gives the island a clean D3D12 state - the reason the old code started a
+	/// new process (driver reset on in-place teardown, 2026-11-07) - without restarting the app.
 	/// </summary>
 	private static void OpenIsland(int index)
 	{
@@ -107,40 +170,43 @@ public static partial class Win32Window
 			Console.WriteLine($"island   {entry.Name} is already open");
 			return;
 		}
-		string[] argv = Environment.GetCommandLineArgs();
-		string host = Environment.ProcessPath ?? argv[0];
-		var psi = new System.Diagnostics.ProcessStartInfo(host) { UseShellExecute = false };
-		if (Path.GetFileNameWithoutExtension(host).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-		{
-			psi.ArgumentList.Add(argv[0]); // the viewer .dll
-		}
-		bool replaced = false;
-		for (int i = 1; i < argv.Length; i++)
-		{
-			if (argv[i].Equals("--island", StringComparison.OrdinalIgnoreCase) && i + 1 < argv.Length)
-			{
-				psi.ArgumentList.Add("--island");
-				psi.ArgumentList.Add(entry.Name);
-				i++;
-				replaced = true;
-				continue;
-			}
-			psi.ArgumentList.Add(argv[i]);
-		}
-		if (!replaced)
-		{
-			psi.ArgumentList.Add("--island");
-			psi.ArgumentList.Add(entry.Name);
-		}
-		try
-		{
-			System.Diagnostics.Process.Start(psi);
-			Console.WriteLine($"island   opening {entry.Name} ({entry.MapSizeX}x{entry.MapSizeY} WS, {entry.InfoPath}) in a new viewer; this one closes");
-			PostMessage(_hwnd, WmClose, nint.Zero, nint.Zero); // after this command returns
-		}
-		catch (Exception exc) when (exc is System.ComponentModel.Win32Exception or InvalidOperationException)
-		{
-			Console.WriteLine($"NOT FOUND  could not start a viewer for {entry.Name}: {exc.Message}");
-		}
+		_pendingIsland = entry.Name;
+		Console.WriteLine($"island   opening {entry.Name} ({entry.MapSizeX}x{entry.MapSizeY} WS, {entry.InfoPath}) in place; this island's renderer closes");
+		PostQuitMessage(0);
 	}
+
+	private static string? _pendingIsland;
+
+	/// <summary>
+	/// Options &gt; Island stage: sets the stage and reopens the current island in this window, so the placements
+	/// resolve again with the new stage (IslandAssetIndex.Resolve reads IslandStage.Current).
+	/// </summary>
+	private static void SetIslandStage(IslandEditor.Sequence.IslandStageKind kind)
+	{
+		if (kind == IslandEditor.Sequence.IslandStage.Current)
+		{
+			return;
+		}
+		IslandEditor.Sequence.IslandStage.Current = kind;
+		RefreshMenuChecks();
+		if (string.IsNullOrEmpty(_currentIsland))
+		{
+			Console.WriteLine($"island   stage '{IslandEditor.Sequence.IslandStage.CurrentLabel}' set; it applies to the next island opened");
+			return;
+		}
+		_pendingIsland = _currentIsland;
+		Console.WriteLine($"island   stage '{IslandEditor.Sequence.IslandStage.CurrentLabel}': reopening {_currentIsland} in place");
+		PostQuitMessage(0);
+	}
+
+	/// <summary>The island File > Open Island asked for (consumed once), or null when the window was closed instead.</summary>
+	public static string? TakePendingIsland()
+	{
+		string? next = _pendingIsland;
+		_pendingIsland = null;
+		return next;
+	}
+
+	/// <summary>True while a switch is pending: ViewerApp keeps the window for the next island instead of destroying it.</summary>
+	public static bool SwitchPending => _pendingIsland != null;
 }

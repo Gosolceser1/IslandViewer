@@ -39,8 +39,12 @@ namespace IslandEditor.Viewer.Passes;
 /// </summary>
 internal sealed class ReflectionPass : IDisposable
 {
-	/// <summary>The engine's mip count for the colour and temp maps (<c>0x141ec3d44</c>).</summary>
-	public const int MipCount = 3;
+	/// <summary>
+	/// The engine's mip count for the colour and temp maps, read from Anno1800.exe: the imm32 of
+	/// <c>mov dword [rsp+0x50], imm32</c> at <c>0x141ec3d44</c> in sub_141ec3b70 (the RT_REFLECTION_MAP_COLOR descriptor).
+	/// 0 when it cannot be read; the targets are then not created.
+	/// </summary>
+	public static int MipCount => (int)(IslandEditor.Core.Games.EngineConstant.Immediate(0x141ec3d44, "C7442450", 4, "ReflectionMipCount") ?? 0);
 
 	/// <summary>
 	/// The reflection depth target's DSV format. This target is <b>its own</b> depth buffer, not the
@@ -68,7 +72,7 @@ internal sealed class ReflectionPass : IDisposable
 	private readonly ID3D12Resource _quad;
 	private readonly int _constantsParameter = -1;
 	private readonly int _tableParameter = -1;
-	private readonly CpuDescriptorHandle[] _rtvHeapRtv = new CpuDescriptorHandle[3];
+	private CpuDescriptorHandle[] _rtvHeapRtv = [];
 	private readonly ID3D12PipelineState? _blurPipeline;
 	private ID3D12Resource? _color;
 	private ID3D12Resource? _depth;
@@ -132,6 +136,12 @@ internal sealed class ReflectionPass : IDisposable
 	/// <summary>The depth map (<c>RT_REFLECTION_MAP_DEPTH</c>), read as R32_Float by the water.</summary>
 	public ID3D12Resource? Depth => _depth;
 
+	/// <summary>The colour map's mip-0 render target view (the terrain render).</summary>
+	public CpuDescriptorHandle ColorRtv => _rtvHeapRtv[0];
+
+	/// <summary>The reflection depth map's DSV.</summary>
+	public CpuDescriptorHandle DepthDsv => _dsvHeap!.GetCPUDescriptorHandleForHeapStart();
+
 	public bool Ready => _color != null && _depth != null && _temp != null && _blurPipeline != null;
 
 	public int Width { get; private set; }
@@ -148,6 +158,11 @@ internal sealed class ReflectionPass : IDisposable
 		// A minimized window reports a 1x1 (or 2x2) client area; a 3-mip target cannot exist there
 		// (d3d12:722). Keep the previous targets until the window has a size that can carry the
 		// engine's 3 mips; the next resize recreates them.
+		if (MipCount <= 0)
+		{
+			Console.WriteLine("reflection targets: not created - the mip count could not be read from Anno1800.exe (NF-ENGINE-CONSTANT ReflectionMipCount)");
+			return;
+		}
 		if (width < MipCount || height < MipCount)
 		{
 			Console.WriteLine($"reflection targets: skipped {width}x{height}; the engine target has {MipCount} mips, so a window smaller than {MipCount}x{MipCount} keeps the previous reflection targets");
@@ -162,7 +177,7 @@ internal sealed class ReflectionPass : IDisposable
 			new HeapProperties(HeapType.Default),
 			HeapFlags.None,
 			// Creation 0x141ec3d44: mip count 3; format id 0x1b = RGBA16F (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.6)).
-			ResourceDescription.Texture2D(Format.R16G16B16A16_Float, w, h, 1, MipCount, 1, 0, ResourceFlags.AllowRenderTarget),
+			ResourceDescription.Texture2D(Format.R16G16B16A16_Float, w, h, 1, (ushort)MipCount, 1, 0, ResourceFlags.AllowRenderTarget),
 			ResourceStates.PixelShaderResource,
 			new ClearValue(Format.R16G16B16A16_Float, Empty));
 		// R32_Typeless so the D32_Float DSV and the R32_Float SRV share one allocation (the same pair
@@ -177,7 +192,7 @@ internal sealed class ReflectionPass : IDisposable
 		_temp = _device.CreateCommittedResource(
 			new HeapProperties(HeapType.Default),
 			HeapFlags.None,
-			ResourceDescription.Texture2D(Format.R16G16B16A16_Float, w, h, 1, MipCount, 1, 0, ResourceFlags.AllowRenderTarget),
+			ResourceDescription.Texture2D(Format.R16G16B16A16_Float, w, h, 1, (ushort)MipCount, 1, 0, ResourceFlags.AllowRenderTarget),
 			ResourceStates.PixelShaderResource,
 			new ClearValue(Format.R16G16B16A16_Float, Empty));
 		_colorState = ResourceStates.PixelShaderResource;
@@ -185,10 +200,14 @@ internal sealed class ReflectionPass : IDisposable
 		_depthState = ResourceStates.DepthWrite;
 
 		// Views: colour mip 0 (the terrain render), temp mips 1 and 2 (the two blur draws), one DSV.
-		_rtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, 3, DescriptorHeapFlags.None);
+		_rtvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.RenderTargetView, (uint)MipCount, DescriptorHeapFlags.None);
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
+		if (_rtvHeapRtv.Length != MipCount)
+		{
+			_rtvHeapRtv = new CpuDescriptorHandle[MipCount];
+		}
 		_rtvHeapRtv[0] = _rtvHeap.GetCPUDescriptorHandleForHeapStart();
-		for (int i = 1; i < 3; i++)
+		for (int i = 1; i < MipCount; i++)
 		{
 			_rtvHeapRtv[i] = _rtvHeapRtv[0];
 			_rtvHeapRtv[i].Ptr += (nuint)(increment * (uint)i);
@@ -205,7 +224,9 @@ internal sealed class ReflectionPass : IDisposable
 			{
 				Format = Format.R16G16B16A16_Float,
 				ViewDimension = RenderTargetViewDimension.Texture2D,
-				Texture2D = new Texture2DRenderTargetView { MipSlice = (uint)mip },
+				// sub_141dac940 (PROVEN): both blur draws render into RT_REFLECTION_MAP_TEMP subresource 0, top-left
+				// (W>>mip, H>>mip) viewport, not into temp mips 1/2.
+				Texture2D = new Texture2DRenderTargetView { MipSlice = 0 },
 			}, _rtvHeapRtv[mip]);
 		}
 		_dsvHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.DepthStencilView, 1, DescriptorHeapFlags.None);
@@ -215,7 +236,7 @@ internal sealed class ReflectionPass : IDisposable
 			ViewDimension = DepthStencilViewDimension.Texture2D,
 		}, _dsvHeap.GetCPUDescriptorHandleForHeapStart());
 		Console.WriteLine(
-			$"reflection targets: RT_REFLECTION_MAP_COLOR {w}x{h} RGBA16F {MipCount} mip(s) (x{ColorMiB(w, h):0.#} MiB), RT_REFLECTION_MAP_DEPTH {w}x{h} D32 (R32_Typeless: D32_Float DSV + R32_Float SRV; engine D32S8_TYPELESS, no stencil is read) (x{(double)w * h * 4 / (1024 * 1024):0.#} MiB), RT_REFLECTION_MAP_TEMP {w}x{h} RGBA16F {MipCount} mip(s) (x{ColorMiB(w, h):0.#} MiB); total {2 * ColorMiB(w, h) + ((double)w * h * 4 / (1024 * 1024)):0.#} MiB at the back-buffer size (0x141ec3d44/0x141ec3d73/0x141ec3ef6)");
+			$"reflection targets: RT_REFLECTION_MAP_COLOR {w}x{h} RGBA16F {MipCount} mip(s) (x{ColorMiB(w, h):0.#} MiB), RT_REFLECTION_MAP_DEPTH {w}x{h} D32 (R32_Typeless: D32_Float DSV + R32_Float SRV; engine D32S8_TYPELESS, no stencil is read) (x{(double)w * h * 4 / (1024 * 1024):0.#} MiB), RT_REFLECTION_MAP_TEMP {w}x{h} RGBA16F {MipCount} mip(s) (x{ColorMiB(w, h):0.#} MiB); total {2 * ColorMiB(w, h) + ((double)w * h * 4 / (1024 * 1024)):0.#} MiB at this size (back buffer x settings+0xf0; 0x141ec3d44/0x141ec3d73/0x141ec3ef6)");
 	}
 
 	private static double ColorMiB(uint width, uint height)
@@ -309,8 +330,9 @@ internal sealed class ReflectionPass : IDisposable
 				0,
 				0,
 				0,
-				new TextureCopyLocation(_temp!, (uint)mip),
-				null);
+				// sub_141dac940: the copy source is TEMP subresource 0, the region the draw covered.
+				new TextureCopyLocation(_temp!, 0),
+				new Box(0, 0, 0, mipWidth, mipHeight, 1));
 			Transition(commandList, _color!, ref _colorState, ResourceStates.PixelShaderResource);
 			Transition(commandList, _temp!, ref _tempState, ResourceStates.RenderTarget);
 		}

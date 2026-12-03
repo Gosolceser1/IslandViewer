@@ -57,7 +57,11 @@ public sealed class LowPolyData
 	/// <summary>The shipped record stride; the same 0x14 <c>CLowPolyData::Add</c> writes (<c>0x141cd989e</c>).</summary>
 	public const int VertexStride = 0x14;
 
-	/// <summary><c>0x14550de04</c>'s companion: the byte record is a unorm16 pair, so the divisor is 0xffff.</summary>
+	/// <summary>
+	/// The u16 UV divisor. INFERRED, not read from the exe: the record is a unorm16 pair (0xffff) and the decode matches
+	/// the <c>.rdm</c> UVs above. <c>0x14550de04</c> (cited before) holds 127.0 in Anno1800.exe - the writer's byte divisor,
+	/// not this one; the instruction that divides the UV words is not traced.
+	/// </summary>
 	public const float UvUnorm = 65535f;
 
 	public required string SourcePath { get; init; }

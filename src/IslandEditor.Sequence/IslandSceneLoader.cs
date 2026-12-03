@@ -137,11 +137,38 @@ public static class IslandSceneLoader
 				break;
 			}
 		}
+		ReadAllMapImages(source, pageFolder);
 		return new IslandMapImages(
 			Find(IslandPreviewAssets.ActiveMapImagePng),
 			Find(IslandPreviewAssets.GameMapImageDds),
 			Find(IslandPreviewAssets.MapImageDds),
 			mapPng);
+	}
+
+	/// <summary>
+	/// Anno 1800: reads every map image the island ships in full (<c>mapimage</c>, <c>gamemapimage</c>, <c>activemapimage</c>, each
+	/// <c>.png</c> and <c>_N.dds</c>) and parses its header. The game builds only <c>&lt;bundle&gt;/_gamedata/&lt;name&gt;/gamemapimage.png</c>
+	/// (<c>sub_141177b00</c>, called by the UI code <c>sub_142696c10</c> / <c>sub_14274e1d0</c> / <c>sub_1427ea7c0</c>) for the island's
+	/// UI image; the exe names neither <c>mapimage</c> nor <c>activemapimage</c>, so those are editor output no game code reads.
+	/// </summary>
+	private static void ReadAllMapImages(IGameDataSource source, string pageFolder)
+	{
+		foreach (string path in source.Paths.Where(path => path.StartsWith(pageFolder, StringComparison.OrdinalIgnoreCase)
+			&& path.IndexOf('/', pageFolder.Length) < 0
+			&& path[pageFolder.Length..].Contains("mapimage", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.OrdinalIgnoreCase))
+		{
+			byte[] bytes = source.Read(path);
+			string file = path[pageFolder.Length..];
+			string header = bytes.Length >= 24 && bytes[0] == 0x89 && bytes[1] == (byte)'P'
+				? $"PNG {System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(16))}x{System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(20))}"
+				: bytes.Length >= 32 && bytes[0] == (byte)'D' && bytes[1] == (byte)'D' && bytes[2] == (byte)'S'
+					? $"DDS {BitConverter.ToInt32(bytes, 16)}x{BitConverter.ToInt32(bytes, 12)}, {Math.Max(1, BitConverter.ToInt32(bytes, 28))} mip(s)"
+					: "unrecognised header";
+			string use = file.StartsWith("gamemapimage", StringComparison.OrdinalIgnoreCase)
+				? "the game's UI island image (sub_141177b00)"
+				: "editor output; no game code names it";
+			Console.WriteLine($"mapimages  {file}: {bytes.Length:N0} B read in full, {header} - {use}");
+		}
 	}
 
 	/// <summary>
@@ -427,32 +454,31 @@ public static class IslandSceneLoader
 		List<string> meshUnresolved = new();
 		PropDocumentCensus census = new();
 		// A prop document names every resource it uses as a leaf, and the same engine default texture
-		// appears in hundreds of materials. ResolvePath's suffix fallback scans every path in the
-		// install, so without this memo a 117 island (whose .cfg documents now decode) paid that scan
-		// once per leaf and the stage ran for minutes instead of seconds. The lookup is pure given
-		// (value, region), so the memo cannot change which path wins.
+		// appears in hundreds of materials; the memo keeps one lookup per path.
 		Dictionary<string, string?> resolvedPaths = new(StringComparer.OrdinalIgnoreCase);
-		Dictionary<string, string?> mipStems = new(StringComparer.OrdinalIgnoreCase);
+		ResolveStats.Reset();
 
-		void Add(string value, string? region, bool fromMesh = false)
+		void Add(string value, bool fromMesh = false)
 		{
 			value = value.Replace('\\', '/').Trim();
 			if (!value.StartsWith("data/", StringComparison.OrdinalIgnoreCase))
 			{
 				return;
 			}
-			if (value.EndsWith(".psd", StringComparison.OrdinalIgnoreCase))
+			// Every authoring texture name (.psd / .png / .tga) ships as <stem>_N.dds - the engine texture resolver's rule
+			// (EngineTextureResolver, 0x141ebca50) - so none of them is looked up by its literal name.
+			if (value.EndsWith(".psd", StringComparison.OrdinalIgnoreCase) || value.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || value.EndsWith(".tga", StringComparison.OrdinalIgnoreCase))
 			{
-				if (AddMipChainResolved(source, value[..^4], region, files, seen, mipStems) == 0 && seen.Add(value))
+				if (AddMipChain(source, value[..^4], files, seen) == 0 && seen.Add(value))
 				{
 					(fromMesh ? meshUnresolved : unresolved).Add(value);
 				}
 				return;
 			}
-			string key = region + "|" + value;
+			string key = value;
 			if (!resolvedPaths.TryGetValue(key, out string? resolved))
 			{
-				resolved = ResolvePath(source, value, region);
+				resolved = ResolvePath(source, value);
 				// Anno 117 names the authoring .fbx; the cooked mesh is the same-stem sibling .rdm
 				// (LodSibling, measured 481/481 over the shipped archive). Resolving it here keeps this
 				// audit and the renderer on the same rule: the .fbx is not a missing reference when its
@@ -462,7 +488,7 @@ public static class IslandSceneLoader
 					string? sibling = LodSibling.Resolve(source, value);
 					if (string.Equals(sibling, value, StringComparison.OrdinalIgnoreCase))
 					{
-						sibling = ResolvePath(source, value[..^4] + ".rdm", region);
+						sibling = ResolvePath(source, value[..^4] + ".rdm");
 					}
 					resolved = sibling != null && !string.Equals(sibling, value, StringComparison.OrdinalIgnoreCase) ? sibling : null;
 				}
@@ -477,7 +503,7 @@ public static class IslandSceneLoader
 					{
 						foreach (string embedded in EmbeddedPaths(source.Read(resolved)))
 						{
-							Add(embedded, region, fromMesh: true);
+							Add(embedded, fromMesh: true);
 						}
 					}
 				}
@@ -485,7 +511,7 @@ public static class IslandSceneLoader
 			}
 			if (value.EndsWith(".dds", StringComparison.OrdinalIgnoreCase) || IsImage(value))
 			{
-				if (AddMipChainResolved(source, value[..^4], region, files, seen, mipStems) == 0 && seen.Add(value))
+				if (AddMipChain(source, value[..^4], files, seen) == 0 && seen.Add(value))
 				{
 					(fromMesh ? meshUnresolved : unresolved).Add(value);
 				}
@@ -497,11 +523,11 @@ public static class IslandSceneLoader
 			}
 		}
 
-		void AddFrom(string text, string? region)
+		void AddFrom(string text)
 		{
 			foreach (Match match in Regex.Matches(text, ">([^<>]+)<", RegexOptions.CultureInvariant))
 			{
-				Add(match.Groups[1].Value, region);
+				Add(match.Groups[1].Value);
 			}
 		}
 
@@ -517,7 +543,6 @@ public static class IslandSceneLoader
 				continue;
 			}
 
-			string? region = RegionOf(path);
 			List<string> descriptors = [path];
 			if (path.EndsWith(".brp", StringComparison.OrdinalIgnoreCase))
 			{
@@ -545,7 +570,7 @@ public static class IslandSceneLoader
 					// Both installs' prop descriptors: Anno 1800 <stem>.prp, Anno 117 <stem>.cfg. Every
 					// resource the document names is a leaf value in the same pseudo-XML grammar.
 					census.Xml(descriptor);
-					AddFrom(ObjectConfigFormat.DecodeXmlText(bytes), region);
+					AddFrom(ObjectConfigFormat.DecodeXmlText(bytes));
 					continue;
 				}
 				if (container == ObjectConfigContainer.Unknown)
@@ -585,13 +610,14 @@ public static class IslandSceneLoader
 						string? value = Decode(attribute.Content.ToArray());
 						if (value != null)
 						{
-							Add(value, region);
+							Add(value);
 						}
 					}
 				}
 			}
 		}
 		census.Report(files, unresolved);
+		Console.WriteLine(ResolveStats.Report());
 		if (meshUnresolved.Count > 0)
 		{
 			Console.WriteLine($"RenderOmission  props    {meshUnresolved.Count:N0} path(s) embedded in .rdm meshes do not ship "
@@ -624,107 +650,48 @@ public static class IslandSceneLoader
 		return paths;
 	}
 
-	/// <summary>
-	/// The content region a document lives in (<c>dlc01</c>, <c>eoy21</c>, …), or <c>null</c> when it
-	/// sits directly under <c>data/graphics</c>. Authoring props use region-less paths; the shipped
-	/// files carry the region prefix, so this is the first candidate to try.
-	/// </summary>
-	private static string? RegionOf(string path)
-	{
-		string[] parts = path.Split('/');
-		if (parts.Length > 2 && parts[0].Equals("data", StringComparison.OrdinalIgnoreCase)
-			&& (parts[2].Equals("graphics", StringComparison.OrdinalIgnoreCase)
-				|| parts[2].Equals("config", StringComparison.OrdinalIgnoreCase)
-				|| parts[2].Equals("shaders", StringComparison.OrdinalIgnoreCase)
-				|| parts[2].Equals("sessions", StringComparison.OrdinalIgnoreCase)))
-		{
-			return parts[1];
-		}
-		return null;
-	}
-
-	/// <summary>Exact path, then the same path under the document's region, then any suffix match.</summary>
-	private static string? ResolvePath(IGameDataSource source, string value, string? region)
+	/// <summary>Exact lookup of the named path in the engine index; nothing else.</summary>
+	/// <remarks>
+	/// Step 4 (2026-11-30): the former regional-prefix and suffix-match fallbacks were viewer rules. Measured on
+	/// moderate_3rdparty06_01 (1800: exact 87, regional 0, suffix 0, missing 4) and celtic_island_3rdparty_trader_01
+	/// (117: exact 30, regional 0, suffix 0, missing 47) neither ever fired, and no DLC mount / search-root table
+	/// was found in Anno1800.exe, so both were removed. Misses are counted in <see cref="ResolveStats"/> and listed
+	/// as unresolved by the caller.
+	/// </remarks>
+	private static string? ResolvePath(IGameDataSource source, string value)
 	{
 		if (source.TryFind(value, out _))
 		{
+			ResolveStats.Exact++;
+			IslandEditor.Core.Logging.Log.Trace("data", "resolve", "ok", value, caller: "IslandSceneLoader.ResolvePath");
 			return value;
 		}
-		if (region != null)
-		{
-			string regional = "data/" + region + "/" + value["data/".Length..];
-			if (source.TryFind(regional, out _))
-			{
-				return regional;
-			}
-		}
-		string suffix = value["data".Length..];
-		foreach (string path in source.Paths)
-		{
-			if (path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && source.TryFind(path, out _))
-			{
-				return path;
-			}
-		}
+		ResolveStats.Missing++;
+		IslandEditor.Core.Logging.Log.Trace("data", "resolve", "MISS", value, detail: "not in the engine index (exact lookup)", caller: "IslandSceneLoader.ResolvePath");
 		return null;
 	}
 
-	private static int AddMipChainResolved(IGameDataSource source, string stem, string? region, List<string> files, HashSet<string> seen, Dictionary<string, string?>? cachedCandidates = null)
+	/// <summary>Counts of <see cref="ResolvePath"/> answers for the last scene.</summary>
+	internal static class ResolveStats
 	{
-		int count = AddMipChain(source, stem, files, seen);
-		if (count > 0)
-		{
-			return count;
-		}
-		if (region != null)
-		{
-			string regional = "data/" + region + "/" + stem["data/".Length..];
-			count = AddMipChain(source, regional, files, seen);
-			if (count > 0)
-			{
-				return count;
-			}
-		}
-		// A texture may ship under a different folder than the config names. The viewer's material
-		// resolver (PropModels ResolveTexture) accepts only a *unique* basename, so the scene loader
-		// applies the same rule; a basename with several shipped copies stays unresolved in both
-		// places instead of the audit claiming a file the renderer does not bind.
-		string fileName = Path.GetFileName(stem) + "_0.dds";
-		string key = region + "|" + fileName;
-		string? candidate;
-		if (cachedCandidates != null && cachedCandidates.TryGetValue(key, out string? cached))
-		{
-			candidate = cached;
-		}
-		else
-		{
-			List<string> candidates = source.Paths
-				.Where(path => string.Equals(Path.GetFileName(path), fileName, StringComparison.OrdinalIgnoreCase))
-				.ToList();
-			candidate = candidates.Count == 1 && source.TryFind(candidates[0], out _) ? candidates[0] : null;
-			if (cachedCandidates != null)
-			{
-				cachedCandidates[key] = candidate;
-			}
-		}
-		if (candidate != null)
-		{
-			count = AddMipChain(source, candidate[..^6], files, seen);
-			if (count > 0)
-			{
-				return count;
-			}
-		}
-		return 0;
+		public static int Exact, Missing;
+
+		public static void Reset() => Exact = Missing = 0;
+
+		public static string Report() =>
+			$"path resolution (IslandSceneLoader.ResolvePath, exact engine-index lookup): found {Exact:N0}, missing {Missing:N0} (missing paths are listed as unresolved)";
 	}
 
+	// Texture mip chains are looked up at their declared stem only (EngineTextureResolver 0x141ebca50 has no regional or
+	// basename search). The former data/<region>/ retry and its typed folder list (audit AP-7 / AP-9) were viewer rules.
 	private static int AddMipChain(IGameDataSource source, string stem, List<string> files, HashSet<string> seen)
 	{
 		int count = 0;
 		for (int mip = 0; ; mip++)
 		{
 			string path = $"{stem}_{mip}.dds";
-			if (!source.TryFind(path, out _))
+			// The next level past the last shipped one is expected to be absent: a probe, not a request (GameDataProbe).
+			if (!source.Probe(path))
 			{
 				return count;
 			}
@@ -752,6 +719,10 @@ public static class IslandSceneLoader
 
 		string text = Encoding.UTF8.GetString(source.Read(file));
 		List<IslandMaterial> materials = new();
+		// The level list of each texture comes from the archive index itself (one set, built once), not from a lookup per
+		// <stem>_N.dds until one fails: the engine opens one level per quality (texture resolver 0x141ebca50), so a probe
+		// past the last shipped level is the viewer's listing, not an engine request, and must not trace as a MISS.
+		HashSet<string> index = new(source.Paths, StringComparer.OrdinalIgnoreCase);
 		foreach (string block in Regex.Split(text, "<Material>").Skip(1))
 		{
 			string? idText = Leaf(block, "ID");
@@ -762,7 +733,7 @@ public static class IslandSceneLoader
 			string? terrainFile = NullIfEmpty(Leaf(block, "FileName")?.Replace('\\', '/'));
 			string? objectFile = NullIfEmpty(Leaf(block, "ObjectFileName")?.Replace('\\', '/'));
 			string? groundType = NullIfEmpty(Leaf(block, "GroundType"));
-			materials.Add(new IslandMaterial(id, terrainFile, objectFile, ReadTextures(source, terrainFile), groundType));
+			materials.Add(new IslandMaterial(id, terrainFile, objectFile, ReadTextures(source, index, terrainFile), groundType));
 		}
 		return new IslandMaterialSet(name, file, sourceText, materials);
 	}
@@ -777,7 +748,7 @@ public static class IslandSceneLoader
 		return string.IsNullOrWhiteSpace(value) ? null : value;
 	}
 
-	private static List<IslandTextureMipChain> ReadTextures(IGameDataSource source, string? materialFile)
+	private static List<IslandTextureMipChain> ReadTextures(IGameDataSource source, HashSet<string> index, string? materialFile)
 	{
 		List<IslandTextureMipChain> textures = new();
 		if (materialFile == null || !source.TryFind(materialFile, out _))
@@ -799,9 +770,9 @@ public static class IslandSceneLoader
 			}
 			string stem = sourcePath[..^Path.GetExtension(sourcePath).Length];
 			List<string> files = new();
-			while (source.TryFind($"{stem}_{files.Count}.dds", out GameSourceEntry mip))
+			while (index.Contains($"{stem}_{files.Count}.dds"))
 			{
-				files.Add(mip.Path);
+				files.Add($"{stem}_{files.Count}.dds");
 			}
 			textures.Add(new IslandTextureMipChain(slot, sourcePath, files));
 		}
@@ -812,7 +783,7 @@ public static class IslandSceneLoader
 	{
 		string? name = Text(gamedata, "GameSessionManager/SessionSettings/GlobalAmbientName")
 			?? Text(gamedata, "GlobalAmbientName");
-		string? file = name == null ? null : paths.GamePath(paths.AmbientLocalFile(name));
+		string? file = name == null ? null : AmbientDocumentIndex.LocalPath(source, paths, name);
 		if (file != null && !source.TryFind(file, out _))
 		{
 			file = null;

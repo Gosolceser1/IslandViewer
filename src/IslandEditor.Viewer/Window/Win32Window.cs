@@ -140,6 +140,9 @@ public static partial class Win32Window
 		}
 	}
 
+	/// <summary>Drops the renderer reference but keeps the window (in-place island switch).</summary>
+	public static void Detach() => _viewer = null;
+
 	public static void Destroy(nint hwnd)
 	{
 		if (hwnd != nint.Zero)

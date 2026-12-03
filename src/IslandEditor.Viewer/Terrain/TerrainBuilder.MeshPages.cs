@@ -10,6 +10,7 @@ using IslandEditor.Core.Terrain;
 using IslandEditor.Formats.Archive;
 using IslandEditor.Formats.FileDb;
 using IslandEditor.Sequence;
+using IslandEditor.Core.Logging;
 // Core.Terrain also declares a MeshPage; the terrain chunk-mesh page used here is the Sequence reader.
 using MeshPage = IslandEditor.Sequence.MeshPage;
 
@@ -22,6 +23,8 @@ public static partial class TerrainBuilder
 	/// engine's per-node selection, <c>CreateTerrainQuadNode 0x141de21d0</c>, AGENT-SKIRT §3.2), and
 	/// a coarse chunk is clipped to those tiles so it never duplicates the finer surface.
 	/// </summary>
+	private static readonly bool FinestOnly = System.Environment.GetEnvironmentVariable("ISLAND_TERRAIN_FINEST_ONLY") == "1";
+
 	private static void DecodeMeshLevels(TerrainBuildState s, GameIsland island, IGameDataSource source, GameProfile profile)
 	{
 		// The shipped skirt offset, from the island's own finest mesh level (terrain.fxh:752-755). One
@@ -54,6 +57,27 @@ public static partial class TerrainBuilder
 			// and whether the rd3d HasMeshArray even claims meshes there. A level that ships a page but
 			// emits nothing is the difference between "the island is coarse here" and "a page was not read".
 			ChunkTally? tally = s.levelTallies.TryGetValue(level, out ChunkTally? counted) ? counted : null;
+			// Trace: the decoded height range of this level's raw chunks (what the live terrain draws at this LOD). A coarse
+			// level whose range differs from the finest one would move the seabed under the sea as the LOD changes.
+			{
+				float yLo = float.MaxValue, yHi = float.MinValue;
+				int n = 0;
+				foreach (RawTerrainChunk raw in s.mesh.RawChunks)
+				{
+					if (raw.Level != level)
+					{
+						continue;
+					}
+					n++;
+					for (int v = 0; v + NuggetVertexCodec.Stride <= raw.Vertices.Length; v += NuggetVertexCodec.Stride)
+					{
+						float y = NuggetVertexCodec.Decode(raw.Vertices.AsSpan(v, NuggetVertexCodec.Stride), s.header.UnitScale).Position.Y;
+						yLo = MathF.Min(yLo, y);
+						yHi = MathF.Max(yHi, y);
+					}
+				}
+				Console.WriteLine(n == 0 ? $"lod level {level}: raw chunk heights - no chunk" : $"lod level {level}: raw chunk heights {yLo:0.###}..{yHi:0.###} over {n} chunk(s)");
+			}
 			Console.WriteLine(
 				$"lod level {level}: {pages.Count} page(s) shipped, {pages.Count(p => s.mesh.UsedPages.Contains(p))} used, " +
 				$"HasMesh {levelInfo.HasMesh}, NodeSizeWS {levelInfo.NodeSizeWS:0.###}" +
@@ -62,10 +86,15 @@ public static partial class TerrainBuilder
 					: $"  ->  {tally.Drawn} chunk(s) drawn over {tally.FilledTiles} tile(s) the finer levels left empty" +
 					  (tally.ClippedTriangles > 0 ? $" ({tally.ClippedTriangles:N0} clipped triangle(s))" : "") +
 					  $", {tally.SkippedCovered} chunk(s) skipped (finer geometry covers the whole node)"));
-			if (s.occupied.Count >= s.nodeCellsX * s.nodeCellsZ)
+			if (FinestOnly && s.occupied.Count >= s.nodeCellsX * s.nodeCellsZ)
 			{
-				break;
+				break; // ISLAND_TERRAIN_FINEST_ONLY=1: the previous behaviour, for A/B comparison only
 			}
+			// No early stop when the finer levels cover every tile: the coarse levels still have to be read, because the live
+			// terrain (CreateTerrainQuadNode 0x141de21d0) draws a coarse node with its own chunk and its own bake when the LOD
+			// error allows it. Stopping here left only finest-level chunks, so every coarse node was split into its fine chunks
+			// and ran the 763-slice bake pool dry (pale holes when zoomed out, 2026-11-30 campaign_colony01_prologue).
+			// AppendChunk still skips a coarse chunk for the merged mesh when finer geometry covers its node.
 		}
 	}
 
@@ -545,5 +574,79 @@ public static partial class TerrainBuilder
 			}
 		}
 		return dst.Count >= 3;
+	}
+
+	/// <summary>
+	/// Decodes in full every mesh page below the build's finest level (levels the engine creates nodes for only above its
+	/// floor, <c>sub_141de21d0</c>): their chunks and their <c>GroundObjects</c> (read per chunk by <c>sub_141ddecd0</c> ->
+	/// <c>sub_141e0ed00</c>). A finer level re-batches the same ground objects per smaller node, so its positions are checked
+	/// against the built level's; geometry or a ground object the built level does not carry is reported, never dropped silently.
+	/// </summary>
+	private static void DecodeFinerMeshPages(TerrainBuildState s, GameIsland island, IGameDataSource source, GameProfile profile)
+	{
+		List<GameIslandPage> pages = [.. island.Meshes.Where(page => page.Level < s.finestLevel).OrderBy(page => page.Level).ThenBy(page => page.Y).ThenBy(page => page.X)];
+		if (pages.Count == 0)
+		{
+			return;
+		}
+		HashSet<(float X, float Z)> built = [.. s.mesh.GroundObjects.Select(ground => (ground.X, ground.Z))];
+		foreach (IGrouping<int, GameIslandPage> level in pages.GroupBy(page => page.Level))
+		{
+			int chunks = 0, geometryChunks = 0, entries = 0, positions = 0, outside = 0, failed = 0;
+			HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
+			foreach (GameIslandPage page in level)
+			{
+				FileDbDocument document;
+				try
+				{
+					MeshPage decoded = MeshPageReader.Decode(page, source.Read(page.Path), profile.FileDb);
+					document = FileDbDocument.Read(decoded.Document, profile.FileDb, page.Path);
+				}
+				catch (Exception ex)
+				{
+					failed++;
+					Console.WriteLine($"NOT FOUND  mesh page {page.Path} did not decode: {ex.GetType().Name}: {ex.Message}");
+					continue;
+				}
+				foreach (FileDbNode node in document.Nodes())
+				{
+					if (string.Equals(node.Path, "Meshes/map/None", StringComparison.Ordinal))
+					{
+						chunks++;
+						if (node.Attribute("Vertices") is { Content.Length: > 0 } && node.Attribute("Indices") is { Content.Length: > 0 })
+						{
+							geometryChunks++;
+						}
+						continue;
+					}
+					if (!node.Path.EndsWith("/GroundObjects/None", StringComparison.Ordinal))
+					{
+						continue;
+					}
+					entries++;
+					if (node.Attribute("FileName") is { Content.Length: > 0 } file)
+					{
+						names.Add(DecodePageText(file.Content).Replace('\\', '/'));
+					}
+					byte[] xz = ConcatAttributes(node, "PositionsXZ");
+					for (int at = 0; at + 8 <= xz.Length; at += 8)
+					{
+						positions++;
+						if (!built.Contains((BinaryPrimitives.ReadSingleLittleEndian(xz.AsSpan(at)), BinaryPrimitives.ReadSingleLittleEndian(xz.AsSpan(at + 4)))))
+						{
+							outside++;
+						}
+					}
+				}
+			}
+			string verdict = outside == 0 && geometryChunks == 0
+				? $"no geometry, and every one of its ground objects is a position the level-{s.finestLevel} batches already place"
+				: $"{geometryChunks} chunk(s) carry geometry and {outside} ground object position(s) are not among the level-{s.finestLevel} ones";
+			Console.WriteLine($"mesh     level {level.Key}: {level.Count()} page(s) decoded in full ({failed} failed), {chunks} chunk(s), {entries} GroundObjects entr(ies) / {positions} position(s) of {names.Count} prop(s): {verdict}");
+			if (outside > 0 || geometryChunks > 0)
+			{
+				Log.Omission("RO-TERRAIN-LEVELS", "terrain.finer.levels." + level.Key, $"terrain: mesh level {level.Key} (below the built floor {s.finestLevel}) carries {geometryChunks} geometry chunk(s) and {outside} ground object position(s) the built level does not; they are not drawn");
+			}
+		}
 	}
 }

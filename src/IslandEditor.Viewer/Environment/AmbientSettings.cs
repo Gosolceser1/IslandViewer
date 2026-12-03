@@ -180,7 +180,8 @@ public sealed record AmbientSettings(
 	/// </summary>
 	public bool DirectLightFields => StaticLightDir is not null || SunRadiance is not null || MinSunElevation is not null;
 
-	private const float Gamma = 2.2f; // DAT_14550da78
+	/// <summary>The engine's colour exponent, read from Anno1800.exe [0x14550da78] (the powf exponent of sub_141da2ef0 and sub_141e79570).</summary>
+	private static float Gamma => IslandEditor.Core.Games.EngineConstant.Float(0x14550da78, "ColourGamma");
 
 	private Vector3? Shade(LightingGraph? graph, Vector3? variance)
 	{
@@ -228,10 +229,10 @@ public sealed record AmbientSettings(
 			return null;
 		}
 		GamePathTable paths = profile.Paths;
-		string ambientPath = paths.GamePath(paths.AmbientLocalFile(ambientName));
-		if (!source.TryFind(ambientPath, out _))
+		string? ambientPath = AmbientDocumentIndex.LocalPath(source, paths, ambientName);
+		if (ambientPath == null)
 		{
-			Console.WriteLine($"NOT FOUND  ambient {ambientPath}");
+			Console.WriteLine($"NOT FOUND  ambient: no local document whose AmbientArea/Name is '{ambientName}' (engine index sub_141dfc590 / sub_141dfdb50)");
 			return null;
 		}
 		string text = Encoding.UTF8.GetString(source.Read(ambientPath));
@@ -266,8 +267,7 @@ public sealed record AmbientSettings(
 		Vector3? diffuseVariance = Rgb(text, "DiffuseVariance");
 		LightingGraph? ambientGraph = null;
 		LightingGraph? diffuseGraph = null;
-		string? globalRelative = globalName == null ? null : paths.AmbientGlobalFile(globalName);
-		string? globalPath = globalRelative == null ? null : paths.GamePath(globalRelative);
+		string? globalPath = globalName == null ? null : AmbientDocumentIndex.GlobalPath(source, paths, globalName);
 		if (globalPath != null && !source.TryFind(globalPath, out _))
 		{
 			// The archive stores the global document in lower case; <GlobalName> is mixed case.
@@ -584,6 +584,7 @@ public sealed record AmbientSettings(
 	/// </summary>
 	internal static string? Section(string text, string name)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(name, "AmbientSettings");
 		Match open = Regex.Match(text, "<" + Regex.Escape(name) + ">", RegexOptions.CultureInvariant);
 		if (!open.Success)
 		{
@@ -634,56 +635,47 @@ public sealed record AmbientSettings(
 	}
 
 	/// <summary>
-	/// The two wind values cbPerFrame carries as <c>cWindDirection</c> / <c>cWindStrength</c>
-	/// (constants.fxh:109-110) and <c>ComputeWind</c> swings every plant with
-	/// (functions.fxh:739-756). Both come from the session's own ambient document: the direction from
-	/// <c>&lt;WindDirection&gt;</c>, the strength from <c>&lt;WindStrength&gt;</c>.
-	///
-	/// <para>
-	/// The direction is written exactly as the document carries it. <c>&lt;WindDirection&gt;</c> ships
-	/// in 7 of the 116 extracted ambient documents, and a document without it means the exe reads a
-	/// live wind simulation at weather <c>[+0x2c,+0x30]</c> that is in no file
-	/// (<c>141e67ff3</c>, ANNO1800-CBPERFRAME-FILL.md:61); that case is reported as an omission and
-	/// the labelled neutral unit vector <see cref="OceanFftConstants.ViewerWindDirection"/> is used, so
-	/// the sway runs along +x instead of the session's wind. A missing <c>&lt;WindStrength&gt;</c> is
-	/// reported and keeps 0, never a plausible number; <c>ComputeWind</c> then runs with no gust, no
-	/// lean and only the <c>max(0.5, windStrength)</c> swing amplitude (functions.fxh:751).
-	/// </para>
-	///
-	/// <para>Called once per build, so the provenance (or the omission) is printed once.</para>
+	/// The two wind values cbPerFrame carries as <c>cWindDirection</c> (+0xf8) / <c>cWindStrength</c> (+0x100), written by
+	/// <c>sub_141e678a0</c> (0x141e67fd2..) from the weather object <c>[0x1462bc7c8]</c> +0x2c/+0x30 and +0x28, which the weather
+	/// update <c>sub_141e73f10</c> computes (PROVEN):
+	/// <list type="bullet">
+	/// <item>angle = session ambient +0xb28 ([[0x1462bc7d0]+0x4d60]+0xbc8; the blended ambient lives at session+0xa0, written by
+	/// <c>sub_141e43a90</c> via <c>sub_141c704e0</c> into this+0x48, this = session+0x58) + weather +0x24; direction = (cos, sin).
+	/// The ambient serializer <c>sub_141c70b20</c> reads no field at +0xb28 (it never references "WindDirection"; that string is used
+	/// only by UI/Globe code) and no render code writes it; weather +0x24 is written only by its ctor <c>sub_141e73650</c> (0) and the
+	/// debug command handler. So the direction is the weather ctor's initial value (cos/sin of a zero angle): the shipped
+	/// <c>&lt;WindDirection&gt;</c> of 7 ambient documents is NOT read by the engine and is not used here.</item>
+	/// <item>strength = clamp(ambient <c>WindStrength</c> (+0xb2c, session+0xbcc) + weather +0x1c (ctor 0, debug only) + weather
+	/// +0x20 (the gameplay environment value WindStrengthDelta, <c>sub_1408d9720</c> type 6 / command 0x108; no gameplay here),
+	/// [0x14550d580], [0x14550dbec]) - both limits read from Anno1800.exe.</item>
+	/// </list>
+	/// Called once per build, so the provenance is printed once.
 	/// </summary>
 	public static (Vector2 Direction, float Strength, bool DirectionShipped, bool StrengthShipped) ResolveWind(AmbientSettings? ambient)
 	{
 		string source = ambient?.Path ?? "the ambient document (did not resolve)";
-		Vector2 direction;
-		bool directionShipped = ambient?.WindDirection is not null;
-		if (ambient?.WindDirection is { } shippedDirection)
+		Vector2 direction = OceanFftConstants.ViewerWindDirection;
+		Log.Info("wind.direction",
+			$"wind     cWindDirection ({direction.X:0.####}, {direction.Y:0.####}) = weather [+0x2c,+0x30] = (cos, sin) of session ambient +0xb28 + weather +0x24 (sub_141e73f10); " +
+			"neither has a game-data writer (ambient serializer sub_141c70b20 has no +0xb28 field, weather +0x24 is set only by its ctor sub_141e73650 and the debug handler), so the engine keeps the ctor's initial wind" +
+			(ambient?.WindDirection is not null ? $"; {source} ships a <WindDirection> the engine never reads (not used)" : ""));
+		float min = EngineConstant.Float(0x14550d580, "WindStrengthMin");
+		float max = EngineConstant.Float(0x14550dbec, "WindStrengthMax");
+		bool shipped = ambient?.WindStrength is not null;
+		float sum = ambient?.WindStrength ?? 0f;
+		float strength = MathF.Min(MathF.Max(sum, min), max);
+		if (shipped)
 		{
-			direction = shippedDirection;
-			Log.Info("wind.direction",
-				$"wind     cWindDirection ({direction.X:0.####}, {direction.Y:0.####})  length {direction.Length():0.####}  from {source} " +
-				"<WindDirection> (cbPerFrame+0xf8 from weather [+0x2c,+0x30], 0x141e67ff3) - shipped, so the plants sway along the session's wind");
+			Log.Info("wind.strength",
+				$"wind     cWindStrength {strength:0.####} = clamp({source} <WindStrength> {sum:0.####} + weather +0x1c 0 + WindStrengthDelta 0, {min:0.####}, {max:0.####}) (sub_141e73f10 -> weather +0x28 -> cbPerFrame+0x100)");
 		}
 		else
 		{
-			direction = OceanFftConstants.ViewerWindDirection;
-			Log.Omission("RO-AMBIENT-FIELD", "wind.direction",
-				$"wind: {source} carries no <WindDirection> (the field ships in 7 of the 116 extracted ambient documents, always just above <WindStrength>; absence means the exe reads a live wind simulation at weather [+0x2c,+0x30] that is in no file), " +
-				$"so cbPerFrame cWindDirection is the labelled neutral unit vector ({direction.X:0.####}, {direction.Y:0.####}). ComputeWind normalises it with a per-instance " +
-				"jitter (functions.fxh:739), so its length is not a scale and a unit vector only chooses which way the plants lean - +x instead of the session's wind",
-				Confidence.Unknown, "0x141e67ff3", "docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md:61");
+			Log.Omission("RO-AMBIENT-FIELD", "wind.strength",
+				$"wind: {source} carries no <WindStrength>; the ambient field's untouched value is taken as 0 (INFERRED), so cWindStrength = clamp(0, {min:0.####}, {max:0.####}) = {strength:0.####} as sub_141e73f10 clamps it",
+				Confidence.Unknown, "0x141e73f67", "sub_141e73f10");
 		}
-		if (ambient?.WindStrength is { } shippedStrength)
-		{
-			Log.Info("wind.strength",
-				$"wind     cWindStrength {shippedStrength:0.####}  from {source} <WindStrength> (constants.fxh:110) - shipped, so ComputeWind's gust, swing and lean terms have their authored amplitude");
-			return (direction, shippedStrength, directionShipped, true);
-		}
-		Log.Omission("RO-AMBIENT-FIELD", "wind.strength",
-			$"wind: {source} carries no <WindStrength>, so cbPerFrame cWindStrength stays 0 and ComputeWind keeps only the trunk lean (functions.fxh:742-758); " +
-			"the gust and sway terms need the authored strength, which is not inferred here",
-			Confidence.Unknown, "constants.fxh:110", "functions.fxh:742");
-		return (direction, 0f, directionShipped, false);
+		return (direction, strength, false, shipped);
 	}
 
 	/// <summary>
@@ -722,6 +714,7 @@ public sealed record AmbientSettings(
 		// The block is a run of leaf children closed by the parent's bare </>: matching
 		// `<Name>(<x>..</><y>..</>...)` stops at the parent close, where a non-greedy
 		// `(.*?)</>` would stop at the first child's own close.
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark("CloudShadowParams", "AmbientSettings");
 		Match block = Regex.Match(text, "<CloudShadowParams>((?:\\s*<[xyzw]>\\s*[^<]*</>)+)", RegexOptions.CultureInvariant);
 		if (!block.Success)
 		{
@@ -742,6 +735,7 @@ public sealed record AmbientSettings(
 	/// <summary>One named number, or null when the document does not carry it (never a substituted 0).</summary>
 	internal static float? ParseNumber(string text, string name)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(name, "AmbientSettings");
 		Match match = Regex.Match(text, "<" + Regex.Escape(name) + ">([^<]*)</>", RegexOptions.CultureInvariant);
 		return match.Success && float.TryParse(match.Groups[1].Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
 			? value
@@ -791,6 +785,7 @@ public sealed record AmbientSettings(
 	/// <summary>Parses an <c>&lt;r&gt;/&lt;g&gt;/&lt;b&gt;</c> colour block (the ambient document uses r,g,b,a).</summary>
 	private static Vector3? Rgb(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientSettings");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + @">\s*<r>([^<]*)</>\s*<g>([^<]*)</>\s*<b>([^<]*)</>",
@@ -811,6 +806,7 @@ public sealed record AmbientSettings(
 	/// <summary>Reads a plain <c>&lt;Name&gt;value&lt;/&gt;</c> leaf (the FileDB dialect closes with <c>&lt;/&gt;</c>).</summary>
 	private static string? Leaf(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientSettings");
 		Match match = Regex.Match(text, "<" + Regex.Escape(element) + ">([^<]*)</>", RegexOptions.CultureInvariant);
 		return match.Success ? match.Groups[1].Value.Trim() : null;
 	}
@@ -826,6 +822,7 @@ public sealed record AmbientSettings(
 	/// </summary>
 	private static LightingGraph? Graph(string text, string element, string next)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientSettings");
 		int start = text.IndexOf("<" + element + ">", StringComparison.Ordinal);
 		if (start < 0)
 		{
@@ -846,6 +843,7 @@ public sealed record AmbientSettings(
 
 	private static Vector3? Vector(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientSettings");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + @">\s*<x>([^<]*)</>\s*<y>([^<]*)</>\s*<z>([^<]*)</>",
@@ -859,6 +857,7 @@ public sealed record AmbientSettings(
 
 	private static float? Number(string text, string element)
 	{
+		IslandEditor.Core.Logging.AmbientFieldUse.Mark(element, "AmbientSettings");
 		Match match = Regex.Match(
 			text,
 			"<" + Regex.Escape(element) + ">([^<]*)</>",

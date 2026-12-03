@@ -48,7 +48,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// Engine residency budget: <c>0x14f9937f0</c> compares <c>[RDI+0x24]</c> against <c>0x5000000</c>
 	/// (80 MiB) and evicts LRU pages (docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md).
 	/// </summary>
-	private const long EngineResidencyBudget = 80L * 1024 * 1024;
+	private static long EngineResidencyBudget => IslandEditor.Core.Games.EngineConstant.Immediate(0x14f993842, "817F24", 4, "PageResidencyBudget") ?? 0;
 
 	/// <summary>
 	/// Per-update page-build depth limit. The engine keeps at most <b>3</b> mesh pages in flight
@@ -57,7 +57,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// number to its normal-page builds: the first fill is unlimited so a screenshot is complete,
 	/// afterwards a camera jump costs at most this many builds in one frame.
 	/// </summary>
-	private const int EnginePagesPerUpdate = 3;
+	private static int EnginePagesPerUpdate => (int)(IslandEditor.Core.Games.EngineConstant.Immediate(0x141dde07d, "83BB88300000", 1, "NormalPagesPerUpdate") ?? 0);
 
 	/// <summary>
 	/// Terrain + water HLSL. <b>ASCII only.</b> <c>Vortice.Dxc</c> marshals the source as UTF-8 but
@@ -67,42 +67,6 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// typographic characters.
 	/// </summary>
 	private static readonly string ShaderSource = ShaderSources.Load("Terrain.hlsl");
-
-	/// <summary>
-	/// Prop shader: one draw per prop instance, with the instance's world matrix in root constants.
-	/// The material is the <c>.prp</c>/<c>.cfg</c> diffuse plus <c>cDiffuseColor</c>; shading uses the
-	/// same proven <c>ambient + diffuse * max(N.L, 0)</c> as the terrain. The instance transform is
-	/// <c>T * R * S</c> (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §7).
-	///
-	/// <para>
-	/// A <c>.cfg</c> MODEL material that sets <c>&lt;NORMAL_ENABLED&gt;1</c> also binds its
-	/// <c>cModelNormalTex</c> at <c>t3</c>, decoded exactly as <c>include/model_common.fxh:392-460</c>
-	/// does: <c>xy = 2*n.xy-1</c>, <c>z = sqrt(1-saturate(dot(xy,xy)))</c>, then the vertex frame
-	/// <c>(T, B, N)</c> with T and B negated (<c>prop_simple_pbr.fx:165-166</c>). The map's
-	/// <c>a</c> channel is the engine's gloss and its <c>b</c> channel is glow; this pass has no
-	/// specular or emissive term, so both are reported as a <c>RenderOmission</c> and not read.
-	/// </para>
-	/// </summary>
-	private static readonly string PropShaderSource = ShaderSources.Load("Prop.hlsl");
-
-	/// <summary>
-	/// The bloom chain of <c>data/config/engine/posteffects/post/default.pfx:1-41</c>, one entry point
-	/// per technique of <c>data/shaders/fx/posteffect_aa_bloom.fx</c> (:517-601):
-	///
-	/// <code>
-	/// default.pfx:12  bright0 = Bright            (scene colour -> half-res threshold)
-	/// default.pfx:19  bright1 = BlurHorizontal    (scale 1.0, reads bright0)
-	/// default.pfx:23  bright2 = BlurVertical      (scale 1.0, reads bright1)
-	/// default.pfx:27  bright1 = BlurHorizontalWide(scale 2.0, reads bright2)
-	/// default.pfx:31  bright0 = BlurVerticalWide  (scale 2.0, reads bright1)
-	/// default.pfx:41  g_Result = BloomCombineAA   (bright0 + bright2 + scene -> back buffer)
-	/// </code>
-	///
-	/// The combine is also where the engine resolves MSAA and runs the whole post-effect tail, so the
-	/// tone map, the dither, the gamma adjust and the colour-grading LUT live here and in this order
-	/// (posteffect_aa_bloom.fx:405-500). <b>ASCII only</b> - see <see cref="ShaderSource"/> for why.
-	/// </summary>
-	internal static readonly string PostShaderSource = ShaderSources.Load("Post.hlsl");
 
 	private static readonly string TextShaderSource = ShaderSources.Load("Text.hlsl");
 
@@ -187,14 +151,47 @@ public sealed partial class Dx12Viewer : IDisposable
 	{
 		_frozenSceneSeconds = seconds;
 		// The 117 clock starts at the requested instant, so the frozen frame's animated inputs are the
-		// same on every run (<c>--scene-time</c>).
-		_gameClock117 = new GameClock117(seconds * 1000.0);
+		// same on every run (<c>--scene-time</c>). Anno 1800 needs no clock object: its world clock is
+		// the frozen value itself (WorldSeconds1800, hardcoded 1x).
+		if (_renderPath.Game == GameId.Anno117)
+		{
+			_gameClock117 = new GameClock117(seconds * 1000.0);
+		}
 	}
 	/// <summary>The scene instant a non-interactive screenshot renders (<c>--scene-time</c>); 0 when absent.</summary>
 	internal double? ScreenshotSceneSeconds { get; set; }
-	/// <summary>Seconds of scene time this frame represents: the frozen value, else the 117 game clock's game time, else wall time.</summary>
+	/// <summary>
+	/// Anno 1800's world clock in seconds, at the shipped 1x speed: real time since the viewer started.
+	/// Every animated water input reads it (cTimer, cWaveTime = world x 0.1, cPerlinMovement), so no
+	/// speed path can rescale the sea. <see cref="SceneSeconds"/> is frozen for screenshots (<c>--scene-time</c>).
+	/// </summary>
+	internal double WorldSeconds1800 => _sceneClock.Elapsed.TotalSeconds;
+	/// <summary>Seconds of scene time this frame represents: the frozen value, else the 1800 world clock, else the 117 game clock, else wall time.</summary>
 	internal double SceneSeconds => _frozenSceneSeconds
-		?? (_gameClock117 is { } clock117 ? clock117.GameMilliseconds / 1000.0 : _sceneClock.Elapsed.TotalSeconds);
+		?? (_renderPath.Game == GameId.Anno1800
+			? WorldSeconds1800
+			: _gameClock117 is { } clock117 ? clock117.GameMilliseconds / 1000.0 : _sceneClock.Elapsed.TotalSeconds);
+
+	/// <summary>
+	/// Advances Anno 1800's world clock one frame and prints the one-time bind line. The viewer runs it at
+	/// <b>1x, hardcoded</b>: the game's <c>rdgs::CPauseManager</c> levels are 0.5/1/2/5x with level 2 = pause
+	/// (CONFIRMED, docs/anno1800/ENGINE.md "Game speed"), but applying them needs a gameplay speed source the
+	/// viewer has no reader for, so the clock stays at the shipped 1x default rather than risk a wrong speed
+	/// breaking every animated input. The wave clock is still the engine rule: cWaveTime = world x 0.1
+	/// (CONFIRMED over 15 captures, WATER.md), so waves advance with the world clock at the shipped rate.
+	/// </summary>
+	private void AdvanceWorldClock1800()
+	{
+		if (_renderPath.Game != GameId.Anno1800 || _worldClock1800Reported)
+		{
+			return;
+		}
+		_worldClock1800Reported = true;
+		Console.WriteLine($"clock    1800 world clock: 1x speed (hardcoded), scene {(SceneSeconds):0.###} s -> cWaveTime {(SceneSeconds * OceanFftConstants.WaveTimeScale):0.####} (world x {OceanFftConstants.WaveTimeScale:0.###}, read from 0x14550d580/0x14550df10), cTimer from the same clock; {(_frozenSceneSeconds is null ? "advancing in real time" : "frozen by --scene-time")}");
+		Log.Omission("RO-CLOCK1800", "clock.1800.speed",
+			"clock 1800: the world clock runs at 1x (hardcoded). The shipped CPauseManager speed levels 0.5/1/2/5x and pause (docs/anno1800/ENGINE.md, CONFIRMED) are not applied because the viewer has no reader for the session's requested speed; waves, cTimer and every animated water input still advance at the shipped 1x rate, so no speed path can rescale them wrongly");
+	}
+	private bool _worldClock1800Reported;
 
 	/// <summary>
 	/// Advances the 117 game clock one frame (real delta → speed-scaled game time, 100 ms game ticks) and
@@ -440,7 +437,6 @@ public sealed partial class Dx12Viewer : IDisposable
 	private ID3D12Resource? _sceneColourFallback;
 
 	/// <summary>cInlandWaterClusterFlowTex (t58): the CPU-built river flow field.</summary>
-	private ID3D12Resource? _riverFlowTexture;
 
 
 	private ID3D12Resource[] _renderTargets = [];
@@ -591,7 +587,19 @@ public sealed partial class Dx12Viewer : IDisposable
 	// docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md sections 2 and 3, and PostEffects prints them.
 	private const float CDarkeningFactor = 1f;
 	/// <summary>cGammaAdjust from the player's engine.ini gamma; 1 at the default.</summary>
-	internal static float GammaAdjust { get; set; } = 1f;
+	internal static float GammaAdjust => InvGammaAdjusted * EngineConstant.Float(0x14550da78, "Gamma22");
+	/// <summary>engine.ini gamma ([0x1462bc5e0]+0x34); null = the engine default 1.0.</summary>
+	internal static double? Gamma { get; set; }
+	/// <summary>cInvGammaAdjusted (cbPerFrame+0x19c) = one / (gamma - one + 2.2), 0x141e6835c-0x141e68372; one = [0x14550d868], 2.2 = [0x14550da78].</summary>
+	internal static float InvGammaAdjusted
+	{
+		get
+		{
+			float one = EngineConstant.Float(0x14550d868, "Float1");
+			double gamma = Gamma ?? one;
+			return (float)(one / (gamma - one + EngineConstant.Float(0x14550da78, "Gamma22")));
+		}
+	}
 
 	private static float CGammaAdjust => GammaAdjust;
 	private bool _postOmissionsReported;
@@ -1046,6 +1054,7 @@ public sealed partial class Dx12Viewer : IDisposable
 			CreateGeometry(terrain);
 			stage = InitStage(stage, "tint");
 			CreateTintTexture(tint);
+			CreateTerrainTintMapTexture(terrain);
 			CreateAlbedoTexture(terrain);
 			CreatePageNormals(terrain);
 			CreateBakePool(terrain);
@@ -1391,6 +1400,13 @@ public sealed partial class Dx12Viewer : IDisposable
 	}
 
 	/// <summary>Recreates the size-dependent resources after a window resize (WM_SIZE).</summary>
+	/// <summary>
+	/// Bumped by <see cref="OnResize"/> after the frame depth, the depth copy and its sample-0 copy are recreated. Tables
+	/// that hold views of them and are not rewritten every frame (engine ocean surface, physical-waves dispatch) rewrite
+	/// when their recorded version differs; the GPU is idle at that point because the resize waited for it.
+	/// </summary>
+	private int FrameTargetsVersion { get; set; }
+
 	public void OnResize(int width, int height)
 	{
 		if (_swapChain == null || width <= 0 || height <= 0 || (width == _width && height == _height))
@@ -1413,6 +1429,9 @@ public sealed partial class Dx12Viewer : IDisposable
 		_device.CreateDepthStencilView(_depth, new DepthStencilViewDescription { Format = FrameDepthFormat, ViewDimension = _msaaSamples > 1 ? DepthStencilViewDimension.Texture2DMultisampled : DepthStencilViewDimension.Texture2D }, _dsvHeap.GetCPUDescriptorHandleForHeapStart());
 		CreateDepthSrv();
 		CreateDepthCopy();
+		// Every descriptor written for the frame depth, its copy or the sample-0 copy now points at a destroyed resource;
+		// table owners compare this version before drawing and rewrite (FrameTargetsVersion).
+		FrameTargetsVersion++;
 		// The scene colour target and the three half-res bright targets follow the frame size
 		// (default.pfx:1-3 declares them at 0.5 x 0.5); their views are rewritten on the same
 		// descriptor handles, so nothing else has to be rebound.
@@ -1550,7 +1569,6 @@ public sealed partial class Dx12Viewer : IDisposable
 		// The shipped inland tables hold their own views of this copy and of the colour copy: rebuilt at the next draw.
 		_inlandTablesStale = true;
 		// The waterfall pass reads the same copy for its soft-particle fade; its view follows a resize.
-		_waterfallPass?.WriteDepthSrv(_depthCopy, FrameDepthSrvFormat);
 		VlWriteDepth(_depthCopy);
 	}
 
@@ -1699,6 +1717,19 @@ public sealed partial class Dx12Viewer : IDisposable
 
 	public void Dispose()
 	{
+		// Resolved-but-never-loaded files once the session ends (prop textures can stream in after the load end).
+		IslandEditor.Core.Logging.LoadUse.Report("at exit");
+		// Everything every placed object declares, judged by this run's trace (dependencies.tsv in the run folder).
+		try
+		{
+			IEnumerable<string> roots = (_propScene?.Models.Select(model => model.DescriptorPath ?? model.DeclaredPath) ?? [])
+				.Concat(_inspectWaterfalls?.Emitters.Select(emitter => emitter.ConfigPath) ?? []);
+			LiveTrace.AuditScene(roots, _textureReader);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			IslandEditor.Core.Logging.Log.NotFound("NF-OBJECT-DEPENDENCY", "dependencies.write", $"object dependencies: dependencies.tsv was not written ({exception.Message})");
+		}
 		DisposeFrameCap();
 		long shutdownStarted = Environment.TickCount64;
 		long shutdownIdleMs = 0;
@@ -1806,7 +1837,6 @@ public sealed partial class Dx12Viewer : IDisposable
 		_waveFallback?.Dispose();
 		Placeholders.ReportTotals();
 		_sceneColourFallback?.Dispose();
-		_riverFlowTexture?.Dispose();
 		_waterFoamTexture?.Dispose();
 		_waterFlowTexture?.Dispose();
 		_propVisibilityTexture?.Dispose();

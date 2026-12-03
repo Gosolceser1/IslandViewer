@@ -156,6 +156,21 @@ public static class DdsTexture
 		return new DdsImage(width, height, rgba, format);
 	}
 
+	/// <summary>
+	/// Raw BC1 blocks without a DDS header (rd3d stores <c>map</c> blobs this way: <c>width</c> x <c>height</c> blocks of 8 bytes)
+	/// to RGBA8 of (4 x blocksWide) x (4 x blocksHigh) texels; null when the blob is shorter than the blocks it declares.
+	/// </summary>
+	public static DdsImage? DecodeBc1Blocks(byte[] blocks, int blocksWide, int blocksHigh)
+	{
+		if (blocksWide <= 0 || blocksHigh <= 0 || blocks.Length < (long)blocksWide * blocksHigh * 8)
+		{
+			return null;
+		}
+		int width = blocksWide * 4, height = blocksHigh * 4;
+		byte[] rgba = new byte[width * height * 4];
+		return DecodeBc1(blocks, 0, width, height, rgba) ? new DdsImage(width, height, rgba, "BC1 (raw rd3d blocks)") : null;
+	}
+
 	private static bool DecodeBc1(byte[] bytes, int offset, int width, int height, byte[] rgba)
 	{
 		// One 4-entry colour table per call, reused for every block. The previous form allocated a

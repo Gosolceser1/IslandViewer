@@ -61,27 +61,23 @@ public sealed class AmbientWindDirectionTests
 	}
 
 	/// <summary>
-	/// The chain's constant block takes the document's direction when the document carries one, and the
-	/// labelled neutral unit vector only when it does not — the value <c>ShippedOceanFftChain</c> copies to
-	/// <c>cbPerFrame+248</c>, which is <c>csInitWaveHeightMap</c>'s <c>cWindDirection</c>.
+	/// The engine never reads the ambient <c>&lt;WindDirection&gt;</c> (the serializer <c>sub_141c70b20</c> has no field at +0xb28):
+	/// <c>cWindDirection</c> is the weather object's (cos, sin) pair (<c>sub_141e73f10</c>), so the constant block carries the
+	/// same direction whether the document ships one or not.
 	/// </summary>
 	[Fact]
-	public void ConstantBlockUsesTheShippedDirectionOrTheLabelledNeutralOne()
+	public void ConstantBlockIgnoresTheDocumentDirectionAsTheEngineDoes()
 	{
-		// Every field the spectrum needs; only <WindDirection> differs between the two records.
 		AmbientWater Ambient(Vector2? direction) => new(
 			Name: "test", Path: "test.xml", Deep: null, Shallow: null, ViewDepth: null, Absorption: null,
 			WaveSize: 850f, WaveAmplitude: 0.5f, WaveChoppiness: 1.4f, WindDamping: 0.3f, WindStrength: 1.111f,
 			WaveSeed: 13f, LightDepth: null, CausticsIntensity: null, WindDirection: direction);
 
 		OceanFftConstants? shipped = OceanFftConstants.From(Ambient(new Vector2(0.6368f, 0.7710f)), 0.0);
-		Assert.NotNull(shipped);
-		Assert.Equal(0.6368f, shipped.WindDirection.X, 4);
-		Assert.Equal(0.7710f, shipped.WindDirection.Y, 4);
-
 		OceanFftConstants? absent = OceanFftConstants.From(Ambient(null), 0.0);
+		Assert.NotNull(shipped);
 		Assert.NotNull(absent);
-		Assert.Equal(OceanFftConstants.ViewerWindDirection, absent.WindDirection);
-		Assert.Equal(1f, absent.WindDirection.Length(), 5);
+		Assert.Equal(absent.WindDirection, shipped.WindDirection);
+		Assert.Equal(OceanFftConstants.ViewerWindDirection, shipped.WindDirection);
 	}
 }

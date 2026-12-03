@@ -1,0 +1,32 @@
+game	resource	match	stage	function	callers	inputs	outputs	condition	cpu_gpu	sync	evidence	source
+Anno1800	any archive file	*	discovery	file.db v3 index (GameFileDatabase)	engine start	maindata/file.db	path -> archive, offset, size, flags	file.db or file_h.db	CPU	load	PROVEN	inventory-1800.txt
+Anno1800	any archive file	*	request	0x141f78490	41 load-request functions	path, owner, kind, target, flags, mode	async job	kind 0 primary / 1 companion / LOD+1	CPU	async (mode 3 = immediate)	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 2
+Anno1800	texture	*.dds|*.psd|*.png|*.tga	resolve	0x141ebca50	0x141ec0ee0, 0x141ec3510, 0x141dedaa0, 0x141eae440	requested path, quality index	path or split stem or rejected	names ending _0/_1/_2.dds rejected; one texture per stem	CPU	sync	PROVEN	EngineTextureResolver.cs
+Anno1800	texture	*.dds|*.psd|*.png|*.tga	load	0x141ec11f0 (%ls_%u.dds), slice 0x141ec1750 / 0x141ec1830	0x141ec0ee0	stem, slice	archive member	highest present slice at or below TM+0x48 = 2 - Texture	CPU->GPU	async	PROVEN	EngineTextureResolver.cs
+Anno1800	texture	*.dds|*.psd|*.png|*.tga	fallback	G+0x70 fallback texture	0x141ebca50	-	fallback texture	neither file nor slice 0 ships	CPU	sync	PROVEN (path UNKNOWN)	EngineTextureResolver.cs
+Anno1800	model config	*.cfg	resolve+request	0x141e59210	-	.cfg path	kind 0 .cfg + kind 1 .bfg (every .cfg -> .bfg)	FNV-1a cache miss	CPU	async	PROVEN	EngineModelResolver.cs
+Anno1800	prop	*.prp|*.brp	request	0x141e91ed0	0x141ddf610 (+10 others)	declared name	kind 0 declared + kind 1 every .prp -> .brp	map +0xa8 miss	CPU	async	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 5
+Anno1800	prop	*.prp	parse	0x141f04220 -> 0x141f05280	kind 0 load	text document	Prop: MeshFileName, materials	root Prop required, else obj+0x20 |= 1	CPU	async	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 5
+Anno1800	prop	*.brp	parse	0x141f044d0 -> 0x141f05d00	kind 1 load	FileDB document	ProbeGrid, LowPolyData	-	CPU	async	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 5
+Anno1800	mesh	*.rdm	request	0x141e7ee70 (path 0x141e7ec80 _lod0. -> _lodN.)	model streamer	model, flags	kind LOD+1 per level	levels coarsest..floor; floor = CEngineSettings+0x80 (Object option, 0x14f8da980)	CPU	async	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 4
+Anno1800	animation	*.a7m	request	0x141188cf0	-	path	.a7m -> .a7minfo, kind arg5^1	-	CPU	async	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 2
+Anno1800	animation tree	*.a7t	request	0x1411892f0	-	path	.a7t -> .a7tinfo, kind (arg5^1)+2	-	CPU	async	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 2
+Anno1800	terrain tile	*.ctt	request	0x141dcfb40 (%ls%d/%d%s%d%s)	-	tile coords	kind 0, flags 0x70, mode 1	-	CPU	async	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 2
+Anno1800	terrain tile	*.tmc	request	0x141dde030 (%ls%d/%d%s%d.tmc)	-	tile coords	kind 0, flags 0x70, mode 0	cache 0x141ddced0 miss	CPU	async	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 2
+Anno1800	shader	data/shaders/fx/*.fx	request	0x141db5130 / 0x141e7acc0	0x141e9b040	wildcard	kind 0, 0x69/0x71, mode 3	-	CPU	immediate	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 2
+Anno1800	shader include	data/shaders/include/*.fxh	request	0x141db5c30	0x141e97d00	wildcard	kind 0, 0x69, mode 3	-	CPU	immediate	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 2
+Anno1800	post effect	data/config/engine/posteffects/*.pfx	request	0x141e85590	-	wildcard	kind 0, 0x60, 0	-	CPU	async	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 2
+Anno1800	config	data/config/engine/unit_scales/unit_scales.xml	request	0x141e55bb0	-	literal path	kind 0, 0xd, 3	-	CPU	immediate	PROVEN	ANNO1800-FILE-TYPE-ENGINE-MAP.md section 2
+Anno1800	ambient document	data/config/engine/ambientsettings/local/*.xml	discovery	0x141dfc590 (%ls/local/*.xml)	0x14031d960, 0x1403bfc40	folder data/config/engine/ambientsettings/	file list	non-recursive pattern (INFERRED)	CPU	load	PROVEN	AmbientDocumentIndex.cs
+Anno1800	ambient document	data/config/engine/ambientsettings/local/*.xml	parse+register	0x141dfdb50	0x141dfc590	text document	area keyed by AmbientArea/Name	root AmbientArea required	CPU	load	PROVEN	AmbientDocumentIndex.cs
+Anno1800	ambient document	data/config/engine/ambientsettings/global/*.xml	parse+register	0x141dfcc80	0x141dfc590	text document	keyed by Name	root GlobalAmbientInfo or AmbientArea	CPU	load	PROVEN	AmbientDocumentIndex.cs
+Anno1800	ambient document	data/config/engine/ambientsettings/local/*.xml	select	GlobalAmbientName (string 0x141171990)	session load	island gamedata.data GameSessionManager/SessionSettings/GlobalAmbientName	selected area	name lookup (comparer UNKNOWN)	CPU	load	INFERRED	AmbientDocumentIndex.cs
+Anno1800	ambient document	data/config/engine/ambientsettings/local/*.xml	consume (water)	0x141c70b20	-	<Water> 11 tags	CAmbientSettings dwords 0x2cc..0x2d8	missing tag keeps previous value	CPU	load	PROVEN	ANNO1800-WATER-ENGINE-MAP.md
+Anno1800	underwater config	data/config/engine/underwater/underwater.xml	parse	0x141dedaa0	literal 0x145202648	text document	Objects, SplatHeightmaps, GroundTextures	-	CPU	load	PROVEN	ANNO1800-WATER-ENGINE-MAP.md
+Anno1800	water texture	data/graphics/effects/water/*|noise/*	request	0x141ec3510	water object	11 literal paths	water object +0x88..+0x1d8	-	CPU	async	PROVEN	ANNO1800-WATER-ENGINE-MAP.md
+Anno1800	sky cube	RT_SKY_CUBEMAP	create	0x141eae440	sky pass (vtable 0x145206d78)	-	64x64x6, 3 mips, format 0x1b	-	GPU	load	PROVEN	ANNO1800-WATER-ENGINE-MAP.md
+Anno1800	underwater height map	cUnderwaterHeightMap	create	pass 33 (0x141c3dd70), gate 0x141da71d0	-	session mask bit 13	underwater height map	only mask set is 0x10C1 (no bit 13)	GPU	per frame	NOT PRESENT (normal play, INFERRED)	ANNO1800-WATER-ENGINE-MAP.md section E
+Anno117	any archive file	*	discovery	file.db index	engine start	maindata/file.db	path -> archive	-	CPU	load	INFERRED (shared reader, 117 exe not traced)	inventory-117.txt
+Anno117	texture	*	resolve	UNKNOWN	-	-	-	-	-	-	UNKNOWN	docs/anno117/engine/ANNO117-TEXTURE-RESOLVER.md
+Anno117	model config	*.cfg	resolve	UNKNOWN	-	-	-	-	-	-	UNKNOWN	-
+Anno117	ambient document	*	discovery	UNKNOWN	-	-	-	-	-	-	UNKNOWN	-

@@ -61,16 +61,6 @@ internal sealed class PostChain : IDisposable
 	private ID3D12Resource? _bright2;
 	public ID3D12DescriptorHeap? RtvHeap { get; private set; }
 	public ID3D12DescriptorHeap? SrvHeap { get; private set; }
-	private ID3D12RootSignature? _postRootSignature;
-	private ID3D12PipelineState? _brightPipeline;
-	private ID3D12PipelineState? _blurHorizontalPipeline;
-	private ID3D12PipelineState? _blurVerticalPipeline;
-	private ID3D12PipelineState? _blurHorizontalWidePipeline;
-	private ID3D12PipelineState? _blurVerticalWidePipeline;
-	private ID3D12PipelineState? _combinePipeline;
-	private ResourceStates _bright0State = ResourceStates.PixelShaderResource;
-	private ResourceStates _bright1State = ResourceStates.PixelShaderResource;
-	private ResourceStates _bright2State = ResourceStates.PixelShaderResource;
 	private int _brightWidth;
 	private int _brightHeight;
 	// cbPostEffect's bloom fields (constants_posteffect.fxh:12-17, written by 0x141ee6030 from
@@ -82,99 +72,18 @@ internal sealed class PostChain : IDisposable
 	private float _bloomBrightness = 1f;
 
 	/// <summary>
-	/// Bloom chain (default.pfx:1-41). It gets its OWN root signature instead of extending the
-	/// camera one: that one already costs 63 of the 64 DWORDs D3D12_MAX_ROOT_COST allows
-	/// (60 root-constant dwords + 2 for the cbScattering root CBV + 1 for the SRV table), so the
-	/// bloom constants cannot be root constants there. This signature costs 21:
-	///   0: b0, 20 root-constant dwords (cbPostEffect's bloom fields + the tone-map tail)
-	///   1: t0..t5 SRV table (scene/bright, bright, scene, LUT, blue noise, cExposureBuffer)
-	/// Static samplers are free of root cost.
-	/// </summary>
-	public void CreateRootSignature(ID3D12Device device)
-	{
-		RootSignatureDescription1 postRootDescription = new(
-			RootSignatureFlags.None,
-			[
-				new RootParameter1(new RootConstants(0, 0, 20), ShaderVisibility.All),
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, PostSrvWindowSize, 0, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
-			],
-			[
-				// s0: posteffect_aa_bloom.fx:321/427 cLinearClampSampler.
-				new StaticSamplerDescription(
-					0,
-					Filter.MinMagMipLinear,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					0f,
-					1,
-					ComparisonFunction.None,
-					StaticBorderColor.OpaqueBlack,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.Pixel,
-					0),
-				// s1: posteffect_colorgrade.fx:48 cLinearClampSampler for the LUT volume.
-				new StaticSamplerDescription(
-					1,
-					Filter.MinMagMipLinear,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					0f,
-					1,
-					ComparisonFunction.None,
-					StaticBorderColor.OpaqueBlack,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.Pixel,
-					0),
-			]);
-		_postRootSignature = device.CreateRootSignature(postRootDescription);
-	}
-
-	public void CreatePipelines(ID3D12Device device)
-	{
-		byte[] postVs = Dx12Viewer.CompileShader(DxcShaderStage.Vertex, "PostVS", Dx12Viewer.PostShaderSource, "Post.hlsl");
-		// sbBloomAA (posteffect_aa_bloom.fx:506-512): CullMode NONE, ZWriteEnable FALSE,
-		// AlphaBlendEnable FALSE, ZEnable FALSE. No depth target is bound for these passes.
-		GraphicsPipelineStateDescription postDescription = new()
-		{
-			RootSignature = _postRootSignature,
-			VertexShader = postVs,
-			BlendState = BlendDescription.Opaque,
-			RasterizerState = RasterizerDescription.CullNone,
-			DepthStencilState = DepthStencilDescription.None,
-			InputLayout = new InputLayoutDescription([]),
-			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
-			// technique Bright / Blur*: `RenderTarget = R11G11B10F` (:518/:532/:546/:560/:574).
-			RenderTargetFormats = [Format.R11G11B10_Float],
-			DepthStencilFormat = Format.Unknown,
-			SampleDescription = new SampleDescription(1, 0),
-			SampleMask = uint.MaxValue,
-		};
-		postDescription.PixelShader = Dx12Viewer.CompileShader(DxcShaderStage.Pixel, "PSBright", Dx12Viewer.PostShaderSource, "Post.hlsl");
-		_brightPipeline = device.CreateGraphicsPipelineState(postDescription);
-		postDescription.PixelShader = Dx12Viewer.CompileShader(DxcShaderStage.Pixel, "PSBlurHorizontal", Dx12Viewer.PostShaderSource, "Post.hlsl");
-		_blurHorizontalPipeline = device.CreateGraphicsPipelineState(postDescription);
-		postDescription.PixelShader = Dx12Viewer.CompileShader(DxcShaderStage.Pixel, "PSBlurVertical", Dx12Viewer.PostShaderSource, "Post.hlsl");
-		_blurVerticalPipeline = device.CreateGraphicsPipelineState(postDescription);
-		postDescription.PixelShader = Dx12Viewer.CompileShader(DxcShaderStage.Pixel, "PSBlurHorizontalWide", Dx12Viewer.PostShaderSource, "Post.hlsl");
-		_blurHorizontalWidePipeline = device.CreateGraphicsPipelineState(postDescription);
-		postDescription.PixelShader = Dx12Viewer.CompileShader(DxcShaderStage.Pixel, "PSBlurVerticalWide", Dx12Viewer.PostShaderSource, "Post.hlsl");
-		_blurVerticalWidePipeline = device.CreateGraphicsPipelineState(postDescription);
-		// technique BloomCombineAA (:587): `RenderTarget = RTT_POST_INTERMEDIATE`; the viewer writes
-		// the final image straight to the back buffer, which is B8G8R8A8_UNORM and not a linear
-		// format - which is why the shader does the sRGB conversion by hand (:464-465).
-		postDescription.PixelShader = Dx12Viewer.CompileShader(DxcShaderStage.Pixel, "PSCombine", Dx12Viewer.PostShaderSource, "Post.hlsl");
-		postDescription.RenderTargetFormats = [Format.B8G8R8A8_UNorm];
-		_combinePipeline = device.CreateGraphicsPipelineState(postDescription);
-	}
-
-	/// <summary>
 	/// Resolves the three <c>cbPostEffect</c> bloom fields from the session's shipped ambient
 	/// document (<see cref="BloomSettings"/>).
 	/// </summary>
+	/// <summary>The ambient document's raw bloom values (CAmbientSettings +0xc0c / +0xc20 / +0xc24).</summary>
+	public float PostBlur => _postBlur;
+	public float BloomBias => _bloomBias;
+	public float BloomBrightness => _bloomBrightness;
+
+	/// <summary>The ambient document's raw &lt;GlowBrightness&gt; / &lt;NightGlowBrightness&gt; (CAmbientSettings +0xc28 / +0xc2c); null when absent.</summary>
+	public float? GlowBrightness { get; private set; }
+	public float? NightGlowBrightness { get; private set; }
+
 	public void LoadSettings(Func<string, byte[]?>? textureReader, TerrainMesh terrain)
 	{
 		// cbPostEffect's bloom fields, from the shipped ambient document. A document that does
@@ -193,6 +102,8 @@ internal sealed class PostChain : IDisposable
 			}
 			else
 			{
+				GlowBrightness = bloom.GlowBrightness;
+				NightGlowBrightness = bloom.NightGlowBrightness;
 				if (bloom.Bias is { } bias)
 				{
 					_bloomBias = bias;
@@ -252,14 +163,6 @@ internal sealed class PostChain : IDisposable
 		_bright0 = CreateBloomTarget(device);
 		_bright1 = CreateBloomTarget(device);
 		_bright2 = CreateBloomTarget(device);
-	}
-
-	/// <summary>Resets the bright targets' tracked states to the state they were created in.</summary>
-	public void ResetTargetStates()
-	{
-		_bright0State = ResourceStates.PixelShaderResource;
-		_bright1State = ResourceStates.PixelShaderResource;
-		_bright2State = ResourceStates.PixelShaderResource;
 	}
 
 	private ID3D12Resource CreateBloomTarget(ID3D12Device device)
@@ -389,143 +292,6 @@ internal sealed class PostChain : IDisposable
 		return handle;
 	}
 
-	/// <summary>
-	/// The 20-dword <c>cbPostEffect</c> subset the six post passes read. Every value is either a
-	/// shipped document value (the three bloom fields) or a proven engine constant already carried by
-	/// the camera block (cExposure, ToneMappingLite's two inputs, cDarkeningFactor, cGammaAdjust).
-	/// </summary>
-	private float[] BuildConstants(in PostTailInputs tail, int outputWidth, int outputHeight)
-	{
-		return
-		[
-			_postBlur,            // post0.x cPostBlur        (constants_posteffect.fxh:15, CAmbientSettings+0xc0c)
-			_bloomBias,           // post0.y cBloomBias       (:16, CAmbientSettings+0xc20)
-			_bloomBrightness,     // post0.z cBloomBrightness (:17, CAmbientSettings+0xc24)
-			// DecompressLDR is the identity under HDR_ENABLED (include/functions.fxh:90), the branch the game runs.
-			1f,                   // post0.w
-			tail.Exposure,            // post1.x cExposure        (constants.fxh, ambient <Exposure>)
-			tail.ToneMapMaxLinear,    // post1.y cToneMappingMaxLinear  (<ToneMappingMaxLinear>)
-			tail.ToneMapWhite,        // post1.z cToneMappingWhite      (<ToneMappingWhite>)
-			tail.ToneMappingEnabled,  // post1.w cToneMappingEnabled    (<ToneMappingEnabled>)
-			tail.DarkeningFactor,     // post2.x cDarkeningFactor (0x141ee6030, 1.0 with no build grid)
-			tail.GammaAdjust,         // post2.y cGammaAdjust     (0x141e678a0, 1.0 in the render-target branch)
-			tail.LutEnabled,          // post2.z LUT bound at t3
-			tail.BlueNoiseEnabled,    // post2.w cBlueNoiseTex bound at t4
-			tail.EyeAdaptation ? 1f : 0f, 0f, 0f, 0f,  // post3.x cUseEyeAdaptation (constants_posteffect.fxh:61); the shipped gate byte stays zero (see EyeAdaptationMultiply)
-			outputWidth, outputHeight,   // post4.xy output size in pixels
-			_brightWidth, _brightHeight, // post4.zw bright (half-res) size in pixels
-		];
-	}
-
-	/// <summary>
-	/// Runs the bloom chain and the combine, in the order <c>default.pfx:12-41</c> runs them, and
-	/// leaves the finished image in the current back buffer. The engine places this immediately after
-	/// the opaque/water passes and before every optional post effect and before ColorGrade
-	/// (<c>default.pfx:34-42</c> vs <c>:130-137</c>); the viewer's optional passes are all
-	/// unimplemented, so the combine is followed only by the debug text overlay.
-	/// </summary>
-	public void Record(
-		ID3D12Device device,
-		ID3D12GraphicsCommandList commandList,
-		ID3D12Resource? sceneColor,
-		ref ResourceStates sceneColorState,
-		ID3D12Resource backBuffer,
-		ID3D12DescriptorHeap backBufferRtvHeap,
-		int frameIndex,
-		int width,
-		int height,
-		in PostTailInputs tail)
-	{
-		if (sceneColor == null || _bright0 == null || _bright1 == null || _bright2 == null
-			|| RtvHeap == null || SrvHeap == null || _postRootSignature == null
-			|| _brightPipeline == null || _blurHorizontalPipeline == null || _blurVerticalPipeline == null
-			|| _blurHorizontalWidePipeline == null || _blurVerticalWidePipeline == null || _combinePipeline == null)
-		{
-			throw new InvalidOperationException("the bloom chain was not created");
-		}
-
-		// The surfaces wrote linear HDR into the scene colour target; the combine reads it.
-		Transition(commandList, sceneColor, ref sceneColorState, ResourceStates.PixelShaderResource);
-
-		// default.pfx:12 bright0 = shade(..., 0)  -- the bright pass
-		DrawPostPass(device, commandList, tail, PostPassSrvWindow.Bright, _brightPipeline!, _bright0);
-		// default.pfx:19 bright1 = shade(..., 1)  -- BlurHorizontal, scale 1.0, reads bright0
-		DrawPostPass(device, commandList, tail, PostPassSrvWindow.BlurHorizontal, _blurHorizontalPipeline!, _bright1);
-		// default.pfx:23 bright2 = shade(..., 2)  -- BlurVertical, scale 1.0, reads bright1
-		DrawPostPass(device, commandList, tail, PostPassSrvWindow.BlurVertical, _blurVerticalPipeline!, _bright2);
-		// default.pfx:27 bright1 = shade(..., 3)  -- BlurHorizontalWide, scale 2.0, reads bright2
-		DrawPostPass(device, commandList, tail, PostPassSrvWindow.BlurHorizontalWide, _blurHorizontalWidePipeline!, _bright1);
-		// default.pfx:31 bright0 = shade(..., 4)  -- BlurVerticalWide, scale 2.0, reads bright1
-		DrawPostPass(device, commandList, tail, PostPassSrvWindow.BlurVerticalWide, _blurVerticalWidePipeline!, _bright0);
-
-		// default.pfx:41 g_Result = shade(..., 5) -- BloomCombineAA into the back buffer.
-		Transition(commandList, _bright0, ref _bright0State, ResourceStates.PixelShaderResource);
-		Transition(commandList, _bright2, ref _bright2State, ResourceStates.PixelShaderResource);
-		commandList.ResourceBarrierTransition(backBuffer, ResourceStates.Present, ResourceStates.RenderTarget);
-		CpuDescriptorHandle backBufferRtv = backBufferRtvHeap.GetCPUDescriptorHandleForHeapStart();
-		DescriptorTable.Advance(ref backBufferRtv, device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView), (uint)frameIndex);
-		// sbBloomAA has no depth target (posteffect_aa_bloom.fx:506-512), and a DSV may not be bound
-		// while the render target is a different size, which the half-res passes would be.
-		commandList.OMSetRenderTargets(backBufferRtv, null);
-		commandList.RSSetViewport(new Viewport(0, 0, width, height, 0f, 1f));
-		commandList.RSSetScissorRects([new RawRect(0, 0, width, height)]);
-		commandList.SetGraphicsRootSignature(_postRootSignature);
-		commandList.SetDescriptorHeaps(SrvHeap);
-		commandList.SetGraphicsRootDescriptorTable(1, PostSrvWindow(device, PostPassSrvWindow.Combine));
-		commandList.SetGraphicsRoot32BitConstants(0, BuildConstants(tail, width, height), 0);
-		commandList.SetPipelineState(_combinePipeline);
-		commandList.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
-		commandList.DrawInstanced(3, 1, 0, 0);
-	}
-
-	/// <summary>
-	/// One bloom technique: transition the target in, bind its SRV window, draw a triangle. The RTV
-	/// is derived from the resource itself (0 = scene colour, 1 = bright0, 2 = bright1, 3 = bright2),
-	/// so a pass can never be pointed at the scene target or at the back buffer by accident - that
-	/// mistake put a half-res bright image into the top-left quadrant of the frame once.
-	/// </summary>
-	private void DrawPostPass(ID3D12Device device, ID3D12GraphicsCommandList commandList, in PostTailInputs tail, PostPassSrvWindow window, ID3D12PipelineState pipeline, ID3D12Resource target)
-	{
-		int rtvIndex;
-		ref ResourceStates state = ref _bright0State;
-		if (ReferenceEquals(target, _bright0))
-		{
-			rtvIndex = 1;
-			state = ref _bright0State;
-		}
-		else if (ReferenceEquals(target, _bright1))
-		{
-			rtvIndex = 2;
-			state = ref _bright1State;
-		}
-		else if (ReferenceEquals(target, _bright2))
-		{
-			rtvIndex = 3;
-			state = ref _bright2State;
-		}
-		else
-		{
-			throw new InvalidOperationException("a bloom pass may only target bright0/bright1/bright2");
-		}
-
-		Transition(commandList, target, ref state, ResourceStates.RenderTarget);
-		CpuDescriptorHandle rtv = RtvHeap!.GetCPUDescriptorHandleForHeapStart();
-		uint rtvIncrement = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.RenderTargetView);
-		DescriptorTable.Advance(ref rtv, rtvIncrement, (uint)rtvIndex);
-		// Half resolution, matching the 0.5 x 0.5 targets of default.pfx:1-3.
-		commandList.OMSetRenderTargets(rtv, null);
-		commandList.RSSetViewport(new Viewport(0, 0, _brightWidth, _brightHeight, 0f, 1f));
-		commandList.RSSetScissorRects([new RawRect(0, 0, _brightWidth, _brightHeight)]);
-		commandList.SetGraphicsRootSignature(_postRootSignature!);
-		commandList.SetDescriptorHeaps(SrvHeap!);
-		commandList.SetGraphicsRootDescriptorTable(1, PostSrvWindow(device, window));
-		commandList.SetGraphicsRoot32BitConstants(0, BuildConstants(tail, _brightWidth, _brightHeight), 0);
-		commandList.SetPipelineState(pipeline);
-		commandList.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
-		commandList.DrawInstanced(3, 1, 0, 0);
-		Transition(commandList, target, ref state, ResourceStates.PixelShaderResource);
-	}
-
 	/// <summary>Barrier helper that keeps the tracked state of a resource honest (same rule as the viewer's).</summary>
 	private static void Transition(ID3D12GraphicsCommandList commandList, ID3D12Resource resource, ref ResourceStates state, ResourceStates next)
 	{
@@ -543,13 +309,6 @@ internal sealed class PostChain : IDisposable
 		_bright0?.Dispose();
 		_bright1?.Dispose();
 		_bright2?.Dispose();
-		_brightPipeline?.Dispose();
-		_blurHorizontalPipeline?.Dispose();
-		_blurVerticalPipeline?.Dispose();
-		_blurHorizontalWidePipeline?.Dispose();
-		_blurVerticalWidePipeline?.Dispose();
-		_combinePipeline?.Dispose();
-		_postRootSignature?.Dispose();
 		SrvHeap?.Dispose();
 		RtvHeap?.Dispose();
 	}

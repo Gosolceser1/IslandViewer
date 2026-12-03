@@ -19,6 +19,7 @@ using static Vortice.Direct3D12.D3D12;
 using IslandEditor.Rendering;
 using IslandEditor.Rendering.Passes;
 
+using IslandEditor.Core.Games;
 using IslandEditor.Core.Logging;
 
 namespace IslandEditor.Viewer;
@@ -91,6 +92,29 @@ public sealed partial class Dx12Viewer
 		{
 			Vector4 plane = planes[i];
 			if (plane.X * center.X + plane.Y * center.Y + plane.Z * center.Z + plane.W < -radius)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/// <summary>
+	/// Axis-aligned box against the six inside-positive world planes: outside when the box's farthest corner
+	/// along a plane normal is behind that plane. <c>sub_141de21d0</c> tests each terrain node's box this way
+	/// against the main, shadow and reflection frusta; the viewer's planes are inside-positive, so a negative
+	/// farthest-corner distance is "outside".
+	/// </summary>
+	private static bool BoxInFrustum(ReadOnlySpan<Vector4> planes, Vector3 lo, Vector3 hi)
+	{
+		Vector3 centre = (lo + hi) * 0.5f;
+		Vector3 extents = (hi - lo) * 0.5f;
+		for (int i = 0; i < planes.Length; i++)
+		{
+			Vector4 plane = planes[i];
+			float distance = (plane.X * centre.X) + (plane.Y * centre.Y) + (plane.Z * centre.Z) + plane.W;
+			float radius = (MathF.Abs(plane.X) * extents.X) + (MathF.Abs(plane.Y) * extents.Y) + (MathF.Abs(plane.Z) * extents.Z);
+			if (distance + radius < 0f)
 			{
 				return false;
 			}
@@ -256,40 +280,29 @@ public sealed partial class Dx12Viewer
 	// It is redrawn whenever any input changes; the pixels are the same as redrawing every frame.
 	private int _residencyGeneration;
 
-	private bool _shadowCached;
 
-	private Vector3 _shadowCachedLight;
 
-	private int _shadowCachedGeneration = -1;
 
-	private int _shadowCachedProps = -1;
 
 	private int _shadowRedraws;
+
+	private bool _terrainShadowMissingReported;
+	private bool _terrainUnshippedReported;
 
 	private void DrawShadowPass()
 	{
 		if (_shadowPass is not { IsInitialized: true } || !_hasLight)
 		{
 			_shadowProjection = null;
-			_shadowCached = false;
 			return;
 		}
 		int propCount = _propScene?.Instances.Count ?? 0;
-		if (_shadowCached && _shadowProjection != null
-			&& _shadowCachedLight == _cLgtDirection
-			&& _shadowCachedGeneration == _residencyGeneration
-			&& _shadowCachedProps == propCount)
-		{
-			return;
-		}
-		_shadowCachedLight = _cLgtDirection;
-		_shadowCachedGeneration = _residencyGeneration;
-		_shadowCachedProps = propCount;
-		_shadowCached = true;
+		// No viewer cache: the engine renders its shadow partitions every frame (passes 4..7 of sub_141c389b0), and the
+		// shipped terrain casters are this frame's selected nodes, which a residency-keyed cache did not see change.
 		_shadowRedraws++;
 		if (_shadowRedraws <= 3 || _shadowRedraws % 100 == 0)
 		{
-			Console.WriteLine($"shadow   map redrawn ({_shadowRedraws} time(s)): light ({_cLgtDirection.X:0.####}, {_cLgtDirection.Y:0.####}, {_cLgtDirection.Z:0.####}), residency generation {_residencyGeneration}, {propCount:N0} prop instance(s); reused until one of these changes (viewer cache rule)");
+			Console.WriteLine($"shadow   map redrawn ({_shadowRedraws} time(s)): light ({_cLgtDirection.X:0.####}, {_cLgtDirection.Y:0.####}, {_cLgtDirection.Z:0.####}), residency generation {_residencyGeneration}, {propCount:N0} prop instance(s); redrawn every frame like the engine's shadow passes 4..7");
 		}
 		// _lightDirection is the TOWARD-light vector (Terrain.cs:91, negated from the shipped
 		// <LightDirection>); the shadow pass fits its light view along the direction the light
@@ -338,83 +351,22 @@ public sealed partial class Dx12Viewer
 		min -= pad;
 		max += pad;
 		_shadowProjection = ShadowPass.BuildProjection(_cLgtDirection, min, max);
-		_shadowPass.BeginPass(_commandList, _shadowProjection.Value.LightViewProjection);
-		foreach (ResidentChunk chunk in _resident.Values)
+		_shadowPass.BeginPass(_commandList, _shadowProjection.Value.LightViewProjection, _cLgtDirection);
+		// Terrain casters: the shipped TerrainShadow technique over the shipped terrain nodes (sub_141c39400). Diagnostic A/B only
+		// (ISLAND_SHIPPED_DIAG=noterraincast / nopropcast): drop one caster class.
+		if (!ShippedDiag("noterraincast") && DrawShippedTerrainShadow() == 0 && !_terrainShadowMissingReported)
 		{
-			_shadowPass.DrawTerrain(
-				_commandList,
-				chunk.VertexBuffer.GPUVirtualAddress,
-				(uint)(chunk.VertexCount * TerrainVertex.Stride),
-				chunk.IndexBuffer.GPUVirtualAddress,
-				chunk.IndexCount);
+			_terrainShadowMissingReported = true;
+			Log.NotFound("NF-TERRAIN-SHADOW", "terrain.shadow.draw", "terrain shadow: the shipped TerrainShadow pass drew no node (no shipped terrain draw, or no technique); the terrain casts no shadow - no viewer stand-in");
 		}
 		// The engine's Z pre-pass order is Terrain, CutOut, Model, Props (0x141c389b0). The cut-out
 		// mark/clear must see the terrain depth only; a prop above a terrain hole would otherwise block
-		// the mark. ResumeAfterExternalDraw restores this pass' root signature before the props.
+		// the mark.
 		DrawCutoutShadows();
-		_shadowPass.ResumeAfterExternalDraw(_commandList);
-		if (_propScene != null && _props.SrvHeap != null)
+		// Prop casters: the shipped prop families' compiled shadow techniques (Dx12Viewer.ShippedTerrainShadow.DrawPropShadows).
+		if (!ShippedDiag("nopropcast"))
 		{
-			foreach (IslandPropInstance instance in _propScene.Instances)
-			{
-				// technique PropShadow in prop_decal.fx:339-342 is empty: a decal casts no shadow.
-				if (!_propMeshByModel.TryGetValue(instance.FileIndex, out PropGpuMesh? mesh) || mesh.PropType == DecalPropType)
-				{
-					continue;
-				}
-				if (!float.IsFinite(instance.Scale.X) || !float.IsFinite(instance.Scale.Y) || !float.IsFinite(instance.Scale.Z))
-				{
-					continue;
-				}
-				Vector3 instanceScale = new(instance.Scale.X, instance.Scale.Y, instance.Scale.Z);
-				Vector3 instancePosition = new(instance.Position.X, instance.Position.Y, instance.Position.Z);
-				Matrix4x4 world = Matrix4x4.CreateScale(instanceScale)
-					* Matrix4x4.CreateFromQuaternion(instance.Rotation)
-					* Matrix4x4.CreateTranslation(instancePosition);
-				uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-				GpuDescriptorHandle diffuse = _props.SrvHeap.GetGPUDescriptorHandleForHeapStart();
-				// TextureIndex is -1 for a mesh whose material resolved no diffuse. (uint)(-1) put the
-				// handle ~4 billion descriptors past the heap: undefined in release, and the debug layer
-				// stops the process (SEHException in SetGraphicsRootDescriptorTable on
-				// moderate_3rdparty06_01). With no diffuse there is no alpha to cut out with, so the
-				// caster is drawn opaque.
-				bool hasDiffuse = mesh.TextureIndex >= 0;
-				if (hasDiffuse)
-				{
-					diffuse.Ptr += (ulong)(increment * (uint)mesh.TextureIndex);
-				}
-				GpuDescriptorHandle heightGpu = _props.SrvHeap.GetGPUDescriptorHandleForHeapStart();
-				if (_props.HeightDescriptor >= 0)
-				{
-					heightGpu.Ptr += (ulong)(increment * (uint)_props.HeightDescriptor);
-				}
-				if (mesh.VertexColouredAdapt && _terrainAdaptShadowReported.Add(mesh))
-				{
-					// The shadow pass' prop layout has no model vertex colour, so the vertex-coloured lerp
-					// cannot run there; the caster takes the same arm without the lerp and says so.
-					Log.Omission("RO-TERRAIN-ADAPT-VARIANT", "placement.terrain-adapt.shadow",
-						$"shadow terrain adaption: {System.IO.Path.GetFileName(_propScene!.Models[instance.FileIndex].DeclaredPath)} requests VERTEX_COLORED_TERRAIN_ADAPTION; the shadow vertex layout has no model vertex colour, so the caster takes the {(mesh.ShadowTerrainAdaptMode == PropConstantLayout.TerrainAdaptAbsolute ? "absolute" : "relative")} arm without the 1 - Color.r lerp");
-				}
-				_shadowPass.DrawProps(
-					_commandList,
-					mesh.VertexBuffer.GPUVirtualAddress,
-					(uint)(mesh.VertexCount * ShadowPass.PropVertexStride),
-					mesh.IndexBuffer.GPUVirtualAddress,
-					mesh.IndexCount,
-					world,
-					hasDiffuse ? mesh.ShadowAlphaRef : -1f,
-					_props.SrvHeap,
-					diffuse,
-					heightGpu,
-					_propHeightBound
-						? mesh.FromPropDocument
-							? (instance.AdaptTerrainHeight ? PropConstantLayout.TerrainAdaptRelative : PropConstantLayout.TerrainAdaptNone)
-							: mesh.ShadowTerrainAdaptMode
-						: PropConstantLayout.TerrainAdaptNone,
-					instance.Position.Y,
-					_heightRecX,
-					_heightRecZ);
-			}
+			DrawPropShadows();
 		}
 		_shadowPass.EndPass();
 	}
@@ -438,8 +390,10 @@ public sealed partial class Dx12Viewer
 		// The only frame-timing hook in this file: FrameStats accumulates the frame's interval and the
 		// CPU time of its named stages, and prints one line every 120 frames (Rendering/FrameStats.cs).
 		FrameStats.FrameBegin();
-		// Anno 117 renders on the game clock's game time (speed-scaled, 100 ms ticks, pausable); 1800
-		// keeps the viewer wall clock. See Dx12Viewer.AdvanceGameClock117 / GameClock117.
+		// Anno 1800 animates from its own world clock at the shipped 1x speed (AdvanceWorldClock1800:
+		// cTimer and cWaveTime = world x 0.1 read the same seconds). Anno 117 keeps its game clock with
+		// speed levels; the two paths are independent and each only runs for its own game.
+		AdvanceWorldClock1800();
 		AdvanceGameClock117();
 		// This slot's GPU timestamps are final now: every caller waits on _frameFenceValues[frameIndex]
 		// before RecordFrame, and that fence covers the resolve this method recorded for the slot, so
@@ -466,22 +420,31 @@ public sealed partial class Dx12Viewer
 		// (BeginTerrainTechniquePass / EndTerrainTechniquePass), so a set per phase is the faithful
 		// shape; the frame-level setup between sets stays in this method.
 		_shippedFrameSerial++;
+		// The surf step and its window are decided before any pass writes this frame's shared block (cPhysicalWaves).
+		UpdateOceanSurfStep(_frameIndex);
 		TechniqueSet setup = new("frame.setup");
-		setup.Add(new DelegatePass("shadow", () =>
-		{
-			DrawShadowPass();
-			_gpu.Mark(GpuMark.Shadow);
-			return true;
-		}));
+		// The node selection + bake runs first: the shadow pass's TerrainShadow draw and the main terrain draw both read this
+		// frame's selected node list (_liveBakeVisible) and share one PrepareShippedTerrainFrame per frame serial. With the
+		// shadow first, the first frame drew 0 nodes and every later frame wrote the node constants for the previous list.
 		setup.Add(new DelegatePass("terrain-bake-shipped", () =>
 		{
 			ShippedBakeFrame(screenshot);
 			_gpu.Mark(GpuMark.TerrainBakeShipped);
 			return true;
 		}));
+		setup.Add(new DelegatePass("shadow", () =>
+		{
+			DrawShadowPass();
+			_gpu.Mark(GpuMark.Shadow);
+			return true;
+		}));
 		setup.Add(new DelegatePass("terrain-bake", () =>
 		{
-			BakeFrame(screenshot);
+			// The viewer bake (Terrain.hlsl) is Anno 117's; Anno 1800 bakes with the shipped terrain_baking effect only.
+			if (_renderPath.Game != GameId.Anno1800)
+			{
+				BakeFrame(screenshot);
+			}
 			_gpu.Mark(GpuMark.TerrainBake);
 			return true;
 		}));
@@ -509,6 +472,18 @@ public sealed partial class Dx12Viewer
 			{
 				// The game's own terrain effect replaces the viewer's terrain draw (ISLAND_SHIPPED_TERRAIN=1).
 				DrawShippedTerrain(aspect, viewProjection, rtv, dsv);
+				_gpu.Mark(GpuMark.OpaqueTerrain);
+				return true;
+			}
+			if (_renderPath.Game == GameId.Anno1800)
+			{
+				// Anno 1800 draws only the game's own terrain effect: without it nothing stands in (the viewer's Terrain.hlsl is
+				// Anno 117's renderer, which ships no .fx source).
+				if (!_terrainUnshippedReported)
+				{
+					_terrainUnshippedReported = true;
+					Log.NotFound("NF-SHIPPED-TERRAIN", "terrain.shipped.inactive", "terrain: the shipped terrain effect is not active for this Anno 1800 session (ISLAND_SHIPPED_TERRAIN=0, or its variant/bake did not come up - see the shipped terrain lines above); the terrain is not drawn (no viewer stand-in)");
+				}
 				_gpu.Mark(GpuMark.OpaqueTerrain);
 				return true;
 			}
@@ -563,7 +538,7 @@ public sealed partial class Dx12Viewer
 		// water passes (0x10, 3) come after it (0x141c389b0; docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 4).
 		// The sky model is the session's render path (_renderPath.Sky), not whichever pass happened to
 		// initialise; IsReady only says the chosen pass came up (a failed pipeline must not draw).
-		DrawSky(viewProjection);
+		DrawSky(viewProjection, rtv, dsv, aspect);
 
 		// The water surface: the engine's ocean passes (0x10, 3) come after "Sky (after opaque)"
 		// (0x141c389b0, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md section 4). The pass reads the
@@ -796,24 +771,19 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>The session's sky model, drawn after the opaque pass and before the water; the GPU mark stays inside so the timer order is unchanged.</summary>
-	private void DrawSky(Matrix4x4 viewProjection)
+	private bool _skyMissingReported;
+
+	private void DrawSky(Matrix4x4 viewProjection, CpuDescriptorHandle rtv, CpuDescriptorHandle dsv, float aspect)
 	{
 		switch (_renderPath.Sky)
 		{
 			case SkyModel.ScatteringGraphs:
-				if (_skyPass is { IsReady: true })
+				// The engine's sub_141dc2670: the shipped sky.fx SkyBoxAtmosphere on the engine dome. There is no ported
+				// stand-in: when the shipped pass is not available the sky is not drawn and that is reported.
+				if (!DrawShippedSkyBox(rtv, dsv, aspect, viewProjection) && !_skyMissingReported)
 				{
-					Matrix4x4.Invert(viewProjection, out Matrix4x4 inverseViewProjection);
-					_skyPass.Draw(
-						_commandList,
-						viewProjection,
-						inverseViewProjection,
-						_camera.Position,
-						_dayNight,
-						_timeOfDay,
-						_cLgtDirection,
-						_scattering,
-						_frameIndex);
+					_skyMissingReported = true;
+					Log.NotFound("NF-SKY", "sky.shipped.missing", "shipped sky: the sky.fx SkyBoxAtmosphere pass is not available, so no sky is drawn (no ported stand-in)");
 				}
 				break;
 			case SkyModel.PhysicalAtmosphere:
@@ -847,6 +817,10 @@ public sealed partial class Dx12Viewer
 			// cDepthBufferCopy (constants.fxh:302), the same "Copy Default" pass' depth half: the surface
 			// samples it at t7, so the frame depth itself can stay a DSV for the draws below.
 			CopyDepthForWater();
+			// The ocean simulation runs here, in the engine's order: the depth is still a shader resource
+			// (the surf step samples it), the RTV has no DSV yet, and the FFT/surf/gradient dispatches
+			// write the maps the surface then samples. The DSV is bound again below.
+			DispatchOceanSimulation(aspect, viewProjection);
 			// The surf step reads the live depth (it runs before the water draws and writes no stencil),
 			// so the depth is in NON_PIXEL_SHADER_RESOURCE for the dispatches. The surf step is the
 			// shipped order: depth prepass, surf dispatch, then the ocean draws (events 7794 / 9801 / 18847).
@@ -865,14 +839,8 @@ public sealed partial class Dx12Viewer
 			// its DSV is bound. The surface samples the copy made above, not this resource.
 			_commandList.ResourceBarrierTransition(_depth, ResourceStates.NonPixelShaderResource, ResourceStates.DepthWrite);
 			_commandList.OMSetRenderTargets(rtv, dsv);
-			// The reflected sky's source is the session's render path: 117 reflects its own sky image
-			// (the PhysicalSkyPS pass above), 1800 reflects cbScattering. The second argument is only
-			// the physical precondition that those pixels were written this frame; it is not the
-			// selector, which is why an 1800 session can never take the 117 arm.
-			_water.SetSkyFromFrame(_renderPath.WaterSky, _physicalSkyPass is { IsReady: true });
-			// The surface's input table is declared visible to EVERY stage (WaterPass's root
-			// signature: vsWaterFFT reads the wave and height maps), so every descriptor in it must be
-			// readable by the non-pixel stage too. The shadow map is left PIXEL_SHADER_RESOURCE by the
+			// The shipped vsWaterFFT reads the wave and height maps from the same table the pixel stage reads,
+			// so every descriptor in it must be readable by the non-pixel stage too. The shadow map is left PIXEL_SHADER_RESOURCE by the
 			// shadow pass and the colour copy is PIXEL by its own copy, so both are widened for the
 			// water draws and put back afterwards: a PIXEL-only resource in that table is d3d12:538.
 			ID3D12Resource? waterShadowMap = _shadowPass is { IsInitialized: true } ? _shadowPass.Map : null;
@@ -887,7 +855,18 @@ public sealed partial class Dx12Viewer
 			// The river ribbons share the water stencil bit and the depth copy; only the PSO, the
 			// stencil reference and the input assembler change. Its two passes (clear the ocean's depth
 			// where the water bit is set, then the ribbon) are issued inside.
-			DrawEngineOcean(aspect, viewProjection, rtv, dsv);
+			// Diagnostic only: ISLAND_SHIPPED_DIAG=noocean skips the engine ocean draw so the frame shows what lies under it.
+			// The sky cube is a water input (skyCubeMap): draw it before the ocean samples it.
+			PrepareShippedInlandFrame(aspect, viewProjection);
+			if (_skyCube != null && _inlandHeap == null)
+			{
+				Log.NotFound("NF-WATER-SKY", "water.skycube.noheap", "shipped sky cube: created but not drawn - the cube pass binds through the inland heap, which this island (no rivers/lakes) does not create; the ocean samples an undrawn cube");
+			}
+			_commandList.OMSetRenderTargets(rtv, dsv);
+			if (!ShippedDiag("noocean"))
+			{
+				DrawEngineOcean(aspect, viewProjection, rtv, dsv);
+			}
 			_gpu.Mark(GpuMark.WaterOcean);
 			// Default (ISLAND_SHIPPED_INLAND=0 for the port): the engine's own inland passes (compiled RiverDefault/LakeDefault, GPU flow map)
 			// replace the viewer's ported river shading.
@@ -898,11 +877,6 @@ public sealed partial class Dx12Viewer
 				// The engine's "Render Water Effects" pass follows the water draws (pass 0x03, FUN_141d1ba30,
 				// ANNO1800-WATER.md:195/211): it reads the depth and stencil the water just wrote.
 				DrawShippedWaterEffects(rtv, dsv, viewProjection);
-			}
-			else if (!ShippedInlandActive && !ShippedInlandRequested)
-			{
-				// Opt-in A/B only (ISLAND_SHIPPED_INLAND=0): the viewer's ported river shading.
-				_water.DrawRivers(_commandList);
 			}
 			else if (!ShippedInlandActive && !_inlandFallbackReported)
 			{
@@ -1088,8 +1062,16 @@ public sealed partial class Dx12Viewer
 			// (omission compare, 2026-11-24), where the frozen warm-up used to converge. 12 frames is the
 			// viewer's own convergence window for the adaptation, not a game value.
 			int convergenceFrames = Math.Min(WarmupFrames, 12);
+			int? diagResize = ViewerSwitches.DiagResizeFrame;
 			for (int warm = 0; warm < WarmupFrames; warm++)
 			{
+				if (diagResize is int resizeAt && (warm == resizeAt || warm == resizeAt + 1))
+				{
+					// DIAGNOSTIC ISLAND_DIAG_RESIZE: the window-resize path, 64 px smaller and back.
+					int width = _width, height = _height;
+					OnResize(warm == resizeAt ? width - 64 : width + 64, warm == resizeAt ? height - 64 : height + 64);
+					Console.WriteLine($"DIAG     resize at warm-up frame {warm}: {width}x{height} -> {_width}x{_height} (ISLAND_DIAG_RESIZE)");
+				}
 				FreezeSceneTime(warm < WarmupFrames - convergenceFrames
 					? instant - ((WarmupFrames - warm) * WarmupStepSeconds)
 					: instant);
@@ -1111,6 +1093,7 @@ public sealed partial class Dx12Viewer
 		DumpWaterEffectsGate();
 		DumpInlandFlowMaps();
 		DumpOceanFlowMap();
+		DumpOceanFftMaps();
 		DumpReflectionColor();
 
 		Span<byte> mapped = _readback!.Map<byte>(0, (int)_readbackBytes);

@@ -13,6 +13,23 @@ namespace IslandEditor.Core.Games;
 /// </summary>
 public static class EngineConstant
 {
+	/// <summary>
+	/// The first caller outside this class, for the "not open (yet)" report: a read that runs before the exe is opened is
+	/// almost always a static initializer, and the message names it so the read can be moved without a search
+	/// (ObjectQualityFactor0..4, 2026-12-02).
+	/// </summary>
+	private static string EarlyReader()
+	{
+		foreach (System.Diagnostics.StackFrame frame in new System.Diagnostics.StackTrace(2, false).GetFrames())
+		{
+			if (frame.GetMethod() is { } method && method.DeclaringType != typeof(EngineConstant))
+			{
+				return $"{method.DeclaringType?.FullName}.{method.Name}";
+			}
+		}
+		return "unknown";
+	}
+
 	private static readonly ConcurrentDictionary<(ulong Address, int Index), float> Floats = new();
 	private static readonly ConcurrentDictionary<(ulong Address, string Form), long?> Immediates = new();
 
@@ -27,7 +44,7 @@ public static class EngineConstant
 		GameExecutable? exe = GameExecutable.Anno1800;
 		if (exe == null)
 		{
-			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine constant {name} (0x{at:x}): Anno1800.exe is not open (yet), so the value is not read; NaN is used and the dependent result is invalid");
+			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine constant {name} (0x{at:x}): Anno1800.exe is not open (yet) [read by {EarlyReader()}], so the value is not read; NaN is used and the dependent result is invalid");
 			return float.NaN;
 		}
 		float value;
@@ -60,7 +77,7 @@ public static class EngineConstant
 		GameExecutable? exe = GameExecutable.Anno1800;
 		if (exe == null)
 		{
-			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine constant {name} (instruction 0x{instruction:x}): Anno1800.exe is not open (yet); no value");
+			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine constant {name} (instruction 0x{instruction:x}): Anno1800.exe is not open (yet) [read by {EarlyReader()}]; no value");
 			return null;
 		}
 		byte[] expected = Convert.FromHexString(form);
@@ -102,7 +119,7 @@ public static class EngineConstant
 		GameExecutable? exe = GameExecutable.Anno1800;
 		if (exe == null)
 		{
-			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine table {name} (0x{at:x}): Anno1800.exe is not open (yet); no value");
+			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine table {name} (0x{at:x}): Anno1800.exe is not open (yet) [read by {EarlyReader()}]; no value");
 			return null;
 		}
 		uint? value = null;
@@ -139,7 +156,7 @@ public static class EngineConstant
 		GameExecutable? exe = GameExecutable.Anno1800;
 		if (exe == null)
 		{
-			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine string {name} (instruction 0x{instruction:x}): Anno1800.exe is not open (yet); no value");
+			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine string {name} (instruction 0x{instruction:x}): Anno1800.exe is not open (yet) [read by {EarlyReader()}]; no value");
 			return null;
 		}
 		byte[] expected = Convert.FromHexString(form);
@@ -168,6 +185,45 @@ public static class EngineConstant
 		Strings[instruction] = value;
 		return value;
 	}
+
+	/// <summary>
+	/// The NUL-terminated UTF-16 string at <paramref name="address"/> in Anno1800.exe (the engine's wide path literals,
+	/// e.g. <c>u"data/graphics/effects/sky/moon.psd"</c>). Null when the exe is not open or the bytes are not a string.
+	/// </summary>
+	public static string? WideString(ulong address, string name)
+	{
+		if (WideStrings.TryGetValue(address, out string? cached))
+		{
+			return cached;
+		}
+		GameExecutable? exe = GameExecutable.Anno1800;
+		if (exe == null)
+		{
+			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine string {name} (0x{address:x}): Anno1800.exe is not open (yet) [read by {EarlyReader()}]; no value");
+			return null;
+		}
+		string? value = null;
+		if (exe.Read(address, 512, out _) is { } bytes)
+		{
+			int end = 0;
+			while (end + 1 < bytes.Length && (bytes[end] != 0 || bytes[end + 1] != 0))
+			{
+				end += 2;
+			}
+			if (end > 0 && end + 1 < bytes.Length)
+			{
+				value = System.Text.Encoding.Unicode.GetString(bytes, 0, end);
+			}
+		}
+		if (value == null)
+		{
+			Log.NotFound("NF-ENGINE-CONSTANT", "engine.constant." + name, $"engine string {name}: 0x{address:x} is not a readable UTF-16 string; no value");
+		}
+		WideStrings[address] = value;
+		return value;
+	}
+
+	private static readonly ConcurrentDictionary<ulong, string?> WideStrings = new();
 
 	/// <summary>True when the instruction at <paramref name="instruction"/> is exactly <paramref name="bytes"/> (an implicit operand such as <c>dec ecx</c>).</summary>
 	public static bool Is(ulong instruction, string bytes, string name)

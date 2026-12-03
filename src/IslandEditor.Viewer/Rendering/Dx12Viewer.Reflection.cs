@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Numerics;
+using IslandEditor.Core.Games;
 using IslandEditor.Viewer.Passes;
 using Vortice.Direct3D12;
 using Vortice.DXGI;
@@ -22,9 +23,8 @@ namespace IslandEditor.Viewer;
 /// The terrain is drawn through the mirrored camera (<see cref="ReflectionCamera"/>) with the
 /// <b>unchanged</b> geometry, world matrices and terrain constants - only the view-projection and the
 /// packed <c>cCamPosition.y</c> differ, exactly as the captured per-object block being byte-identical
-/// between the main and the reflection draw requires. The projection is the main camera's, unchanged: the
-/// water line is the <b>culling</b> near plane, not an oblique skew (PROVEN: <c>sub_141c79ff0</c> rewrites
-/// only the view, <c>sub_141c7b950</c> replaces frustum plane[0]). The shipped cull pair
+/// between the main and the reflection draw requires. Anno 1800 clips against the mirror plane in the
+/// projection (<c>sub_141fb0d50</c>) and in the CPU frustum (<c>sub_141c7b950</c>). The shipped cull pair
 /// (<c>terrain.fxh:2296-2297</c>) is the reversed winding: <c>sbTerrainReflectionCW</c> culls CW, and the
 /// mirror (<c>det = −1</c>) turns the main pass's kept faces into just those.
 /// </para>
@@ -39,6 +39,8 @@ public sealed partial class Dx12Viewer
 	private static readonly bool ReflectionDisabled = ViewerSwitches.NoWaterReflection;
 
 	private ReflectionPass? _reflection;
+	private bool _reflectionFrameReady;
+	private bool _reflectionClipReported;
 
 	/// <summary>
 	/// Creates the reflection targets and binds them into the water pass's table (t9/t10). Called from
@@ -74,10 +76,17 @@ public sealed partial class Dx12Viewer
 				"this Water tier's applier (sub_14f8dc270, run from the exe) leaves settings+0xec at 0, so the engine creates no RT_REFLECTION_MAP_* and the water takes the #else arm (water_ocean.fx:429); t9/t10 are 1x1 neutrals in this run");
 			return;
 		}
+		if (_renderPath.Game == GameId.Anno1800
+			&& (ReflectionCamera.MirrorPlane is null || !ReflectionCamera.ValidateObliquePath()))
+		{
+			UseReflectionFallback("water.reflection.camera",
+				"NOT FOUND: the Anno 1800 mirror plane or oblique projection instructions could not be verified; planar reflection skipped");
+			return;
+		}
 		// tWaterReflection runs from its compiled variant (data/shaders/fx/water_reflection.fx, the .fxo whose hash2 is
 		// that file's MD5 and whose globals match this device); no source is compiled for it.
 		(IslandEditor.Formats.Effects.FxoDocument Document, IslandEditor.Formats.Effects.FxoEffectFile Effect, string Path)? reflectionEffect =
-			(ShippedArchive ?? _shippedSource) is { } reflectionSource ? LoadSingleVariant(reflectionSource, "water_reflection") : null;
+			(ShippedArchive ?? _shippedSource) is { } reflectionSource ? LoadSingleVariant(reflectionSource, EngineShaderPath(0x14520dfc0, "WaterReflectionEffectPath")) : null;
 		if (reflectionEffect == null)
 		{
 			Log.NotFound("NF-WATER", "water.reflection.effect", "planar reflection: no compiled water_reflection.fx variant for this device (no archive source, or not exactly one local define set), so tWaterReflection cannot run");
@@ -103,7 +112,7 @@ public sealed partial class Dx12Viewer
 		Console.WriteLine(
 			$"reflection pass: terrain only, into RT_REFLECTION_MAP_COLOR (mip 0 = {reflectionWidth}x{reflectionHeight}) through the mirrored camera about y = {ReflectionCamera.MirrorHeight}, "
 			+ "then psWaterReflection at cMipMapLevel 0.0 -> temp mip 1 -> colour mip 1 and 1.0 -> temp mip 2 -> colour mip 2 (CopyTextureRegion, no resample); "
-			+ "the ocean samples the COLOUR map at t9 with LOD = roughness (1.0..2.25) and its depth at t10 (engine register not measured: this port's choice). "
+			+ "the ocean samples the colour and depth textures bound by sub_141d1a460 (t9/t10 in the reflected psWaterFFT variant). "
 			+ "Content: the terrain stage (the only stage that drew in all 15 captured frames) is drawn; the model/prop/cloth/particle stages are registered on view 8 in the engine but have no viewer producer yet "
 			+ (reflection.Objects
 				? "(and this Water tier sets the object enable +0xed ON, so they are missing from the map)"
@@ -111,11 +120,6 @@ public sealed partial class Dx12Viewer
 			+ "the shipped cull pair (terrain.fxh:2296-2297) is the reversed winding the reflection PSO carries (sbTerrainReflectionCW: CullMode CW); "
 			+ "CROP() is skipped because the water target is uncropped (cViewportCropFactor = (1,1)); "
 			+ "DecompressLDR is the identity because the map is RGBA16F and the terrain writes it through the same LDR_COMPRESS_FACTOR = 1.0 as the main target");
-		// The engine packs the mirrored eye into cbCamera for this draw (cCamPosition.y = -eye.y);
-		// cbTerrainRenderParams and the geometry are untouched (docs/anno1800/water/ANNO1800-WATER.md (old OCEAN §5.6.2)).
-		Console.WriteLine(
-			$"reflection pass: cbCamera for the reflection draw = the main block with cCamPosition.y negated ({-_camera.Position.Y:0.####}) and the mirrored view-projection at b0[0..15]; "
-			+ "cCamDirection is not read in this pass (the engine's jittered one there is a bug it never notices, since water is not drawn)");
 	}
 
 	private ID3D12Resource? _reflectionColorFallback;
@@ -173,6 +177,7 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private void RecordReflectionPass()
 	{
+		_reflectionFrameReady = false;
 		if (_reflection == null || !_reflection.Ready)
 		{
 			return;
@@ -180,21 +185,44 @@ public sealed partial class Dx12Viewer
 		float aspect = (float)_width / _height;
 		Matrix4x4 view = _camera.View();
 		Matrix4x4 projection = _camera.Projection(aspect);
-		(Matrix4x4 mirrorView, Matrix4x4 mirrorProjection, Matrix4x4 mirrorViewProjection) = ReflectionCamera.Build(view, projection, ReflectionCamera.MirrorHeight);
-		// The culling volume, not the projection: sub_141c7b950 extracts the six planes from the mirrored view
-		// times the MAIN projection and replaces plane[0] (near) with the mirror plane, so a node entirely below
-		// the water line is dropped while the GPU keeps the unmodified projection. The viewer's frustum is
-		// inside-positive (dot(plane, p) >= 0 inside), so the water line goes in as (0, 1, 0, -0.02).
+		Matrix4x4 mirrorView = ReflectionCamera.MirrorView(view, ReflectionCamera.MirrorHeight);
+		Matrix4x4 mirrorProjection = projection;
+		Vector4 mirrorPlane = ReflectionCamera.WorldPlane(ReflectionCamera.MirrorHeight);
+		if (_renderPath.Game == GameId.Anno1800)
+		{
+			if (ReflectionCamera.MirrorPlane is not { } plane
+				|| !ReflectionCamera.TryObliqueProjection(mirrorView, projection, plane, out mirrorProjection))
+			{
+				_water?.SetReflectionBound(false);
+				Log.NotFound("NF-REFLECTION-PLANE", "reflection.clipProjection", "reflection: sub_141fb0d50 projection inputs could not produce a finite clip plane; the reflection draw was skipped");
+				return;
+			}
+			mirrorPlane = plane;
+			if (!_reflectionClipReported)
+			{
+				_reflectionClipReported = true;
+				Log.Info("reflection.clipProjection", $"Anno 1800 reflection: sub_141fb0d50 projection from Anno1800.exe mirror plane {plane}; clip-depth column ({mirrorProjection.M13:G9}, {mirrorProjection.M23:G9}, {mirrorProjection.M33:G9}, {mirrorProjection.M43:G9})");
+			}
+		}
+		Matrix4x4 mirrorViewProjection = mirrorView * mirrorProjection;
+		// sub_141c7b950 also installs the water plane as the CPU near plane.
 		Vector4[] frustum = new Vector4[6];
 		ExtractFrustum(mirrorViewProjection, frustum);
-		frustum[4] = ReflectionCamera.WorldPlane(ReflectionCamera.MirrorHeight);
-		ReflectionCamera.Report(_camera, view, mirrorView, mirrorProjection, frustum);
+		frustum[4] = mirrorPlane;
 		_reflection.BeginTerrain(_commandList);
+		_reflectionFrameReady = true;
+		_water?.SetReflectionBound(true);
 		// The engine's own reflection terrain (terrain.fxh TerrainReflectionSimple, view 8, sub_141c39500): the shipped
 		// technique with the mirrored camera block. The viewer's own terrain shader below runs only when the shipped
 		// terrain path is not active for this island.
-		if (DrawShippedTerrainReflection(aspect, view * projection, mirrorView, mirrorViewProjection, frustum))
+		if (DrawShippedTerrainReflection(aspect, view * projection, mirrorView, mirrorProjection, mirrorViewProjection, frustum))
 		{
+			_reflection.EndTerrain(_commandList);
+			return;
+		}
+		if (_renderPath.Game == GameId.Anno1800)
+		{
+			// Anno 1800 reflects only the shipped TerrainReflectionSimple; the viewer's Terrain.hlsl below is Anno 117's.
 			_reflection.EndTerrain(_commandList);
 			return;
 		}
@@ -240,7 +268,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>Records the two blur draws and the two region copies into the colour map's mips.</summary>
 	private void RecordReflectionBlur()
 	{
-		if (_reflection == null || !_reflection.Ready)
+		if (!_reflectionFrameReady || _reflection == null || !_reflection.Ready)
 		{
 			return;
 		}

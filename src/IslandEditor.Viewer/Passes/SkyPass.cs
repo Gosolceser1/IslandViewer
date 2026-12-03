@@ -71,8 +71,6 @@ public sealed class SkyPass : IDisposable
 	/// </summary>
 	private const uint DefaultComponentMapping = 5768;
 
-	private ID3D12RootSignature? _rootSignature;
-	private ID3D12PipelineState? _pipeline;
 	private ID3D12DescriptorHeap? _srvHeap;
 	private ID3D12Resource? _vertexBuffer;
 	private ID3D12Resource? _indexBuffer;
@@ -94,15 +92,18 @@ public sealed class SkyPass : IDisposable
 	private bool _disposed;
 	private int _sampleCount = 1;
 
-	/// <summary>True once <see cref="Initialize"/> built the pipeline; <see cref="Draw"/> is a no-op
-	/// before that.</summary>
-	public bool IsReady => _pipeline != null && _indexBuffer != null && _indexCount > 0;
+	/// <summary>True once <see cref="Initialize"/> built the cube texture heap (the pass no longer draws: the shipped sky.fx does).</summary>
+	public bool IsReady => _srvHeap != null;
 
 	/// <summary>The uploaded <c>cCloudBoxSparse</c> cube (<c>&lt;SkyBoxPath&gt;</c>), for shipped passes that bind it from their own heap.</summary>
 	internal ID3D12Resource? CloudBoxSparseTexture => _cloudBoxSparse;
 
-	/// <summary>The uploaded <c>cCloudBoxDense</c> cube (<c>&lt;CloudBoxDensePath&gt;</c>).</summary>
-	internal ID3D12Resource? CloudBoxDenseTexture => _cloudBoxDense;
+	/// <summary>
+	/// The <c>cCloudBoxDense</c> cube as the engine binds it: the uploaded <c>&lt;CloudBoxDensePath&gt;</c>, else the
+	/// sparse cube. <c>sub_141eae8d0</c> returns the resolved sparse texture as dense when dense has none
+	/// (<c>0x141eaea2d</c>-<c>0x141eaea35</c>), and <c>sub_141da2ef0</c> binds that result (<c>0x141da2f74</c>).
+	/// </summary>
+	internal ID3D12Resource? CloudBoxDenseTexture => _cloudBoxDense ?? _cloudBoxSparse;
 
 	/// <summary>The uploaded <c>cSkyBoxNight</c> cube (<c>&lt;SkyBoxPathNight&gt;</c>).</summary>
 	internal ID3D12Resource? NightSkyBoxTexture => _skyBoxNight;
@@ -166,7 +167,6 @@ public sealed class SkyPass : IDisposable
 
 		// Each step is named so a driver E_INVALIDARG says which D3D12 call produced it (the caller's
 		// own wrapper only knows the pass name, "sky").
-		Step("pipeline", () => CreatePipeline(device, colourFormat, depthFormat));
 		Step("sphere", () => CreateSphere(device));
 		Step("constants", () => CreateConstants(device));
 		Step("descriptors", () => CreateSrvHeap(device, queue));
@@ -325,68 +325,6 @@ public sealed class SkyPass : IDisposable
 		}
 	}
 
-	/// <summary>
-	/// One sky draw. The caller must already have set the render target, the depth buffer, the
-	/// viewport and the scissor - the opaque phase does - exactly as the engine runs this pass inside
-	/// its opaque group.
-	/// </summary>
-	/// <param name="list">The recording command list.</param>
-	/// <param name="viewProjection">The frame's view-projection (<c>cMtxViewProj</c>, <c>constants.fxh:226</c>).</param>
-	/// <param name="inverseViewProjection">Its inverse (<c>cMtxViewProjInv</c>, <c>constants.fxh:231</c>),
-	/// uploaded for completeness: <c>vsSkyBox</c> reads only <c>cMtxViewProj</c>. The shipped user of an
-	/// inverse matrix in this effect is <c>vsMoon</c> (<c>sky.fx:154</c>, <c>cMtxViewInv</c>), and the
-	/// moon pass is not implemented.</param>
-	/// <param name="cameraPosition">The camera position (<c>cCamPosition</c>, <c>constants.fxh:215</c>);
-	/// it feeds <c>SKY_SCATTERING_OPTIMIZATION_FACTOR</c> (<c>constants_scattering.fxh:12-13</c>).</param>
-	/// <param name="dayNight"><c>cDayNight</c> (<c>constants.fxh:84</c>).</param>
-	/// <param name="timeOfDay"><c>cTimeOfDay</c> (<c>constants.fxh:83</c>).</param>
-	/// <param name="lightDirectionUncapped"><c>cLgtDirectionUncapped</c> (<c>constants.fxh:134</c>), the
-	/// direction the light travels; the shader negates it (<c>functions_scattering.fxh:19</c>).</param>
-	/// <param name="scattering">The 28 <c>cbScattering</c> dwords in declaration order
-	/// (<c>constants_scattering.fxh:18-33</c>), i.e. <c>SkyAtmosphere.Registers()</c>.</param>
-	/// <param name="frameIndex">The viewer's frame index; it selects the constant-buffer slot.</param>
-	public void Draw(
-		ID3D12GraphicsCommandList list,
-		Matrix4x4 viewProjection,
-		Matrix4x4 inverseViewProjection,
-		Vector3 cameraPosition,
-		Vector4 dayNight,
-		Vector4 timeOfDay,
-		Vector3 lightDirectionUncapped,
-		ReadOnlySpan<float> scattering,
-		int frameIndex)
-	{
-		ArgumentNullException.ThrowIfNull(list);
-		if (!IsReady)
-		{
-			return;
-		}
-		if (scattering.Length < ScatteringRegisterCount)
-		{
-			throw new ArgumentException($"cbScattering is {ScatteringRegisterCount} dwords (constants_scattering.fxh:18-33), got {scattering.Length}", nameof(scattering));
-		}
-
-		int slot = ((frameIndex % FrameCount) + FrameCount) % FrameCount;
-		WriteFrameConstants(slot, viewProjection, inverseViewProjection, cameraPosition, dayNight, timeOfDay, lightDirectionUncapped);
-		WriteScatteringConstants(slot, scattering);
-
-		ulong frameAddress = _frameConstants!.GPUVirtualAddress + (ulong)(slot * FrameSlotBytes);
-		ulong scatteringAddress = _scatteringConstants!.GPUVirtualAddress + (ulong)(slot * ScatteringSlotBytes);
-
-		list.SetGraphicsRootSignature(_rootSignature);
-		list.SetDescriptorHeaps(_srvHeap!);
-		list.SetPipelineState(_pipeline!);
-		// Root parameter 0 is cbSkyFrame (b0), 1 is cbScattering (b2), 2 is the t0..t2 cube table.
-		list.SetGraphicsRootConstantBufferView(0, frameAddress);
-		list.SetGraphicsRootConstantBufferView(1, scatteringAddress);
-		list.SetGraphicsRootDescriptorTable(2, _srvHeap!.GetGPUDescriptorHandleForHeapStart());
-		list.IASetVertexBuffers(0, new VertexBufferView(_vertexBuffer!.GPUVirtualAddress, _vertexBytes, 16));
-		// sub_141dc2670: DrawIndexed(IB bytes / stride, 0, VB bytes / stride, 0) on the 16-bit SkyIB; sky.fx
-		// SkyBoxAtmosphere declares Topology TriStrip.
-		list.IASetIndexBuffer(_indexBuffer!.GPUVirtualAddress, _indexCount * 2, Format.R16_UInt);
-		list.IASetPrimitiveTopology(PrimitiveTopology.TriangleStrip);
-		list.DrawIndexedInstanced(_indexCount, 1, 0, 0, 0);
-	}
 
 	/// <summary>Runs one init step and names it in the exception, so a driver HRESULT points at the
 	/// D3D12 call that produced it.</summary>
@@ -402,80 +340,6 @@ public sealed class SkyPass : IDisposable
 		}
 	}
 
-	/// <summary>
-	/// The root signature plus the PSO. It costs 5 of the 64 DWORDs D3D12_MAX_ROOT_COST allows: two
-	/// root CBVs (2 + 2) and one descriptor table (1). Static samplers are free of root cost.
-	///
-	/// <para>
-	/// <c>sbSky</c> (<c>sky.fx:247-254</c>) is <c>CullMode CW</c>, <c>ZEnable TRUE</c>,
-	/// <c>ZFunc LESS</c>, <c>ZWriteEnable FALSE</c>, <c>AlphaBlendEnable FALSE</c>. The cull mode is
-	/// the one state this PSO relaxes to <c>CullNone</c>: with <c>w = z_view</c> every back-hemisphere
-	/// vertex has <c>w &lt; 0</c> and fails the <c>-w &lt;= z &lt;= w</c> clip test, so only the front
-	/// hemisphere is ever rasterised and the cull mode cannot change a pixel.
-	/// </para>
-	/// </summary>
-	private void CreatePipeline(ID3D12Device device, Format colourFormat, Format depthFormat)
-	{
-		RootSignatureDescription1 rootDescription = new(
-			RootSignatureFlags.AllowInputAssemblerInputLayout,
-			[
-				// b0: cbSkyFrame, 84 dwords. A root CBV rather than root constants because the block
-				// is 336 bytes (84 DWORDs > the 64-DWORD root budget).
-				new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(0, 0), ShaderVisibility.All),
-				// b2: cbScattering, 28 dwords = 0x70 bytes (constants_scattering.fxh:18-33).
-				new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(2, 0), ShaderVisibility.All),
-				// t0 cCloudBoxSparse, t1 cCloudBoxDense, t2 cSkyBoxNight (constants.fxh:287-289).
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 3, 0, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
-			],
-			[
-				// s0: the engine's cLinearClampSampler (functions_sky.fxh:38-39/58). Clamp is what a
-				// cube sample does at the seams; the filter is the linear one the name states.
-				new StaticSamplerDescription(
-					0,
-					Filter.MinMagMipLinear,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					TextureAddressMode.Clamp,
-					0f,
-					1,
-					ComparisonFunction.None,
-					StaticBorderColor.OpaqueBlack,
-					0f,
-					float.MaxValue, // MaxLOD: D3D12_FLOAT32_MAX, the default the shipped DEFINESAMPLER leaves (defines.fxh:236-243 sets no LOD range)
-					ShaderVisibility.Pixel,
-					0),
-			]);
-		_rootSignature = device.CreateRootSignature(rootDescription);
-
-		InputElementDescription[] elements =
-		[
-			new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0),
-			// sky.fx:22-26 SkyVertex carries one pad float after the position.
-			new InputElementDescription("TEXCOORD", 0, Format.R32_Float, 12, 0),
-		];
-		GraphicsPipelineStateDescription description = new()
-		{
-			RootSignature = _rootSignature,
-			VertexShader = SkyShader.Compile(DxcShaderStage.Vertex, "SkyVS"),
-			PixelShader = SkyShader.Compile(DxcShaderStage.Pixel, "SkyPS"),
-			BlendState = BlendDescription.Opaque,
-			RasterizerState = RasterizerDescription.CullNone,
-			DepthStencilState = new DepthStencilDescription
-			{
-				DepthEnable = true,
-				DepthWriteMask = DepthWriteMask.Zero,
-				DepthFunc = ComparisonFunction.Less,
-				StencilEnable = false,
-			},
-			InputLayout = new InputLayoutDescription(elements),
-			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
-			RenderTargetFormats = [colourFormat],
-			DepthStencilFormat = depthFormat,
-			SampleDescription = new SampleDescription((uint)_sampleCount, 0),
-			SampleMask = uint.MaxValue,
-		};
-		_pipeline = device.CreateGraphicsPipelineState(description);
-	}
 
 	/// <summary>
 	/// Uploads the engine's sky dome (<c>SkyVB</c>/<c>SkyIB</c>, <see cref="SkySphereMesh"/> = <c>sub_141eaea60</c>), whose
@@ -638,8 +502,6 @@ public sealed class SkyPass : IDisposable
 			return;
 		}
 		_disposed = true;
-		_pipeline?.Dispose();
-		_rootSignature?.Dispose();
 		_srvHeap?.Dispose();
 		_vertexBuffer?.Dispose();
 		_indexBuffer?.Dispose();

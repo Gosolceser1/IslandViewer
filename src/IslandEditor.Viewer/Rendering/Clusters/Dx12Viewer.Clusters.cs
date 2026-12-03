@@ -36,8 +36,6 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
-	/// <summary>The engine's atlas: 64 x 64 tiles of 32 texels (slot &amp; 63, slot &gt;&gt; 6).</summary>
-	private const int ClusterAtlasSize = 2048;
 
 	/// <summary><c>FUN_141e725d0</c>: mips of 32 / 16 / 8 / 4 texels per tile.</summary>
 	private const int ClusterAtlasMips = 4;
@@ -48,11 +46,7 @@ public sealed partial class Dx12Viewer
 	/// <summary><c>FUN_141cd7450</c>: the material buffer is capped at 0x4000 elements.</summary>
 	private const int ClusterMaterialCap = 0x4000;
 
-	/// <summary>b0 of the cluster pass: 16 (viewProjection) + 4 + 4 + 4 dwords.</summary>
-	private const int ClusterFrameDwords = 28;
 
-	/// <summary>One packer dispatch block: the 40-byte <c>cbAtlasPacker</c> rounded up to a CBV's 256.</summary>
-	private const int ClusterPackerBlockBytes = 256;
 
 	private ClusterSettings _clusterSettings;
 	private ClusterOctree? _clusterOctree;
@@ -71,13 +65,8 @@ public sealed partial class Dx12Viewer
 	private int _clusterMaterialCount;
 	private ID3D12Resource? _clusterDiffAlpha;
 	private ID3D12Resource? _clusterGlossMetal;
-	private ID3D12RootSignature? _clusterRootSignature;
-	private ID3D12PipelineState? _clusterPipeline;
 	private ID3D12DescriptorHeap? _clusterDrawHeap;
-	private ID3D12RootSignature? _clusterPackerRoot;
-	private ID3D12PipelineState? _clusterPackerPipeline;
 	private ID3D12DescriptorHeap? _clusterPackerHeap;
-	private ID3D12Resource? _clusterPackerConstants;
 	private readonly Dictionary<ClusterMesh, (ID3D12Resource Vb, ID3D12Resource Ib)> _clusterGpu = [];
 	private readonly List<(ClusterMesh Mesh, float Alpha)> _clusterDrawList = [];
 	private bool _clusterInitialised;
@@ -383,7 +372,7 @@ public sealed partial class Dx12Viewer
 			{
 				throw new InvalidOperationException($"distance clusters: atlas build failed: {ex.Message}", ex);
 			}
-			_clusterInitialised = _clusterRootSignature != null && _clusterPipeline != null && _clusterMaterialBuffer != null;
+			_clusterInitialised = _clusterDraw != null && _clusterDrawHeap != null && _clusterMaterialBuffer != null;
 			if (!_clusterInitialised)
 			{
 				// A cluster pass that did not come up must not touch the frame: the per-instance prop
@@ -419,105 +408,6 @@ public sealed partial class Dx12Viewer
 		}
 	}
 
-	/// <summary>
-	/// Creates the cluster pass's root signatures and PSOs. A failure here disables the pass and is
-	/// reported: a feature that cannot come up must never take the frame down, so this never throws.
-	/// </summary>
-	private void CreateClusterPipelines()
-	{
-		try
-		{
-			CreateClusterPipelinesCore();
-		}
-		catch (Exception ex)
-		{
-			_clusterPipeline?.Dispose();
-			_clusterPipeline = null;
-			_clusterRootSignature?.Dispose();
-			_clusterRootSignature = null;
-			_clusterPackerPipeline?.Dispose();
-			_clusterPackerPipeline = null;
-			_clusterPackerRoot?.Dispose();
-			_clusterPackerRoot = null;
-			Log.Omission("RO-CLUSTER-PSO", "cluster.pso",
-				$"distance clusters are off: the cluster pass's pipeline state could not be created ({ex.Message.Trim()}), so every prop stays on the per-instance path; the shipped distance_cluster.fx is not compiled by this build",
-				Confidence.Unknown, "distance_cluster.fx:363-375");
-		}
-	}
-
-	private void CreateClusterPipelinesCore()
-	{
-		string source = ShaderSources.Load("DistanceCluster.hlsl");
-		byte[] vs = CompileShader(DxcShaderStage.Vertex, "VSCluster", source, "DistanceCluster.hlsl");
-		byte[] ps = CompileShader(DxcShaderStage.Pixel, "PSCluster", source, "DistanceCluster.hlsl");
-		_clusterRootSignature = _device.CreateRootSignature(new RootSignatureDescription1(
-			RootSignatureFlags.AllowInputAssemblerInputLayout,
-			[
-				// b0: the cluster frame block: viewProjection, lightDirection, ambientShare, diffuseShare,
-				// copied from the prop pass's block so a cluster is lit by the same terms. 28 dwords keeps
-				// the root signature inside D3D12's 64-dword limit (56 + 8 + 2 + 1 + 1 would be 68).
-				new RootParameter1(new RootConstants(0, 0, ClusterFrameDwords), ShaderVisibility.All),
-				// b1: cbDistanceCluster (distance_cluster.fx:29-34).
-				new RootParameter1(new RootConstants(1, 0, 8), ShaderVisibility.All),
-				// b2: the prop pass's shadow block, which carries cbScattering and cCamPosition.
-				new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(2, 0), ShaderVisibility.All),
-				// t0: cClusterMaterialBuffer.
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 0, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.All),
-				// t1..t6: cClusterDiffAlphaTex, cClusterGlossMetalTex, cClusterTintAtlasTex, shadow map,
-				// the two prefiltered diffuse cubes (the prop path's ambient).
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 6, 1, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.Pixel),
-			],
-			[
-				// s1: cLinearClampSampler (constants.fxh), the sampler the shipped PS uses.
-				new StaticSamplerDescription(1, Filter.MinMagMipLinear, TextureAddressMode.Clamp, TextureAddressMode.Clamp, TextureAddressMode.Clamp, 0f, 1, ComparisonFunction.None, StaticBorderColor.OpaqueBlack, 0f, float.MaxValue, ShaderVisibility.Pixel, 0),
-				// s3: cLinearClampCmpSampler (constants.fxh:362), the shadow comparison sampler.
-				new StaticSamplerDescription(3, Filter.ComparisonMinMagMipLinear, TextureAddressMode.Clamp, TextureAddressMode.Clamp, TextureAddressMode.Clamp, 0f, 1, ComparisonFunction.LessEqual, StaticBorderColor.OpaqueWhite, 0f, float.MaxValue, ShaderVisibility.Pixel, 0),
-			]));
-		if (_clusterRootSignature == null)
-		{
-			throw new InvalidOperationException("CreateRootSignature returned null (the description was rejected: the root signature's 32-bit-value cost must stay at or below 64)");
-		}
-		InputElementDescription[] elements =
-		[
-			// DClusterVertex: 8 bytes, the two packed dwords (distance_cluster.fx:132-136).
-			new InputElementDescription("POSITION", 0, Format.R32_UInt, 0, 0),
-			new InputElementDescription("TEXCOORD", 0, Format.R32_UInt, 4, 0),
-		];
-		_clusterPipeline = _device.CreateGraphicsPipelineState(new GraphicsPipelineStateDescription
-		{
-			RootSignature = _clusterRootSignature,
-			VertexShader = vs,
-			PixelShader = ps,
-			BlendState = BlendDescription.Opaque,
-			RasterizerState = RasterizerDescription.CullNone,
-			DepthStencilState = DepthStencilDescription.Default,
-			InputLayout = new InputLayoutDescription(elements),
-			PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
-			RenderTargetFormats = [Format.R16G16B16A16_Float],
-			DepthStencilFormat = FrameDepthFormat,
-			SampleDescription = new SampleDescription((uint)Math.Max(1, _msaaSamples), 0),
-			SampleMask = uint.MaxValue,
-		});
-
-		string packer = ShaderSources.Load("DistanceClusterAtlas.hlsl");
-		byte[] cs = CompileShader(DxcShaderStage.Compute, "CSInsertAtlasTex", packer, "DistanceClusterAtlas.hlsl");
-		_clusterPackerRoot = _device.CreateRootSignature(new RootSignatureDescription1(
-			RootSignatureFlags.None,
-			[
-				new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(0, 0), ShaderVisibility.All),
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 3, 0, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.All),
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.UnorderedAccessView, 2, 0, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.All),
-			],
-			[
-				new StaticSamplerDescription(0, Filter.MinMagMipLinear, TextureAddressMode.Clamp, TextureAddressMode.Clamp, TextureAddressMode.Clamp, 0f, 1, ComparisonFunction.None, StaticBorderColor.OpaqueBlack, 0f, float.MaxValue, ShaderVisibility.All, 0),
-			]));
-		_clusterPackerPipeline = _device.CreateComputePipelineState(new ComputePipelineStateDescription
-		{
-			RootSignature = _clusterPackerRoot,
-			ComputeShader = cs,
-		});
-	}
-
 	/// <summary>The 12-byte material elements (<c>FUN_141cd7450</c> / <c>cClusterMaterialBuffer</c>).</summary>
 	private void UploadClusterMaterials()
 	{
@@ -542,240 +432,6 @@ public sealed partial class Dx12Viewer
 		Console.WriteLine(
 			$"cluster  cClusterMaterialBuffer: {_clusterMaterialCount:N0} element(s) of 12 B " +
 			$"(FNV-deduplicated, cap 0x{ClusterMaterialCap:X4}) over {_clusterAtlasKeys.Count:N0} atlas slot(s)");
-	}
-
-	/// <summary>
-	/// The two atlases: one packer dispatch per (material, mip), the shipped pass's inputs
-	/// (<c>distance_cluster_atlas_packer.fx:319-375</c>) into the engine's tile layout.
-	/// </summary>
-	private void BuildClusterAtlases()
-	{
-		if (_clusterAtlasKeys.Count == 0 || _clusterPackerRoot == null || _clusterPackerPipeline == null || _clusterMaterialBuffer == null)
-		{
-			return;
-		}
-		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-
-		// Draw-side heap: [0] material buffer, [1] DiffAlpha, [2] GlossMetal, [3] tint atlas,
-		// [4] the shadow map, [5] and [6] the two prefiltered diffuse cubes (the prop path's ambient).
-		// The count must match the root signature's SRV range (t1..t6 = 6) plus slot 0: writing a slot
-		// past the heap end is an out-of-bounds descriptor write, which the debug layer reports as
-		// "atlas build failed" and release mode turns into silent corruption of whatever follows.
-		const int ClusterDrawSlots = 7;
-		_clusterDrawHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, ClusterDrawSlots, DescriptorHeapFlags.ShaderVisible);
-		CpuDescriptorHandle drawBase = _clusterDrawHeap.GetCPUDescriptorHandleForHeapStart();
-		_device.CreateSrvNoted(_clusterMaterialBuffer, new ShaderResourceViewDescription
-		{
-			Format = Format.Unknown,
-			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Buffer,
-			Shader4ComponentMapping = 5768,
-			Buffer = new BufferShaderResourceView
-			{
-				FirstElement = 0,
-				NumElements = (uint)_clusterMaterialCount,
-				StructureByteStride = 12,
-				Flags = BufferShaderResourceViewFlags.None,
-			},
-		}, drawBase);
-
-		_clusterSourceResources.Clear();
-		foreach ((ID3D12Resource? d, ID3D12Resource? n, ID3D12Resource? m) in _clusterAtlasResources)
-		{
-			foreach (ID3D12Resource? resource in new[] { d, n, m })
-			{
-				if (resource != null && !_clusterSourceResources.Contains(resource))
-				{
-					_clusterSourceResources.Add(resource);
-				}
-			}
-		}
-		_clusterDiffAlpha = CreateClusterAtlas();
-		_clusterGlossMetal = CreateClusterAtlas();
-		WriteClusterAtlasSrv(_clusterDiffAlpha, Offset(drawBase, increment, 1));
-		WriteClusterAtlasSrv(_clusterGlossMetal, Offset(drawBase, increment, 2));
-		// The island tint atlas, the same texture the prop path samples at t8 (cTintAtlasTex). A run
-		// without a tint atlas leaves a null view and the shader's propTintParams.w gate keeps the
-		// tint at identity.
-		if (_tintTexture != null)
-		{
-			_device.CreateSrvNoted(_tintTexture, new ShaderResourceViewDescription
-			{
-				Format = _tintTexture.Description.Format,
-				ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
-				Shader4ComponentMapping = 5768,
-				Texture2D = new Texture2DShaderResourceView { MipLevels = uint.MaxValue, MostDetailedMip = 0 },
-			}, Offset(drawBase, increment, 3));
-		}
-		else
-		{
-			WriteNullTexture2DSrv(Offset(drawBase, increment, 3));
-		}
-		// The shadow map (t4), copied from the shadow pass's own heap the way the prop heap binds it.
-		if (_shadowPass != null)
-		{
-			_device.CopyDescriptorsSimple(1, Offset(drawBase, increment, 4), _shadowPass.SrvCpuHandle, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-		}
-		else
-		{
-			WriteNullTexture2DSrv(Offset(drawBase, increment, 4));
-		}
-		// t5/t6: the prop path's prefiltered diffuse cubes (Prop.hlsl:152-153), the ambient term the
-		// cluster shader samples at mip 100. A zero cube is the neutral irradiance, the same fallback
-		// the prop path uses when the ambient document names no <DiffuseCubePath0/1>.
-		_irradiance0 ??= PlaceholderZeroCube("irradiance-cube-0", "no <DiffuseCubePath0> cube uploaded; ambient term 0", Format.R16G16B16A16_Float, 1);
-		_irradiance1 ??= PlaceholderZeroCube("irradiance-cube-1", "no <DiffuseCubePath1> cube uploaded; ambient term 0", Format.R16G16B16A16_Float, 1);
-		WriteCubeSrv(drawBase, 5, _irradiance0, _irradiance0Format, _irradiance0Mips);
-		WriteCubeSrv(drawBase, 6, _irradiance1, _irradiance1Format, _irradiance1Mips);
-
-		// Packer heap: one contiguous UAV pair per mip first, then three source descriptors per slot.
-		// Every descriptor is written here, before the load list is recording: a heap bound as a static
-		// descriptor table must not be rewritten while the command list that references it is open
-		// (d3d12:654).
-		int uavBase = 0;
-		int sourceBase = ClusterAtlasMips * 2;
-		int packerSlots = sourceBase + (_clusterAtlasKeys.Count * 3);
-		_clusterPackerHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)packerSlots, DescriptorHeapFlags.ShaderVisible);
-		CpuDescriptorHandle packerBase = _clusterPackerHeap.GetCPUDescriptorHandleForHeapStart();
-		for (int mip = 0; mip < ClusterAtlasMips; mip++)
-		{
-			WriteClusterAtlasUav(_clusterDiffAlpha, mip, Offset(packerBase, increment, (uint)(uavBase + (mip * 2))));
-			WriteClusterAtlasUav(_clusterGlossMetal, mip, Offset(packerBase, increment, (uint)(uavBase + (mip * 2) + 1)));
-		}
-		for (int slot = 0; slot < _clusterAtlasResources.Count; slot++)
-		{
-			(ID3D12Resource? diffuse, ID3D12Resource? normal, ID3D12Resource? metallic) = _clusterAtlasResources[slot];
-			WriteClusterSourceResource(diffuse, Offset(packerBase, increment, (uint)(sourceBase + (slot * 3))));
-			WriteClusterSourceResource(normal, Offset(packerBase, increment, (uint)(sourceBase + (slot * 3) + 1)));
-			WriteClusterSourceResource(metallic, Offset(packerBase, increment, (uint)(sourceBase + (slot * 3) + 2)));
-		}
-
-		// One constant block per (slot, mip) dispatch.
-		int dispatches = _clusterAtlasKeys.Count * ClusterAtlasMips;
-		byte[] constants = new byte[dispatches * ClusterPackerBlockBytes];
-		for (int slot = 0; slot < _clusterAtlasKeys.Count; slot++)
-		{
-			(int diffuse, int normal, int metallic) = _clusterAtlasKeys[slot];
-			uint flags = 0;
-			if (diffuse < 0)
-			{
-				flags |= 0x1 | 0x2; // APS_USE_SOLID_DIFFUSE | APS_USE_SOLID_ALPHA
-			}
-			if (normal < 0)
-			{
-				flags |= 0x4; // APS_USE_SOLID_GLOSS
-			}
-			if (metallic < 0)
-			{
-				flags |= 0x8; // APS_USE_SOLID_METAL
-			}
-			for (int mip = 0; mip < ClusterAtlasMips; mip++)
-			{
-				uint t = (uint)(32 >> mip);
-				int at = ((slot * ClusterAtlasMips) + mip) * ClusterPackerBlockBytes;
-				WriteSingle(constants, at + 0, 0f);   // cMinUV
-				WriteSingle(constants, at + 4, 0f);
-				WriteSingle(constants, at + 8, 1f);   // cMaxUV
-				WriteSingle(constants, at + 12, 1f);
-				WriteUInt(constants, at + 16, t);     // cMipSize
-				WriteUInt(constants, at + 20, t);
-				WriteUInt(constants, at + 24, (uint)(slot & 63) * t); // cTileOrigin
-				WriteUInt(constants, at + 28, (uint)(slot >> 6) * t);
-				WriteUInt(constants, at + 32, flags); // cFlags
-			}
-		}
-		_clusterPackerConstants = _device.CreateCommittedResource(
-			new HeapProperties(HeapType.Upload),
-			HeapFlags.None,
-			ResourceDescription.Buffer((ulong)constants.Length),
-			ResourceStates.GenericRead,
-			null);
-		constants.CopyTo(_clusterPackerConstants.Map<byte>(0, constants.Length));
-		_clusterPackerConstants.Unmap(0, null);
-
-		using (Log.Time("init.distanceclusters.atlas"))
-		{
-			SubmitCopy(list =>
-			{
-				ID3D12DescriptorHeap[] heaps = [_clusterPackerHeap];
-				list.SetDescriptorHeaps(heaps);
-				list.SetComputeRootSignature(_clusterPackerRoot);
-				list.SetPipelineState(_clusterPackerPipeline);
-				GpuDescriptorHandle gpuStart = _clusterPackerHeap.GetGPUDescriptorHandleForHeapStart();
-				// The packer samples the prop textures from a compute stage: they are uploaded as
-				// PIXEL_SHADER_RESOURCE, and ALL_SHADER_RESOURCE is the state that covers both stages
-				// (the prop pass keeps sampling them as a pixel resource).
-				foreach (ID3D12Resource resource in _clusterSourceResources)
-				{
-					list.ResourceBarrierTransition(resource, ResourceStates.PixelShaderResource, ResourceStates.AllShaderResource);
-				}
-				for (int slot = 0; slot < _clusterAtlasKeys.Count; slot++)
-				{
-					for (int mip = 0; mip < ClusterAtlasMips; mip++)
-					{
-						int at = ((slot * ClusterAtlasMips) + mip) * ClusterPackerBlockBytes;
-						list.SetComputeRootConstantBufferView(0, _clusterPackerConstants.GPUVirtualAddress + (ulong)at);
-						list.SetComputeRootDescriptorTable(1, Offset(gpuStart, increment, (uint)(sourceBase + (slot * 3))));
-						list.SetComputeRootDescriptorTable(2, Offset(gpuStart, increment, (uint)(uavBase + (mip * 2))));
-						uint t = (uint)(32 >> mip);
-						list.Dispatch((t + 7) / 8, (t + 7) / 8, 1);
-					}
-				}
-			});
-		}
-		// The packer wrote through UAVs; the draw samples both atlases, and table 0 is visible to All,
-		// so the state must cover the non-pixel stage too.
-		SubmitCopy(list =>
-		{
-			list.ResourceBarrierTransition(_clusterDiffAlpha, ResourceStates.UnorderedAccess, ResourceStates.AllShaderResource);
-			list.ResourceBarrierTransition(_clusterGlossMetal, ResourceStates.UnorderedAccess, ResourceStates.AllShaderResource);
-		});
-		Console.WriteLine(
-			$"cluster  atlas {ClusterAtlasSize}x{ClusterAtlasSize} x2 RGBA8, {ClusterAtlasMips} mip(s), " +
-			$"{_clusterAtlasKeys.Count:N0} tile(s) packed by the ported csInsertAtlasTex (tile = 32 >> mip, column slot & 63, row slot >> 6)");
-	}
-
-	private ID3D12Resource CreateClusterAtlas()
-	{
-		ResourceDescription description = ResourceDescription.Texture2D(
-			Format.R8G8B8A8_UNorm,
-			ClusterAtlasSize,
-			ClusterAtlasSize,
-			1,
-			(ushort)ClusterAtlasMips,
-			1,
-			0,
-			ResourceFlags.AllowUnorderedAccess);
-		// Created in UNORDERED_ACCESS for the packer and left there until the last dispatch has been
-		// recorded; BuildClusterAtlases transitions both atlases afterwards (a texture cannot be a
-		// UAV and an SRV at once, and the draw's SRV tables need ALL_SHADER_RESOURCE because table 0
-		// is visible to the vertex stage).
-		return _device.CreateCommittedResource(
-			new HeapProperties(HeapType.Default),
-			HeapFlags.None,
-			description,
-			ResourceStates.UnorderedAccess,
-			null);
-	}
-
-	private void WriteClusterAtlasSrv(ID3D12Resource texture, CpuDescriptorHandle handle)
-	{
-		_device.CreateSrvNoted(texture, new ShaderResourceViewDescription
-		{
-			Format = Format.R8G8B8A8_UNorm,
-			ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Texture2D,
-			Shader4ComponentMapping = 5768,
-			Texture2D = new Texture2DShaderResourceView { MipLevels = ClusterAtlasMips, MostDetailedMip = 0 },
-		}, handle);
-	}
-
-	private void WriteClusterAtlasUav(ID3D12Resource texture, int mip, CpuDescriptorHandle handle)
-	{
-		_device.CreateUnorderedAccessView(texture, null, new UnorderedAccessViewDescription
-		{
-			Format = Format.R8G8B8A8_UNorm,
-			ViewDimension = UnorderedAccessViewDimension.Texture2D,
-			Texture2D = new Texture2DUnorderedAccessView { MipSlice = (uint)mip, PlaneSlice = 0 },
-		}, handle);
 	}
 
 	/// <summary>
@@ -875,70 +531,6 @@ public sealed partial class Dx12Viewer
 	/// <summary>True when the instance's node has a resident cluster and the instance is past its fade-in end.</summary>
 	private bool ClusterReplacesInstance(int instanceIndex, float distanceSquared) =>
 		_clusterInitialised && _clusterStreaming != null && _clusterStreaming.Replaced(instanceIndex, distanceSquared, 1f);
-
-	/// <summary>Draws every resident cluster in the band. Opaque geometry, after the per-instance props.</summary>
-	private void DrawDistanceClusters(float[] constants, bool decalPass)
-	{
-		if (decalPass || !_clusterInitialised || _clusterDrawList.Count == 0 || _clusterDrawHeap == null)
-		{
-			return;
-		}
-		using (FrameStats.Stage("pass.opaque.clusters"))
-		{
-			float[] frameConstants = BuildClusterFrameConstants(constants, _irradianceLerp);
-			Span<float> clusterConstants = stackalloc float[8];
-			_commandList.SetGraphicsRootSignature(_clusterRootSignature);
-			_commandList.SetPipelineState(_clusterPipeline);
-			_commandList.SetDescriptorHeaps(_clusterDrawHeap);
-			_commandList.SetGraphicsRoot32BitConstants(0, frameConstants, 0);
-			_commandList.SetGraphicsRootConstantBufferView(2, _props.ShadowConstantsGpu);
-			GpuDescriptorHandle heap = _clusterDrawHeap.GetGPUDescriptorHandleForHeapStart();
-			uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-			_commandList.SetGraphicsRootDescriptorTable(3, heap);
-			_commandList.SetGraphicsRootDescriptorTable(4, Offset(heap, increment, 1));
-			_commandList.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
-			foreach ((ClusterMesh mesh, float alpha) in _clusterDrawList)
-			{
-				if (!_clusterGpu.TryGetValue(mesh, out (ID3D12Resource Vb, ID3D12Resource Ib) gpu))
-				{
-					continue;
-				}
-				clusterConstants[0] = mesh.Centre.X;
-				clusterConstants[1] = mesh.Centre.Y;
-				clusterConstants[2] = mesh.Centre.Z;
-				clusterConstants[3] = alpha;
-				clusterConstants[4] = mesh.Scale.X;
-				clusterConstants[5] = mesh.Scale.Y;
-				clusterConstants[6] = mesh.Scale.Z;
-				clusterConstants[7] = 0f;
-				_commandList.SetGraphicsRoot32BitConstants(1, clusterConstants, 0);
-				_commandList.IASetVertexBuffers(0, new VertexBufferView(gpu.Vb.GPUVirtualAddress, (uint)(mesh.VertexCount * 8), 8));
-				_commandList.IASetIndexBuffer(gpu.Ib.GPUVirtualAddress, (uint)(mesh.IndexCount * 2), Format.R16_UInt);
-				_commandList.DrawIndexedInstanced((uint)mesh.IndexCount, 1, 0, 0, 0);
-				_clusterDrawnInstances += mesh.InstanceCount;
-				_clusterDraws++;
-			}
-		}
-	}
-
-	/// <summary>
-	/// The cluster frame block (b0): viewProjection, lightDirection, ambientShare, diffuseShare, taken
-	/// from the prop pass's own block at the same dword offsets, so the cluster's lighting terms are
-	/// exactly the ones the props beside it are drawn with.
-	/// </summary>
-	private static float[] BuildClusterFrameConstants(float[] prop, float irradianceLerp)
-	{
-		float[] frame = new float[ClusterFrameDwords];
-		Array.Copy(prop, PropConstantLayout.ViewProjection, frame, 0, 16);
-		Array.Copy(prop, PropConstantLayout.LightDirection, frame, 16, 4);
-		Array.Copy(prop, PropConstantLayout.AmbientShare, frame, 20, 4);
-		Array.Copy(prop, PropConstantLayout.DiffuseShare, frame, 24, 4);
-		// ambientShare.w: the prefiltered-diffuse-cube lerp factor (cPrefilteredCubeMapLerpFac). The
-		// prop block keeps it in its own per-frame dword (data[75]); the cluster block has no spare
-		// dword and ambientShare.w is otherwise unused there, so it travels in that lane.
-		frame[23] = irradianceLerp;
-		return frame;
-	}
 
 	/// <summary>Records the band an instance falls in (the population census).</summary>
 	private void NotePropBand(Vector3 position, Vector3 camera)

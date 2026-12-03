@@ -48,7 +48,7 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>Draws the reflection terrain with the shipped technique; false when the shipped terrain is not active.</summary>
-	private bool DrawShippedTerrainReflection(float aspect, Matrix4x4 viewProjection, Matrix4x4 mirrorView, Matrix4x4 mirrorViewProjection, ReadOnlySpan<Vector4> cullingPlanes)
+	private bool DrawShippedTerrainReflection(float aspect, Matrix4x4 viewProjection, Matrix4x4 mirrorView, Matrix4x4 mirrorProjection, Matrix4x4 mirrorViewProjection, ReadOnlySpan<Vector4> cullingPlanes)
 	{
 		if (_terrainReflectPass == null || !ShippedTerrainActive || _terrainHeap == null || _terrainNodeConstants == null || _terrainRenderParams == null || _reflection == null || _terrainReflectGlobalBase < 0)
 		{
@@ -73,14 +73,13 @@ public sealed partial class Dx12Viewer
 			}
 		}
 		_reflectionFrameConstants ??= CreateUploadBuffer((ulong)(_shippedFrameBytes * FrameCount));
-		// The mirrored camera block: cCamPosition = (x, -y, z) as the engine's view-8 cbCamera carries it (the reflected eye),
-		// cMtxView / cMtxViewProj = the mirrored view and the MAIN projection it keeps (no oblique skew).
+		// sub_141e4ddd0 packs cCamPosition.y separately from the mirrored view and its projection.
 		Vector3 eye = _camera.Position;
 		Vector3 target = _camera.Target;
 		Vector3 mirroredEye = new(eye.X, -eye.Y, eye.Z);
 		Vector3 mirroredTarget = new(target.X, -target.Y, target.Z);
 		Span<byte> frame = _reflectionFrameConstants.Map<byte>(0, _shippedFrameBytes * FrameCount);
-		WriteShippedFrame(frame.Slice((int)_frameIndex * _shippedFrameBytes, _shippedFrameBytes), aspect, mirrorViewProjection, (mirroredEye, mirroredTarget, mirrorView));
+		WriteShippedFrame(frame.Slice((int)_frameIndex * _shippedFrameBytes, _shippedFrameBytes), aspect, mirrorViewProjection, (mirroredEye, mirroredTarget, mirrorView, mirrorProjection));
 		_reflectionFrameConstants.Unmap(0, null);
 		if (!_terrainReflectGlobalsWritten)
 		{

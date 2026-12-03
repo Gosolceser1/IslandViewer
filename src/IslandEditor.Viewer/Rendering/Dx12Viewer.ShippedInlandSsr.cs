@@ -66,7 +66,7 @@ public sealed partial class Dx12Viewer
 
 	private void CreateShippedInlandSsr((FxoDocument Document, FxoEffectFile Effect, string Path) inland, ArchiveGameDataSource source, Dictionary<string, DxbcShader.ConstantBuffer> buffers)
 	{
-		(FxoDocument Document, FxoEffectFile Effect, string Path)? post = LoadVariantPreferringNoLocals(source, "posteffect_ssr", globals => ShippedGlobalsMatch(globals, _msaaSamples));
+		(FxoDocument Document, FxoEffectFile Effect, string Path)? post = LoadVariantPreferringNoLocals(source, EngineShaderPath(0x14520a200, "SsrEffectPath"), globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		if (post == null)
 		{
 			return;

@@ -36,15 +36,15 @@ public sealed partial class Dx12Viewer
 		entries.Add(InfoEntry.Section("GRID"));
 		float unit = terrain.UnitScale;
 		bool inside = point.X >= 0f && point.Z >= 0f && point.X < terrain.GridWorldX && point.Z < terrain.GridWorldZ;
-		entries.Add(InfoEntry.Field("island footprint", F($"0, 0 .. {terrain.GridWorldX:0.###}, {terrain.GridWorldZ:0.###} m ({terrain.CellsX}x{terrain.CellsZ} cells)")));
-		entries.Add(InfoEntry.Field("unit scale", F($"{unit:0.#####} m per grid unit")));
+		entries.Add(InfoEntry.Field("island footprint", F($"0, 0 .. {terrain.GridWorldX:0.###}, {terrain.GridWorldZ:0.###} m ({terrain.CellsX}x{terrain.CellsZ} cells) [DATA terrain grid size in {Provenance.IslandDocument()}]")));
+		entries.Add(InfoEntry.Field("unit scale", F($"{unit:0.#####} m per grid unit [DATA unit scale of the terrain in {Provenance.IslandDocument()}]")));
 		if (unit > 0f)
 		{
-			entries.Add(InfoEntry.Field("grid unit", F($"{MathF.Floor(point.X / unit):0}, {MathF.Floor(point.Z / unit):0}")));
+			entries.Add(InfoEntry.Derived("grid unit", F($"{MathF.Floor(point.X / unit):0}, {MathF.Floor(point.Z / unit):0}"), "pick point / unit scale"));
 		}
 		entries.Add(new InfoEntry(inside ? InfoLineKind.Ok : InfoLineKind.Warn, "inside footprint",
 			inside ? "the point lies on the island's terrain grid" : "outside the island grid: no material, coverage or info cell exists here", "grid"));
-		entries.Add(InfoEntry.Field("mesh level", F($"finest built level {terrain.Level} (finest page level {terrain.FinestLevel}, page span {terrain.FinestPageSpan:0.###} m, min mesh level {terrain.MinMeshLevel})")));
+		entries.Add(InfoEntry.Field("mesh level", F($"finest built level {terrain.Level} (finest page level {terrain.FinestLevel}, page span {terrain.FinestPageSpan:0.###} m, min mesh level {terrain.MinMeshLevel}) [DERIVED from the island's .tmc pages; the built level is chosen by the camera terrain rule]")));
 		// The island's own mesh chunks (shipped .tmc pages, kept as RawTerrainChunk with their XZ bounds): which cover the point.
 		List<RawTerrainChunk> covering = terrain.RawChunks.Where(c => point.X >= c.MinX && point.X <= c.MaxX && point.Z >= c.MinZ && point.Z <= c.MaxZ).ToList();
 		if (terrain.RawChunks.Count == 0)
@@ -100,14 +100,14 @@ public sealed partial class Dx12Viewer
 		int cx = Math.Clamp((int)(point.X / worldX * map.Width), 0, map.Width - 1);
 		int cz = Math.Clamp((int)(point.Z / worldZ * map.Height), 0, map.Height - 1);
 		TerrainMaterialCell cell = map.GetCell(cx, cz);
-		entries.Add(InfoEntry.Field("material cell", F($"({cx}, {cz}) of {map.Width}x{map.Height}, {worldX / map.Width:0.###} m per cell, id block {map.MaterialIdBlockSize}")));
+		entries.Add(InfoEntry.Field("material cell", F($"({cx}, {cz}) of {map.Width}x{map.Height}, {worldX / map.Width:0.###} m per cell, id block {map.MaterialIdBlockSize} [DATA MaterialIDs2 map in {Provenance.IslandDocument()}]")));
 		int total = 0;
 		for (int i = 0; i < cell.AlphaWeights.Length; i++)
 		{
 			total += cell.AlphaWeights[i];
 		}
 		int dominant = map.GetDominantMaterialId(cx, cz);
-		entries.Add(InfoEntry.Field("dominant id", dominant.ToString(CultureInfo.InvariantCulture)));
+		entries.Add(InfoEntry.Derived("dominant id", dominant.ToString(CultureInfo.InvariantCulture), "highest alpha weight of the MaterialIDs2 cell"));
 		for (int slot = 0; slot < cell.MaterialIds.Length && slot < cell.AlphaWeights.Length; slot++)
 		{
 			int id = cell.MaterialIds[slot];

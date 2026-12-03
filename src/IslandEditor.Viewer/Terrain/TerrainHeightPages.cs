@@ -15,7 +15,7 @@ namespace IslandEditor.Viewer;
 ///
 /// <para><b>Why the pages and not the coarse map.</b> The engine does not shade terrain with the mesh
 /// normal or with the <c>CoarseHeightMap</c> gradient: <c>psTerrain</c> replaces <c>NormalWS</c> with a
-/// sample of <c>cNodeNormalMap</c> (<c>data/shaders/fx/terrain.fxh:857-886</c>), a BC5 page that
+/// sample of <c>cNodeNormalMap</c> (<c>data/shaders/include/terrain.fxh:857-886</c>), a BC5 page that
 /// <c>csComputeNormalMap</c> derives from the <c>.ctt</c> height page
 /// (<c>data/shaders/fx/terrain_compress.fx:290-308</c>). The coarse map is 2 texels per world unit
 /// (<see cref="CoarseHeightSampler.TexelsPerWorldUnit"/>, <c>DAT_14550d700</c> = 0.5f); a level-0 page

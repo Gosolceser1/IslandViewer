@@ -53,13 +53,13 @@ public sealed partial class Dx12Viewer
 			Log.Info("modelglass.none", "shipped  model_glass: this scene places no ShaderID 2 MODEL part");
 			return;
 		}
-		if ((ShippedArchive ?? _shippedSource) is not { } source || !_renderPath.Has(RenderPathCapability.ShippedEffectPropPaths) || !source.TryFind("data/shaders/fx/model_glass.fx", out _))
+		if ((ShippedArchive ?? _shippedSource) is not { } source || !_renderPath.Has(RenderPathCapability.ShippedEffectPropPaths) || !source.TryFind(Dx12Viewer.EngineShaderPath(0x1451eacb8, "ModelGlassEffectPath"), out _))
 		{
 			Log.NotFound("NF-MODEL-GLASS", "modelglass.source", $"model_glass: {parts.Count} ShaderID 2 MODEL part(s), but this session has no shipped data/shaders/fx/model_glass.fx source to identify the compiled variant; they keep the opaque generic prop shading");
 			return;
 		}
 		using IDisposable timer = Log.Time("init.modelglass");
-		FxoFamily family = LoadShippedFamily1800(source, "data/shaders/fx/model_glass.fx", "model_glass");
+		FxoFamily family = LoadShippedFamily1800(source, Dx12Viewer.EngineShaderPath(0x1451eacb8, "ModelGlassEffectPath"), "model_glass");
 
 		List<(PropModel Model, PropGpuMesh Mesh, ShippedModelVariant1800 Variant)> drawn = [];
 		Dictionary<string, int> refused = new(StringComparer.Ordinal);
@@ -76,7 +76,7 @@ public sealed partial class Dx12Viewer
 			{
 				// The material's own switches, NUM_BONES_PER_VERTEX and the engine's per-object set (0x141cb02a0, the rule the
 				// model_water path documents) - the selector is the model family's, not water-specific.
-				HashSet<string> locals = ShippedModelLocals(source, "data/shaders/fx/model_glass.fx", family, fields);
+				HashSet<string> locals = ShippedModelLocals(source, Dx12Viewer.EngineShaderPath(0x1451eacb8, "ModelGlassEffectPath"), family, fields);
 				string? path = family.Find(locals);
 				if (path == null)
 				{
@@ -167,7 +167,7 @@ public sealed partial class Dx12Viewer
 						{
 							if (name != null && variant.Buffers.TryGetValue(name, out DxbcShader.ConstantBuffer? layout) && nextBlock < 2)
 							{
-								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten, MaterialSchemaFor(source, "data/shaders/fx/model_glass.fx"));
+								WriteModelWaterBlock(materialData.Slice(((m * 2) + nextBlock) * ShippedModelBlockBytes, ShippedModelBlockBytes), layout, fields, unwritten, MaterialSchemaFor(source, Dx12Viewer.EngineShaderPath(0x1451eacb8, "ModelGlassEffectPath")));
 								_device.CreateConstantBufferView(new ConstantBufferViewDescription(blockAddress + (ulong)(nextBlock * ShippedModelBlockBytes), ShippedModelBlockBytes), handle);
 								nextBlock++;
 							}

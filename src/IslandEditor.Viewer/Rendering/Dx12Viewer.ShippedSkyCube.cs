@@ -83,8 +83,8 @@ public sealed partial class Dx12Viewer
 		SkyCubeEdge = t.Width;
 		SkyCubeMips = t.Mips;
 		SkyCubeFormat = (Format)t.Dxgi;
-		(FxoDocument Document, FxoEffectFile Effect, string Path)? sky = LoadVariantPreferringNoLocals(source, "sky", globals => ShippedGlobalsMatch(globals, _msaaSamples));
-		(FxoDocument Document, FxoEffectFile Effect, string Path)? mips = LoadVariantPreferringNoLocals(source, "generate_mips", globals => globals.Contains("DIRECTX12="));
+		(FxoDocument Document, FxoEffectFile Effect, string Path)? sky = LoadVariantPreferringNoLocals(source, EngineShaderPath(0x1451ffcd0, "SkyEffectPath"), globals => ShippedGlobalsMatch(globals, _msaaSamples));
+		(FxoDocument Document, FxoEffectFile Effect, string Path)? mips = LoadVariantPreferringNoLocals(source, EngineShaderPath(0x145200900, "GenerateMipsEffectPath"), globals => globals.Contains("DIRECTX12="));
 		if (sky == null || mips == null)
 		{
 			return;
@@ -312,10 +312,11 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>The single local-define set for this device; when several exist, the one without local defines.</summary>
-	private static (FxoDocument Document, FxoEffectFile Effect, string Path)? LoadVariantPreferringNoLocals(ArchiveGameDataSource source, string effectName, Func<IReadOnlySet<string>, bool> globalsMatch)
+	private static (FxoDocument Document, FxoEffectFile Effect, string Path)? LoadVariantPreferringNoLocals(ArchiveGameDataSource source, string fx, Func<IReadOnlySet<string>, bool> globalsMatch)
 	{
-		string fx = $"data/shaders/fx/{effectName}.fx";
-		if (!source.TryFind(fx, out _))
+		// fx is the engine's own path literal (EngineShaderPath), never a typed path.
+		string effectName = Path.GetFileNameWithoutExtension(fx);
+		if (fx.Length == 0 || !source.TryFind(fx, out _))
 		{
 			Log.NotFound("NF-WATER-INLAND", "water.inland.effect", $"shipped inland: this data source ships no {fx}, so its compiled variants cannot be identified");
 			return null;
@@ -340,6 +341,9 @@ public sealed partial class Dx12Viewer
 		_skyCubeGreyPass?.Root.Dispose();
 		_skyBoxPass?.Pipeline.Dispose();
 		_skyBoxPass?.Root.Dispose();
+		_skyMoonPass?.Pipeline.Dispose();
+		_skyMoonPass?.Root.Dispose();
+		_skyMoonTexture?.Dispose();
 		_skyDomeVertices?.Dispose();
 		_skyDomeIndices?.Dispose();
 		_skyCube?.Dispose();
@@ -391,6 +395,75 @@ public sealed partial class Dx12Viewer
 		indices.CopyTo(_skyDomeIndices.Map<ushort>(0, indices.Length));
 		_skyDomeIndices.Unmap(0, null);
 		Console.WriteLine($"shipped  sky: sky.fx SkyBoxAtmosphere ({string.Join("/", document.Techniques.First(item => item.Name == "SkyBoxAtmosphere").Passes.Select(pass => pass.VertexShader + "+" + pass.PixelShader))}) on the engine dome ({_skyDomeVertexCount} vertices, {_skyDomeIndexCount} strip indices), as sub_141dc2670 draws it");
+		CreateShippedMoon(document, effect, buffers);
+	}
+
+	/// <summary>sky.fx technique 1 <c>Moon</c> (sky.fx:134-180), drawn by <c>sub_141dc2670</c> on <c>SkyQuadVB</c>.</summary>
+	private InlandPass? _skyMoonPass;
+	/// <summary><c>cMoonMap</c>: <c>data/graphics/effects/sky/moon.psd</c> by the engine name rule (sky resource +0x98).</summary>
+	private ID3D12Resource? _skyMoonTexture;
+	private bool _skyMoonReported;
+
+	/// <summary>
+	/// The moon draw of <c>sub_141dc2670</c>: after the dome, if byte <c>S+0x4cf9</c> (night) is set, bind
+	/// <c>SkyQuadVB</c>, technique 1 <c>Moon</c>, <c>Draw(4, 0)</c> (<c>0x141dc27ff</c>-<c>0x141dc284b</c>).
+	/// The quad is placed in the shader from <c>-cLgtDirectionUncapped</c>, so no extra constants are needed.
+	/// </summary>
+	private void CreateShippedMoon(FxoDocument document, FxoEffectFile effect, Dictionary<string, DxbcShader.ConstantBuffer> buffers)
+	{
+		if (document.Techniques.FirstOrDefault(item => item.Name == "Moon") is not { Passes.Count: > 0 } moon)
+		{
+			Log.NotFound("NF-SKY", "sky.shipped.moon", "shipped sky: the sky.fx variant has no Moon technique; no moon is drawn");
+			return;
+		}
+		_skyMoonTexture = UploadEngineTexture(EngineWaterTextures.Moon);
+		if (_skyMoonTexture == null)
+		{
+			return;
+		}
+		_skyMoonPass = CreateInlandPass(document, effect, "Moon", 0, [Format.R16G16B16A16_Float], FrameDepthFormat, _msaaSamples, buffers, "P3f_T1f");
+		Console.WriteLine($"shipped  sky: sky.fx Moon ({string.Join("/", moon.Passes.Select(pass => pass.VertexShader + "+" + pass.PixelShader))}) on SkyQuadVB, gated by night = !(G+0x164 <= time of day <= 1 - G+0x164), G+0x164 = {MoonNightThreshold} (constructor sub_141e77c20)");
+	}
+
+	/// <summary>
+	/// <c>[0x1462bc798]+0x164</c>: the constructor <c>sub_141e77c20</c> stores it with <c>mov dword [rdi+0x164], imm32</c> at
+	/// 0x141e77d85 (bytes checked, value read from Anno1800.exe); no later writer was found (INFERRED). NaN when unreadable.
+	/// </summary>
+	private static float MoonNightThreshold => EngineConstant.ImmediateFloat(0x141e77d85, "C78764010000", "MoonNightThreshold");
+
+	/// <summary>
+	/// <c>sub_14f9a79e0</c>: day when <c>threshold &lt;= phase &lt;= 1 - threshold</c> (phase = time of day clamped to [0, 1],
+	/// the value <c>sub_141c5e500</c> also stores at <c>S+0x4cf0</c>); the night byte <c>S+0x4cf9</c> is its inverse.
+	/// </summary>
+	private static bool MoonNight(float timeOfDay)
+	{
+		float threshold = MoonNightThreshold;
+		if (float.IsNaN(threshold))
+		{
+			return false; // NOT FOUND (NF-ENGINE-CONSTANT is logged): no night decision, so no moon is drawn.
+		}
+		float phase = Math.Clamp(timeOfDay, 0f, 1f);
+		return !(phase >= threshold && 1f - threshold >= phase);
+	}
+
+	private void DrawShippedMoon()
+	{
+		if (_skyMoonPass == null || _skyQuad == null || _skyMoonPass.Tables.Count == 0 || !MoonNight(_timeOfDay.X))
+		{
+			return;
+		}
+		_commandList.SetGraphicsRootSignature(_skyMoonPass.Root);
+		_commandList.SetPipelineState(_skyMoonPass.Pipeline);
+		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleStrip);
+		_commandList.IASetVertexBuffers(0, new VertexBufferView(_skyQuad.GPUVirtualAddress, (uint)(_skyQuadVertices * 16), 16));
+		BindInlandRoot(_skyMoonPass, _frameIndex, 0, -1);
+		// 0x141dc284b: context +0x98 with four vertices, first vertex 0.
+		_commandList.DrawInstanced(4, 1, 0, 0);
+		if (!_skyMoonReported)
+		{
+			_skyMoonReported = true;
+			Console.WriteLine($"shipped  sky: drawn - Moon, 4 vertices, time of day {_timeOfDay.X:0.###}, frame {_frameIndex}");
+		}
 	}
 
 	/// <summary>
@@ -425,6 +498,7 @@ public sealed partial class Dx12Viewer
 			_skyBoxReported = true;
 			Console.WriteLine($"shipped  sky: drawn - SkyBoxAtmosphere, {_skyDomeIndexCount} strip indices, frame {_frameIndex}");
 		}
+		DrawShippedMoon();
 		return true;
 	}
 }

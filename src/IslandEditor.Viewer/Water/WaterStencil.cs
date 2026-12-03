@@ -88,5 +88,36 @@ public sealed record WaterStencil(
 		OceanDepthFunc: ComparisonFunction.Less);
 
 	/// <summary>The scheme of <paramref name="game"/>; 1800 for anything that is not 117.</summary>
-	public static WaterStencil For(GameId game) => game == GameId.Anno117 ? Anno117 : Anno1800;
+	public static WaterStencil For(GameId game) => game == GameId.Anno117 ? Anno117 : Shipped1800 ?? Anno1800;
+
+	/// <summary>The 1800 scheme read from the shipped <c>defines.fxh</c> by <see cref="LoadShipped"/>; null until then or when unreadable.</summary>
+	private static WaterStencil? Shipped1800;
+
+	/// <summary>
+	/// Reads <c>WATER_CUTOUT_STENCIL_REF</c> and <c>WATER_STENCIL_REF</c> from the shipped
+	/// <c>data/shaders/include/defines.fxh</c> (1800: lines 71/73) and builds the 1800 scheme from them: the ocean ref is
+	/// cut-out | water (<c>water_ocean.fx</c> sbWaterFFT <c>StencilRef = WATER_CUTOUT_STENCIL_REF | WATER_STENCIL_REF</c>), the
+	/// inland surface ref and write mask are the water bit. A missing file or define is NOT FOUND and the captured scheme stays.
+	/// </summary>
+	public static void LoadShipped(Func<string, byte[]?>? reader)
+	{
+		byte[]? bytes = reader?.Invoke("data/shaders/include/defines.fxh");
+		string? text = bytes == null ? null : System.Text.Encoding.UTF8.GetString(bytes);
+		int? Define(string name)
+		{
+			System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(text ?? "",
+				@"#define\s+" + name + @"\s+\(?\s*(0[xX][0-9a-fA-F]+|\d+)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+			if (!m.Success) { return null; }
+			string v = m.Groups[1].Value;
+			return v.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? Convert.ToInt32(v[2..], 16) : int.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
+		}
+		if (Define("WATER_STENCIL_REF") is not int water || Define("WATER_CUTOUT_STENCIL_REF") is not int cutout)
+		{
+			IslandEditor.Core.Logging.Log.NotFound("NF-WATER-STENCIL", "water.stencil.defines",
+				$"WATER_STENCIL_REF / WATER_CUTOUT_STENCIL_REF in data/shaders/include/defines.fxh ({(text == null ? "file not readable" : "define absent")}); the 1800 water stencil keeps the captured scheme (water 4, cut-out 1, ocean 5)");
+			return;
+		}
+		Shipped1800 = Anno1800 with { WaterRef = water, OceanCutoutRef = cutout, OceanRef = cutout | water, SurfaceRef = water, SurfaceWriteMask = water };
+		Console.WriteLine($"water    stencil: WATER_STENCIL_REF {water}, WATER_CUTOUT_STENCIL_REF {cutout}, ocean ref {cutout | water} read from the shipped defines.fxh");
+	}
 }

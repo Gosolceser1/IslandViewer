@@ -33,23 +33,24 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
-	private const string DecalEffectPath = "data/shaders/fx/decal_pbr.fx";
+	private static string DecalEffectPath => Dx12Viewer.EngineShaderPath(0x14520a560, "DecalPbrEffectPath");
 	private const string DecalTechniqueName = "TerrainDecal";
 	private const string DecalStateBlock = "sbDecal";
 
 	/// <summary><c>NUM_CONSTANTS_PER_DECAL</c> (<c>constants_decal.fxh</c>): float4 rows per decal.</summary>
-	private const int DecalRowsPerInstance = 4;
+	private static int DecalRowsPerInstance => (int)ShippedEffectDefaults.Define(DecalEffectPath, "NUM_CONSTANTS_PER_DECAL");
 
 	/// <summary><c>MAX_NUM_DECAL_CONSTANTS</c> (<c>constants_decal.fxh</c>): rows of <c>cDecalInstanceData</c> per draw.</summary>
-	private const int DecalMaxRows = 1024;
+	private static int DecalMaxRows => (int)ShippedEffectDefaults.Define(DecalEffectPath, "MAX_NUM_DECAL_CONSTANTS");
 
-	private const int DecalInstanceBytes = DecalRowsPerInstance * 16;
-	private const int DecalInstancesPerBatch = DecalMaxRows / DecalRowsPerInstance;
-	private const int DecalBatchBytes = DecalMaxRows * 16;
+	private static int DecalInstanceBytes => DecalRowsPerInstance * 16;
+	private static int DecalInstancesPerBatch => DecalRowsPerInstance > 0 ? DecalMaxRows / DecalRowsPerInstance : 0;
+	private static int DecalBatchBytes => DecalMaxRows * 16;
 
 	/// <summary>The <c>P3f_N3f_G3f_T2f_T1f_T1f_T1f</c> stride: 0x38 (<c>FUN_141e6a490</c>, doc §6.5).</summary>
 	private const string DecalVertexFormat = "P3f_N3f_G3f_T2f_T1f_T1f_T1f";
-	private const int DecalVertexFloats = 14;
+	/// <summary>Floats per vertex, added up from the format name (each element's trailing count, e.g. P3f = 3).</summary>
+	private static int DecalVertexFloats => System.Text.RegularExpressions.Regex.Matches(DecalVertexFormat, @"[A-Z](\d)f").Sum(m => m.Groups[1].Value[0] - '0');
 
 	private ID3D12DescriptorHeap? _decalHeap;
 	private ID3D12Resource? _decalMaterials;
@@ -205,7 +206,7 @@ public sealed partial class Dx12Viewer
 					}
 				}
 			}
-			mesh.ShippedDecal = new ShippedModelMesh1800 { Variant = variant, MaterialTables = tables, VertexBuffers = [_staticUploads!.Create(MemoryMarshal.AsBytes(DecalVertices(model).AsSpan()))], Stride = DecalVertexFloats * 4 };
+			mesh.ShippedDecal = new ShippedModelMesh1800 { Variant = variant, MaterialTables = tables, VertexBuffers = [_staticUploads!.Create(MemoryMarshal.AsBytes(DecalVertices(model).AsSpan()))], Stride = (uint)(DecalVertexFloats * 4) };
 		}
 		_decalMaterials.Unmap(0, null);
 		foreach (string name in unwritten)

@@ -86,10 +86,11 @@ internal static partial class Program
 					$"quality  preset {preset.Name}: {unapplied.Length} row(s) this build does not act on, so a Custom preset cannot be represented exactly: {string.Join("; ", unapplied)}");
 			}
 		}
-		// constants: 141e68376/141e68393, inv = 1 / (gamma - 1 + 2.2), cGammaAdjust = inv * 2.2 (ANNO1800-CBPERFRAME-FILL.md section 3).
-		double gamma = EngineIni.Load(EngineIni.DefaultPath)?.Gamma ?? 1.0;
-		Dx12Viewer.GammaAdjust = (float)(2.2 / (gamma - 1.0 + 2.2));
-		Log.Info("quality.gamma", $"quality  gamma {gamma:0.###} from engine.ini gives cGammaAdjust {Dx12Viewer.GammaAdjust:0.####}");
+		// 0x141e6835c-0x141e68393 (sub_141e678a0): cInvGammaAdjusted (cbPerFrame+0x19c) = one / (gamma - one + g22),
+		// cGammaAdjust (+0x1a0) = that * g22, with one = [0x14550d868] and g22 = [0x14550da78]; gamma = [0x1462bc5e0]+0x34.
+		// The constants are read when first used (the exe opens with the island load).
+		Dx12Viewer.Gamma = EngineIni.Load(EngineIni.DefaultPath)?.Gamma;
+		Log.Info("quality.gamma", $"quality  gamma {(Dx12Viewer.Gamma is { } g ? g.ToString("0.###", CultureInfo.InvariantCulture) : "absent (engine default 1.0 at 0x14550d868)")} from engine.ini -> cInvGammaAdjusted / cGammaAdjust by 0x141e6835c-0x141e68393");
 		TextureQuality.Apply(options.TextureTier ?? preset?.Texture); // before the island load decodes any texture
 		TerrainQuality.Apply(options.TerrainTier ?? preset?.Terrain);
 		IslandStage.Current = options.Stage; // before the placements resolve: decides which objects the game hides are drawn
@@ -223,6 +224,7 @@ internal static partial class Program
 
 	private static int DumpProps(ViewerSession session)
 	{
+		Provenance.ViewedIsland = session.Island.BundlePath; // the island Object Info names as the source of placement/spline rows
 		IslandScene scene = IslandSceneLoader.Load(session.Profile, session.Source, session.Island.BundlePath);
 		IslandDataCoverage.Report(scene);
 		PropScene dumpScene = PropScene.Load(scene, session.Source, session.Profile);
@@ -305,6 +307,7 @@ internal static partial class Program
 	private static int DebugDump(ViewerSession session, string gameFolder, string directory)
 	{
 		Directory.CreateDirectory(directory);
+		Provenance.ViewedIsland = session.Island.BundlePath; // the island Object Info names as the source of placement/spline rows
 		IslandScene scene = IslandSceneLoader.Load(session.Profile, session.Source, session.Island.BundlePath);
 		(int resolved, int notDrawable, int missing, int unresolved, int bad, int tilted, SortedDictionary<string, int> groups, List<string> missingPaths) =
 			PlacementCsv.Write(scene, session.Source, session.Profile, session.Island.Name, directory);

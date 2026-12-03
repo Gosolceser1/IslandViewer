@@ -25,20 +25,19 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
-	/// <summary>constants_particle.fxh:23-35 ParticlePerConfigDataCB: 8+8 float4, 2 float4 of extents, scale max + pad = 304 B.</summary>
-	private const int VlConfigDataBytes = 304;
+	/// <summary>
+	/// Element/block sizes of the particle shader's structured buffers and cbuffer, read from the shipped particle .fxo's
+	/// RDEF (each structured resource carries a same-named buffer entry whose size is its element stride; constants_particle.fxh
+	/// ParticlePerConfigDataCB / ParticlePerConfigCB / ParticlePerDrawCallCB / cbParticleNonEmitterBound). 0 until
+	/// <see cref="VlVariantFor"/> reads the first variant.
+	/// </summary>
+	private int VlConfigDataBytes, VlPerConfigBytes, VlDrawCallBytes, VlNonBoundBytes;
 
-	/// <summary>constants_particle.fxh:39-49 ParticlePerConfigCB with PARTICLE_MAX_FRAME_COUNT_BY_128=2: 2 uint4 + float4x4 + float4 + 4 floats = 128 B.</summary>
-	private const int VlPerConfigBytes = 128;
+	/// <summary>The vertex stride of the technique's input layout (VolumeLineVtx, particle.fx:728-733), from the layout itself.</summary>
+	private int VlVertexStride;
 
-	/// <summary>constants_particle.fxh:53-59 ParticlePerDrawCallCB: 3 floats + uint = 16 B.</summary>
-	private const int VlDrawCallBytes = 16;
-
-	/// <summary>constants_particle.fxh:81-85 cbParticleNonEmitterBound: float4[PARTICLE_MAX_FRAME_COUNT=256] = 4096 B.</summary>
-	private const int VlNonBoundBytes = 4096;
-
-	/// <summary>VolumeLineVtx (particle.fx:728-733): float2 SV_Position, float TEXCOORD0, uint TEXCOORD1 = 16 B.</summary>
-	private const int VlVertexStride = 16;
+	/// <summary>The engine's particle effect path, the UTF-16 literal at 0x1451eb420 in Anno1800.exe.</summary>
+	private static string ParticleEffectPath => EngineShaderPath(0x1451eb420, "ParticleEffectPath");
 
 	/// <summary>ParticleFlags bits, functions_particle.fxh:9-58.</summary>
 	private const uint VlFlagEmitterBound = 1u << 1, VlFlagSorting = 1u << 2, VlFlagDepthBias = 1u << 3, VlFlagSoft = 1u << 4, VlFlagDarken = 1u << 5, VlFlagVeryHighBias = 1u << 6;
@@ -103,12 +102,12 @@ public sealed partial class Dx12Viewer
 		{
 			return scene;
 		}
-		if (ShippedArchive is not { } source || !_renderPath.Has(RenderPathCapability.ShippedEffectPropPaths) || !source.TryFind("data/shaders/fx/particle.fx", out _))
+		if (ShippedArchive is not { } source || !_renderPath.Has(RenderPathCapability.ShippedEffectPropPaths) || ParticleEffectPath is not { Length: > 0 } particlePath || !source.TryFind(particlePath, out _))
 		{
-			Log.NotFound("NF-WATERFALL", "waterfall.volumeline", $"{lines.Count} waterfall emitter(s): no data/shaders/fx/particle.fx in this session's source, so the shipped particle .fxo family cannot be identified; they stay on the viewer quad pass");
+			Log.NotFound("NF-WATERFALL", "waterfall.volumeline", $"{lines.Count} waterfall emitter(s): no particle.fx (exe path 0x1451eb420) in this session's source, so the shipped particle .fxo family cannot be identified; they stay on the viewer quad pass");
 			return scene;
 		}
-		string hash = Convert.ToHexString(MD5.HashData(source.Read("data/shaders/fx/particle.fx")));
+		string hash = Convert.ToHexString(MD5.HashData(source.Read(particlePath)));
 		string indexPath = Path.Combine(Path.GetTempPath(), "IslandEditor", $"fxo-index-{hash}.tsv");
 		FxoFamily family = FxoFamily.Load(hash, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), indexPath, globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		// The engine-wide particle defines every shipped particle variant carries (the material does not choose them).
@@ -143,18 +142,16 @@ public sealed partial class Dx12Viewer
 			WaterfallMaterial[] materials = [.. emitter.System.Materials];
 			bool anyMovie = materials.Any(m => m.MovieFps != null && m.MovieTexturePath != null);
 			bool allMovie = materials.Length > 0 && materials.All(m => m.MovieFps != null && m.MovieTexturePath != null);
-			if (!quad && anyMovie)
-			{
-				// PARTICLE_POSSIBLY_MOVIE_PARTICLE is undefined for volume lines (particle.fx:46-48): psParticle samples the atlas only.
-				refused.Add($"{emitter.System.Path}: a LineType-1 stream with a movie material; the volume-line psParticle has no movie branch (particle.fx:46-48), so it stays on the viewer quad pass");
-				continue;
-			}
-			if (anyMovie && !allMovie)
+			// PARTICLE_POSSIBLY_MOVIE_PARTICLE is undefined for volume lines (particle.fx:46-48): psParticle samples the atlas only.
+			// A LineType-1 stream with a movie material is still drawn by the engine with the volume-line variant; its movie is
+			// never sampled and its material slot holds no atlas, so cParticleMaterialTex is the null resource (ResourceId 0).
+			bool nullMaterial = !quad && anyMovie;
+			if (!nullMaterial && anyMovie && !allMovie)
 			{
 				refused.Add($"{emitter.System.Path}: its materials mix the movie form (MovieFPS + MovieTexPath) with the atlas form; one stream binds one atlas and one filmstrip, so it stays on the viewer quad pass");
 				continue;
 			}
-			if (allMovie && ViewerSwitches.NoWaterfallMovies)
+			if (allMovie && !nullMaterial && ViewerSwitches.NoWaterfallMovies)
 			{
 				refused.Add($"{emitter.System.Path}: movie stream skipped (ISLAND_NO_WATERFALL_MOVIES=1 diagnostic)");
 				continue;
@@ -162,7 +159,16 @@ public sealed partial class Dx12Viewer
 			if (!streams.TryGetValue(emitter.TextureKey, out int stream))
 			{
 				string? texturePath = allMovie ? emitter.MovieTexturePath : emitter.TextureAtlas;
-				if (VlResolveTexture(emitter, texturePath, allMovie, textureReader, out ID3D12Resource? texture, out Format textureFormat, out int mips, out int frames, out string? why) is false)
+				ID3D12Resource? texture = null;
+				Format textureFormat = Format.R8G8B8A8_UNorm; // a null SRV still needs a valid view format; nothing is read from it
+				int mips = 1;
+				int frames = 0;
+				string? why = null;
+				if (nullMaterial)
+				{
+					Console.WriteLine($"water    volume line {emitter.System.Path}: movie material on a LineType-1 stream - drawn with cParticleMaterialTex = null (particle.fx:46-48 has no volume-line movie branch)");
+				}
+				else if (VlResolveTexture(emitter, texturePath, allMovie, textureReader, out texture, out textureFormat, out mips, out frames, out why) is false)
 				{
 					refused.Add(why!);
 					continue;
@@ -179,8 +185,11 @@ public sealed partial class Dx12Viewer
 					Upload2D(t.Rotation, t.FrameCount, t.ParticleCount, 1, Format.R8G8B8A8_UNorm, 0, false, 4, ResourceStates.AllShaderResource),
 				];
 				_waterfallResources.AddRange(tracks);
-				_waterfallResources.Add(texture!);
-				streamData.Add(new PStream(emitter, tracks, texture!, textureFormat, mips, allMovie, frames, quad));
+				if (texture != null)
+				{
+					_waterfallResources.Add(texture);
+				}
+				streamData.Add(new PStream(emitter, tracks, texture, textureFormat, mips, allMovie && !nullMaterial, frames, quad));
 			}
 			else if (streamData[stream].Quad != quad)
 			{
@@ -278,7 +287,7 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>The atlas the stream's cropUVWH cells index, resolved with the quad pass's candidate order.</summary>
 	/// <summary>One shipped-particle stream: its emitter, tracks (born, colour, position, scale, rotation), the atlas or filmstrip.</summary>
-	private sealed record PStream(WaterfallEmitterInstance Emitter, ID3D12Resource[] Tracks, ID3D12Resource Texture, Format TextureFormat, int Mips, bool Movie, int MovieFrames, bool Quad);
+	private sealed record PStream(WaterfallEmitterInstance Emitter, ID3D12Resource[] Tracks, ID3D12Resource? Texture, Format TextureFormat, int Mips, bool Movie, int MovieFrames, bool Quad);
 
 	/// <summary>
 	/// The stream's atlas (cParticleMaterialTex) or filmstrip (cParticleMovieTex): the engine name rule (stem_0.dds, stem.dds,
@@ -311,6 +320,7 @@ public sealed partial class Dx12Viewer
 				format = dds.Format;
 				mips = dds.Levels;
 				frames = movie ? dds.Width / dds.Height : 0;
+				Log.Trace("texture", "read", "ok", candidate, bytes.Length, 0, $"{dds.Width}x{dds.Height} {dds.Format} {dds.Levels} mip(s) for {texturePath} (engine name rule <stem>_0.dds, FUN_141ec11f0)", "WaterfallVolumeLines.LoadParticleTexture");
 				Console.WriteLine($"water    particle {(movie ? $"filmstrip ({frames} frame(s))" : "atlas")} <- {candidate}  {dds.Width}x{dds.Height} {dds.Format}  {dds.Levels} mip(s)  {emitter.System.Path}");
 				return true;
 			}
@@ -393,12 +403,12 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private RenderTargetBlendDescription? ShippedParticleBlend(int slot, string? extraLocal, string block, string who)
 	{
-		if (ShippedArchive is not { } source || !source.TryFind("data/shaders/fx/particle.fx", out _))
+		if (ShippedArchive is not { } source || ParticleEffectPath is not { Length: > 0 } particlePath || !source.TryFind(particlePath, out _))
 		{
-			Log.NotFound("NF-WATERFALL", "waterfall.blend." + block, $"{who}: no data/shaders/fx/particle.fx in this session's source, so the {block} blend cannot be read");
+			Log.NotFound("NF-WATERFALL", "waterfall.blend." + block, $"{who}: no particle.fx (exe path 0x1451eb420) in this session's source, so the {block} blend cannot be read");
 			return null;
 		}
-		string hash = Convert.ToHexString(MD5.HashData(source.Read("data/shaders/fx/particle.fx")));
+		string hash = Convert.ToHexString(MD5.HashData(source.Read(particlePath)));
 		string indexPath = Path.Combine(Path.GetTempPath(), "IslandEditor", $"fxo-index-{hash}.tsv");
 		FxoFamily family = FxoFamily.Load(hash, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), indexPath, globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		string[] fixedLocals = family.Vocabulary.Where(v => v.StartsWith("PARTICLE_MAX_", StringComparison.Ordinal) || v.StartsWith("PARTICLE_LINE_SEGMENT_COUNT=", StringComparison.Ordinal)).ToArray();
@@ -459,6 +469,26 @@ public sealed partial class Dx12Viewer
 			{
 				registers.TryAdd((stage == pass.VertexShader ? "vs:" : "ps:") + binding.Kind + ":" + binding.Name, (binding.BindPoint, binding.Space));
 			}
+		}
+		if (VlConfigDataBytes == 0)
+		{
+			Dictionary<string, int> sizes = new(StringComparer.Ordinal);
+			foreach (string stage in new[] { pass.VertexShader, pass.PixelShader })
+			{
+				foreach (DxbcShader.ConstantBuffer buffer in DxbcShader.ReadBindings(effect.Find(stage)!.Dxbc).Buffers)
+				{
+					sizes.TryAdd(buffer.Name, buffer.Size);
+				}
+			}
+			int Size(string name) => sizes.TryGetValue(name, out int value) ? value
+				: throw new InvalidDataException($"{path}: the shader declares no '{name}' (RDEF), so its block size cannot be read");
+			(VlConfigDataBytes, VlPerConfigBytes, VlDrawCallBytes, VlNonBoundBytes) =
+				(Size("cParticlePerConfigData"), Size("cParticlePerConfig"), Size("cParticlePerDrawCall"), Size("cbParticleNonEmitterBound"));
+			Console.WriteLine($"water    particle block sizes from {Path.GetFileName(path)} RDEF: cParticlePerConfigData {VlConfigDataBytes} B, cParticlePerConfig {VlPerConfigBytes} B, cParticlePerDrawCall {VlDrawCallBytes} B, cbParticleNonEmitterBound {VlNonBoundBytes} B");
+		}
+		if (!quad && VlVertexStride == 0)
+		{
+			VlVertexStride = layout.Max(e => (int)e.AlignedByteOffset + (int)(Vortice.DXGI.FormatHelper.GetBitsPerPixel(e.Format) / 8));
 		}
 		int? global = null, offsets = null, perContext = null, nonBound = null, sorting = null, material = null, pixel = null, tracks = null, buffers = null;
 		Dictionary<string, int> slot = new(StringComparer.Ordinal);
@@ -696,12 +726,12 @@ public sealed partial class Dx12Viewer
 			for (int frame = 0; frame < FrameCount; frame++)
 			{
 				ulong first = (ulong)(frame * _vlFrameBytes);
-				VlStructured(Handle(start, increment, frameBase + (frame * 3) + v.Slot["vs:structured:cParticlePerConfig"]), _vlFrameBuffer!, first / VlPerConfigBytes, n, VlPerConfigBytes);
+				VlStructured(Handle(start, increment, frameBase + (frame * 3) + v.Slot["vs:structured:cParticlePerConfig"]), _vlFrameBuffer!, first / (ulong)VlPerConfigBytes, n, VlPerConfigBytes);
 				VlStructured(Handle(start, increment, frameBase + (frame * 3) + v.Slot["vs:structured:cParticlePerConfigData"]), _vlConfigData!, 0, _vlStreams, VlConfigDataBytes);
-				VlStructured(Handle(start, increment, frameBase + (frame * 3) + v.Slot["vs:structured:cParticlePerDrawCall"]), _vlFrameBuffer!, (first + (ulong)(n * VlPerConfigBytes)) / VlDrawCallBytes, n, VlDrawCallBytes);
+				VlStructured(Handle(start, increment, frameBase + (frame * 3) + v.Slot["vs:structured:cParticlePerDrawCall"]), _vlFrameBuffer!, (first + (ulong)(n * VlPerConfigBytes)) / (ulong)VlDrawCallBytes, n, VlDrawCallBytes);
 				int p = pixelBase + (frame * 5);
 				VlStructured(Handle(start, increment, p + v.Slot["ps:structured:cParticlePerConfigData"]), _vlConfigData!, 0, _vlStreams, VlConfigDataBytes);
-				VlStructured(Handle(start, increment, p + v.Slot["ps:structured:cParticlePerDrawCall"]), _vlFrameBuffer!, (first + (ulong)(n * VlPerConfigBytes)) / VlDrawCallBytes, n, VlDrawCallBytes);
+				VlStructured(Handle(start, increment, p + v.Slot["ps:structured:cParticlePerDrawCall"]), _vlFrameBuffer!, (first + (ulong)(n * VlPerConfigBytes)) / (ulong)VlDrawCallBytes, n, VlDrawCallBytes);
 			}
 		}
 		VlWriteDepth(_depthCopy);
@@ -865,7 +895,7 @@ public sealed partial class Dx12Viewer
 				}
 				else
 				{
-					commandList.IASetVertexBuffers(0, new VertexBufferView(_vlVertices!.GPUVirtualAddress, (uint)_vlVertices.Description.Width, VlVertexStride));
+					commandList.IASetVertexBuffers(0, new VertexBufferView(_vlVertices!.GPUVirtualAddress, (uint)_vlVertices.Description.Width, (uint)VlVertexStride));
 					commandList.IASetIndexBuffer(_vlIndices!.GPUVirtualAddress, _vlIndexCount * 2, Format.R16_UInt);
 				}
 			}

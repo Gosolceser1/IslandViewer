@@ -69,6 +69,15 @@ public sealed partial class PropScene
 	/// <summary>The document <see cref="GrassTint"/> was read from, so the log can name it.</summary>
 	public string? GrassTintSource { get; init; }
 
+	/// <summary>
+	/// &lt;LeafTint&gt; / &lt;TrunkTint&gt; of the ambient document -> cbPerFrame cLeafTint / cTrunkTint (+0x2c0 / +0x2d0).
+	/// Proven 2026-12-02: CAmbientSettings_SerializeInfo 0x141c70b20 stores them at serializer +0x718 / +0x728 =
+	/// CAmbientSettings +0x7b8 / +0x7c8, which cbPerFrame_Fill 0x141e678a0 copies. Null when the document lacks the tag.
+	/// </summary>
+	public Vector3? LeafTint { get; init; }
+
+	public Vector3? TrunkTint { get; init; }
+
 	public int VertexCount => Models.Sum(m => m.Mesh.Vertices.Length);
 	public int TriangleCount => Models.Sum(m => m.Mesh.Indices.Length / 3);
 
@@ -431,7 +440,9 @@ public sealed partial class PropScene
 					detail: FormattableString.Invariant($"pos {instance.Position.X:0.###} {instance.Position.Y:0.###} {instance.Position.Z:0.###}; scale {instance.Scale.X:0.####} {instance.Scale.Y:0.####} {instance.Scale.Z:0.####}; mesh {size.X:0.###} {size.Y:0.###} {size.Z:0.###}; meshMinY {model.Mesh.BoundsMin.Y:0.###}"));
 			}
 		}
-		(Vector3? grassTint, string? grassTintSource) = ReadGrassTint(scene, source);
+		(Vector3? grassTint, string? grassTintSource) = ReadAmbientTint(scene, source, "GrassTint");
+		(Vector3? leafTint, _) = ReadAmbientTint(scene, source, "LeafTint");
+		(Vector3? trunkTint, _) = ReadAmbientTint(scene, source, "TrunkTint");
 		return new PropScene
 		{
 			Models = models,
@@ -442,6 +453,8 @@ public sealed partial class PropScene
 			AmbientPath = scene.Ambient.Path,
 			GrassTint = grassTint,
 			GrassTintSource = grassTintSource,
+			LeafTint = leafTint,
+			TrunkTint = trunkTint,
 			Scatter = scene.Vegetation.Set is { } scatterSet && vegetationModels != null
 				? new VegetationScatterInput(scatterSet, vegetationModels, staticPropInstances, scene.MaterialSet.Materials, scene.MaterialSet.Name)
 				: null,
@@ -461,14 +474,14 @@ public sealed partial class PropScene
 	/// the gap; nothing is substituted.
 	/// </para>
 	/// </summary>
-	private static (Vector3? Tint, string? Source) ReadGrassTint(IslandScene scene, IGameDataSource source)
+	private static (Vector3? Tint, string? Source) ReadAmbientTint(IslandScene scene, IGameDataSource source, string tag)
 	{
 		if (scene.Ambient.Path is not { } path || !source.TryFind(path, out _))
 		{
 			return (null, null);
 		}
 		string text = Encoding.UTF8.GetString(source.Read(path));
-		Match match = Regex.Match(text, @"<GrassTint>\s*<r>([^<]*)</>\s*<g>([^<]*)</>\s*<b>([^<]*)</>", RegexOptions.CultureInvariant);
+		Match match = Regex.Match(text, "<" + tag + @">\s*<r>([^<]*)</>\s*<g>([^<]*)</>\s*<b>([^<]*)</>", RegexOptions.CultureInvariant);
 		if (!match.Success)
 		{
 			return (null, path);
@@ -479,7 +492,7 @@ public sealed partial class PropScene
 		{
 			return (new Vector3(r, g, b), path);
 		}
-		Console.WriteLine($"NOT FOUND  {path} <GrassTint> is not three numbers; the grass tint is not applied");
+		Console.WriteLine($"NOT FOUND  {path} <{tag}> is not three numbers; the tint is not applied");
 		return (null, path);
 	}
 

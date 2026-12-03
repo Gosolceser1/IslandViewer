@@ -39,10 +39,10 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary><c>FFT_MAP_SIZE</c> of the variant: the gradient target's edge, one thread per texel.</summary>
-	private const int OceanGradientEdge = 512;
+	private int OceanGradientEdge;
 
 	/// <summary><c>FFT_GRADIENTS_THREAD_GROUPS</c> of the variant: the compute block edge.</summary>
-	private const int OceanGradientGroup = 16;
+	private int OceanGradientGroup;
 
 	/// <summary>CBV cbOceanFFT + SRV t0/t1 + UAV u0, per frame.</summary>
 	private const int OceanGradientSlotsPerFrame = 4;
@@ -73,13 +73,21 @@ public sealed partial class Dx12Viewer
 				$"engine ocean: the shipped effect has no usable OceanGradients technique ({technique?.Name ?? "missing"}/{pass?.ComputeShader ?? "no entry"}), so cSmallWaveGradientMap stays a labelled neutral and the sea keeps no small-wave normal detail");
 			return;
 		}
+		// The map edge is the variant's OUT_WIDTH define; the group edge is the shader's own numthreads.
+		if (FxoLocalInt(document, "OUT_WIDTH") is not int edge || DxbcShader.ReadThreadGroup(dxbc) is not { } group)
+		{
+			Log.NotFound("NF-OCEAN-GRADIENTS", "ocean.gradients.size",
+				$"engine ocean: {Path.GetFileName(path)} has no OUT_WIDTH define or {pass.ComputeShader} no dcl_thread_group; cSmallWaveGradientMap stays a labelled neutral");
+			return;
+		}
+		(OceanGradientEdge, OceanGradientGroup) = (edge, group.X);
 		ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
 		ID3D12PipelineState pipeline = _device.CreateComputePipelineState(new ComputePipelineStateDescription
 		{
 			RootSignature = root,
 			ComputeShader = dxbc,
 		});
-		ResourceDescription target = ResourceDescription.Texture2D(Format.R16G16B16A16_Float, OceanGradientEdge, OceanGradientEdge, 1, 6);
+		ResourceDescription target = ResourceDescription.Texture2D(Format.R16G16B16A16_Float, (uint)OceanGradientEdge, (uint)OceanGradientEdge, 1, (ushort)Math.Max(1, OceanMipLevels));
 		// A D3D12 texture is only a UAV when it was created with ALLOW_UNORDERED_ACCESS: without the flag
 		// the UAV descriptor creation is an invalid call (observed: the device is removed with
 		// DXGI_ERROR_INVALID_CALL at the next GetDeviceRemovedReason).

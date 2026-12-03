@@ -45,7 +45,7 @@ public sealed partial class ShadowPass : IDisposable
 	/// <c>141ea05d0</c> copies exactly those two fields into the descriptor's width/height
 	/// (<c>141ea0604: MOV EAX,[R14+0x1e4]</c> -> <c>desc+0x20</c>).
 	/// </summary>
-	public const int MapSize = 2048;
+	public static readonly int MapSize = (int)(IslandEditor.Core.Games.EngineConstant.Immediate(0x141e9dbc4, "C783E4010000", 4, "ShadowMapSize") ?? 0);
 
 	/// <summary>
 	/// <c>RT_SHADOW_DEPTH</c> = <c>D32_FLOAT_S8X24_UINT</c>, the format resolved on 2026-11-28
@@ -96,23 +96,9 @@ public sealed partial class ShadowPass : IDisposable
 	/// </summary>
 	public const Format MapResourceFormat = Format.R32G8X24_Typeless;
 
-	/// <summary>Terrain vertex stride in bytes - the layout <c>Dx12Viewer.Pipelines.cs:272-275</c> declares.</summary>
-	public const int TerrainVertexStride = TerrainVertex.Stride;
 
 	/// <summary>Prop vertex stride in bytes - the layout <c>Dx12Viewer.Pipelines.cs:421-429</c> declares.</summary>
 	public const int PropVertexStride = 60; // 14 floats + the Plant foliage mask (Dx12Viewer.UploadRdmMesh)
-
-	/// <summary>
-	/// <c>b0</c> dwords: 16 light view-projection + 16 per-draw world + 1 alpha reference. Well inside
-	/// <c>D3D12_MAX_ROOT_COST</c> (64); the shadow pass needs no textures of its own except the prop
-	/// cutout map, which is bound through a one-descriptor table.
-	/// </summary>
-	private const int RootConstantDwords = 38;
-
-
-	private readonly float[] _constants = new float[RootConstantDwords];
-
-	private readonly float[] _lightViewProjection = new float[16];
 
 	private ID3D12Resource? _map;
 	private CpuDescriptorHandle _dsvCpu;
@@ -121,13 +107,9 @@ public sealed partial class ShadowPass : IDisposable
 
 	private ID3D12DescriptorHeap? _srvHeap;
 
-	private ID3D12RootSignature? _rootSignature;
 
-	private ID3D12PipelineState? _terrainPipeline;
 
-	private ID3D12PipelineState? _propPipeline;
 
-	private ID3D12PipelineState? _propCutoutPipeline;
 
 	private ResourceStates _mapState;
 
@@ -137,7 +119,7 @@ public sealed partial class ShadowPass : IDisposable
 	public ID3D12Resource? Map => _map;
 
 	/// <summary>True once <see cref="Initialize"/> has created the resources and pipelines.</summary>
-	public bool IsInitialized => _rootSignature != null;
+	public bool IsInitialized => _map != null;
 
 	/// <summary>
 	/// GPU handle of the shadow-map SRV (format <c>R32_Float</c> over the <c>D32_Float</c> resource -
@@ -182,34 +164,6 @@ public sealed partial class ShadowPass : IDisposable
 	/// <summary>One partition's complete projection; see <see cref="ShadowProjection.BuildProjection"/>.</summary>
 	public static Projection BuildProjection(Vector3 lightDirection, Vector3 minLightSpace, Vector3 maxLightSpace) => ShadowProjection.BuildProjection(lightDirection, minLightSpace, maxLightSpace);
 
-	private ID3D12PipelineState? _boundPipeline;
-	private ID3D12DescriptorHeap? _boundHeap;
-
-	/// <summary>
-	/// Restores this pass' root signature, light view-projection and tracked pipeline/heap after an
-	/// external draw (the shipped CutOutShadow technique binds its own root signature and heap). The
-	/// engine's Z pre-pass order is Terrain, CutOut, Model, Props, so the cut-out runs between them.
-	/// </summary>
-	public void ResumeAfterExternalDraw(ID3D12GraphicsCommandList list)
-	{
-		ArgumentNullException.ThrowIfNull(list);
-		if (_rootSignature == null)
-		{
-			throw new InvalidOperationException("ShadowPass.Initialize has not been called");
-		}
-		list.SetGraphicsRootSignature(_rootSignature);
-		list.SetGraphicsRoot32BitConstants(0, _lightViewProjection, 0);
-		_boundPipeline = null;
-		_boundHeap = null;
-	}
-	private void BindPipeline(ID3D12GraphicsCommandList list, ID3D12PipelineState pipeline)
-	{
-		if (!ReferenceEquals(pipeline, _boundPipeline))
-		{
-			list.SetPipelineState(pipeline);
-			_boundPipeline = pipeline;
-		}
-	}
 
 	/// <summary>
 	/// Binds the shadow map as the render target, clears it to the far plane and uploads the light
@@ -221,17 +175,15 @@ public sealed partial class ShadowPass : IDisposable
 	/// <see cref="Projection.LightViewProjection"/> from <see cref="BuildProjection"/> - the light view
 	/// times the off-centre ortho, <b>without</b> the bias.
 	/// </param>
-	public void BeginPass(ID3D12GraphicsCommandList list, Matrix4x4 lightViewProjection)
+	public void BeginPass(ID3D12GraphicsCommandList list, Matrix4x4 lightViewProjection, Vector3 lightDirection)
 	{
 		ArgumentNullException.ThrowIfNull(list);
-		if (_map == null || _dsvHeap == null || _rootSignature == null || _terrainPipeline == null || _propPipeline == null)
+		if (_map == null || _dsvHeap == null)
 		{
 			throw new InvalidOperationException("ShadowPass.Initialize has not been called");
 		}
 
 		_commandList = list;
-		_boundPipeline = null;
-		_boundHeap = null;
 		LightViewProjection = lightViewProjection;
 		ShadowMatrix = lightViewProjection * BiasScale(MapSize, MapSize);
 
@@ -246,112 +198,13 @@ public sealed partial class ShadowPass : IDisposable
 		// LESS_EQUAL (constants.fxh:362) and the same clear the viewer's own depth buffer uses
 		// (the ClearValue in Dx12Viewer.cs).
 		// Depth AND stencil: the stencil plane is the cut-out mark/clear scratch (CutOutShadow p0/p1).
-		list.ClearDepthStencilView(dsv, ClearFlags.Depth | ClearFlags.Stencil, 1f, 0);
+		// Diagnostic only (ISLAND_SHIPPED_DIAG=shadowclear0): clear to 0 so every receiver lookup reads "occluded".
+		list.ClearDepthStencilView(dsv, ClearFlags.Depth | ClearFlags.Stencil, ViewerSwitches.ShippedDiagnostics.Contains("shadowclear0", StringComparison.Ordinal) ? 0f : 1f, 0);
 		// Depth-only: zero render targets, one depth-stencil view.
 		list.OMSetRenderTargets(0, ReadOnlySpan<CpuDescriptorHandle>.Empty, false, dsv);
 		list.RSSetViewport(new Viewport(0f, 0f, MapSize, MapSize, 0f, 1f));
 		list.RSSetScissorRects([new RawRect(0, 0, MapSize, MapSize)]);
-		list.SetGraphicsRootSignature(_rootSignature);
-		list.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
-
-		ShadowConstantWriter.WriteMatrix(_constants, 0, lightViewProjection);
-		Array.Copy(_constants, _lightViewProjection, 16);
-		list.SetGraphicsRoot32BitConstants(0, _lightViewProjection, 0);
-	}
-
-	/// <summary>
-	/// Draws one terrain chunk (or the whole terrain) into the shadow map. Strides and the index format
-	/// are the ones the main pass uses (Dx12Viewer.Terrain.cs: 44-byte vertices, <c>R32_UInt</c>
-	/// indices).
-	/// </summary>
-	public void DrawTerrain(ID3D12GraphicsCommandList list, ulong vertexBufferAddress, uint vertexBufferBytes, ulong indexBufferAddress, uint indexCount)
-	{
-		ArgumentNullException.ThrowIfNull(list);
-		if (_terrainPipeline == null)
-		{
-			throw new InvalidOperationException("ShadowPass.Initialize has not been called");
-		}
-		BindPipeline(list, _terrainPipeline);
-		list.IASetVertexBuffers(0, new VertexBufferView(vertexBufferAddress, vertexBufferBytes, TerrainVertexStride));
-		list.IASetIndexBuffer(indexBufferAddress, (uint)(indexCount * 4), Format.R32_UInt);
-		list.DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
-	}
-
-	/// <summary>
-	/// Draws one prop instance into the shadow map. The instance transform is the caller's
-	/// <c>T * R * S</c> (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md section 7), the same matrix the main pass uploads
-	/// (Dx12Viewer.Props.cs); the stride is <see cref="PropVertexStride"/>.
-	///
-	/// <para>
-	/// When <paramref name="alphaRef"/> is non-negative and a diffuse descriptor is supplied, the
-	/// cutout pipeline is used and the draw discards texels below the threshold - the same test the
-	/// main prop pass performs (Prop.hlsl). Without them the instance is drawn opaque,
-	/// which is the right choice only for meshes whose material has no cutout.
-	/// </para>
-	/// </summary>
-	/// <param name="list">The frame's command list.</param>
-	/// <param name="vertexBufferAddress">GPU virtual address of the prop mesh vertices.</param>
-	/// <param name="vertexBufferBytes">Size of that vertex buffer in bytes.</param>
-	/// <param name="indexBufferAddress">GPU virtual address of the prop mesh indices.</param>
-	/// <param name="indexCount">Index count of the instance's sub-mesh.</param>
-	/// <param name="world">The instance's world matrix.</param>
-	/// <param name="alphaRef"><c>cAlphaRef</c>; negative selects the opaque pipeline.</param>
-	/// <param name="diffuseHeap">The shader-visible heap that owns <paramref name="diffuse"/>.</param>
-	/// <param name="diffuse">GPU handle of the instance's diffuse texture.</param>
-	/// <param name="terrainAdaptMode">0 none, <see cref="PropConstantLayout.TerrainAdaptRelative"/> or
-	/// <see cref="PropConstantLayout.TerrainAdaptAbsolute"/>; the shader samples the coarse height map.</param>
-	public void DrawProps(
-		ID3D12GraphicsCommandList list,
-		ulong vertexBufferAddress,
-		uint vertexBufferBytes,
-		ulong indexBufferAddress,
-		uint indexCount,
-		Matrix4x4 world,
-		float alphaRef = -1f,
-		ID3D12DescriptorHeap? diffuseHeap = null,
-		GpuDescriptorHandle diffuse = default,
-		GpuDescriptorHandle height = default,
-		float terrainAdaptMode = 0f,
-		float objectY = 0f,
-		float heightRecX = 0f,
-		float heightRecZ = 0f)
-	{
-		ArgumentNullException.ThrowIfNull(list);
-		if (_propPipeline == null)
-		{
-			throw new InvalidOperationException("ShadowPass.Initialize has not been called");
-		}
-
-		bool cutout = alphaRef >= 0f && diffuseHeap != null && _propCutoutPipeline != null;
-		BindPipeline(list, cutout ? _propCutoutPipeline! : _propPipeline);
-		// SetDescriptorHeaps once per heap, not per draw: it was called for every one of ~36k casters a
-		// frame, and a heap switch can stall the GPU front end - most of a 200 ms frame.
-		if (diffuseHeap != null && !ReferenceEquals(diffuseHeap, _boundHeap))
-		{
-			list.SetDescriptorHeaps(diffuseHeap);
-			_boundHeap = diffuseHeap;
-		}
-		if (cutout)
-		{
-			list.SetGraphicsRootDescriptorTable(1, diffuse);
-		}
-		if (height.Ptr != 0)
-		{
-			list.SetGraphicsRootDescriptorTable(2, height);
-		}
-
-		ShadowConstantWriter.WriteMatrix(_constants, 16, world);
-		_constants[32] = cutout ? alphaRef : 0f;
-		_constants[33] = height.Ptr != 0 ? terrainAdaptMode : 0f;
-		_constants[34] = objectY;
-		_constants[35] = heightRecX;
-		_constants[36] = heightRecZ;
-		_constants[37] = 0f;
-		list.SetGraphicsRoot32BitConstants(0, _constants, 0);
-
-		list.IASetVertexBuffers(0, new VertexBufferView(vertexBufferAddress, vertexBufferBytes, PropVertexStride));
-		list.IASetIndexBuffer(indexBufferAddress, (uint)(indexCount * 4), Format.R32_UInt);
-		list.DrawIndexedInstanced(indexCount, 1, 0, 0, 0);
+		// The casters are the shipped shadow techniques (Dx12Viewer.ShippedTerrainShadow): each binds its own root signature.
 	}
 
 	/// <summary>
@@ -375,17 +228,9 @@ public sealed partial class ShadowPass : IDisposable
 
 	public void Dispose()
 	{
-		_terrainPipeline?.Dispose();
-		_propPipeline?.Dispose();
-		_propCutoutPipeline?.Dispose();
-		_rootSignature?.Dispose();
 		_srvHeap?.Dispose();
 		_dsvHeap?.Dispose();
 		_map?.Dispose();
-		_terrainPipeline = null;
-		_propPipeline = null;
-		_propCutoutPipeline = null;
-		_rootSignature = null;
 		_srvHeap = null;
 		_dsvHeap = null;
 		_map = null;

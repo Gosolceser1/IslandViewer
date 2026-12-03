@@ -37,7 +37,7 @@ public sealed partial class Dx12Viewer
 	private const int PropChunkEdge = 8;
 
 	/// <summary><c>RT_PropDensityMRT_0/1</c> width and height: <c>141e8f9bc</c>/<c>141e8f9c3 MOV [RBP+0x40/0x44],0x80</c> (CBPG §3.1).</summary>
-	private const int PropDensityEdge = 128;
+	private static int PropDensityEdge => (int)(IslandEditor.Core.Games.EngineConstant.Immediate(0x141e8f9bc, "C74540", 4, "PropDensityWidth") ?? 0);
 
 	/// <summary>
 	/// Density target format: descriptor word <c>+0x58 = 0xc</c> (<c>141e8f9df</c>, CBPG §3.1), and <c>0xc</c> is <c>RF_R8G8</c>
@@ -55,13 +55,14 @@ public sealed partial class Dx12Viewer
 
 	/// <summary><c>PROP_GENERATE_THREAD_GROUPS_X/Y</c> = 8: dwords at <c>0x145208cc8</c>/<c>0x145208cbc</c> (CBPG §2.4);
 	/// the dispatch is <c>(count + 7) &gt;&gt; 3</c>.</summary>
-	private const int PropGenerateGroupEdge = 8;
+	private static int PropGenerateGroupEdge => (int)(IslandEditor.Core.Games.EngineConstant.Dword(0x145208cc8, "PropGenerateThreadGroupsX") ?? 0);
 
 	/// <summary>Threshold divisor <c>255.0</c> at <c>0x14550de68</c> (<c>141e955f5..141e95631</c>, CBPG §0).</summary>
 	private static float PropThresholdScale => IslandEditor.Core.Games.EngineConstant.Float(0x14550de68, "PropThresholdScale");
 
-	/// <summary>Density keep test <c>0.4 &lt;= half AABB height</c> in <c>FUN_141f028c0</c> (CBPG §3.2).</summary>
-	private const float PropDensityMinHalfHeight = 0.4f;
+	/// <summary>Density keep test in <c>sub_141f028c0</c>: <c>movss xmm6, [0x14550d694]</c> at <c>0x141f02b1e</c>, then
+	/// <c>comiss xmm6, halfHeight; ja skip</c> at <c>0x141f02bf4</c> (applied only when record flag <c>+0x78</c> bit 2 is clear).</summary>
+	private static float PropDensityMinHalfHeight => IslandEditor.Core.Games.EngineConstant.Float(0x14550d694, "PropDensityMinHalfHeight");
 
 	/// <summary><c>GeneratedProp { uint Type; float3 Position; uint Material; }</c> (<c>prop_generate.fx:313-318</c>): 20 bytes.</summary>
 	private const int GeneratedPropStride = 20;
@@ -77,7 +78,15 @@ public sealed partial class Dx12Viewer
 	/// <c>0x14f8daa5b</c>, <c>0x14f8daa34</c>, <c>0x14f8daa06</c>, <c>0x14f8da9e9</c>, <c>0x14f8da9bd</c>
 	/// (docs/anno1800/ANNO1800-17-GRAPHICS-SETTINGS.md §7); multiplied into the radius at <c>141e95504</c> (CBPG §2.3).
 	/// </summary>
-	private static readonly float[] ObjectQualityFactors = [3.0f, 2.5f, 1.8f, 1.4f, 1.0f];
+	// Read on first use, not in a static initializer: Dx12Viewer's type initializer runs before Anno1800.exe is opened, which
+	// made all five reads "Anno1800.exe is not open (yet)" (log 2026-12-02).
+	private static float[]? _objectQualityFactors;
+
+	private static float[] ObjectQualityFactors => _objectQualityFactors ??=
+	[
+		.. new ulong[] { 0x14f8daa5b, 0x14f8daa34, 0x14f8daa06, 0x14f8da9e9, 0x14f8da9bd }
+			.Select((at, tier) => IslandEditor.Core.Games.EngineConstant.ImmediateFloat(at, "C7818C000000", $"ObjectQualityFactor{tier}")),
+	];
 
 	/// <summary>
 	/// The define list <c>CPropManager::Create</c> builds (<c>LEA</c>s <c>0x141e8f808</c>, <c>0x141e8f82a</c>, <c>0x141e8f863</c>,
@@ -217,12 +226,12 @@ public sealed partial class Dx12Viewer
 			Log.NotFound("NF-PROP-GENERATE", "propgen.source", "vegetation scatter: no game archive is open, so data/shaders/fx/prop_generate.fx cannot be read");
 			return null;
 		}
-		if (!source.TryFind("data/shaders/fx/prop_generate.fx", out _))
+		if (!source.TryFind(Dx12Viewer.EngineShaderPath(0x14520bc00, "PropGenerateEffectPath"), out _))
 		{
 			Log.NotFound("NF-PROP-GENERATE", "propgen.fx", "vegetation scatter: this data source ships no data/shaders/fx/prop_generate.fx, so the engine's variant cannot be identified");
 			return null;
 		}
-		string hash2 = Convert.ToHexString(MD5.HashData(source.Read("data/shaders/fx/prop_generate.fx")));
+		string hash2 = Convert.ToHexString(MD5.HashData(source.Read(Dx12Viewer.EngineShaderPath(0x14520bc00, "PropGenerateEffectPath"))));
 		string indexPath = Path.Combine(Path.GetTempPath(), "IslandEditor", $"fxo-index-{hash2}.tsv");
 		FxoFamily family = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), indexPath, globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		string? variantPath = family.Find(PropGenerateLocals);
@@ -837,7 +846,7 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource CreateDensityTarget(string name)
 	{
 		ID3D12Resource target = _device.CreateCommittedResource(new HeapProperties(HeapType.Default), HeapFlags.None,
-			ResourceDescription.Texture2D(PropDensityFormat, PropDensityEdge, PropDensityEdge, 1, 1, 1, 0, ResourceFlags.AllowRenderTarget | ResourceFlags.AllowUnorderedAccess),
+			ResourceDescription.Texture2D(PropDensityFormat, (uint)PropDensityEdge, (uint)PropDensityEdge, 1, 1, 1, 0, ResourceFlags.AllowRenderTarget | ResourceFlags.AllowUnorderedAccess),
 			ResourceStates.RenderTarget, new ClearValue(PropDensityFormat, new Vortice.Mathematics.Color4(0f, 0f, 0f, 0f)));
 		target.Name = name;
 		return target;

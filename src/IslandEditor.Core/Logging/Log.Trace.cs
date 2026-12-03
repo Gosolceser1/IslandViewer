@@ -55,6 +55,7 @@ public static partial class Log
 	public static IReadOnlyList<TraceRecord> TraceFor(string path) =>
 		TraceBySubject.TryGetValue(TraceKey(path), out ConcurrentQueue<TraceRecord>? list) ? list.ToArray() : [];
 
+
 	public static void Trace(string category, string op, string result, string subject, long bytes = -1, double ms = 0, string detail = "", string caller = "")
 	{
 		if (_trace == null)

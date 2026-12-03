@@ -94,7 +94,7 @@ public sealed partial class Dx12Viewer
 				yxz.X + (k.CbFromCbB * cb));
 			rgb = Vector3.Max(rgb, Vector3.Zero);
 			string coefficients = ReferenceEquals(k, TintColorSettings.Identity) ? "[VIEWER: identity - functions.fxh YCCtoRGB not parsed]" : "[GAME FILE: functions.fxh YCCtoRGB]";
-			entries.Add(InfoEntry.Field("YCC -> RGB (gamma)", F($"{rgb.X:0.###}, {rgb.Y:0.###}, {rgb.Z:0.###} {coefficients}")));
+			entries.Add(InfoEntry.Field("YCC -> RGB (gamma)", F($"{rgb.X:0.###}, {rgb.Y:0.###}, {rgb.Z:0.###} {coefficients} [DERIVED baked texel read back from the GPU, decoded by the functions.fxh YCC rule]")));
 		}
 		float gamma = _tintColor.Gamma;
 		Vector3 linear = new(MathF.Pow(rgb.X, gamma), MathF.Pow(rgb.Y, gamma), MathF.Pow(rgb.Z, gamma));

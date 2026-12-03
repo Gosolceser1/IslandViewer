@@ -37,8 +37,8 @@ public sealed partial class Dx12Viewer
 	/// </summary>
 	private static string? CutoutEffect(int? shaderId) => shaderId switch
 	{
-		5 => "data/shaders/fx/model_cutout.fx",
-		4 => "data/shaders/fx/model_volume_cutout.fx",
+		5 => Dx12Viewer.EngineShaderPath(0x1451ead70, "ModelCutoutEffectPath"),
+		4 => Dx12Viewer.EngineShaderPath(0x1451ead10, "ModelVolumeCutoutEffectPath"),
 		_ => null,
 	};
 

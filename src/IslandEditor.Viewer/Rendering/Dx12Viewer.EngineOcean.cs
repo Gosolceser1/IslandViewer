@@ -55,6 +55,9 @@ public sealed partial class Dx12Viewer
 	private ID3D12Resource? _oceanPerlin;
 	private Dictionary<string, DxbcShader.ConstantBuffer>? _oceanBuffers;
 	private readonly Dictionary<string, ID3D12Resource> _oceanNeutrals = new(StringComparer.Ordinal);
+
+	/// <summary>The engine's null Texture2D view for cUnderwaterHeightMap (<see cref="EngineNullTexture2DView"/>); null when unreadable.</summary>
+	private (Format Format, ShaderResourceViewDimension Dimension, int Mapping)? _oceanUnderwaterNullView;
 	private readonly Dictionary<string, (int Slot, ID3D12Resource? Resource)> _oceanSlotSources = new(StringComparer.Ordinal);
 	private readonly HashSet<string> _oceanReported = new(StringComparer.Ordinal);
 	private int _oceanCells;
@@ -73,6 +76,13 @@ public sealed partial class Dx12Viewer
 	private bool EngineOceanActive => _oceanPass != null && _oceanHeap != null;
 
 	/// <summary>Builds the pass once the water inputs exist (called from <see cref="CreateWater"/>).</summary>
+	/// <summary>
+	/// A shader path as the engine spells it: the UTF-16 literal at <paramref name="address"/> in Anno1800.exe, with the
+	/// engine's '\' separators turned into the archive's '/'. Empty when unreadable (NF-ENGINE-CONSTANT is logged).
+	/// </summary>
+	internal static string EngineShaderPath(ulong address, string name) =>
+		IslandEditor.Core.Games.EngineConstant.WideString(address, name)?.Replace('\\', '/') ?? "";
+
 	/// <summary>
 	/// The engine has one set of ocean FFT outputs that every water consumer samples (ocean, inland rivers/lakes, terrain
 	/// coast, water effects: the same cLargeWaveDisplacementMap / cLargeWaveGradientMap / cSmallWaveGradientMap names in
@@ -125,8 +135,9 @@ public sealed partial class Dx12Viewer
 			Log.NotFound("NF-OCEAN", "ocean.source", "engine ocean: not created - no archive data source; no sea is drawn");
 			return;
 		}
-		const string fx = "data/shaders/fx/water_ocean.fx";
-		if (!source.TryFind(fx, out _))
+		// The engine's own path literal (u"data/shaders/fx/water_ocean.fx" at 0x145200b38), read from Anno1800.exe.
+		string fx = EngineShaderPath(0x145200b38, "OceanEffectPath");
+		if (fx.Length == 0 || !source.TryFind(fx, out _))
 		{
 			Log.NotFound("NF-OCEAN", "ocean.effect", $"engine ocean: the data source ships no {fx}; its compiled variants cannot be identified; no sea is drawn");
 			return;
@@ -228,10 +239,13 @@ public sealed partial class Dx12Viewer
 		Console.WriteLine($"engine ocean: heap {ShippedGlobalSlots} global + {_oceanTableSlots} table slot(s) per frame x {FrameCount}");
 		ReportOceanMissingProducers();
 		// The neutrals are uploaded here, not at table-write time (an upload inside the frame's recording fails).
-		foreach ((string name, string why) in new[]
-		{
-			("cUnderwaterHeightMap", "PLACEHOLDER: the engine binds [[[0x1462bc740]+8]+0xc0]+8 (sub_141d1a460 @0x141d1a601): the active CSession's underwater object (session+0xc0, 0xa0 bytes, created zeroed by sub_141dbd4b0), the same texture underwater.fx reads as cUnderwaterHeightTex and the underwater builder's debug view (slot 8, sub_141ec1e80) shows. The builder pass (case 33) is enabled in a game session (mask bit 13 from sub_1408947c0), but in this exe it only loads its config (sub_141ded750 -> sub_141dedaa0): its singleton 0x1462bc700 is never read and its run-time vtable slots are ret stubs, and no writer of the object's +8 was found - so the build schedule is NOT FOUND and what the engine binds when +8 is still null is NOT traced; this all-zero neutral (no underwater-hill depth adjustment, water_ocean.fx:115-126) stands in"),
-		}.Concat(OceanFftActive ? [] : new[] { ("cLargeWaveDisplacementMap", "the FFT chain is not run"), ("cLargeWaveGradientMap", "OceanGradients2 is not run") }))
+		// cUnderwaterHeightMap gets the engine's own null view (EngineNullTexture2DView); the labelled neutral is only made
+		// when that view's values cannot be read from Anno1800.exe.
+		_oceanUnderwaterNullView = EngineNullTexture2DView();
+		foreach ((string name, string why) in (_oceanUnderwaterNullView == null
+			? new[] { ("cUnderwaterHeightMap", "PLACEHOLDER: the engine's null Texture2D view (sub_141d54590) could not be read from Anno1800.exe (see NF-ENGINE-CONSTANT); this all-zero neutral stands in for it") }
+			: [])
+			.Concat(OceanFftActive ? [] : new[] { ("cLargeWaveDisplacementMap", "the FFT chain is not run"), ("cLargeWaveGradientMap", "OceanGradients2 is not run") }))
 		{
 			_oceanNeutrals[name] = PlaceholderFlat("ocean." + name, $"engine ocean: {name} - {why}", Format.R16G16B16A16_Float, 8);
 		}
@@ -275,6 +289,33 @@ public sealed partial class Dx12Viewer
 			"index sets = engine sub_141ec29b0 (inner strip + stitched edge list); patches = engine quadtree sub_141ec7a50; seams = sub_141ec76d0)");
 	}
 
+	/// <summary>
+	/// The descriptor the engine binds to a Texture2D shader variable whose resource is null. The D3D12 binder
+	/// <c>sub_141d42eb0</c> falls back, per binding dimension, to the effect manager's default views (<c>[0x1462bc5f0]</c>
+	/// +0x120..+0x178); the Texture2D case (jump-table case 3, <c>mov rax,[rip->0x1462bc5f0]; mov rax,[rax+0x148]</c> at
+	/// 0x141d4307a) reads +0x148. <c>sub_141d54590</c> fills those slots with <c>sub_141d6aa90(device, nullptr, desc, slot)</c>,
+	/// which calls <c>ID3D12Device::CreateShaderResourceView(nullptr, desc, handle)</c> (<c>[[0x1462bc600]+0x1f8]</c> slot 0x90):
+	/// desc.Format = imm32 at 0x141d54605, Shader4ComponentMapping = imm32 at 0x141d5460e, and the +0x148 slot
+	/// (<c>lea r9,[rdi+0x148]</c> at 0x141d54661) gets ViewDimension = imm32 at 0x141d54668. Each instruction's bytes are
+	/// checked before its operand is taken; null when any read fails.
+	/// </summary>
+	private static (Format Format, ShaderResourceViewDimension Dimension, int Mapping)? EngineNullTexture2DView()
+	{
+		if (!EngineConstant.Is(0x141d4307a, "488B056F955704488B8048010000", "NullTexture2DBinderCase")
+			|| !EngineConstant.Is(0x141d54661, "4C8D8F48010000", "NullTexture2DSlot"))
+		{
+			return null;
+		}
+		long? format = EngineConstant.Immediate(0x141d54605, "C745B7", 4, "NullViewFormat");
+		long? mapping = EngineConstant.Immediate(0x141d5460e, "C745BF", 4, "NullViewComponentMapping");
+		long? dimension = EngineConstant.Immediate(0x141d54668, "C745BB", 4, "NullTexture2DViewDimension");
+		if (format is not long f || mapping is not long m || dimension is not long v)
+		{
+			return null;
+		}
+		return ((Format)(int)f, (ShaderResourceViewDimension)(int)v, (int)m);
+	}
+
 	/// <summary>The producers this build does not have; one NOT FOUND each, with the shading term it costs.</summary>
 	private void ReportOceanMissingProducers()
 	{
@@ -283,11 +324,15 @@ public sealed partial class Dx12Viewer
 		Log.NotFound("NF-OCEAN-FFT", "ocean.cLargeWaveDisplacementMap", "engine ocean: cLargeWaveDisplacementMap (VS t0) - the FFT chain (UpdateWaveSpectrumCS/FftCS1/FftCS2/OceanFFTWrapUp) is not run; no large-wave displacement");
 		Log.NotFound("NF-OCEAN-FFT", "ocean.cLargeWaveGradientMap", "engine ocean: cLargeWaveGradientMap (PS t4) - OceanGradients is not run; no large-wave normals/folding");
 		}
-		// cUnderwaterHeightMap: source is the active session's underwater object +8 (docs ANNO1800-WATER-ENGINE-MAP.md section E, 2026-12-01 sections);
-		// no builder of that texture was found in the exe, so the neutral is a placeholder and reported as NOT FOUND.
-		Log.NotFound("NF-OCEAN-UNDERWATER", "ocean.cUnderwaterHeightMap", "engine ocean: cUnderwaterHeightMap (VS) - the engine binds the active session's underwater object texture [[[0x1462bc740]+8]+0xc0]+8 (sub_141d1a460); no code that builds it was found (underwater builder pass 33 only loads underwater.xml in this exe: singleton 0x1462bc700 never read, run-time vtable slots are stubs; no writer of +8 found), and what a null +8 binds is not traced; the all-zero placeholder removes the underwater-hill depth adjustment (water_ocean.fx:115-126)");
+		// cUnderwaterHeightMap: source is the active session's underwater object +8 (docs ANNO1800-WATER-ENGINE-MAP.md,
+		// "Where the ocean's cUnderwaterHeightMap comes from"). A null +8 binds the engine's null Texture2D view (PROVEN);
+		// that +8 stays null in a session is INFERRED (no writer found), so it is reported as an omission, not as EXACT.
+		Log.Omission("RO-OCEAN-UNDERWATER", "ocean.cUnderwaterHeightMap", "engine ocean: cUnderwaterHeightMap (VS) - the engine binds the active session's underwater object texture [[[0x1462bc740]+8]+0xc0]+8 (sub_141d1a460 @0x141d1a601). " +
+			"When that pointer is null, handle Set(0) (ZGZ slot 2, sub_141d30960) clears the binding record and the D3D12 binder (sub_141d42eb0) takes the effect manager's default Texture2D descriptor [[0x1462bc5f0]+0x148] (case 3 at 0x141d4307a), " +
+			"which sub_141d54590 creates with ID3D12Device::CreateShaderResourceView(nullptr, ...) (sub_141d6aa90 -> [[0x1462bc600]+0x1f8] slot 0x90) - a null view that reads 0 (PROVEN); the viewer binds that same null view. " +
+			"INFERRED: +8 stays null in a game session - the underwater builder (pass 33) only loads underwater.xml in this exe (singleton 0x1462bc700 never read, run-time vtable slots are stubs) and no writer of +8 was found");
 		Log.Info("ocean.cUndiscoveredMask", "engine ocean: cUndiscoveredMask (space1 t15) is the gameplay discovery mask; the viewer shows a fully discovered map, for which the shader's null view gives coverage 0 (no fade) - the documented EXACT case (ANNO1800-WATER-ENGINE-MAP.md B); a partially discovered session has no source here");
-		Log.Info("ocean.perlinmovement", "engine ocean: cPerlinMovement = (cWaveTime x -1.0 (0x14550e1b0) x 0.3 (ocean params +0x10, .rdata 0x14550f7e0, copied by sub_141ec2550 -> sub_141d157b0), 0) - Ghidra on Anno1800.exe; the time source [0x1462bc658]+0x40 is taken as cWaveTime (measured 159.0618 -> -47.7233), its writer is not traced");
+		Log.Info("ocean.perlinmovement", "engine ocean: cPerlinMovement = (cWaveTime x -1.0 (0x14550e1b0) x 0.3 (ocean params +0x10, .rdata 0x14550f7e0, copied by sub_141ec2550 -> sub_141d157b0), 0) - Ghidra on Anno1800.exe; the time source [0x1462bc658]+0x40 is the ocean object's wave clock, advanced by its vtable slot 0x141daa5b0 (vtable 0x1451fb800, stored at 0x141c3ee2d) with the cWaveTime rule - PROVEN");
 	}
 
 	/// <summary>Fills the per-frame tables (p3..p6) by reflected name. Written at the first draw: the sky boxes load after create.</summary>
@@ -437,7 +482,7 @@ public sealed partial class Dx12Viewer
 		{
 			"cLargeWaveDisplacementMap" or "cLargeWaveGradientMap" or "cSmallWaveGradientMap" => "the FFT chain is not run",
 			"cPhysicalWavesMap0" or "cPhysicalWavesMap1" => "csPhysicalWaves is not dispatched",
-			"cUnderwaterHeightMap" => "PLACEHOLDER: the engine binds [[[0x1462bc740]+8]+0xc0]+8 (sub_141d1a460 @0x141d1a601): the active CSession's underwater object (session+0xc0, 0xa0 bytes, created zeroed by sub_141dbd4b0), the same texture underwater.fx reads as cUnderwaterHeightTex and the underwater builder's debug view (slot 8, sub_141ec1e80) shows. The builder pass (case 33) is enabled in a game session (mask bit 13 from sub_1408947c0), but in this exe it only loads its config (sub_141ded750 -> sub_141dedaa0): its singleton 0x1462bc700 is never read and its run-time vtable slots are ret stubs, and no writer of the object's +8 was found - so the build schedule is NOT FOUND and what the engine binds when +8 is still null is NOT traced; this all-zero neutral (no underwater-hill depth adjustment, water_ocean.fx:115-126) stands in",
+			"cUnderwaterHeightMap" => "PLACEHOLDER: the engine's null Texture2D view (sub_141d54590) could not be read from Anno1800.exe (see NF-ENGINE-CONSTANT); this all-zero neutral stands in for it",
 			"cPerlinNoiseTex" => "perlin_noise.dds did not upload",
 			"cPropBlurredVisibilityTex" => "the PropVisibilityGrid was not uploaded",
 			"cSkyRenderTarget" => "the shipped sky cube was not created",
@@ -445,6 +490,21 @@ public sealed partial class Dx12Viewer
 			"cSkyBoxNight" or "cCloudBoxSparse" => "the ambient preset's sky box did not resolve",
 			_ => "no viewer resource is wired to this name",
 		};
+		if (name == "cUnderwaterHeightMap" && _oceanUnderwaterNullView is { } nullView)
+		{
+			// The engine's own fallback for this slot (see RO-OCEAN-UNDERWATER): its null Texture2D view, made with the
+			// format, component mapping and view dimension sub_141d54590 passes, read from Anno1800.exe.
+			EngineOceanBindings[name] = "**ENGINE NULL** the session underwater object's +8 is null (INFERRED, see RO-OCEAN-UNDERWATER), so the engine binds its default Texture2D null view [[0x1462bc5f0]+0x148] (sub_141d54590); the same null view is bound (reads 0)";
+			OceanReport(name, "bound as the engine's null Texture2D view (sub_141d54590: format " + nullView.Format + ", mapping 0x" + nullView.Mapping.ToString("x", System.Globalization.CultureInfo.InvariantCulture) + ", dimension " + nullView.Dimension + ", read from Anno1800.exe)");
+			_device.CreateShaderResourceView(null, new ShaderResourceViewDescription
+			{
+				Format = nullView.Format,
+				ViewDimension = nullView.Dimension,
+				Shader4ComponentMapping = (uint)nullView.Mapping,
+				Texture2D = new Texture2DShaderResourceView { MipLevels = 1 },
+			}, handle);
+			return;
+		}
 		if (name is "cSkyRenderTarget" or "cSkyBoxNight" or "cCloudBoxDense" or "cCloudBoxSparse")
 		{
 			OceanReport(name, reason + "; bound as a null cube view");
@@ -568,7 +628,10 @@ public sealed partial class Dx12Viewer
 		// sub_141d1aa10 writes the block at rdi+0x88 (cMtxOceanLocal), so +0x110/+0x114 = cPerlinMovement.x/.y.
 		// x (0x141d1af57..0x141d1af7e) = [[0x1462bc658]+0x40] * [0x14550e1b0] (-1.0) * P[+0x10], P = [[0x1462bc748]+0x4680], the ocean
 		// parameter block sub_141d157b0 copies from the caller's stack image (sub_141ec2550 0x141ec25b6: .rdata 0x14550f7e0 -> P+0x10 = 0.3).
-		// The time value is taken as cWaveTime (the measured 159.0618 -> -47.7233 fits); its writer is not traced. All addresses: Ghidra, Anno1800.exe.
+		// The time value is the ocean object's wave clock (PROVEN, BN on Anno1800.exe): 0x141c3edcc puts vtable 0x1451fb800 in the new
+		// ocean object and 0x141c3ee2d stores it in [0x1462bc658] (the dtor 0x141daa200 clears it at 0x141daa22b); that vtable's
+		// slot 0x1451fb848 = 0x141daa5b0 does [this+0x40] += frameMs / [0x14550df10] x [0x14550d580] unless paused, the exact
+		// WaveTimeScale rule, so +0x40 = cWaveTime (also matches the measured 159.0618 -> -47.7233).
 		// y (0x141d1af67/0x141d1af86) = cWaveTime * xmm15, and xmm15 is 0 on every path there: zeroed at 0x141d1ab07, re-zeroed at
 		// 0x141d1b422 before both loop back-jumps (0x141d1b728, 0x141d1b7a5), no branch between its write at 0x141d1afea and 0x141d1b422.
 		float PerlinMovementSign = GameExecutable.Anno1800?.Float(0x14550e1b0, out _) ?? float.NaN;   // .rdata 0x14550e1b0, read from Anno1800.exe

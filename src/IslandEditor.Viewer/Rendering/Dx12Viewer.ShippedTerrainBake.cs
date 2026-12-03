@@ -109,12 +109,12 @@ public sealed partial class Dx12Viewer
 	{
 		// Keyed by the MD5 of the 1800 .fx SOURCE, which Anno 117 does not ship (compiled .fxo only).
 		// A missing source must not abort device init: it means "this game has no shipped bake to use".
-		if (!source.TryFind("data/shaders/fx/terrain_baking.fx", out _))
+		if (!source.TryFind(Dx12Viewer.EngineShaderPath(0x145201f40, "TerrainBakingEffectPath"), out _))
 		{
 			Console.WriteLine($"NOT FOUND  shipped terrain bake: this data source ships no data/shaders/fx/terrain_baking.fx, so the engine's own TerrainBakeSplat variant cannot be identified; the viewer's own bake runs instead");
 			return null;
 		}
-		string hash2 = Convert.ToHexString(MD5.HashData(source.Read("data/shaders/fx/terrain_baking.fx")));
+		string hash2 = Convert.ToHexString(MD5.HashData(source.Read(Dx12Viewer.EngineShaderPath(0x145201f40, "TerrainBakingEffectPath"))));
 		string indexPath = Path.Combine(Path.GetTempPath(), "IslandEditor", $"fxo-index-{hash2}.tsv");
 		FxoFamily family = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), indexPath, globals => ShippedGlobalsMatch(globals, _msaaSamples));
 		string? path = family.Find(ShippedBakeLocals);

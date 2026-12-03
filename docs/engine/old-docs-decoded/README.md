@@ -8,8 +8,8 @@ dropped on purpose: this table holds decodings only.
 
 | file | contents |
 |---|---|
-| `MASTER.tsv` | all 0 rows, sorted area → topic → source |
-| `MASTER.jsonl` | the same 0 rows as JSON Lines |
+| `MASTER.tsv` | all 524 rows, sorted area → topic → source |
+| `MASTER.jsonl` | the same 524 rows as JSON Lines |
 | `<area>.tsv` | one table per area |
 | `TOPICS.tsv` | area, topic, row count |
 | `QA.tsv` | per-chunk parse results (rows kept / rejected) |
@@ -33,8 +33,8 @@ dropped on purpose: this table holds decodings only.
 - One reader agent per chunk read its documents in full and wrote `work/extract/rows/chunk-NN.jsonl`;
   `work/extract/merge_extract.py` folds exact duplicates (normalised `fact`) and prefers the
   non-superseded document when the same decoding appears in both.
-- Rows: 0 ();
-  0 rows carry explicit evidence, 0 duplicate rows were folded.
+- Rows: 524 (INFERRED 4, MEASURED 37, PROVEN 483);
+  524 rows carry explicit evidence, 0 duplicate rows were folded.
 
 ## Reading a row
 

@@ -43,8 +43,14 @@ for nm, vs, va, rs, ro in secs:
         continue
     sec = d[ro:ro + rs]
     for off in offsets:
-        disp = bytes([off])
-        pattern = rb"(?:[\xf3\xf2\x66][\x40-\x4f]?\x0f[\x11\x29\xd6\x13\x17]|\x0f[\x11\x29\x13\x17]|[\x40-\x4f]?[\x89\xc7])([\x40-\x43\x45-\x7f])" + re.escape(disp)
+        # disp8 (mod=01, ModRM 0x40-0x7f) for offsets < 0x80; disp32 (mod=10, ModRM 0x80-0xbf) for larger ones.
+        if off < 0x80:
+            disp = bytes([off])
+            modrm = rb"([\x40-\x43\x45-\x7f])"
+        else:
+            disp = struct.pack("<i", off)
+            modrm = rb"([\x80-\x83\x85-\xbf])"
+        pattern = rb"(?:[\xf3\xf2\x66][\x40-\x4f]?\x0f[\x11\x29\xd6\x13\x17]|\x0f[\x11\x29\x13\x17]|[\x40-\x4f]?[\x89\xc7])" + modrm + re.escape(disp)
         for m in re.finditer(pattern, sec):
             if m.group(1)[0] & 7 == 4:
                 continue

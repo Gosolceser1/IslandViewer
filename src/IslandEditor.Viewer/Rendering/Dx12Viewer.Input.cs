@@ -409,13 +409,13 @@ public sealed partial class Dx12Viewer
 		if (TryPickTerrain(origin, -Vector3.UnitY, out float distance))
 		{
 			float ground = origin.Y - distance;
-			result.Add(InfoEntry.Field("terrain height", FormattableString.Invariant($"{ground:0.###}   object {at.Y:0.###}   above ground {at.Y - ground:0.###}")));
+			result.Add(InfoEntry.Derived("terrain height", FormattableString.Invariant($"{ground:0.###}   object {at.Y:0.###}   above ground {at.Y - ground:0.###}"), "downward ray against the built terrain mesh"));
 		}
 		else
 		{
 			result.Add(new InfoEntry(InfoLineKind.Note, "terrain height", "no built terrain under the object (ray from above missed)", "frame"));
 		}
-		result.Add(InfoEntry.Field("adapt terrain height", instance.AdaptTerrainHeight ? "yes" : "no"));
+		result.Add(InfoEntry.Island("adapt terrain height", instance.AdaptTerrainHeight ? "yes" : "no", "the placement's AdaptTerrainHeight"));
 		if (_terrain is { } terrain)
 		{
 			bool inside = at.X >= 0f && at.Z >= 0f && at.X < terrain.GridWorldX && at.Z < terrain.GridWorldZ;

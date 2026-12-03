@@ -40,7 +40,7 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
-	private const string ClothEffectPath = "data/shaders/fx/cloth.fx";
+	private static string ClothEffectPath => Dx12Viewer.EngineShaderPath(0x1451e37e0, "ClothEffectPath");
 	private const string ClothTechniqueName = "Default";
 
 	/// <summary>
@@ -174,7 +174,7 @@ public sealed partial class Dx12Viewer
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		int materialBase = ShippedGlobalSlots * FrameCount;
 		int materialSlots = accepted.Sum(item => ShippedModelTableSlots(item.Variant, ShippedModelTableKind.Material));
-		_clothHeap = CreateShaderVisibleSrvHeap(materialBase + materialSlots);
+		_clothHeap = CreateShaderVisibleSrvHeap(materialBase + materialSlots + ShadowGlobalTableSlots);
 		CpuDescriptorHandle start = _clothHeap.GetCPUDescriptorHandleForHeapStart();
 		_clothMaterials = CreateUploadBuffer((ulong)(accepted.Count * ShippedModelBlockBytes));
 		Span<byte> materialData = _clothMaterials.Map<byte>(0, accepted.Count * ShippedModelBlockBytes);
@@ -453,8 +453,39 @@ public sealed partial class Dx12Viewer
 			StencilRef = state.StencilRef ?? 0,
 		};
 		_clothVariants[path] = variant;
+		// "Cloth Shadow" (sub_141c389b0, renderer 5): technique Obj2Shadow (cloth.fx:1064) for the shadow map.
+		if (document.Techniques.FirstOrDefault(item => item.Name == "Obj2Shadow") is { Passes.Count: > 0 } shadowTechnique
+			&& !string.IsNullOrEmpty(shadowTechnique.Passes[0].VertexShader) && shadowTechnique.Passes[0].StateBlocks.Count > 0)
+		{
+			FxoPass shadowPass = shadowTechnique.Passes[0];
+			ID3D12RootSignature shadowRoot = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, shadowTechnique));
+			GraphicsPipelineStateDescription shadowDescription = ShippedPipelines.Pipeline(document, effect, shadowPass, 0, shadowRoot, ShippedPipelines.InputLayout("T2f"), [], ShadowPass.MapFormat, 1);
+			Dictionary<(char, string, uint, uint), string> shadowNames = [];
+			foreach ((char stage, string entry) in new[] { ('v', shadowPass.VertexShader), ('p', shadowPass.PixelShader) })
+			{
+				if (string.IsNullOrEmpty(entry) || effect.Find(entry)?.Dxbc is not { } dxbc)
+				{
+					continue;
+				}
+				foreach (DxbcShader.Binding binding in DxbcShader.ReadBindings(dxbc).Bindings)
+				{
+					for (int i = 0; i < Math.Max(1, binding.BindCount); i++)
+					{
+						shadowNames[(stage, KindClass(binding.Kind), (uint)binding.Space, (uint)(binding.BindPoint + i))] = binding.Name;
+					}
+					if (binding.Name == "cbShadowPartition" && binding.Space == 0)
+					{
+						_shadowPartitionRegister = binding.BindPoint;
+					}
+				}
+			}
+			ShippedPipelines.PipelineState shadowState = ShippedPipelines.ApplyStates(document.RenderStates[shadowPass.StateBlocks[0]]);
+			_clothShadows[variant] = new ShippedModelVariant1800 { Path = path, Root = shadowRoot, Pipeline = _device.CreateGraphicsPipelineState(shadowDescription), Technique = shadowTechnique, Names = shadowNames, Buffers = buffers, StencilRef = shadowState.StencilRef ?? 0 };
+		}
 		return variant;
 	}
+
+	private readonly Dictionary<ShippedModelVariant1800, ShippedModelVariant1800> _clothShadows = [];
 
 	/// <summary>Per-instance <c>cbCloth</c>: slot 0 of 16, the world matrix and the instance constant.</summary>
 	private void WriteClothInstances()
@@ -511,7 +542,11 @@ public sealed partial class Dx12Viewer
 		ulong frameBase = _shippedFrameConstants!.GPUVirtualAddress + (ulong)(_frameIndex * _shippedFrameBytes);
 		ulong context = frameBase + 2816;
 		ulong clusters = _emptyLightClusters?.GPUVirtualAddress ?? 0;
-		_commandList.OMSetRenderTargets(rtv, dsv);
+		if (!_propShadowPass)
+		{
+			_commandList.OMSetRenderTargets(rtv, dsv);
+		}
+		int globalBase = PropShadowGlobalBase(_clothHeap, terrain: false);
 		_commandList.SetDescriptorHeaps(_clothHeap);
 		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		int draws = 0;
@@ -519,20 +554,25 @@ public sealed partial class Dx12Viewer
 		{
 			_commandList.IASetVertexBuffers(0, new VertexBufferView(part.UvBuffer.GPUVirtualAddress, (uint)(part.VertexCount * 8), 8));
 			_commandList.IASetIndexBuffer(part.IndexBuffer.GPUVirtualAddress, (uint)(part.IndexCount * 4), Format.R32_UInt);
+			ShippedModelVariant1800? variant = _propShadowPass ? _clothShadows.GetValueOrDefault(part.Variant) : part.Variant;
+			if (variant == null)
+			{
+				continue;
+			}
 			for (int n = 0; n < part.Instances.Count; n++)
 			{
-				_commandList.SetGraphicsRootSignature(part.Variant.Root);
-				_commandList.SetPipelineState(part.Variant.Pipeline);
-				_commandList.OMSetStencilRef(part.Variant.StencilRef);
+				_commandList.SetGraphicsRootSignature(variant.Root);
+				_commandList.SetPipelineState(variant.Pipeline);
+				_commandList.OMSetStencilRef(variant.StencilRef);
 				ulong cloth = _clothInstances.GPUVirtualAddress + (ulong)(((_frameIndex * _clothCapacity) + part.FirstInstance + n) * ClothInstanceBytes);
-				BindClothRoot(part.Variant, part.Tables, gpu, increment, _frameIndex, cloth, part.SimVertices.GPUVirtualAddress, frameBase, context, clusters);
+				BindClothRoot(variant, part.Tables, gpu, increment, _frameIndex, cloth, part.SimVertices.GPUVirtualAddress, frameBase, context, clusters, globalBase);
 				FrameStats.CountIndexedDraw((uint)part.IndexCount, 1);
 				_commandList.DrawIndexedInstanced((uint)part.IndexCount, 1, 0, 0, 0);
 				draws++;
 			}
 		}
 		double now = _overlayClock.Elapsed.TotalSeconds;
-		if (now - _clothLogTime >= 2.0)
+		if (!_propShadowPass && now - _clothLogTime >= 2)
 		{
 			_clothLogTime = now;
 			Console.WriteLine($"shipped  cloth: {draws} draw(s) over {_clothParts.Count} part(s) at the rest pose");
@@ -545,7 +585,7 @@ public sealed partial class Dx12Viewer
 	/// <c>cClothSimVertices</c>, <c>cLightClusterBuffer</c>). The per-frame <c>cbPerFrame</c> table entry is
 	/// already in the global table; the root CBV the compiled stage also declares is bound to the same block.
 	/// </summary>
-	private void BindClothRoot(ShippedModelVariant1800 variant, ShippedModelMesh1800 tables, GpuDescriptorHandle gpu, uint increment, int frame, ulong cloth, ulong sim, ulong frameBase, ulong context, ulong clusters)
+	private void BindClothRoot(ShippedModelVariant1800 variant, ShippedModelMesh1800 tables, GpuDescriptorHandle gpu, uint increment, int frame, ulong cloth, ulong sim, ulong frameBase, ulong context, ulong clusters, int globalBase = 0)
 	{
 		for (int p = 0; p < variant.Technique.Parameters.Count; p++)
 		{
@@ -553,7 +593,7 @@ public sealed partial class Dx12Viewer
 			switch (ModelWaterKind(parameter))
 			{
 				case ShippedModelTableKind.Global:
-					_commandList.SetGraphicsRootDescriptorTable((uint)p, Offset(gpu, increment, frame * ShippedGlobalSlots));
+					_commandList.SetGraphicsRootDescriptorTable((uint)p, Offset(gpu, increment, globalBase + (frame * ShippedGlobalSlots)));
 					continue;
 				case ShippedModelTableKind.Material:
 					_commandList.SetGraphicsRootDescriptorTable((uint)p, Offset(gpu, increment, tables.MaterialTables[p]));
@@ -599,6 +639,7 @@ public sealed partial class Dx12Viewer
 			variant.Root.Dispose();
 		}
 		_clothVariants.Clear();
+		DisposeShippedVariants(_clothShadows);
 		_clothParts.Clear();
 		_clothHeap?.Dispose();
 		_clothMaterials?.Dispose();

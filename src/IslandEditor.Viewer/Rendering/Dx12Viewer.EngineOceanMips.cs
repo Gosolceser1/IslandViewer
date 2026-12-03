@@ -23,12 +23,17 @@ namespace IslandEditor.Viewer;
 /// </summary>
 public sealed partial class Dx12Viewer
 {
-	private const string OceanMipsEffect = "data/shaders/fx/generate_mips.fx";
+	/// <summary>The engine's path literal u"data/shaders/fx/generate_mips.fx" at 0x145200900, read from Anno1800.exe.</summary>
+	private static string OceanMipsEffect => EngineShaderPath(0x145200900, "GenerateMipsEffectPath");
 
-	/// <summary>Levels of the gradient chains: 512 → 16 is five down-levels (sub_141d157b0 texture descriptor: the low byte after the 0x10001 depth/array word is forced to 6, INFERRED as the mip count; sub_141d185b0 calls the gradient target's vtable +0xc0 right after its Dispatch(0x20, 0x20, 1), every frame from sub_141d1a1b0 - INFERRED to be the mip generation).</summary>
-	private const int OceanMipLevels = 6;
+	/// <summary>
+	/// Mip levels of the two gradient maps: the descriptor <c>sub_141d157b0</c> builds for <c>FFT_GradientsTex0/1</c> (format
+	/// 0x1b, 0x200 x 0x200 at 0x141d16207/0x141d1620f) sets its level field with <c>or eax, imm8</c> at 0x141d1623a (bytes
+	/// checked, value read from Anno1800.exe; field identity INFERRED from the 512 -&gt; 16 chain it gives). 0 when unreadable.
+	/// </summary>
+	private static int OceanMipLevels => (int)(EngineConstant.Immediate(0x141d1623a, "83C8", 1, "OceanGradientMipLevels") ?? 0);
 
-	private const int OceanMipBlock = 8;
+	private int OceanMipBlock;
 
 	private sealed class OceanMipPass
 	{
@@ -77,6 +82,17 @@ public sealed partial class Dx12Viewer
 			Log.NotFound("NF-OCEAN-MIPS", "ocean.mips.technique", $"engine ocean: {Path.GetFileName(path)} has no GenerateMipsTex2D compute bytecode; the gradient maps stay at mip 0");
 			return;
 		}
+		if (OceanMipLevels < 2)
+		{
+			Log.NotFound("NF-OCEAN-MIPS", "ocean.mips.levels", "engine ocean: the gradient map level count (or eax, imm8 at 0x141d1623a) could not be read from Anno1800.exe; the gradient maps stay at mip 0");
+			return;
+		}
+		if (DxbcShader.ReadThreadGroup(dxbc) is not { } group)
+		{
+			Log.NotFound("NF-OCEAN-MIPS", "ocean.mips.group", $"engine ocean: {Path.GetFileName(path)} GenerateMipsTex2D has no dcl_thread_group; the gradient maps stay at mip 0");
+			return;
+		}
+		OceanMipBlock = group.X; // the shader's numthreads
 		ID3D12RootSignature root = _device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
 		ID3D12PipelineState pipeline = _device.CreateComputePipelineState(new ComputePipelineStateDescription
 		{
@@ -84,7 +100,7 @@ public sealed partial class Dx12Viewer
 			ComputeShader = dxbc,
 		});
 		EngineOceanMipVariant = Path.GetFileName(path);
-		NoteEngineOcean($"generate_mips variant ``{Path.GetFileName(path)}``: 512..16, {OceanMipLevels} level(s)");
+		NoteEngineOcean($"generate_mips variant ``{Path.GetFileName(path)}``: {OceanMipLevels} level(s) (0x141d1623a)");
 		_oceanMips = new OceanMipPass { Root = root, Pipeline = pipeline, Technique = technique };
 		// cbMipGenerator: one 256 B block per generated level (static sizes for a 512-edged chain).
 		int levels = OceanMipLevels - 1;

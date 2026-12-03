@@ -1336,7 +1336,7 @@ public sealed partial class Dx12Viewer
 	/// (141da64ce CMP byte [scene+0x1d8],0 / 141da64db MOV EAX,0x270f / 141da64e0 CMOVNZ EDX,EAX)
 	/// replaces settings+0x170 with 0x270f = 9999.
 	/// </summary>
-	private const int EngineBakeLimitBypass = 0x270f;
+	private static int EngineBakeLimitBypass => (int)(IslandEditor.Core.Games.EngineConstant.Immediate(0x141da64db, "B8", 4, "TerrainBakeLimitBypass") ?? 0);
 
 	/// <summary>
 	/// scene+0x1d8 (gTerrainScene = [0x1462bc670]): set by render message 0x9b

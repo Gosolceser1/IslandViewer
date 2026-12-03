@@ -1,3 +1,4 @@
+using IslandEditor.Core.Games;
 using System.Numerics;
 
 namespace IslandEditor.Viewer;
@@ -238,8 +239,8 @@ public sealed partial class Dx12Viewer
 		float[] OceanErrorSamples = engine.ErrorSamples;
 		uint count = Math.Max(1u, (uint)(int)(_camera.FarPlane / OceanMinPatch));
 		float size = BitOperations.RoundUpToPowerOf2(count) * OceanMinPatch;
-		float x = eye.X - (eye.X % OceanMinPatch) - (size * 0.5f);
-		float z = eye.Z - (eye.Z % OceanMinPatch) - (size * 0.5f);
+		float x = eye.X - (eye.X % OceanMinPatch) - (size * engine.Half); // sub_141ec4e80 half = [0x14550d700]
+		float z = eye.Z - (eye.Z % OceanMinPatch) - (size * engine.Half);
 		// Engine plane y = 0; the viewer's sea sits at `sea`, so the eye height is taken relative to it.
 		float height = eye.Y - sea;
 		float screen = (float)_width * _height;
@@ -277,7 +278,7 @@ public sealed partial class Dx12Viewer
 			{
 				continue;
 			}
-			float m = OceanMinPatch * 0.5f, hs = node.Size * 0.5f;
+			float m = OceanMinPatch * engine.Half, hs = node.Size * engine.Half; // sub_141ec76d0 probes at half a patch (zmm5 = 0.5)
 			int l = Code(node, Find(node.X - m, node.Z + hs));
 			int r = Code(node, Find(node.X + node.Size + m, node.Z + hs));
 			int b = Code(node, Find(node.X + hs, node.Z - m));
@@ -294,12 +295,14 @@ public sealed partial class Dx12Viewer
 				return 0;
 			}
 			OceanNode n = _oceanNodes[other];
-			if (n.Size <= self.Size * 0.999f)
+			// sub_141ec76d0 (0x141ec781e..0x141ec782e): the size tolerance [0x14550d84c] and the two ratio limits
+			// [0x14550dbe8] / [0x14550da44], read from Anno1800.exe.
+			if (n.Size <= self.Size * EngineConstant.Float(0x14550d84c, "OceanSeamSizeTolerance"))
 			{
 				return 0;
 			}
 			float ratio = (_oceanCells >> self.Level) * n.Size / self.Size / (_oceanCells >> n.Level);
-			return ratio > 3.999f ? 2 : ratio > 1.999f ? 1 : 0;
+			return ratio > EngineConstant.Float(0x14550dbe8, "OceanSeamRatioTwo") ? 2 : ratio > EngineConstant.Float(0x14550da44, "OceanSeamRatioOne") ? 1 : 0;
 		}
 
 		// sub_141ec75e0: descend from the root (the last record) into the child whose square holds the point.

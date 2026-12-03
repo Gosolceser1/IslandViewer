@@ -10,7 +10,7 @@ namespace IslandEditor.Viewer;
 ///
 /// <para><b>Why a height-field normal at all.</b> The engine does not shade terrain with the mesh's
 /// packed normal. <c>psTerrain</c> replaces <c>NormalWS</c> with a sample of <c>cNodeNormalMap</c>
-/// (<c>data/shaders/fx/terrain.fxh:857-886</c>), a BC5 page that <c>csComputeNormalMap</c> derives from
+/// (<c>data/shaders/include/terrain.fxh:857-886</c>), a BC5 page that <c>csComputeNormalMap</c> derives from
 /// the height page (<c>data/shaders/fx/terrain_compress.fx:290-308</c>). The vertex normal survives only
 /// as the backward-normal fix-up (<c>terrain.fxh:862-866</c>,
 /// <c>lerp(nWS, vertexNormalWS, saturate(0.2 - dot))</c>), which this class does not apply.</para>

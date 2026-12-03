@@ -48,7 +48,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// Engine residency budget: <c>0x14f9937f0</c> compares <c>[RDI+0x24]</c> against <c>0x5000000</c>
 	/// (80 MiB) and evicts LRU pages (docs/anno1800/ANNO1800-08-LOAD-SEQUENCE-STREAMING.md).
 	/// </summary>
-	private const long EngineResidencyBudget = 80L * 1024 * 1024;
+	private static long EngineResidencyBudget => IslandEditor.Core.Games.EngineConstant.Immediate(0x14f993842, "817F24", 4, "PageResidencyBudget") ?? 0;
 
 	/// <summary>
 	/// Per-update page-build depth limit. The engine keeps at most <b>3</b> mesh pages in flight
@@ -57,7 +57,7 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// number to its normal-page builds: the first fill is unlimited so a screenshot is complete,
 	/// afterwards a camera jump costs at most this many builds in one frame.
 	/// </summary>
-	private const int EnginePagesPerUpdate = 3;
+	private static int EnginePagesPerUpdate => (int)(IslandEditor.Core.Games.EngineConstant.Immediate(0x141dde07d, "83BB88300000", 1, "NormalPagesPerUpdate") ?? 0);
 
 	/// <summary>
 	/// Terrain + water HLSL. <b>ASCII only.</b> <c>Vortice.Dxc</c> marshals the source as UTF-8 but
@@ -67,42 +67,6 @@ public sealed partial class Dx12Viewer : IDisposable
 	/// typographic characters.
 	/// </summary>
 	private static readonly string ShaderSource = ShaderSources.Load("Terrain.hlsl");
-
-	/// <summary>
-	/// Prop shader: one draw per prop instance, with the instance's world matrix in root constants.
-	/// The material is the <c>.prp</c>/<c>.cfg</c> diffuse plus <c>cDiffuseColor</c>; shading uses the
-	/// same proven <c>ambient + diffuse * max(N.L, 0)</c> as the terrain. The instance transform is
-	/// <c>T * R * S</c> (docs/anno1800/ANNO1800-04-RDM-MESH-SKELETON.md §7).
-	///
-	/// <para>
-	/// A <c>.cfg</c> MODEL material that sets <c>&lt;NORMAL_ENABLED&gt;1</c> also binds its
-	/// <c>cModelNormalTex</c> at <c>t3</c>, decoded exactly as <c>include/model_common.fxh:392-460</c>
-	/// does: <c>xy = 2*n.xy-1</c>, <c>z = sqrt(1-saturate(dot(xy,xy)))</c>, then the vertex frame
-	/// <c>(T, B, N)</c> with T and B negated (<c>prop_simple_pbr.fx:165-166</c>). The map's
-	/// <c>a</c> channel is the engine's gloss and its <c>b</c> channel is glow; this pass has no
-	/// specular or emissive term, so both are reported as a <c>RenderOmission</c> and not read.
-	/// </para>
-	/// </summary>
-	private static readonly string PropShaderSource = ShaderSources.Load("Prop.hlsl");
-
-	/// <summary>
-	/// The bloom chain of <c>data/config/engine/posteffects/post/default.pfx:1-41</c>, one entry point
-	/// per technique of <c>data/shaders/fx/posteffect_aa_bloom.fx</c> (:517-601):
-	///
-	/// <code>
-	/// default.pfx:12  bright0 = Bright            (scene colour -> half-res threshold)
-	/// default.pfx:19  bright1 = BlurHorizontal    (scale 1.0, reads bright0)
-	/// default.pfx:23  bright2 = BlurVertical      (scale 1.0, reads bright1)
-	/// default.pfx:27  bright1 = BlurHorizontalWide(scale 2.0, reads bright2)
-	/// default.pfx:31  bright0 = BlurVerticalWide  (scale 2.0, reads bright1)
-	/// default.pfx:41  g_Result = BloomCombineAA   (bright0 + bright2 + scene -> back buffer)
-	/// </code>
-	///
-	/// The combine is also where the engine resolves MSAA and runs the whole post-effect tail, so the
-	/// tone map, the dither, the gamma adjust and the colour-grading LUT live here and in this order
-	/// (posteffect_aa_bloom.fx:405-500). <b>ASCII only</b> - see <see cref="ShaderSource"/> for why.
-	/// </summary>
-	internal static readonly string PostShaderSource = ShaderSources.Load("Post.hlsl");
 
 	private static readonly string TextShaderSource = ShaderSources.Load("Text.hlsl");
 
@@ -473,7 +437,6 @@ public sealed partial class Dx12Viewer : IDisposable
 	private ID3D12Resource? _sceneColourFallback;
 
 	/// <summary>cInlandWaterClusterFlowTex (t58): the CPU-built river flow field.</summary>
-	private ID3D12Resource? _riverFlowTexture;
 
 
 	private ID3D12Resource[] _renderTargets = [];
@@ -624,7 +587,19 @@ public sealed partial class Dx12Viewer : IDisposable
 	// docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md sections 2 and 3, and PostEffects prints them.
 	private const float CDarkeningFactor = 1f;
 	/// <summary>cGammaAdjust from the player's engine.ini gamma; 1 at the default.</summary>
-	internal static float GammaAdjust { get; set; } = 1f;
+	internal static float GammaAdjust => InvGammaAdjusted * EngineConstant.Float(0x14550da78, "Gamma22");
+	/// <summary>engine.ini gamma ([0x1462bc5e0]+0x34); null = the engine default 1.0.</summary>
+	internal static double? Gamma { get; set; }
+	/// <summary>cInvGammaAdjusted (cbPerFrame+0x19c) = one / (gamma - one + 2.2), 0x141e6835c-0x141e68372; one = [0x14550d868], 2.2 = [0x14550da78].</summary>
+	internal static float InvGammaAdjusted
+	{
+		get
+		{
+			float one = EngineConstant.Float(0x14550d868, "Float1");
+			double gamma = Gamma ?? one;
+			return (float)(one / (gamma - one + EngineConstant.Float(0x14550da78, "Gamma22")));
+		}
+	}
 
 	private static float CGammaAdjust => GammaAdjust;
 	private bool _postOmissionsReported;
@@ -1594,7 +1569,6 @@ public sealed partial class Dx12Viewer : IDisposable
 		// The shipped inland tables hold their own views of this copy and of the colour copy: rebuilt at the next draw.
 		_inlandTablesStale = true;
 		// The waterfall pass reads the same copy for its soft-particle fade; its view follows a resize.
-		_waterfallPass?.WriteDepthSrv(_depthCopy, FrameDepthSrvFormat);
 		VlWriteDepth(_depthCopy);
 	}
 
@@ -1863,7 +1837,6 @@ public sealed partial class Dx12Viewer : IDisposable
 		_waveFallback?.Dispose();
 		Placeholders.ReportTotals();
 		_sceneColourFallback?.Dispose();
-		_riverFlowTexture?.Dispose();
 		_waterFoamTexture?.Dispose();
 		_waterFlowTexture?.Dispose();
 		_propVisibilityTexture?.Dispose();

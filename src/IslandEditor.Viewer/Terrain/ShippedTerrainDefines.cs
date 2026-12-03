@@ -26,8 +26,58 @@ namespace IslandEditor.Viewer;
 /// </summary>
 internal static class ShippedTerrainDefines
 {
-	/// <summary><c>PTR_u_data_shaders_fx_terrain_fx_1451f56f0</c>: index = material set <c>ShaderType</c> (bytes read 2026-11-09).</summary>
-	public static readonly string[] Effects = ["terrain", "terrain_arctic", "terrain_africa"];
+	/// <summary>
+	/// The engine's terrain effect table <c>PTR_u_data_shaders_fx_terrain_fx_1451f56f0</c> (index = material set
+	/// <c>ShaderType</c>), read from Anno1800.exe at run time: a null-terminated array of pointers to UTF-16 effect paths,
+	/// returned as effect names (path without folder or extension). Empty when the exe cannot be read.
+	/// </summary>
+	public static string[] Effects => _effects ??= ReadEffects();
+
+	private static string[]? _effects;
+
+	/// <summary>The full archive paths of <see cref="Effects"/> (same order), as the exe table spells them with '/' separators.</summary>
+	public static string[] EffectPaths { get { _ = Effects; return _effectPaths ?? []; } }
+
+	private static string[]? _effectPaths;
+
+	private static string[] ReadEffects()
+	{
+		const ulong Table = 0x1451f56f0;
+		List<string> names = [];
+		List<string> paths = [];
+		if (GameExecutable.Anno1800 is not { } exe)
+		{
+			Log.NotFound(NotFoundCode, "terrain.effects", "terrain effect table 0x1451f56f0: Anno1800.exe is not open (yet); no terrain effect can be chosen");
+			return [];
+		}
+		for (int i = 0; i < 64; i++)
+		{
+			if (exe.Read(Table + (ulong)(8 * i), 8, out _) is not { } raw)
+			{
+				break;
+			}
+			ulong pointer = BitConverter.ToUInt64(raw, 0);
+			if (pointer == 0)
+			{
+				break;
+			}
+			if (EngineConstant.WideString(pointer, $"TerrainEffect{i}") is not { Length: > 0 } path)
+			{
+				break;
+			}
+			paths.Add(path.Replace('\\', '/'));
+			names.Add(Path.GetFileNameWithoutExtension(paths[^1]));
+		}
+		if (names.Count == 0)
+		{
+			Log.NotFound(NotFoundCode, "terrain.effects", "terrain effect table 0x1451f56f0 holds no readable path; no terrain effect can be chosen");
+			return [];
+		}
+		Log.Info("terrain.effects", $"terrain  effects by ShaderType from Anno1800.exe 0x1451f56f0: {string.Join(", ", names.Select((n, i) => $"{i}={n}"))}");
+		_effectPaths = [.. paths];
+		_effects = [.. names];
+		return _effects;
+	}
 
 	public const string BakedTexSizeDefine = "TERRAIN_BAKED_TEX_SIZE";
 
@@ -49,7 +99,7 @@ internal static class ShippedTerrainDefines
 			return null;
 		}
 		string effect = Effects[type];
-		string fx = $"data/shaders/fx/{effect}.fx";
+		string fx = EffectPaths[type];
 		if (!source.TryFind(fx, out _))
 		{
 			Log.NotFound(NotFoundCode, "terrain.baked_tex_size", $"{BakedTexSizeDefine}: this data source ships no {fx}, so the {effect} variants cannot be identified (hash2 = MD5 of the .fx)");

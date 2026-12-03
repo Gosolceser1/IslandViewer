@@ -1,1 +1,7 @@
 chunk	line	status	detail
+_tail1.jsonl		OK	7 kept, 0 rejected
+chunk-01.jsonl		OK	82 kept, 0 rejected
+chunk-01.jsonl_p2.jsonl		OK	107 kept, 0 rejected
+chunk-03.jsonl		OK	109 kept, 0 rejected
+chunk-05.jsonl		OK	109 kept, 0 rejected
+chunk-07.jsonl		OK	110 kept, 0 rejected

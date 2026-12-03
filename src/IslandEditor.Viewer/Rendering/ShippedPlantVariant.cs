@@ -28,6 +28,9 @@ namespace IslandEditor.Viewer;
 		/// <summary>The compiled <c>PlantNormalsDepth</c> / <c>GrassNormalsDepth</c> technique of the same .fxo; null when absent.</summary>
 		public ShippedPrePass? PrePass { get; init; }
 
+		/// <summary>The compiled shadow technique (<c>PlantShadow</c>/<c>PropShadow</c>/<c>GrassShadow</c>) for the shadow map; null when absent or empty.</summary>
+		public ShippedPrePass? Shadow { get; init; }
+
 		/// <summary>Further root CBVs that bind <c>cbProp</c> (prop_simple_pbr's <c>PropDefault</c> declares it for the PS at b1 too).</summary>
 		public IReadOnlyList<uint> InstanceAliases { get; init; } = [];
 

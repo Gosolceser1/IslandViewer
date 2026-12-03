@@ -590,7 +590,7 @@ public sealed record WaterfallParticleSystem(
 			if (child.Name is "FrameCount" or "FrameTime" or "Looped" or "ParticleCount" or "SelfOcclusion"
 				or "Lighting" or "DoSort" or "Invincible" or "MaxScale" or "Center" or "Extents" or "TexturePath"
 				or "Materials" or "P_Starts" or "P_Ends" or "P_Materials" or "TotalTickCount" or "T_Positions"
-				or "T_Rotations" or "T_Scales" or "T_Colors" or "T_Occlusion")
+				or "T_Rotations" or "T_Scales" or "T_Colors" or "T_Occlusion" or "MaxSH")
 			{
 				continue;
 			}
@@ -615,8 +615,22 @@ public sealed record WaterfallParticleSystem(
 			WaterfallEffect.Text(root, "TexturePath") is { } texture ? WaterfallEffect.NormalizePath(texture) : null,
 			materialList,
 			particles,
-			unread) { OcclusionBytes = occlusion?.Length ?? 0 };
+			unread) { OcclusionBytes = occlusion?.Length ?? 0, MaxSH = ReadMaxSH(root.Child("MaxSH")) };
 	}
+
+	/// <summary>
+	/// <c>&lt;MaxSH&gt;</c> (w, x, y, z as written; 35 of 307 shipped .rdp, all with Lighting 1 and SelfOcclusion 1), null when
+	/// absent. The exe reads it into the particle system +0x44 (Read_Extents_FrameTime_MaxScale 0x141edac80 via sub_141cef030,
+	/// zeroed first) and the binary form copies header +0x10 there. Nothing consumes it: the only "MaxSH" string reference is
+	/// that loader, no particle code loads the system's +0x44, and the shipped GetSelfOcclusion (functions_particle.fxh:312)
+	/// computes occlusion from the effect centre, extents and light direction without any baked SH data. Kept for parity only.
+	/// </summary>
+	public System.Numerics.Vector4? MaxSH { get; init; }
+
+	private static System.Numerics.Vector4? ReadMaxSH(WaterfallNode? node) =>
+		node == null ? null : new System.Numerics.Vector4(
+			WaterfallEffect.Number(node, "x") ?? 0f, WaterfallEffect.Number(node, "y") ?? 0f,
+			WaterfallEffect.Number(node, "z") ?? 0f, WaterfallEffect.Number(node, "w") ?? 0f);
 
 	/// <summary>Bytes of the optional <c>T_Occlusion</c> stream (0 when the document ships none).</summary>
 	public int OcclusionBytes { get; init; }

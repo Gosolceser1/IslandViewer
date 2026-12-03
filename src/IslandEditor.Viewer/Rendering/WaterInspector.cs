@@ -173,8 +173,8 @@ internal static class WaterText
 	/// <summary>A declared field, or the serializer default with that label when the document omits it.</summary>
 	public static InfoEntry Declared<T>(string term, T? declared, string defaultValue, string defaultSource) where T : struct =>
 		declared is { } value
-			? InfoEntry.Field(term, Convert.ToString(value, CultureInfo.InvariantCulture) ?? "")
-			: Warn(term, $"{defaultValue} (serializer default: absent in the document; {defaultSource})", "default");
+			? InfoEntry.Island(term, Convert.ToString(value, CultureInfo.InvariantCulture) ?? "", "<" + term + ">")
+			: Warn(term, $"{defaultValue} (absent in the document, so the serializer default applies) [EXE {defaultSource}, read from Anno1800.exe]", "default");
 
 	/// <summary>
 	/// The run's RenderOmission / NOT FOUND / error lines whose text names any of <paramref name="keys"/>, as warn rows.

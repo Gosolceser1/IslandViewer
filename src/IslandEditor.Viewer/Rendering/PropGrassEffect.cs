@@ -54,7 +54,7 @@ namespace IslandEditor.Viewer;
 public sealed partial class Dx12Viewer
 {
 	/// <summary>The shipped effect this file wires; the family is keyed by its MD5 (FxoFamily.Load).</summary>
-	private const string GrassEffectFile = "data/shaders/fx/prop_grass.fx";
+	private static string GrassEffectFile => Dx12Viewer.EngineShaderPath(0x1451fd5c0, "PropGrassEffectPath");
 
 	/// <summary>The technique <c>prop_grass.fx</c> draws with (include/prop_terrain_object.fxh:935).</summary>
 	private const string GrassTechniqueName = "GrassDefault";
@@ -202,7 +202,7 @@ public sealed partial class Dx12Viewer
 		// normal + tint); the grass variants in the shipped cache declare two (the log prints the
 		// reflected ranges), and a table only reads as many descriptors as its own range count, so a
 		// wider stride is harmless and a narrower one would corrupt the next mesh's table.
-		_grassHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (grass.Count * ShippedMaterialSlots)), DescriptorHeapFlags.ShaderVisible);
+		_grassHeap = DescriptorHeapFactory.Create(_device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)(materialBase + (grass.Count * ShippedMaterialSlots) + ShadowGlobalTableSlots), DescriptorHeapFlags.ShaderVisible);
 		CpuDescriptorHandle heapStart = _grassHeap.GetCPUDescriptorHandleForHeapStart();
 		_grassMaterials = CreateUploadBuffer((ulong)(grass.Count * GrassMaterialBytes));
 		Span<byte> materialData = _grassMaterials.Map<byte>(0, grass.Count * GrassMaterialBytes);
@@ -304,7 +304,7 @@ public sealed partial class Dx12Viewer
 		// (mesh, level, fade) key plus one per ShippedInstancesPerBatch instances.
 		int maxBatches = (_grassMeshes.Count * PropLod.NotDrawn * 2) + (instances / ShippedInstancesPerBatch) + 1;
 		_grassInstanceBytesPerFrame = AlignRootCbv(maxBatches * (ShippedInstanceBufferBytes + 256));
-		_grassInstanceBuffer = CreateUploadBuffer((ulong)(_grassInstanceBytesPerFrame * FrameCount));
+		_grassInstanceBuffer = CreateUploadBuffer((ulong)(_grassInstanceBytesPerFrame * FrameCount * 2));
 		EnsureShippedFrameResources(_grassMeshes.Values.First().Variant.Buffers);
 		Console.WriteLine($"shipped  prop_grass: {_grassMeshes.Count} Grass mesh(es) on the game's own shader through {_grassVariants.Count} variant(s); {fallback} left on the model shader");
 		Log.Info("shipped.grass",
@@ -401,6 +401,7 @@ public sealed partial class Dx12Viewer
 			Root = root, Opaque = opaque, Fade = fade, GlobalTable = global, MaterialTable = material,
 			PerContext = context, Instances = instances, VertexTable = vertexTable, Buffers = buffers, RootSrvs = rootSrvs,
 			PrePass = prePass,
+			Shadow = BuildShadowPass(document, effect, "GrassShadow", layout),
 			// GrassDefault slot 0 = sbGrass (prop_terrain_object.fxh:944), the colour state behind the pre-pass.
 			Equal = prePass == null ? null : _device.CreateGraphicsPipelineState(ShippedPipelines.Pipeline(document, effect, pass, 0, root, layout, Format.R16G16B16A16_Float, Dx12Viewer.FrameDepthFormat, _msaaSamples)),
 		};
@@ -575,8 +576,8 @@ public sealed partial class Dx12Viewer
 		WriteGrassFrameValues();
 
 		List<(ShippedDraw Key, ulong Address, uint Count)> draws = [];
-		int frameOffset = (int)_frameIndex * _grassInstanceBytesPerFrame;
-		Span<byte> instances = _grassInstanceBuffer!.Map<byte>(0, _grassInstanceBytesPerFrame * FrameCount);
+		int frameOffset = ((int)_frameIndex + (_propShadowPass ? FrameCount : 0)) * _grassInstanceBytesPerFrame;
+		Span<byte> instances = _grassInstanceBuffer!.Map<byte>(0, _grassInstanceBytesPerFrame * FrameCount * 2);
 		int cursor = 0;
 		foreach ((ShippedDraw key, List<Vector4[]> list) in _grassBatches)
 		{
@@ -622,7 +623,7 @@ public sealed partial class Dx12Viewer
 		_commandList.SetDescriptorHeaps(_grassHeap);
 		_commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 		ulong contextAddress = _shippedFrameConstants!.GPUVirtualAddress + (ulong)((_frameIndex * _shippedFrameBytes) + 2816);
-		DrawShippedBatches(draws, key => _grassMeshes[key.Mesh], heap, increment, contextAddress);
+		DrawShippedBatches(draws, key => _grassMeshes[key.Mesh], heap, increment, contextAddress, PropShadowGlobalBase(_grassHeap, terrain: false));
 	}
 
 	/// <summary>

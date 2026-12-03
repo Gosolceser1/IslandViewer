@@ -25,7 +25,8 @@ public sealed partial class Dx12Viewer
 			Console.WriteLine("RenderOmission  water surface: --no-water (or no ambient <Water><WaterColorDeep>), so no water pass runs and the sea is absent from the frame");
 			return;
 		}
-		_water = new WaterPass(_device, _renderPath) { Stencil = WaterStencil.For(_renderPath.Game) };
+		if (_renderPath.Game != GameId.Anno117) { WaterStencil.LoadShipped(textureReader); } // the shipped defines.fxh refs
+		_water = new WaterPass(_device) { Stencil = WaterStencil.For(_renderPath.Game) };
 		_water.Load(water);
 		_water.SetIslandFootprint(terrain);
 		// t47 sits inside the pass's single 19-descriptor table but no register reads it, so it is
@@ -44,7 +45,6 @@ public sealed partial class Dx12Viewer
 			// cannot be created the frame reports the missing producer instead of drawing a substitute.
 			step = "rivers";
 			RiverMesh rivers = RiverMesh.Build(terrain.WaterSplines, _renderPath.Game);
-			_water.LoadRivers(rivers);
 			// Each lake's stored surface against the island's own ground (its height pages), sampled inside the polygon
 			// on a 0.25 WS grid (the pages hold 32 texels per WS at level 0): where the ground is above the lake, the depth
 			// test hides it - in the game as here. Printed for every island with a lake, rivers or not.
@@ -155,9 +155,6 @@ public sealed partial class Dx12Viewer
 			step = "scene-colour";
 			_sceneColourFallback = Placeholder2D("cColorBufferCopy", "scene colour copy not created or not yet filled; refraction reads black", new byte[8], 1, 1, Format.R16G16B16A16_Float, false, 8, ResourceStates.AllShaderResource);
 			_water.WriteSceneColourSrv(_srvHeap, _sceneColourFallback);
-			// The river flow map samples the coarse height that the surf step created above.
-			step = "river-flow";
-			UploadRiverFlow(terrain, rivers);
 			step = "reflection";
 			CreateReflectionTargets();
 		}
@@ -427,9 +424,15 @@ public sealed partial class Dx12Viewer
 						}
 						if (layer.Rotation90 % 4 != 0)
 						{
-							// Element/Rotation90 is read, but the turn direction and pivot of a rotated block are not decoded:
-							// pasting it unrotated or with a guessed turn would put another island's coast in the wrong place.
-							flowRotatedSkipped++;
+							if (PasteSessionLayer(layerGrid.Data, layerGrid.Width, layerGrid.Height, layer.Rotation90, layer.CellX - waterPlane.SessionCellX, layer.CellZ - waterPlane.SessionCellZ, flowPixels, flowWidth, flowHeight))
+							{
+								flowRotatedSkipped++;
+								flowLayers++;
+							}
+							else
+							{
+								flowOutsideSkipped++;
+							}
 							continue;
 						}
 						int originX = (int)MathF.Round((layer.CellX - waterPlane.SessionCellX) * 0.5f);
@@ -451,7 +454,7 @@ public sealed partial class Dx12Viewer
 						flowLayers++;
 					}
 				}
-				Console.WriteLine($"water    cWaterFlowMap session grid {flowWidth}x{flowHeight} at 2 WS/cell from .a7tinfo MapTemplate/Size {flowSessionWidth}x{flowSessionHeight}, fill (127,127,255,0), island block at local (0,0), {flowLayers} other session island layer(s) (0x141d18ed3); NOT PASTED: {flowRotatedSkipped} rotated placement(s) (Rotation90 turn not decoded), {flowOutsideSkipped} placement(s) below/left of the selected island (no cell in this island-origin grid)");
+				Console.WriteLine($"water    cWaterFlowMap session grid {flowWidth}x{flowHeight} at 2 WS/cell from .a7tinfo MapTemplate/Size {flowSessionWidth}x{flowSessionHeight}, fill (127,127,255,0), island block at local (0,0), {flowLayers} other session island layer(s) (0x141d18ed3); {flowRotatedSkipped} of them rotated (IslandTransform_Build rule, sin sign INFERRED); NOT PASTED: {flowOutsideSkipped} placement(s) below/left of the selected island (no cell in this island-origin grid)");
 			}
 			else
 			{
@@ -639,12 +642,6 @@ public sealed partial class Dx12Viewer
 	}
 
 	/// <summary>
-	/// Builds and uploads <c>cInlandWaterClusterFlowTex</c> (one RGBA8 texel per world unit) and binds it
-	/// at t58. The rasteriser and the blend are <see cref="RiverFlowMap"/>'s; this only chooses the
-	/// ground-height input (the island's <c>CoarseHeightMap</c>, the standing substitute for the
-	/// session's BC5 height texture) and reports every gap the builder found.
-	/// </summary>
-	/// <summary>
 	/// One line per kind: <c>water rivers N declared, M built, K reported (reason: ...)</c>, and a FAIL
 	/// line if the identity does not hold. <c>declared = built + reported</c> is exact because
 	/// <see cref="RiverMesh.Build"/> counts every River/Lake spline it is handed and records exactly one
@@ -662,74 +659,6 @@ public sealed partial class Dx12Viewer
 		if (declared != built + reported)
 		{
 			Console.WriteLine($"water    {label} ACCOUNTING FAIL: {declared} declared != {built} built + {reported} reported ({declared - built - reported} unexplained)");
-		}
-	}
-
-	private void UploadRiverFlow(TerrainMesh terrain, RiverMesh rivers)
-	{
-		if (_water == null)
-		{
-			return;
-		}
-		RiverFlowMap flow = RiverFlowMap.Build(terrain.WaterSplines, GroundHeight, _renderPath.Game);
-		_inspectRiverFlow = flow; // read-only copy for the water inspector (Rendering/Dx12Viewer.WaterInspect.cs)
-		if (flow.Width <= 0 || flow.Height <= 0 || flow.Texels.Length < flow.Width * flow.Height * 4)
-		{
-			_riverFlowTexture?.Dispose();
-			_riverFlowTexture = Placeholder2D("cInlandWaterClusterFlowTex", "no river flow map built", new byte[4], 1, 1, Format.R8G8B8A8_UNorm, false, 4, ResourceStates.AllShaderResource);
-			_water.WriteRiverFlowSrv(_srvHeap, _riverFlowTexture);
-			_water.SetRiverFlow(Vector2.Zero, Vector2.One, Vector2.One, false);
-			int riverSplines = terrain.WaterSplines.Count(s => s.Kind == "River");
-			if (riverSplines == 0)
-			{
-				// Nothing is missing: the island declares no River spline, so no consumer of the flow map exists.
-				Log.Info("water.river.flowmap", $"water    river flow map: the island declares no River spline ({terrain.WaterSplines.Count} lake/coastline spline(s)); cInlandWaterClusterFlowTex is a 1x1 placeholder that psRiver never samples");
-			}
-			else
-			{
-				Log.NotFound("NF-WATER-RIVER", "water.river.flowmap", $"no river produced a flow strip ({riverSplines} River spline(s) of {terrain.WaterSplines.Count}); cInlandWaterClusterFlowTex is a 1x1 texel and a ribbon has no directional waves, foam or slow-water factor");
-			}
-			return;
-		}
-		_riverFlowTexture?.Dispose();
-		_riverFlowTexture = Upload2D(flow.Texels, flow.Width, flow.Height, 1, Format.R8G8B8A8_UNorm, 0, false, 4, ResourceStates.AllShaderResource);
-		_water.WriteRiverFlowSrv(_srvHeap, _riverFlowTexture);
-		_water.SetRiverFlow(flow.Origin, new Vector2(1f / flow.Width, 1f / flow.Height), new Vector2(flow.Width, flow.Height), true);
-		Console.WriteLine($"water    cInlandWaterClusterFlowTex <- {flow.Width}x{flow.Height} RF_R8G8B8A8 from {flow.Rivers} river(s), origin ({flow.Origin.X:0.#}, {flow.Origin.Y:0.#}), {flow.CoveredTexels:N0} covered texel(s) (water_inland_water.fx:77-127, one texel per world unit)");
-		ReportRiverGates(terrain, flow);
-		// Diagnostic: the height channel is `river y - ground y` (water_cluster_flow.fx:150-153), so a zero
-		// coverage means the ground lookup sits above the river. Reported per river over the vertices the
-		// ribbon pass actually draws (Water/RiverMesh.cs HeightReport), not over the flow map's strip.
-		if (rivers.HeightReport(GroundHeight) is { } heights)
-		{
-			foreach (string line in heights.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-			{
-				Console.WriteLine(line.TrimEnd());
-			}
-		}
-		// The centre line against the height pages: the field the drawn terrain is built from
-		// (TerrainBuilder.NearPath, terrain.fxh:733-745), so it is the bed the river surface has to sit in.
-		// The coarse map above is the flow map's own quantity (water_cluster_flow.fx:150-153); at 2 texels
-		// per world unit it cannot resolve a channel, so it is not the burial test.
-		if (terrain.HeightPages is { } heightPages
-			&& rivers.SurfaceReport((float x, float z, out float height) => heightPages.TryHeight(x, z, out height), "height pages") is { } surface)
-		{
-			foreach (string line in surface.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-			{
-				Console.WriteLine(line.TrimEnd());
-			}
-		}
-		if (flow.MissingRenderOrder > 0)
-		{
-			Log.Info("water.river.renderorder", $"water    {flow.MissingRenderOrder} river(s) store no <RenderOrder>: the serializer default is 0 (FUN_140da6080 FUN_140099720(..., \"RenderOrder\", +0x24, 0)), so they draw at order 0");
-		}
-		if (flow.PointsWithoutFlowSpeed > 0)
-		{
-			Log.NotFound("NF-WATER-RIVER", "water.river.flowspeed", $"{flow.PointsWithoutFlowSpeed} river point(s) carry no u0 flow speed; their texels store speed 0 (still water)");
-		}
-		if (flow.TexelsWithoutGround > 0)
-		{
-			Log.Omission("RO-WATER", "water.river.ground", $"{flow.TexelsWithoutGround} flow texel(s) found no ground height (outside the CoarseHeightMap); their height channel is 0 (water_cluster_flow.fx:150-153)");
 		}
 	}
 
@@ -768,6 +697,42 @@ public sealed partial class Dx12Viewer
 			Shader4ComponentMapping = 5768,
 			Texture2D = new Texture2DShaderResourceView { MostDetailedMip = 0, MipLevels = 1 },
 		}, handle);
+	}
+
+	/// <summary>
+	/// The engine's paste of one session island layer into a 2-WS session grid, for any rotation (decoded 2026-12-02):
+	/// SessionWater_PasteIsland 0x141d19000 maps each island cell (c, r) at its centre p = (2c + 0.5, 2r + 0.5) island-local WS
+	/// through the island's forward matrix and writes cell (trunc(X) / 2, trunc(Z) / 2). The matrix is IslandTransform_Build
+	/// 0x141dea7c0, called by WorldIslandMap_AddIsland 0x14f9918a0: world = R(angle) * (p - size/2) + position + size/2, with
+	/// angle = g_QuarterTurnAngles[0x1451fa370 + 4 * Element/Rotation90] (0, pi/2, pi, 3pi/2; Rotation90 stored as a quarter-turn
+	/// count by TemplateElement_Serialize 0x141177cb0) and the first coefficient cos(angle). INFERRED: the sign of the sin terms
+	/// (D3D row-vector RotationY: X = cos*x + sin*z, Z = -sin*x + cos*z); it only matters for quarter turns 1 and 3.
+	/// The engine also skips cells whose ocean-block bit (Island_IsOceanBlockCell 0x141dd9610) is clear; the viewer has no
+	/// other-island bitset, so every cell is pasted, like the unrotated block copy. Returns false when nothing lands in the grid.
+	/// </summary>
+	private static bool PasteSessionLayer(ReadOnlySpan<byte> source, int sourceWidth, int sourceHeight, int rotation, float positionX, float positionZ, Span<byte> target, int targetWidth, int targetHeight)
+	{
+		float angle = IslandEditor.Core.Games.EngineConstant.Float(0x1451fa370 + (ulong)(((rotation % 4) + 4) % 4 * 4), "QuarterTurnAngle");
+		float cos = MathF.Cos(angle), sin = MathF.Sin(angle);
+		float halfX = sourceWidth, halfZ = sourceHeight; // size/2 in WS: the layer is 2 WS per cell
+		bool any = false;
+		for (int r = 0; r < sourceHeight; r++)
+		{
+			for (int c = 0; c < sourceWidth; c++)
+			{
+				float x = (2 * c) + 0.5f - halfX;
+				float z = (2 * r) + 0.5f - halfZ;
+				int cellX = (int)((cos * x) + (sin * z) + positionX + halfX) / 2;
+				int cellZ = (int)((-sin * x) + (cos * z) + positionZ + halfZ) / 2;
+				if (cellX < 0 || cellZ < 0 || cellX >= targetWidth || cellZ >= targetHeight)
+				{
+					continue;
+				}
+				source.Slice(((r * sourceWidth) + c) * 4, 4).CopyTo(target.Slice(((cellZ * targetWidth) + cellX) * 4, 4));
+				any = true;
+			}
+		}
+		return any;
 	}
 
 	/// <summary>
@@ -834,9 +799,15 @@ public sealed partial class Dx12Viewer
 					}
 					if (layer.Rotation90 % 4 != 0)
 					{
-						// Element/Rotation90 is read, but the turn direction and pivot of a rotated block are not decoded:
-						// pasting it unrotated or with a guessed turn would put another island's coast in the wrong place.
-						infoRotatedSkipped++;
+						if (PasteSessionLayer(layerGrid.Data, layerGrid.Width, layerGrid.Height, layer.Rotation90, layer.CellX - waterPlane.SessionCellX, layer.CellZ - waterPlane.SessionCellZ, pixels, infoWidth, infoHeight))
+						{
+							infoRotatedSkipped++;
+							sessionLayers++;
+						}
+						else
+						{
+							infoOutsideSkipped++;
+						}
 						continue;
 					}
 					int originX = (int)MathF.Round((layer.CellX - waterPlane.SessionCellX) * 0.5f);
@@ -858,7 +829,7 @@ public sealed partial class Dx12Viewer
 					sessionLayers++;
 				}
 			}
-			Console.WriteLine($"water    cWaterInfoMap session grid {infoWidth}x{infoHeight} at 2 WS/cell from .a7tinfo MapTemplate/Size {sessionWidth}x{sessionHeight}, fill (1,1,0,0), island block {grid.Width}x{grid.Height} at local (0,0), {sessionLayers} other session island layer(s) (0x141d18d70); NOT PASTED: {infoRotatedSkipped} rotated placement(s) (Rotation90 turn not decoded), {infoOutsideSkipped} placement(s) below/left of the selected island (no cell in this island-origin grid)");
+			Console.WriteLine($"water    cWaterInfoMap session grid {infoWidth}x{infoHeight} at 2 WS/cell from .a7tinfo MapTemplate/Size {sessionWidth}x{sessionHeight}, fill (1,1,0,0), island block {grid.Width}x{grid.Height} at local (0,0), {sessionLayers} other session island layer(s) (0x141d18d70); {infoRotatedSkipped} of them rotated (IslandTransform_Build rule, sin sign INFERRED); NOT PASTED: {infoOutsideSkipped} placement(s) below/left of the selected island (no cell in this island-origin grid)");
 		}
 		else
 		{
@@ -942,55 +913,6 @@ public sealed partial class Dx12Viewer
 			}
 			Console.WriteLine($"water      .{names[channel]}  min {min,3}  max {max,3}  mean {sum / (double)cells,7:0.##}  zero {zero,7:N0}  full {full,7:N0}");
 		}
-	}
-
-	/// <summary>
-	/// Readback of psRiver's two input gates over every covered flow texel (the uploaded bytes, which
-	/// RiverFlowMapTests pins byte-exact against frame 100367): the normal gate
-	/// <c>0.01 + 0.99 * pow(saturate(flow.a * 4), 4)</c> (water_inland_water.fx:671) and the foam term
-	/// <c>saturate(pow(flow.a, 2) * 4) * (0.25 + 4 * waterInfos.a)</c> (water_inland_water.fx:692-696).
-	/// </summary>
-	private static void ReportRiverGates(TerrainMesh terrain, RiverFlowMap flow)
-	{
-		WaterGrid? infos = terrain.WaterInfos;
-		int count = 0, infosHit = 0, normalFull = 0;
-		float aMin = float.MaxValue, aMax = 0f, aSum = 0f, foamSum = 0f, paintSum = 0f, gateSum = 0f;
-		for (int z = 0; z < flow.Height; z++)
-		{
-			for (int x = 0; x < flow.Width; x++)
-			{
-				ReadOnlySpan<byte> t = flow.Texel(x, z);
-				if (t[3] == 0)
-				{
-					continue;
-				}
-				float a = t[3] / 255f;
-				count++;
-				aMin = Math.Min(aMin, a);
-				aMax = Math.Max(aMax, a);
-				aSum += a;
-				float gate = 0.01f + (0.99f * MathF.Pow(Math.Clamp(a * 4f, 0f, 1f), 4f));
-				gateSum += gate;
-				normalFull += gate >= 0.99f ? 1 : 0;
-				float painted = 0f;
-				if (infos is { Width: > 0, Height: > 0 } grid && terrain.GridWorldX > 0f && terrain.GridWorldZ > 0f && grid.Data.Length >= grid.Width * grid.Height * 4)
-				{
-					float wx = flow.Origin.X + x + 0.5f, wz = flow.Origin.Y + z + 0.5f;
-					int ix = Math.Clamp((int)(wx / (terrain.GridWorldX / grid.Width)), 0, grid.Width - 1);
-					int iz = Math.Clamp((int)(wz / (terrain.GridWorldZ / grid.Height)), 0, grid.Height - 1);
-					painted = grid.Data[(((iz * grid.Width) + ix) * 4) + 3] / 255f;
-					infosHit += painted > 0f ? 1 : 0;
-				}
-				paintSum += painted;
-				foamSum += Math.Clamp(Math.Clamp(a * a * 4f, 0f, 1f) * (0.25f + (4f * painted)), 0f, 1f) + Math.Clamp(painted - 0.5f, 0f, 1f);
-			}
-		}
-		if (count == 0)
-		{
-			return;
-		}
-		Console.WriteLine(FormattableString.Invariant(
-			$"DIAG     river gates over {count:N0} flow texel(s): flow.a min {aMin:0.000} mean {aSum / count:0.000} max {aMax:0.000}; normal gate mean {gateSum / count:0.000} ({normalFull:N0} at full); WaterInfos.a > 0 on {infosHit:N0} (mean {paintSum / count:0.000}); foamIntensity before border boost mean {foamSum / count:0.000} (water_inland_water.fx:671, 692-696)"));
 	}
 }
 

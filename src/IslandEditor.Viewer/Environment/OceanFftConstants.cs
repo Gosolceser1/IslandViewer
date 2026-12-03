@@ -176,7 +176,9 @@ public sealed record OceanFftConstants(
 		float patchLength = P(0x14550f780, "OceanP0PatchLength");
 		float displacementScale = P(0x14550f784, "OceanP1DisplacementScale");
 		float uvOffset = IslandEditor.Core.Games.GameExecutable.Anno1800?.Float(0x141dab2f8, out _) ?? float.NaN;
-		Vector2 windDirection = ambient.WindDirection ?? ViewerWindDirection;
+		// cWindDirection = weather [+0x2c,+0x30] (sub_141e678a0 -> cbPerFrame+0xf8); see AmbientSettings.ResolveWind for the chain:
+		// the ambient <WindDirection> is never read by the engine, so the weather ctor's initial wind is the engine value.
+		Vector2 windDirection = ViewerWindDirection;
 		OceanFftConstants block = new(
 			patchLength,
 			// cbHeightMapInit writer sub_141d18260 (0x141d1833d..): amplitude = P[0x13] * [0x14550d410] (MULSS 0x141d1834b),
@@ -206,22 +208,9 @@ public sealed record OceanFftConstants(
 			$"water    fft cbOceanFFT: patch {block.PatchLength:0}  amplitude {block.WaveAmplitude:0.0########} (= <WaveAmplitude> {amplitude:0.####} x [0x14550d410])  wind {block.WindSpeed:0.##}  damping {block.WindDamping:0.###}  seed {block.Seed} (= <WaveSeed> {seed:0.###} x SeedScale 0x141d1836d)  choppy {block.ChoppyScale:0.###}");
 		Console.WriteLine(
 			$"water    fft built-ins: texelLengthX2 {block.TexelLengthX2:0.###}  uvScale {block.UVScale:0.####}  uvOffset {block.UVOffset:0.########}  gridLen {block.GridLength:0.####}  displacementScale {block.DisplacementScale:0.########}  perlinAmplitude ({block.PerlinAmplitude.X:0.##}, {block.PerlinAmplitude.Y:0.##}, {block.PerlinAmplitude.Z:0.##})  perlinOctave ({block.PerlinOctave.X:0.##}, {block.PerlinOctave.Y:0.##}, {block.PerlinOctave.Z:0.##})  perlinGradient ({block.PerlinGradient.X:0.##}, {block.PerlinGradient.Y:0.##}, {block.PerlinGradient.Z:0.##})  perlinSize {block.PerlinSize:0.##}  patchBlend {block.PatchBlendBegin:0}..{block.PatchBlendEnd:0}  (0x141daaf70)");
-		if (ambient.WindDirection is { } shippedWind)
-		{
-			// The document's own direction. Copied raw, as the exe copies [+0x2c,+0x30]: the shader reads it
-			// through Phillips' Kcos = dot(K, W), so its length is part of the value (a unit-ish vector is what
-			// the captures carry), and normalising it here would change the spectrum's amplitude scale.
-			Console.WriteLine(
-				$"water    fft cWindDirection ({shippedWind.X:0.####}, {shippedWind.Y:0.####})  length {shippedWind.Length():0.####}  from {source} <WindDirection> (cbPerFrame+0xf8 from weather [+0x2c,+0x30], 0x141e67ff3) - shipped, so the wave crests run along the session's wind");
-			Log.Info("water.fft.wind",
-				$"water fft: cWindDirection ({shippedWind.X:0.####}, {shippedWind.Y:0.####}) is the ambient document's own <WindDirection>; the spectrum's crest direction is therefore shipped data, not a viewer choice");
-		}
-		else
-		{
-			Log.Omission("RO-WATER-FFT", "water.fft.wind",
-				$"water fft: {source} carries no <WindDirection> (the field ships in 7 of the 116 extracted ambient documents, always just above <WindStrength>; absence means the exe reads a live wind simulation at weather [+0x2c,+0x30] that is in no file), so cWindDirection is the weather object's initial wind read from Anno1800.exe (ctor sub_141e73650 MOV [rdi+0x2c] at 0x141e7376a; live value = (cos, sin) of game-state angle +0xbc8 in sub_141e73f10, angle source NOT FOUND) (+1, 0). It is neutral in the shader's use: Phillips reads it only as Kcos = dot(K, W), so a unit vector keeps the spectrum's amplitude scale (zero would cancel every wave, and a non-unit vector would rescale the amplitude through Kcos^2) and only the crest direction is a viewer choice - the wave crests run along +x instead of the session's wind",
-				Confidence.Unknown, "0x141e67ff3", "docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md:61");
-		}
+		Log.Info("water.fft.wind",
+			$"water fft: cWindDirection ({windDirection.X:0.####}, {windDirection.Y:0.####}) = weather [+0x2c,+0x30] = (cos, sin) of session ambient +0xb28 + weather +0x24 (sub_141e73f10); neither has a game-data writer, so it is the weather ctor's initial wind (0x141e7376a)" +
+			(ambient.WindDirection is not null ? $"; {source} ships a <WindDirection> the engine never reads (not used)" : ""));
 		return block;
 	}
 

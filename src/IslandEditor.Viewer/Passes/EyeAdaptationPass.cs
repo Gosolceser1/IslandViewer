@@ -1,18 +1,30 @@
-using Vortice.Direct3D12;
-using Vortice.DXGI;
-using Vortice.Dxc;
-
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using IslandEditor.Core.Games;
+using IslandEditor.Core.Logging;
+using IslandEditor.Formats.Effects;
 using IslandEditor.Rendering;
 using IslandEditor.Rendering.Passes;
+using IslandEditor.Sequence;
+using Vortice.Direct3D12;
+using Vortice.DXGI;
 
 namespace IslandEditor.Viewer.Passes;
 
 /// <summary>
-/// Eye adaptation (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md): the three shipped compute techniques of
-/// <c>eye_adaptation.fx</c> dispatched over the frame's own HDR scene colour target. This class owns
-/// the exposure / histogram buffers, cbHistogram, the descriptor heap, the root signature, the four
-/// PSOs and the 4-byte readback; the viewer seeds the exposure buffer, binds it into the post chain
-/// and reads it back once per screenshot.
+/// Eye adaptation as the engine runs it: the three shipped compute techniques of <c>eye_adaptation.fx</c>
+/// (ComputePerTileHistograms -> MergeHistograms -> CalculateExposure) dispatched from the game's own compiled
+/// <c>.fxo</c> variant over the frame's HDR scene colour. Nothing about the shaders is typed here:
+/// <list type="bullet">
+/// <item>the effect path is the exe's string at <c>0x1451ffee0</c>;</item>
+/// <item>bytecode, root signatures and static samplers come from the variant matching the device globals;</item>
+/// <item>every root parameter is bound by the resource NAME the bytecode's RDEF declares at that register;</item>
+/// <item>tile edge = the per-tile shader's <c>dcl_thread_group</c> X, tiles per merge group = the merge shader's X,
+/// bin count = <c>#define HISTOGRAM_NUM_BINS</c> of the shipped source;</item>
+/// <item><c>cbHistogram</c> is written by variable name at the RDEF offsets, values from the
+/// <c>CPostEffectManager</c> constructor (<see cref="EyeAdaptationSettings"/>).</item>
+/// </list>
+/// The shipped merge zeroes the merged histogram inside the shader (no separate clear), and that is what runs here.
 /// </summary>
 internal sealed class EyeAdaptationPass : IDisposable
 {
@@ -22,6 +34,23 @@ internal sealed class EyeAdaptationPass : IDisposable
 	/// </summary>
 	public const int ExposureBufferBytes = 0x140;
 
+	private const ulong EffectPathAddress = 0x1451ffee0;
+
+	private static readonly string[] TechniqueNames = ["ComputePerTileHistograms", "MergeHistograms", "CalculateExposure"];
+
+	private sealed class Technique
+	{
+		public required string Name { get; init; }
+		public required ID3D12RootSignature Root { get; init; }
+		public required ID3D12PipelineState Pipeline { get; init; }
+		public required FxoTechnique Source { get; init; }
+		public required IReadOnlyList<DxbcShader.Binding> Bindings { get; init; }
+		public required (int X, int Y, int Z) Group { get; init; }
+
+		/// <summary>Heap slot of each descriptor-table root parameter (index = root parameter).</summary>
+		public int[] TableStart { get; set; } = [];
+	}
+
 	public ID3D12Resource? ExposureBuffer { get; private set; }
 	private ResourceStates _exposureBufferState = ResourceStates.Common;
 	private ID3D12Resource? _perTileHistogramBuffer;
@@ -30,342 +59,71 @@ internal sealed class EyeAdaptationPass : IDisposable
 	private ResourceStates _mergedHistogramState = ResourceStates.Common;
 	private ID3D12Resource? _constantsBuffer;
 	private ID3D12DescriptorHeap? _heap;
-	private ID3D12RootSignature? _rootSignature;
-	private ID3D12PipelineState? _perTilePipeline;
-	private ID3D12PipelineState? _mergePipeline;
-	private ID3D12PipelineState? _clearPipeline;
-	private ID3D12PipelineState? _exposurePipeline;
+	private Technique[]? _techniques;
+	private IReadOnlyList<DxbcShader.Variable>? _cbHistogram;
+	private int _bins, _tileEdge, _tilesPerGroup;
+	private ID3D12Resource? _sceneColor;
+	private int _width, _height;
+	private bool _viewsReady;
+
 	public ID3D12Resource? ExposureReadback { get; private set; }
 	public bool Failed { get; private set; }
 	public bool ExposureLogged { get; set; }
 	public float ExposureValue { get; set; } = 1f;
 
-	/// <summary>
-	/// The cbHistogram settings, from the engine constructor (see <see cref="EyeAdaptationSettings"/>).
-	/// </summary>
+	/// <summary>The device's global define test for choosing the shipped variant (set by the viewer).</summary>
+	public Func<IReadOnlySet<string>, bool>? GlobalsMatch { get; set; }
+
+	/// <summary>The cbHistogram settings, from the engine constructor (see <see cref="EyeAdaptationSettings"/>).</summary>
 	public EyeAdaptationSettings Settings { get; } = EyeAdaptationSettings.Shipped;
 
-	/// <summary>
-	/// Reference-only shader transcription; it is not compiled or dispatched while the engine's
-	/// histogram parameters remain unknown. The <c>cbHistogram</c> block of
-	/// <c>data/shaders/fx/eye_adaptation.fx:9-30</c>, byte for byte,
-	/// plus the shipped constants of <c>include/constants_eye_adaptation.fxh:10-17</c> and the two
-	/// binning helpers (:52-64). The engine uploads exactly 64 bytes
-	/// (<c>0x141ee8a31 MOV R8D,0x40</c>, docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md 3.3), which is what three
-	/// <c>uint2</c> pairs plus ten scalars pack to.
-	///
-	/// <para>
-	/// The three techniques are compiled from three sources instead of one effect: each technique
-	/// uses exactly one input and one output, and the same buffer is a UAV in one technique and an
-	/// SRV in the next (the per-tile histogram, the merged histogram). Declaring them at <c>t0/u0</c>
-	/// per source lets one 18-DWORD root signature bind only what the running technique touches, so
-	/// no descriptor is ever bound in a state the current dispatch would not allow.
-	/// </para>
-	/// </summary>
-	private const string EyeHistogramBlock = """
-		cbuffer Histogram : register(b0)
-		{
-			uint2 cImageOffset;
-			uint2 cImageSize;
-			uint2 cNumTiles;
-			float cHistogramMin;
-			float cHistogramRange;
-			float cHistogramFilterMin;
-			float cHistogramFilterMax;
-			float cMinExposure;
-			float cMaxExposure;
-			int   cProgressive;
-			float cAdaptationSpeedUp;
-			float cAdaptationSpeedDown;
-			float cDeltaTime;
-		};
-
-		#define HISTOGRAM_NUM_BINS 64
-		#define HISTOGRAM_TILE_SIZE 32
-		#define NUM_TILES_PER_GROUP 1024
-		#define LUMINANCE_CHANNEL_WEIGHTS float3(0.299, 0.587, 0.114)
-
-		float GetLuminance(float3 col)
-		{
-			return dot(col, LUMINANCE_CHANNEL_WEIGHTS);
-		}
-
-		uint GetHistogramBin(float3 col)
-		{
-			float logLuminance = log2(GetLuminance(col));
-			uint bin = uint(float(HISTOGRAM_NUM_BINS) * saturate((logLuminance - cHistogramMin) / cHistogramRange));
-			return min(bin, HISTOGRAM_NUM_BINS - 1);
-		}
-		""";
-
-	/// <summary>
-	/// Technique <c>ComputePerTileHistograms</c> (<c>eye_adaptation.fx:517-524</c>) ->
-	/// <c>csPerTileHistogram</c> (:68-123). One group per 32x32 tile of the image rect; every thread
-	/// adds its pixel's bin to a 64-entry <c>groupshared</c> histogram, thread 0 writes the tile out.
-	/// <para>
-	/// One deviation from :61-64: the shipped <c>return min(bin, HISTOGRAM_NUM_BINS)</c> can return
-	/// 64 for a sample at or above <c>cHistogramMin + cHistogramRange</c>, which indexes one past the
-	/// 64-bin groupshared array; the clamp above returns 63 instead (docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md 4.4).
-	/// </para>
-	/// </summary>
-	private const string EyePerTileShaderSource = EyeHistogramBlock + "\n" + """
-		Texture2D cImageTex : register(t0);
-		RWStructuredBuffer<uint> cPerTileHistogramsOut : register(u0);
-
-		groupshared uint histogram[HISTOGRAM_NUM_BINS];
-
-		[numthreads(HISTOGRAM_TILE_SIZE, HISTOGRAM_TILE_SIZE, 1)]
-		void csPerTileHistogram(uint3 dtID : SV_DispatchThreadID, uint3 gtID : SV_GroupThreadID, uint3 gID : SV_GroupID)
-		{
-			uint localIndex = gtID.x + gtID.y * HISTOGRAM_TILE_SIZE;
-			uint tileIndex  = gID.x  + gID.y  * cNumTiles.x;
-
-			if (localIndex == 0)
-			{
-				for (uint i = 0; i < HISTOGRAM_NUM_BINS; ++i)
-				{
-					histogram[i] = 0;
-				}
-			}
-
-			GroupMemoryBarrierWithGroupSync();
-
-			if (dtID.x < cImageSize.x && dtID.y < cImageSize.y)
-			{
-				int2 pixelCoords = int2(cImageOffset + dtID.xy);
-				float3 pixelColor = cImageTex.Load(int3(pixelCoords, 0)).rgb;
-				uint bin = GetHistogramBin(pixelColor);
-				InterlockedAdd(histogram[bin], 1);
-			}
-
-			GroupMemoryBarrierWithGroupSync();
-
-			if (localIndex == 0)
-			{
-				uint baseIndex = HISTOGRAM_NUM_BINS * tileIndex;
-
-				for (uint j = 0; j < HISTOGRAM_NUM_BINS; ++j)
-				{
-					cPerTileHistogramsOut[baseIndex + j] = histogram[j];
-				}
-			}
-		}
-		""";
-
-	/// <summary>
-	/// Technique <c>MergeHistograms</c> (<c>eye_adaptation.fx:527-534</c>) -> <c>csMergeHistograms</c>
-	/// (:127-149) and the one-dispatch zero fill that replaces its in-shader init.
-	/// <para>
-	/// :129-136 zeroes <c>cMergedHistogramOut</c> in thread 0 of <b>every</b> group, and the engine
-	/// dispatches <c>ceil(numTiles/1024)</c> groups (<c>141ee8b39</c>). At 3840x2160 the tile grid is
-	/// 120x68 = 8160 tiles, i.e. 8 groups, so the shipped init races the accumulation of the other
-	/// seven groups. The viewer zeroes the buffer with <c>csClearMergedHistogram</c> before the
-	/// dispatch and keeps the accumulation of :140-147 verbatim.
-	/// </para>
-	/// </summary>
-	private const string EyeMergeShaderSource = EyeHistogramBlock + "\n" + """
-		StructuredBuffer<uint> cPerTileHistogramsIn : register(t0);
-		RWStructuredBuffer<uint> cMergedHistogramOut : register(u0);
-
-		[numthreads(NUM_TILES_PER_GROUP, 1, 1)]
-		void csMergeHistograms(uint3 dtID : SV_DispatchThreadID)
-		{
-			if (dtID.x < (cNumTiles.x * cNumTiles.y))
-			{
-				for (uint i = 0; i < HISTOGRAM_NUM_BINS; ++i)
-				{
-					InterlockedAdd(cMergedHistogramOut[i], cPerTileHistogramsIn[dtID.x * HISTOGRAM_NUM_BINS + i]);
-				}
-			}
-		}
-
-		[numthreads(HISTOGRAM_NUM_BINS, 1, 1)]
-		void csClearMergedHistogram(uint3 dtID : SV_DispatchThreadID)
-		{
-			cMergedHistogramOut[dtID.x] = 0;
-		}
-		""";
-
-	/// <summary>
-	/// Technique <c>CalculateExposure</c> (<c>eye_adaptation.fx:537-544</c>) ->
-	/// <c>csCalculateExposure</c> (:153-250), the VISUALIZE_HISTOGRAM blocks removed (the define is
-	/// commented out at <c>constants_eye_adaptation.fxh:24</c>). One thread: walk the 64 bins, drop
-	/// <c>cHistogramFilterMin</c> of the samples from the dark end, keep at most
-	/// <c>cHistogramFilterMax</c> of the rest, average the bin centres, then
-	/// <c>clamp(0.18 / exp2(avg), cMinExposure, cMaxExposure)</c>.
-	/// </summary>
-	private const string EyeExposureShaderSource = EyeHistogramBlock + "\n" + """
-		StructuredBuffer<uint> cMergedHistogramIn : register(t0);
-		RWStructuredBuffer<float> cExposureOut : register(u0);
-
-		[numthreads(1, 1, 1)]
-		void csCalculateExposure()
-		{
-			const uint numSamples = cImageSize.x * cImageSize.y;
-
-			uint filterSamplesMin = uint(round(float(numSamples) * cHistogramFilterMin));
-			uint filterSamplesMax = uint(round(float(numSamples) * cHistogramFilterMax));
-
-			const float binDelta = cHistogramRange / float(HISTOGRAM_NUM_BINS);
-
-			float avgLogLuminance = 0.0;
-			uint  numUsedSamples = 0;
-
-			for (uint i = 0; i < HISTOGRAM_NUM_BINS; ++i)
-			{
-				uint binSamples = cMergedHistogramIn[i];
-				uint minimum = min(binSamples, filterSamplesMin);
-
-				binSamples -= minimum;
-
-				filterSamplesMin -= minimum;
-				filterSamplesMax -= minimum;
-
-				binSamples = min(binSamples, filterSamplesMax);
-
-				filterSamplesMax -= binSamples;
-
-				numUsedSamples += binSamples;
-
-				float binAverage = cHistogramMin + (float(i) + 0.5) * binDelta;
-
-				avgLogLuminance += binAverage * float(binSamples);
-			}
-
-			avgLogLuminance *= 1.0 / max(float(numUsedSamples), 1.0);
-
-			// eye_adaptation.fx:219 `const float targetLuminance = 0.18;` - the shipped shader's value,
-			// not a viewer choice (also used at :248).
-			const float targetLuminance = 0.18;
-
-			float exposure = targetLuminance / (exp2(avgLogLuminance));
-
-			exposure = clamp(exposure, cMinExposure, cMaxExposure);
-
-			if (cProgressive)
-			{
-				float lastExposure = cExposureOut[0];
-				float adaptSpeed   = (exposure > lastExposure) ? cAdaptationSpeedDown : cAdaptationSpeedUp;
-
-				exposure = lastExposure + (exposure - lastExposure) * (1.0 - exp(-cDeltaTime * adaptSpeed));
-			}
-
-			cExposureOut[0] = exposure;
-		}
-		""";
-
-	/// <summary>One root signature binds every eye dispatch (see <see cref="CreatePipelines"/>).</summary>
-	public void CreateRootSignature(ID3D12Device device)
-	{
-		RootSignatureDescription1 eyeRootDescription = new(
-			RootSignatureFlags.None,
-			[
-				new RootParameter1(RootParameterType.ConstantBufferView, new RootDescriptor1(0, 0), ShaderVisibility.All),
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.ShaderResourceView, 1, 0, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.All),
-				new RootParameter1(new RootDescriptorTable1([new DescriptorRange1(DescriptorRangeType.UnorderedAccessView, 1, 0, 0, 0, DescriptorRangeFlags.None)]), ShaderVisibility.All),
-			],
-			[]);
-		_rootSignature = device.CreateRootSignature(eyeRootDescription);
-	}
-
-	public void CreatePipelines(ID3D12Device device)
-	{
-		ComputePipelineStateDescription eyeDescription = new()
-		{
-			RootSignature = _rootSignature,
-			ComputeShader = Dx12Viewer.CompileShader(DxcShaderStage.Compute, "csPerTileHistogram", EyePerTileShaderSource, "EyeAdaptation.hlsl"),
-		};
-		_perTilePipeline = device.CreateComputePipelineState(eyeDescription);
-		eyeDescription.ComputeShader = Dx12Viewer.CompileShader(DxcShaderStage.Compute, "csMergeHistograms", EyeMergeShaderSource, "EyeAdaptation.hlsl");
-		_mergePipeline = device.CreateComputePipelineState(eyeDescription);
-		eyeDescription.ComputeShader = Dx12Viewer.CompileShader(DxcShaderStage.Compute, "csClearMergedHistogram", EyeMergeShaderSource, "EyeAdaptation.hlsl");
-		_clearPipeline = device.CreateComputePipelineState(eyeDescription);
-		eyeDescription.ComputeShader = Dx12Viewer.CompileShader(DxcShaderStage.Compute, "csCalculateExposure", EyeExposureShaderSource, "EyeAdaptation.hlsl");
-		_exposurePipeline = device.CreateComputePipelineState(eyeDescription);
-	}
-
-	/// <summary>Creates the exposure, per-tile and merged histogram buffers (first build only).</summary>
+	/// <summary>Creates the exposure buffer (first build only); the histogram buffers follow the shipped shaders' sizes.</summary>
 	public void CreateBuffers(ID3D12Device device, int width, int height)
 	{
 		ExposureBuffer = device.CreateCommittedResource(
 			new HeapProperties(HeapType.Default),
 			HeapFlags.None,
 			ResourceDescription.Buffer(ExposureBufferBytes, ResourceFlags.AllowUnorderedAccess, 0),
-			// Buffers are always created in COMMON (the runtime ignored COPY_DEST, d3d12:1328) and are
-			// promoted implicitly to COPY_DEST on first copy; the tracked state says the same.
+			// Buffers are always created in COMMON and promoted implicitly to COPY_DEST on first copy.
 			ResourceStates.Common,
 			null);
 		_exposureBufferState = ResourceStates.Common;
-
-		int tilesX = (width + 31) / 32;
-		int tilesY = (height + 31) / 32;
-		_perTileHistogramBuffer = device.CreateCommittedResource(
-			new HeapProperties(HeapType.Default),
-			HeapFlags.None,
-			ResourceDescription.Buffer((ulong)(tilesX * tilesY * 64 * sizeof(uint)), ResourceFlags.AllowUnorderedAccess, 0),
-			ResourceStates.Common,
-			null);
-		_perTileHistogramState = ResourceStates.Common;
-		_mergedHistogramBuffer = device.CreateCommittedResource(
-			new HeapProperties(HeapType.Default),
-			HeapFlags.None,
-			ResourceDescription.Buffer(64 * sizeof(uint), ResourceFlags.AllowUnorderedAccess, 0),
-			ResourceStates.Common,
-			null);
-		_mergedHistogramState = ResourceStates.Common;
 	}
 
-	/// <summary>Creates cbHistogram, the eye descriptor heap and the exposure readback (first build only).</summary>
+	private ID3D12Resource? _exposureInitialUpload;
+	private bool _exposureInitialised;
+
+	/// <summary>
+	/// The engine's initial exposure buffer (0x141d9f240, FUN_1443d5968(0x140), "Posteffect exposure buffer"): 0x140 bytes,
+	/// zero-filled, <c>[0] = 1.0f</c>. Written once, whether or not the compute chain ever runs: the bright pass and the
+	/// combine multiply by <c>cExposureBuffer[0]</c> (posteffect_aa_bloom.fx:175-182, :407-414), so a never-written buffer
+	/// (all 0) makes every frame black.
+	/// </summary>
+	private void InitialiseExposureBuffer(ID3D12Device device, ID3D12GraphicsCommandList commandList)
+	{
+		if (_exposureInitialised || ExposureBuffer == null)
+		{
+			return;
+		}
+		_exposureInitialised = true;
+		_exposureInitialUpload = GpuUpload.CreateBuffer(device, ExposureBufferBytes);
+		Span<float> values = _exposureInitialUpload.Map<float>(0, ExposureBufferBytes / sizeof(float));
+		values.Clear();
+		values[0] = 1f;
+		_exposureInitialUpload.Unmap(0);
+		_exposureBufferState = ResourceStates.Common;
+		Transition(commandList, ExposureBuffer, ref _exposureBufferState, ResourceStates.CopyDest);
+		commandList.CopyBufferRegion(ExposureBuffer, 0, _exposureInitialUpload, 0, ExposureBufferBytes);
+		Transition(commandList, ExposureBuffer, ref _exposureBufferState, ResourceStates.AllShaderResource);
+	}
+
+	/// <summary>Records the scene target and creates the exposure readback (first build only).</summary>
 	public void CreateViews(ID3D12Device device, int width, int height, ID3D12Resource sceneColor)
 	{
-		int tilesX = (width + 31) / 32;
-		int tilesY = (height + 31) / 32;
-		// cbHistogram, byte for byte the upload of 0x141ee8780 (MOV R8D,0x40): the crop rect and
-		// tile grid from 0x141d9f0b0, then the nine constructor constants; cDeltaTime carries the
-		// steady-state statement of docs/anno1800/ANNO1800-14-LIGHTING-ATMOSPHERE-POST.md §4.7 (a still frame is the
-		// fixed point of the temporal blend, so 1-exp(-dt*speed) = 1). The CBV itself is padded
-		// to D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT (256 B); the shader reads the first 64.
-		_constantsBuffer = GpuUpload.CreateBuffer(device, 256);
-		Span<byte> cb = _constantsBuffer.Map<byte>(0, 64);
-		cb.Clear();
-		WriteU32(cb, 0, 0);                 // cImageOffset.x
-		WriteU32(cb, 4, 0);                 // cImageOffset.y
-		WriteU32(cb, 8, (uint)width);      // cImageSize.x
-		WriteU32(cb, 12, (uint)height);    // cImageSize.y
-		WriteU32(cb, 16, (uint)((width + 31) / 32));   // cNumTiles.x
-		WriteU32(cb, 20, (uint)((height + 31) / 32));  // cNumTiles.y
-		WriteF32(cb, 24, Settings.HistogramMin);
-		WriteF32(cb, 28, Settings.HistogramRange);
-		WriteF32(cb, 32, Settings.HistogramFilterMin);
-		WriteF32(cb, 36, Settings.HistogramFilterMax);
-		WriteF32(cb, 40, Settings.MinExposure);
-		WriteF32(cb, 44, Settings.MaxExposure);
-		WriteU32(cb, 48, Settings.Progressive ? 1u : 0u);
-		WriteF32(cb, 52, Settings.AdaptationSpeedUp);
-		WriteF32(cb, 56, Settings.AdaptationSpeedDown);
-		WriteF32(cb, 60, float.PositiveInfinity);  // cDeltaTime: steady state, §4.7
-		_constantsBuffer.Unmap(0, null);
-
-		_heap = DescriptorHeapFactory.Create(device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, 8, DescriptorHeapFlags.ShaderVisible);
-		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-		CpuDescriptorHandle at = _heap.GetCPUDescriptorHandleForHeapStart();
-		device.CreateConstantBufferView(new ConstantBufferViewDescription(
-			_constantsBuffer.GPUVirtualAddress, 256), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateSrvNoted(sceneColor, null, at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateSrvNoted(_perTileHistogramBuffer, StructuredView(tilesX * tilesY * 64), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateSrvNoted(_mergedHistogramBuffer, StructuredView(64), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateSrvNoted(ExposureBuffer, StructuredView(ExposureBufferBytes / sizeof(float)), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateUnorderedAccessView(_perTileHistogramBuffer, null, StructuredUav(tilesX * tilesY * 64), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateUnorderedAccessView(_mergedHistogramBuffer, null, StructuredUav(64), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateUnorderedAccessView(ExposureBuffer, null, StructuredUav(ExposureBufferBytes / sizeof(float)), at);
-
+		_sceneColor = sceneColor;
+		_width = width;
+		_height = height;
+		_viewsReady = false;
 		ExposureReadback = device.CreateCommittedResource(
 			new HeapProperties(HeapType.Readback),
 			HeapFlags.None,
@@ -375,65 +133,208 @@ internal sealed class EyeAdaptationPass : IDisposable
 	}
 
 	/// <summary>
-	/// The size-dependent half of <c>Dx12Viewer.CreateEyeAdaptationResources</c>, for a resize: the per-tile
-	/// histogram buffer (<c>ceil(w/32)*ceil(h/32)*64</c> uints), cbHistogram's image size and tile grid,
-	/// and every <c>_heap</c> descriptor (rewritten so none points at a released resource). Called
-	/// after <c>Dx12Viewer.WaitForGpuIdle</c> in <c>Dx12Viewer.OnResize</c>, so nothing in flight uses the old ones.
+	/// A resize: the size-dependent buffers, cbHistogram and every descriptor are rebuilt on the next <see cref="Record"/>
+	/// (called after the GPU is idle, so nothing in flight uses the old ones).
 	/// </summary>
 	public void Resize(ID3D12Device device, int width, int height, ID3D12Resource? sceneColor)
 	{
-		if (_heap == null || _constantsBuffer == null || _mergedHistogramBuffer == null || ExposureBuffer == null || sceneColor == null)
+		_sceneColor = sceneColor;
+		_width = width;
+		_height = height;
+		_viewsReady = false;
+	}
+
+	/// <summary>Loads the shipped variant once: bytecode, root signatures, pipelines, bindings and sizes.</summary>
+	private bool EnsureShipped(ID3D12Device device)
+	{
+		if (_techniques != null)
 		{
-			return;
+			return true;
 		}
-		int tilesX = (width + 31) / 32;
-		int tilesY = (height + 31) / 32;
+		string effectPath = Dx12Viewer.EngineShaderPath(EffectPathAddress, "EyeAdaptationEffectPath");
+		if (Dx12Viewer.ShippedArchive is not { } source || effectPath.Length == 0 || !source.TryFind(effectPath, out _))
+		{
+			return Fail($"no game archive or no {(effectPath.Length == 0 ? "effect path at 0x1451ffee0" : effectPath)}");
+		}
+		string hash2 = Convert.ToHexString(MD5.HashData(source.Read(effectPath)));
+		Func<IReadOnlySet<string>, bool> match = GlobalsMatch ?? (_ => true);
+		FxoFamily family = FxoFamily.Load(hash2, source.Paths, source.Read, path => FxoDocument.Read(source.Read(path), GameProfiles.Anno1800.FileDb, path), ShippedTerrainDefines.IndexPath(hash2), match);
+		string? path = family.LocalSets.Select(set => set.Path).Order(StringComparer.Ordinal).FirstOrDefault();
+		if (path == null)
+		{
+			return Fail($"no {effectPath} variant matches this device's globals ({family.Variants} kept)");
+		}
+		byte[] bytes = source.Read(path);
+		FxoDocument document = FxoDocument.Read(bytes, GameProfiles.Anno1800.FileDb, path);
+		FxoEffectFile effect = FxoEffect.Read(bytes);
+		List<Technique> techniques = [];
+		foreach (string name in TechniqueNames)
+		{
+			FxoTechnique? technique = document.Techniques.FirstOrDefault(item => item.Name == name);
+			byte[]? dxbc = technique is { Passes.Count: > 0 } ? effect.Find(technique.Passes[0].ComputeShader)?.Dxbc : null;
+			if (technique == null || dxbc == null || DxbcShader.ReadThreadGroup(dxbc) is not { } group)
+			{
+				return Fail($"{Path.GetFileName(path)} has no compute bytecode / thread group for technique {name}");
+			}
+			(IReadOnlyList<DxbcShader.ConstantBuffer> buffers, IReadOnlyList<DxbcShader.Binding> bindings) = DxbcShader.ReadBindings(dxbc);
+			_cbHistogram ??= buffers.FirstOrDefault(item => item.Name == "cbHistogram")?.Variables;
+			ID3D12RootSignature root = device.CreateRootSignature(ShippedPipelines.RootSignature(document, technique));
+			ID3D12PipelineState pipeline = device.CreateComputePipelineState(new ComputePipelineStateDescription { RootSignature = root, ComputeShader = dxbc });
+			techniques.Add(new Technique { Name = name, Root = root, Pipeline = pipeline, Source = technique, Bindings = bindings, Group = group });
+		}
+		_bins = (int)ShippedEffectDefaults.Define(effectPath, "HISTOGRAM_NUM_BINS") is var bins and > 0 ? bins : 0;
+		_tileEdge = techniques[0].Group.X;
+		_tilesPerGroup = techniques[1].Group.X;
+		_techniques = [.. techniques];
+		if (_bins <= 0 || _cbHistogram == null)
+		{
+			return Fail(_bins <= 0 ? "HISTOGRAM_NUM_BINS not read from the shipped source" : "the shipped bytecode declares no cbHistogram");
+		}
+		Console.WriteLine($"eye      shipped {Path.GetFileName(path)} ({effectPath}): {string.Join(" -> ", TechniqueNames)}; tile {_tileEdge}x{_tileEdge} (csPerTileHistogram numthreads), {_tilesPerGroup} tiles per merge group, {_bins} bins (HISTOGRAM_NUM_BINS); root signatures and bindings from the .fxo");
+		return true;
+	}
+
+	private bool Fail(string reason)
+	{
+		Failed = true;
+		Log.NotFound("NF-EYE-ADAPTATION", "eye.shipped", $"eye adaptation: {reason}; the compute chain does not run and cExposureBuffer[0] keeps the constructor's initial 1.0");
+		return false;
+	}
+
+	/// <summary>The size-dependent half: histogram buffers, cbHistogram by RDEF name, and each technique's descriptor tables.</summary>
+	private void BuildViews(ID3D12Device device)
+	{
+		int tilesX = (_width + _tileEdge - 1) / _tileEdge;
+		int tilesY = (_height + _tileEdge - 1) / _tileEdge;
 		_perTileHistogramBuffer?.Dispose();
 		_perTileHistogramBuffer = device.CreateCommittedResource(
-			new HeapProperties(HeapType.Default),
-			HeapFlags.None,
-			ResourceDescription.Buffer((ulong)(tilesX * tilesY * 64 * sizeof(uint)), ResourceFlags.AllowUnorderedAccess, 0),
-			ResourceStates.Common,
-			null);
+			new HeapProperties(HeapType.Default), HeapFlags.None,
+			ResourceDescription.Buffer((ulong)(tilesX * tilesY * _bins * sizeof(uint)), ResourceFlags.AllowUnorderedAccess, 0),
+			ResourceStates.Common, null);
 		_perTileHistogramState = ResourceStates.Common;
+		_mergedHistogramBuffer ??= device.CreateCommittedResource(
+			new HeapProperties(HeapType.Default), HeapFlags.None,
+			ResourceDescription.Buffer((ulong)(_bins * sizeof(uint)), ResourceFlags.AllowUnorderedAccess, 0),
+			ResourceStates.Common, null);
+		_mergedHistogramState = ResourceStates.Common;
 
-		Span<byte> cb = _constantsBuffer.Map<byte>(0, 64);
-		WriteU32(cb, 8, (uint)width);      // cImageSize.x
-		WriteU32(cb, 12, (uint)height);    // cImageSize.y
-		WriteU32(cb, 16, (uint)tilesX);     // cNumTiles.x
-		WriteU32(cb, 20, (uint)tilesY);     // cNumTiles.y
+		// cbHistogram: the upload of 0x141ee8780, written field by field at the offsets the shipped RDEF gives.
+		// cDeltaTime carries the steady state (a still frame is the fixed point of the temporal blend).
+		_constantsBuffer ??= GpuUpload.CreateBuffer(device, 256);
+		byte[] cb = new byte[256];
+		void U32(string name, uint value) { if (Offset(name) is { } at) BinaryPrimitives.WriteUInt32LittleEndian(cb.AsSpan(at), value); }
+		void F32(string name, float value) { if (Offset(name) is { } at) BinaryPrimitives.WriteSingleLittleEndian(cb.AsSpan(at), value); }
+		U32("cImageOffset", 0); // the crop rect origin (0x141d9f0b0); y follows at +4 and stays 0
+		if (Offset("cImageSize") is { } size) { BinaryPrimitives.WriteUInt32LittleEndian(cb.AsSpan(size), (uint)_width); BinaryPrimitives.WriteUInt32LittleEndian(cb.AsSpan(size + 4), (uint)_height); }
+		if (Offset("cNumTiles") is { } tiles) { BinaryPrimitives.WriteUInt32LittleEndian(cb.AsSpan(tiles), (uint)tilesX); BinaryPrimitives.WriteUInt32LittleEndian(cb.AsSpan(tiles + 4), (uint)tilesY); }
+		F32("cHistogramMin", Settings.HistogramMin);
+		F32("cHistogramRange", Settings.HistogramRange);
+		F32("cHistogramFilterMin", Settings.HistogramFilterMin);
+		F32("cHistogramFilterMax", Settings.HistogramFilterMax);
+		F32("cMinExposure", Settings.MinExposure);
+		F32("cMaxExposure", Settings.MaxExposure);
+		U32("cProgressive", Settings.Progressive ? 1u : 0u);
+		F32("cAdaptationSpeedUp", Settings.AdaptationSpeedUp);
+		F32("cAdaptationSpeedDown", Settings.AdaptationSpeedDown);
+		F32("cDeltaTime", float.PositiveInfinity);
+		cb.CopyTo(_constantsBuffer.Map<byte>(0, 256));
 		_constantsBuffer.Unmap(0, null);
 
-		// Same slot order as the first build: CBV, scene SRV, per-tile SRV, merged SRV, exposure SRV,
-		// per-tile UAV, merged UAV, exposure UAV.
+		int total = _techniques!.Sum(t => t.Source.Parameters.Where(p => p.Type == 0).Sum(p => p.Ranges.Sum(r => (int)r.Count)));
+		_heap?.Dispose();
+		_heap = DescriptorHeapFactory.Create(device, DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView, (uint)Math.Max(1, total), DescriptorHeapFlags.ShaderVisible);
 		uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-		CpuDescriptorHandle at = _heap.GetCPUDescriptorHandleForHeapStart();
-		device.CreateConstantBufferView(new ConstantBufferViewDescription(_constantsBuffer.GPUVirtualAddress, 256), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateSrvNoted(sceneColor, null, at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateSrvNoted(_perTileHistogramBuffer, StructuredView(tilesX * tilesY * 64), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateSrvNoted(_mergedHistogramBuffer, StructuredView(64), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateSrvNoted(ExposureBuffer, StructuredView(ExposureBufferBytes / sizeof(float)), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateUnorderedAccessView(_perTileHistogramBuffer, null, StructuredUav(tilesX * tilesY * 64), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateUnorderedAccessView(_mergedHistogramBuffer, null, StructuredUav(64), at);
-		DescriptorTable.Advance(ref at, increment);
-		device.CreateUnorderedAccessView(ExposureBuffer, null, StructuredUav(ExposureBufferBytes / sizeof(float)), at);
-		Console.WriteLine($"eye      resized to {width}x{height}: per-tile histogram {tilesX}x{tilesY} tiles, cbHistogram and all 8 eye descriptors rebuilt");
+		CpuDescriptorHandle heapStart = _heap!.GetCPUDescriptorHandleForHeapStart();
+		int next = 0;
+		foreach (Technique technique in _techniques!)
+		{
+			technique.TableStart = new int[technique.Source.Parameters.Count];
+			for (int p = 0; p < technique.Source.Parameters.Count; p++)
+			{
+				FxoRootParameter parameter = technique.Source.Parameters[p];
+				if (parameter.Type != 0)
+				{
+					continue;
+				}
+				technique.TableStart[p] = next;
+				(int[] rangeOffsets, int tableWidth) = IslandEditor.Viewer.ShippedPipelines.RangeOffsets(parameter.Ranges);
+				for (int r = 0; r < parameter.Ranges.Count; r++)
+				{
+					FxoDescriptorRange range = parameter.Ranges[r];
+					for (int i = 0; i < range.Count; i++)
+					{
+						CpuDescriptorHandle at = heapStart;
+						at.Ptr += (nuint)(increment * (uint)(technique.TableStart[p] + rangeOffsets[r] + i));
+						WriteDescriptor(device, technique, (DescriptorRangeType)range.Type, (int)range.BaseRegister + i, at, tilesX * tilesY);
+					}
+				}
+				next = technique.TableStart[p] + tableWidth;
+			}
+		}
+		_viewsReady = true;
+		Console.WriteLine($"eye      views for {_width}x{_height}: per-tile histogram {tilesX}x{tilesY} tiles x {_bins} bins, {next} descriptor(s) placed by the shipped root signatures");
 	}
 
-	private static void WriteU32(Span<byte> target, int at, uint value)
+	private int? Offset(string name) => _cbHistogram?.FirstOrDefault(item => item.Name == name)?.Offset;
+
+	/// <summary>The named resource the technique's bytecode declares at (kind, register).</summary>
+	private static string? NameAt(Technique technique, DescriptorRangeType type, int register)
 	{
-		System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(target[at..], value);
+		string[] kinds = type switch
+		{
+			DescriptorRangeType.ConstantBufferView => ["cbuffer"],
+			DescriptorRangeType.UnorderedAccessView => ["uav"],
+			_ => ["texture", "structured", "tbuffer", "byteaddress"],
+		};
+		return technique.Bindings.FirstOrDefault(item => kinds.Contains(item.Kind) && register >= item.BindPoint && register < item.BindPoint + Math.Max(1, item.BindCount))?.Name;
 	}
 
-	private static void WriteF32(Span<byte> target, int at, float value)
+	private void WriteDescriptor(ID3D12Device device, Technique technique, DescriptorRangeType type, int register, CpuDescriptorHandle at, int tiles)
 	{
-		System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(target[at..], value);
+		string? name = NameAt(technique, type, register);
+		switch (name)
+		{
+			case "cbHistogram":
+				device.CreateConstantBufferView(new ConstantBufferViewDescription(_constantsBuffer!.GPUVirtualAddress, 256), at);
+				break;
+			case "cImageTex":
+				device.CreateSrvNoted(_sceneColor, null, at);
+				break;
+			case "cPerTileHistogramsIn":
+				device.CreateSrvNoted(_perTileHistogramBuffer, StructuredView(tiles * _bins), at);
+				break;
+			case "cMergedHistogramIn":
+				device.CreateSrvNoted(_mergedHistogramBuffer, StructuredView(_bins), at);
+				break;
+			case "cPerTileHistogramsOut":
+				device.CreateUnorderedAccessView(_perTileHistogramBuffer, null, StructuredUav(tiles * _bins), at);
+				break;
+			case "cMergedHistogramOut":
+				device.CreateUnorderedAccessView(_mergedHistogramBuffer, null, StructuredUav(_bins), at);
+				break;
+			case "cExposureOut":
+				device.CreateUnorderedAccessView(ExposureBuffer, null, StructuredUav(ExposureBufferBytes / sizeof(float)), at);
+				break;
+			default:
+				// A slot of the shared root signature this technique's bytecode does not read: a null view of the range's type.
+				if (type == DescriptorRangeType.UnorderedAccessView)
+				{
+					device.CreateUnorderedAccessView(null, null, StructuredUav(1), at);
+				}
+				else if (type == DescriptorRangeType.ConstantBufferView)
+				{
+					device.CreateConstantBufferView(null, at);
+				}
+				else
+				{
+					device.CreateSrvNoted(null, StructuredView(1), at);
+				}
+				if (name != null)
+				{
+					Log.NotFound("NF-EYE-ADAPTATION", "eye.binding." + name, $"eye adaptation: {technique.Name} declares {name} ({type} register {register}), which the viewer has no resource for; bound as a null view");
+				}
+				break;
+		}
 	}
 
 	internal static ShaderResourceViewDescription StructuredView(int elements)
@@ -470,86 +371,79 @@ internal sealed class EyeAdaptationPass : IDisposable
 		};
 	}
 
+	/// <summary>Binds every root parameter of <paramref name="technique"/>: tables from the heap, root CBVs to cbHistogram.</summary>
+	private void Bind(ID3D12GraphicsCommandList commandList, Technique technique)
+	{
+		commandList.SetComputeRootSignature(technique.Root);
+		commandList.SetPipelineState(technique.Pipeline);
+		uint increment = commandList.GetDevice<ID3D12Device>().GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
+		GpuDescriptorHandle heap = _heap!.GetGPUDescriptorHandleForHeapStart();
+		for (int p = 0; p < technique.Source.Parameters.Count; p++)
+		{
+			FxoRootParameter parameter = technique.Source.Parameters[p];
+			if (parameter.Type == 0)
+			{
+				GpuDescriptorHandle at = heap;
+				at.Ptr += (ulong)(increment * (uint)technique.TableStart[p]);
+				commandList.SetComputeRootDescriptorTable((uint)p, at);
+			}
+			else if (parameter.Type == 2)
+			{
+				commandList.SetComputeRootConstantBufferView((uint)p, _constantsBuffer!.GPUVirtualAddress);
+			}
+		}
+	}
+
 	public void Record(ID3D12Device device, ID3D12GraphicsCommandList commandList, int width, int height, ID3D12Resource? sceneColor, ref ResourceStates sceneColorState)
 	{
-		if (Failed
-			|| sceneColor == null
-			|| _rootSignature == null || _heap == null
-			|| _perTilePipeline == null || _mergePipeline == null
-			|| _clearPipeline == null || _exposurePipeline == null
-			|| _constantsBuffer == null || ExposureBuffer == null
-			|| _perTileHistogramBuffer == null || _mergedHistogramBuffer == null)
+		InitialiseExposureBuffer(device, commandList);
+		if (Failed || sceneColor == null || ExposureBuffer == null || !EnsureShipped(device))
 		{
 			return;
 		}
-		// Buffers decay to COMMON when the ExecuteCommandLists that last used them completes (D3D12
-		// "State decay to common": buffer resources on any queue type). Record runs once per frame
-		// in a new command list, after the previous frame's list has executed, so every buffer this
-		// pass tracks starts the frame in COMMON; carrying last frame's state forward made the first
-		// barrier's Before state wrong.
+		if (!_viewsReady || !ReferenceEquals(sceneColor, _sceneColor) || width != _width || height != _height)
+		{
+			_sceneColor = sceneColor;
+			_width = width;
+			_height = height;
+			BuildViews(device);
+		}
+		// Buffers decay to COMMON when the ExecuteCommandLists that last used them completes, so every
+		// buffer this pass tracks starts the frame in COMMON.
 		_exposureBufferState = ResourceStates.Common;
 		_perTileHistogramState = ResourceStates.Common;
 		_mergedHistogramState = ResourceStates.Common;
 
 		try
 		{
-			int tilesX = (width + 31) / 32;
-			int tilesY = (height + 31) / 32;
-			uint increment = device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
-			GpuDescriptorHandle heapGpu = _heap.GetGPUDescriptorHandleForHeapStart();
-			GpuDescriptorHandle At(int slot)
-			{
-				GpuDescriptorHandle handle = heapGpu;
-				handle.Ptr += (ulong)(increment * (uint)slot);
-				return handle;
-			}
-
-			commandList.SetComputeRootSignature(_rootSignature);
-			commandList.SetDescriptorHeaps(_heap);
-			commandList.SetComputeRootConstantBufferView(0, _constantsBuffer.GPUVirtualAddress);
+			int tilesX = (width + _tileEdge - 1) / _tileEdge;
+			int tilesY = (height + _tileEdge - 1) / _tileEdge;
+			Technique perTile = _techniques![0], merge = _techniques[1], exposure = _techniques[2];
+			commandList.SetDescriptorHeaps(_heap!);
 
 			// The histogram reads the scene target as a non-pixel resource.
 			Transition(commandList, sceneColor, ref sceneColorState, ResourceStates.NonPixelShaderResource);
 
-			// 0x141ee8b39 zeros the merged histogram in a separate dispatch because the shipped
-			// in-shader init of csMergeHistograms races across groups (EyeMergeShaderSource).
-			Transition(commandList, _mergedHistogramBuffer, ref _mergedHistogramState, ResourceStates.UnorderedAccess);
-			commandList.SetPipelineState(_clearPipeline);
-			commandList.SetComputeRootDescriptorTable(1, At(1));
-			commandList.SetComputeRootDescriptorTable(2, At(6));
-			commandList.Dispatch(1, 1, 1);
-			// win32/direct3d12 using-resource-barriers: UAV accesses are not implicitly ordered
-			// between dispatches; csMergeHistograms writes the same buffer csClearMergedHistogram
-			// just wrote, so a UAV barrier separates them (read-only pairs would be exempt).
-			UavBarrier(commandList, _mergedHistogramBuffer);
-
-			// csPerTileHistogram: one group per tile of the image rect (0x141d9f0b0).
-			Transition(commandList, _perTileHistogramBuffer, ref _perTileHistogramState, ResourceStates.UnorderedAccess);
-			commandList.SetPipelineState(_perTilePipeline);
-			commandList.SetComputeRootDescriptorTable(1, At(1));
-			commandList.SetComputeRootDescriptorTable(2, At(5));
+			// ComputePerTileHistograms: one group per tile of the image rect (0x141d9f0b0).
+			Transition(commandList, _perTileHistogramBuffer!, ref _perTileHistogramState, ResourceStates.UnorderedAccess);
+			Bind(commandList, perTile);
 			commandList.Dispatch((uint)tilesX, (uint)tilesY, 1);
-			UavBarrier(commandList, _perTileHistogramBuffer);
+			commandList.ResourceBarrierUnorderedAccessView(_perTileHistogramBuffer!);
 
-			// csMergeHistograms: ceil(numTiles / NUM_TILES_PER_GROUP) groups (141ee8b39).
-			Transition(commandList, _perTileHistogramBuffer, ref _perTileHistogramState, ResourceStates.NonPixelShaderResource);
-			commandList.SetPipelineState(_mergePipeline);
-			commandList.SetComputeRootDescriptorTable(1, At(2));
-			commandList.SetComputeRootDescriptorTable(2, At(6));
-			commandList.Dispatch((uint)((tilesX * tilesY + 1023) / 1024), 1, 1);
-			UavBarrier(commandList, _mergedHistogramBuffer);
+			// MergeHistograms: ceil(numTiles / tiles-per-group) groups (141ee8b39); the shader zeroes the merged histogram itself.
+			Transition(commandList, _perTileHistogramBuffer!, ref _perTileHistogramState, ResourceStates.NonPixelShaderResource);
+			Transition(commandList, _mergedHistogramBuffer!, ref _mergedHistogramState, ResourceStates.UnorderedAccess);
+			Bind(commandList, merge);
+			commandList.Dispatch((uint)((tilesX * tilesY + _tilesPerGroup - 1) / _tilesPerGroup), 1, 1);
+			commandList.ResourceBarrierUnorderedAccessView(_mergedHistogramBuffer!);
 
-			// csCalculateExposure: one thread writes cExposureOut[0] (eye_adaptation.fx:237).
-			Transition(commandList, _mergedHistogramBuffer, ref _mergedHistogramState, ResourceStates.NonPixelShaderResource);
+			// CalculateExposure: one thread writes cExposureOut[0].
+			Transition(commandList, _mergedHistogramBuffer!, ref _mergedHistogramState, ResourceStates.NonPixelShaderResource);
 			Transition(commandList, ExposureBuffer, ref _exposureBufferState, ResourceStates.UnorderedAccess);
-			commandList.SetPipelineState(_exposurePipeline);
-			commandList.SetComputeRootDescriptorTable(1, At(3));
-			commandList.SetComputeRootDescriptorTable(2, At(7));
+			Bind(commandList, exposure);
 			commandList.Dispatch(1, 1, 1);
 
-			// The bloom bright pass reads the scene target again (default.pfx:12).
-			// The post combine reads cExposureBuffer in its PIXEL shader (posteffect_aa_bloom.fx:412), so
-			// the buffer must be readable by pixel stages too (d3d12:538: NON_PIXEL alone was invalid).
+			// The post combine reads cExposureBuffer in its PIXEL shader, so it must be readable by every stage.
 			Transition(commandList, ExposureBuffer, ref _exposureBufferState, ResourceStates.AllShaderResource);
 			Transition(commandList, sceneColor, ref sceneColorState, ResourceStates.PixelShaderResource);
 		}
@@ -563,20 +457,12 @@ internal sealed class EyeAdaptationPass : IDisposable
 	/// <summary>Records the copy of <c>cExposureBuffer[0]</c> into the readback buffer.</summary>
 	public void RecordExposureCopy(ID3D12GraphicsCommandList commandList)
 	{
-		// Recorded in its own command list (ReadEyeExposureOnce), after the frame's list executed, so
-		// the buffer has decayed to COMMON (see Record).
 		_exposureBufferState = ResourceStates.Common;
 		Transition(commandList, ExposureBuffer!, ref _exposureBufferState, ResourceStates.CopySource);
 		commandList.CopyBufferRegion(ExposureReadback, 0, ExposureBuffer, 0, sizeof(float));
 		Transition(commandList, ExposureBuffer!, ref _exposureBufferState, ResourceStates.NonPixelShaderResource);
 	}
 
-	private static void UavBarrier(ID3D12GraphicsCommandList commandList, ID3D12Resource resource)
-	{
-		commandList.ResourceBarrierUnorderedAccessView(resource);
-	}
-
-	/// <summary>Barrier helper that keeps the tracked state of a resource honest.</summary>
 	private static void Transition(ID3D12GraphicsCommandList commandList, ID3D12Resource resource, ref ResourceStates state, ResourceStates next)
 	{
 		if (state == next)
@@ -589,11 +475,12 @@ internal sealed class EyeAdaptationPass : IDisposable
 
 	public void Dispose()
 	{
-		_perTilePipeline?.Dispose();
-		_mergePipeline?.Dispose();
-		_clearPipeline?.Dispose();
-		_exposurePipeline?.Dispose();
-		_rootSignature?.Dispose();
+		_exposureInitialUpload?.Dispose();
+		foreach (Technique technique in _techniques ?? [])
+		{
+			technique.Pipeline.Dispose();
+			technique.Root.Dispose();
+		}
 		_heap?.Dispose();
 		_constantsBuffer?.Dispose();
 		ExposureBuffer?.Dispose();

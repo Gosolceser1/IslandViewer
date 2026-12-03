@@ -43,7 +43,7 @@ public sealed partial class Dx12Viewer
 	/// <summary>The camera-height threshold and plane height of the window placement, [0x14550dc14] (0x141ec622d).</summary>
 	private static float OceanSurfPlaneHeight => IslandEditor.Core.Games.EngineConstant.Float(0x14550dc14, "SurfPlaneHeight");
 
-	/// <summary>The screen-centre ray's normalised Y must be below [0x14550e0e4] for the plane placement (0x141ec6240).</summary>
+	/// <summary>The test ray's normalised Y (<see cref="OceanSurfTestRayY"/>) must be below [0x14550e0e4] for the plane placement (0x141ec6240).</summary>
 	private static float OceanSurfRayYLimit => IslandEditor.Core.Games.EngineConstant.Float(0x14550e0e4, "SurfRayYLimit");
 
 	/// <summary>The half factor (W x [0x14550d700]) and the snap offset added after the floor (0x141ec62c1, 0x141ec6366).</summary>
@@ -58,7 +58,8 @@ public sealed partial class Dx12Viewer
 	/// <summary>The window's edge in world metres, N x [0x14550d5ac].</summary>
 	private static float OceanSurfWindowMetres => OceanSurfEdge * OceanSurfMetresPerTexel;
 
-	private const string OceanSurfEffect = "data/shaders/fx/water_physical_waves.fx";
+	/// <summary>The engine's path literal u"data\shaders\fx\water_physical_waves.fx" at 0x14520df70, read from Anno1800.exe.</summary>
+	private static string OceanSurfEffect => EngineShaderPath(0x14520df70, "OceanSurfEffectPath");
 
 	/// <summary>The live depth's SRV the water pass keeps at <see cref="WaterPass.DepthSrvSlot"/>.</summary>
 	private const int OceanSurfDepthSourceSlot = WaterPass.DepthSrvSlot;
@@ -101,13 +102,12 @@ public sealed partial class Dx12Viewer
 
 	/// <summary>
 	/// The simulation window's min corner, Anno 1800 <c>sub_141ec5e50</c> (PROVEN): with the camera position P and
-	/// forward F, and width W = N x 0.125 m, when P.y &gt; 5.0 (0x14550dc14) and the screen-centre ray's normalised
+	/// forward F, and width W = N x 0.125 m, when P.y &gt; 5.0 (0x14550dc14) and the test ray's normalised
 	/// Y &lt; -0.26 (0x14550e0e4) the centre is where P + tF meets the plane y = 5.0, t = (5 - P.y) / F.y; otherwise
 	/// it is P.xz + F.xz x W/2. The corner is centre - W/2, snapped as floor(v x 8) x 0.125 + 0.5.
 	/// The intersection and the fallback use the camera's own eye ([cam+0x10], [cam+0x14] height, [cam+0x18]) and stored
-	/// direction ([cam+0x38..+0x40]) - 0x141ec6251..0x141ec6312 - which are the viewer camera's position and forward. Only
-	/// the -0.26 test uses the unprojected screen-centre ray (NDC (0,0,0) -> (0,0,1) through the inverse view-projection,
-	/// 0x141ec5f2f..0x141ec6227); INFERRED: its normalised y equals forward.y for the viewer's symmetric projection.
+	/// direction ([cam+0x38..+0x40]) - 0x141ec6251..0x141ec6312 - which are the viewer camera's position and forward.
+	/// The -0.26 test uses <see cref="OceanSurfTestRayY"/>, the engine's unprojected ray, not the forward vector.
 	/// </summary>
 	private Vector2 OceanSurfWindowOrigin()
 	{
@@ -116,7 +116,7 @@ public sealed partial class Dx12Viewer
 		float half = OceanSurfWindowMetres * OceanSurfHalf;
 		float plane = OceanSurfPlaneHeight;
 		float cx, cz;
-		if (p.Y > plane && f.Y < OceanSurfRayYLimit)
+		if (p.Y > plane && OceanSurfTestRayY() < OceanSurfRayYLimit)
 		{
 			float t = (plane - p.Y) / f.Y;
 			cx = p.X + f.X * t;
@@ -130,6 +130,31 @@ public sealed partial class Dx12Viewer
 		// floorf(v x [0x14550dc80]) x [0x14550d5ac] + [0x14550d700] (0x141ec6316..0x141ec6372).
 		float snap = OceanSurfSnapScale, step = OceanSurfMetresPerTexel, offset = OceanSurfHalf;
 		return new Vector2((MathF.Floor((cx - half) * snap) * step) + offset, (MathF.Floor((cz - half) * snap) * step) + offset);
+	}
+
+	/// <summary>
+	/// The normalised Y of the ray <c>sub_141ec5e50</c> tests against -0.26 (0x141ec5f2f..0x141ec6227, PROVEN): with M the
+	/// camera's inverse view-projection ([0x1462bc808]+0x318 = camera sub-object +0x310, written by the camera update
+	/// <c>sub_141c79ff0</c> as <c>sub_141fb2000</c>(+0x2d0) at 0x141c7ad9b, +0x2d0 = view +0x150 x projection +0x210),
+	/// p0 = (0,0,0,1)·M (row 3) and p1 = (-1,1,1,1)·M (row 0 subtracted, rows 1..3 added, each row scaled by
+	/// [0x14550d868]); the ray is p1.xyz/p1.w - p0.xyz/p0.w and its y is divided by its length when the length is
+	/// positive (0x141ec620f..0x141ec621e). NDC (-1,1,1) is the top-left corner on the far plane (depth range [0,1],
+	/// Camera.Projection = the engine's 0x141c6d430), so this is NOT the screen-centre ray. The viewer's view and
+	/// projection are the engine's (0x141fb18e0 / 0x141c6d430), so their product's inverse is the engine's M.
+	/// </summary>
+	private float OceanSurfTestRayY()
+	{
+		float aspect = _height > 0 ? (float)_width / _height : 1f;
+		if (!Matrix4x4.Invert(_camera.ViewProjection(aspect), out Matrix4x4 inverse))
+		{
+			return float.NaN;
+		}
+		float one = EngineConstant.Float(0x14550d868, "OceanSurfRayRowScale");
+		Vector4 p0 = Vector4.Transform(new Vector4(0f, 0f, 0f, 1f), inverse);
+		Vector4 p1 = Vector4.Transform(new Vector4(-one, one, one, 1f), inverse);
+		Vector3 ray = new Vector3(p1.X, p1.Y, p1.Z) / p1.W - new Vector3(p0.X, p0.Y, p0.Z) / p0.W;
+		float length = ray.Length();
+		return length > 0f ? ray.Y / length : ray.Y;
 	}
 
 	/// <summary>
@@ -222,7 +247,7 @@ public sealed partial class Dx12Viewer
 			_oceanSurfReady = true;
 			Console.WriteLine($"engine ocean: physical waves <- {Path.GetFileName(path)} ({pass!.ComputeShader}), {OceanSurfEdge}x{OceanSurfEdge} map over a {OceanSurfWindowMetres} m window (Water option -> settings+0xf8, 0x14f8dc270), {OceanSurfEdge / 8}x{OceanSurfEdge / 8} groups of 8x8 (PHYSWAVES_THREAD_GROUPS 8/8), 2 state + 2 normal map(s) ping-ponged by frame slot; root signature from the shipped .fxo ({technique.Parameters.Count} table(s), {tableSlots} descriptor(s) per frame), bindings by reflected name");
 			Log.Omission("RO-OCEAN-SURF", "ocean.surf.window",
-				$"engine ocean: physical-wave window per sub_141ec5e50 ({OceanSurfEdge} texels x {OceanSurfMetresPerTexel} m, camera ray / plane y={OceanSurfPlaneHeight} origin when the ray's Y < {OceanSurfRayYLimit}, snap floor(v x {OceanSurfSnapScale}) x {OceanSurfMetresPerTexel} + {OceanSurfHalf}, all read from Anno1800.exe); INFERRED: the screen-centre ray is the camera forward; the target format engine enum 0x1b = RF_R16G16B16A16F (name->enum map sub_141eeb3a0, 0x141eeb819/0x141eeb833), created here as R16G16B16A16_Float; cbPerFrame.cPhysicalWaves.zw = 1/W follows the surface shader's mapping (its writer is not traced)");
+				$"engine ocean: physical-wave window per sub_141ec5e50 ({OceanSurfEdge} texels x {OceanSurfMetresPerTexel} m, camera position + forward to the plane y={OceanSurfPlaneHeight} when the test ray's Y < {OceanSurfRayYLimit}, snap floor(v x {OceanSurfSnapScale}) x {OceanSurfMetresPerTexel} + {OceanSurfHalf}, all read from Anno1800.exe); the -0.26 test ray is the engine's (inverse view-projection, NDC (0,0,0) -> (-1,1,1), OceanSurfTestRayY); the target format engine enum 0x1b = RF_R16G16B16A16F (name->enum map sub_141eeb3a0, 0x141eeb819/0x141eeb833), created here as R16G16B16A16_Float; cbPerFrame.cPhysicalWaves.zw = 1/W follows the surface shader's mapping (its writer is not traced)");
 		}
 		catch (Exception exception) when (exception is SharpGen.Runtime.SharpGenException or InvalidOperationException)
 		{
@@ -513,7 +538,9 @@ public sealed partial class Dx12Viewer
 		// sub_141ec5410 rotates the slots on each step (read = previous write, write = the other), and between steps the
 		// surface keeps the same maps. The viewer's ocean tables bind the maps per swap-chain slot, so the step's result is
 		// copied into the other parity too: both slots then show the newest state on every frame until the next step, and
-		// the next step still reads the newest state (INFERRED: which slot the engine surface binds between steps).
+		// the next step still reads the newest state. PROVEN (BN, Anno1800.exe): the surface binder sub_141ec7e00 binds the pair
+		// at watermgr +0xd0 + 8 x ((+0x194 >> 2) & 3), the slot the last step wrote, and +0x194 only rotates on a step, so between
+		// steps the engine surface reads the newest state too (sub_141ec5350, the read slot, is the debug overlay only).
 		TransitionOceanSurf(writeState, ResourceStates.CopySource);
 		TransitionOceanSurf(writeNormal, ResourceStates.CopySource);
 		TransitionOceanSurf(readState, ResourceStates.CopyDest);

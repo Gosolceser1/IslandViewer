@@ -173,14 +173,33 @@ public static class GpuTextureDecode
 		}
 
 		_stage = "context";
-		try
+		for (int attempt = 0; ; attempt++)
 		{
-			return DecodeOnDevice(dds, format, width, height, blocksX, blocksY, blockBytes, out error);
-		}
-		catch (Exception ex)
-		{
-			error = $"{_stage}: {ex.Message}";
-			return null;
+			try
+			{
+				return DecodeOnDevice(dds, format, width, height, blocksX, blocksY, blockBytes, out error);
+			}
+			catch (SharpGen.Runtime.SharpGenException ex) when (attempt == 0 && IsDeviceLost(ex))
+			{
+				// The decode device was removed (2026-12-02: one run lost every BC7 terrain map this way, so the material set and
+				// the whole terrain dropped). Log the driver's reason, rebuild the device and retry once.
+				string reason = "unknown";
+				try
+				{
+					reason = _device?.DeviceRemovedReason.ToString() ?? "no device";
+				}
+				catch (Exception reasonFailure)
+				{
+					reason = "GetDeviceRemovedReason failed: " + reasonFailure.Message;
+				}
+				Log.NotFound("NF-GPU-DECODE-DEVICE", "gpudecode.device-removed", $"texture decoder: the decode device was removed during '{_stage}' ({ex.ResultCode}); GetDeviceRemovedReason = {reason}; rebuilding the device and retrying once");
+				ResetContext();
+			}
+			catch (Exception ex)
+			{
+				error = $"{_stage}: {ex.Message}";
+				return null;
+			}
 		}
 	}
 
@@ -297,6 +316,31 @@ public static class GpuTextureDecode
 		_readback = device.CreateCommittedResource(new HeapProperties(HeapType.Readback), HeapFlags.None, ResourceDescription.Buffer(_readbackBytes, ResourceFlags.None, 0), ResourceStates.CopyDest, null);
 		_targetWidth = width;
 		_targetHeight = height;
+	}
+
+	private static bool IsDeviceLost(SharpGen.Runtime.SharpGenException ex) =>
+		ex.ResultCode == Vortice.DXGI.ResultCode.DeviceRemoved || ex.ResultCode == Vortice.DXGI.ResultCode.DeviceReset || ex.ResultCode == Vortice.DXGI.ResultCode.DeviceHung;
+
+	/// <summary>Drops every object of the removed decode device so <see cref="EnsureContext"/> builds a fresh one.</summary>
+	private static void ResetContext()
+	{
+		lock (Gate)
+		{
+			foreach (IDisposable? item in new IDisposable?[] { _readback, _target, _rtvHeap, _srvHeap, _pipeline, _rootSignature, _fence, _list, _allocator, _queue, _device })
+			{
+				try
+				{
+					item?.Dispose();
+				}
+				catch (Exception)
+				{
+					// A removed device's children may throw on release; they are dropped either way.
+				}
+			}
+			(_readback, _target, _rtvHeap, _srvHeap, _pipeline, _rootSignature, _fence, _list, _allocator, _queue, _device) = (null, null, null, null, null, null, null, null, null, null, null);
+			_targetWidth = 0;
+			_targetHeight = 0;
+		}
 	}
 
 	private static bool EnsureContext(out string error)

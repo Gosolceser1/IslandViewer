@@ -129,6 +129,9 @@ public static partial class TerrainBuilder
 			bool topTier = EngineSettingsImage.For(WaterQuality.Tier, TerrainQuality.Tier) is { } settings && settings.Length > 0x179 && settings[0x179] != 0;
 			int engineFloor = topTier && header.UsingSplitImageHeightMaps ? 0 : header.MinMeshLevel;
 			Log.Omission(Placeholders.BoundCode, "terrain.floor.sceneflag", "terrain mesh floor: bit 2 of the terrain scene's +0xb8 ([0x1462bc758], read by sub_141eb74d0) has no traced writer; it is taken as clear (the shipped default state is not decoded)");
+			Console.WriteLine(header.Flags is { } islandFlags && (islandFlags & 0xf) != 0
+				? $"RenderOmission  terrain mirrored chunks: Terrain/Flags 0x{islandFlags:x} has a non-zero low nibble, so the engine runs a second DrawTerrainNode pass with the CW state blocks for chunks with flip bits 01/10; the viewer reads no chunk mirror bytes and draws one unmirrored pass"
+				: $"terrain  mirrored chunks: Terrain/Flags {(header.Flags is { } f ? $"0x{f:x}" : "absent")} low nibble 0, so the engine draws only state block slot 0 (no CW pass), as the viewer does");
 			Console.WriteLine($"lod      engine floor {engineFloor} (settings+0x179 {(topTier ? 1 : 0)}, UsingSplitImageHeightMaps {(header.UsingSplitImageHeightMaps ? 1 : 0)}, MinMeshLevel {header.MinMeshLevel}, MaxMeshLevel {header.MaxMeshLevel}); finest level with geometry {finestPageLevel}");
 			finestLevel = Math.Max(finestLevel, engineFloor);
 			Console.WriteLine($"lod      start level {finestLevel} ({(hasPage ? "from enginesettings LODDistances" : $"from the finest page level {finestPageLevel}; engine LOD {fromTable?.ToString() ?? "UNKNOWN"} has no mesh pages")})");

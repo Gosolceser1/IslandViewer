@@ -162,7 +162,7 @@ public sealed record WaterfallTextures(
 			bornSoFar[start] = index + 1;
 			int bornToday = Math.Max(1, bornCount.GetValueOrDefault(start));
 			born[bornAt + 0] = (byte)Math.Clamp(particle.StartFrame, 0, 255);
-			born[bornAt + 1] = Encode(index / (float)bornToday);
+			born[bornAt + 1] = (byte)Math.Clamp((int)(index / (float)bornToday * 255f), 0, 255); // the exe truncates here (CVTTSS2SI), not round-to-nearest (waterfall audit row 70)
 			born[bornAt + 2] = (byte)Math.Clamp(particle.LifetimeFrames, 0, 255);
 			born[bornAt + 3] = 255;
 		}

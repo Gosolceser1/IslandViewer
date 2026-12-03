@@ -183,9 +183,9 @@ internal sealed partial class SkyAtmosphere
 			SunColor = Pow22(sunValue),
 			// +0x10c cos(state+0x86c), +0x11c 1/(cos(state+0x868) - cos(state+0x86c)) when <SunEnabled>,
 			// +0x110 state+0x870 broadcast. The three state values are in no shipped document; the
-			// registers are the live read of the running game (MEASURED, docs/anno1800/ANNO1800-20-EXE-MAP-TOOLING.md).
-			SunCosOuterAngle = MeasuredSunCosOuterAngle,
-			SunFalloff = new Vector3(MeasuredSunFalloff),
+			// values are the Atmosphere group ctor immediates (sub_14f901e30), see SkyAtmosphere.EngineSun*.
+			SunCosOuterAngle = EngineSunCosOuterAngle,
+			SunFalloff = new Vector3(EngineSunFalloff),
 			SunFactor = PackSunFactor(sunEnabled),
 			DistanceFalloff = PackDistanceFalloff(UseByNameColumn ? byNameFalloff : falloffBase),
 			SunEnabled = sunEnabled is > 0f,

@@ -180,8 +180,8 @@ public sealed partial class Dx12Viewer
 			CreateSkyCubeOnlyHeap(source);
 			return;
 		}
-		(FxoDocument Document, FxoEffectFile Effect, string Path)? inland = LoadSingleVariant(source, "water_inland_water");
-		(FxoDocument Document, FxoEffectFile Effect, string Path)? cluster = LoadSingleVariant(source, "water_cluster_flow");
+		(FxoDocument Document, FxoEffectFile Effect, string Path)? inland = LoadSingleVariant(source, EngineShaderPath(0x1451fd990, "InlandEffectPath"));
+		(FxoDocument Document, FxoEffectFile Effect, string Path)? cluster = LoadSingleVariant(source, EngineShaderPath(0x14520abf0, "ClusterFlowEffectPath"));
 		if (inland == null || cluster == null)
 		{
 			return;
@@ -294,10 +294,11 @@ public sealed partial class Dx12Viewer
 		}
 	}
 
-	private (FxoDocument Document, FxoEffectFile Effect, string Path)? LoadSingleVariant(ArchiveGameDataSource source, string effectName)
+	private (FxoDocument Document, FxoEffectFile Effect, string Path)? LoadSingleVariant(ArchiveGameDataSource source, string fx)
 	{
-		string fx = $"data/shaders/fx/{effectName}.fx";
-		if (!source.TryFind(fx, out _))
+		// fx is the engine's own path literal (EngineShaderPath), never a typed path.
+		string effectName = Path.GetFileNameWithoutExtension(fx);
+		if (fx.Length == 0 || !source.TryFind(fx, out _))
 		{
 			Log.NotFound("NF-WATER-INLAND", "water.inland.effect", $"shipped inland: this data source ships no {fx}, so its compiled variants cannot be identified");
 			return null;
@@ -394,7 +395,7 @@ public sealed partial class Dx12Viewer
 			int argb = spline.WaterColorArgb ?? (lake ? IslandEditor.Viewer.Water.InlandWaterDefaults.LakeColorArgb : IslandEditor.Viewer.Water.InlandWaterDefaults.RiverColorArgb) ?? 0;
 			// cbInlandWater colour = ((c >> 16) & 255, (c >> 8) & 255, c & 255) / 255, no sRGB (FUN_141e42910).
 			Vector3 color = new(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f);
-			List<WaterKnot> points = lake ? spline.Knots.ToList() : spline.Knots.Where(knot => knot.Width is > 0f).ToList();
+			List<WaterKnot> points = lake ? spline.Knots.ToList() : spline.Knots.ToList(); // the engine keeps every knot, a zero width included (strip builder FUN_141e3fff0; audit row 19)
 			int? minPoints = lake ? IslandEditor.Viewer.Water.InlandWaterDefaults.LakeMinPoints : IslandEditor.Viewer.Water.InlandWaterDefaults.RiverMinPoints;
 			if (minPoints is not int needed)
 			{
@@ -410,7 +411,7 @@ public sealed partial class Dx12Viewer
 			Vector2 min = new(float.MaxValue), max = new(float.MinValue);
 			foreach (WaterKnot knot in points)
 			{
-				float half = lake ? 0f : knot.Width!.Value * IslandEditor.Viewer.Water.InlandWaterDefaults.BoundsHalf;
+				float half = lake ? 0f : (knot.Width ?? 0f) * IslandEditor.Viewer.Water.InlandWaterDefaults.BoundsHalf;
 				min = Vector2.Min(min, new Vector2(knot.Position.X - half, knot.Position.Z - half));
 				max = Vector2.Max(max, new Vector2(knot.Position.X + half, knot.Position.Z + half));
 			}
@@ -976,6 +977,9 @@ public sealed partial class Dx12Viewer
 			case "cCloudBoxDense" when _skyPass?.CloudBoxDenseTexture is { } dense:
 				WriteCubeSrv(handle, 0, dense, dense.Description.Format, (int)dense.Description.MipLevels);
 				return;
+			case "cMoonMap" when _skyMoonTexture != null:
+				ShippedSrv(handle, _skyMoonTexture);
+				return;
 			case "cSkyBoxNight" when _skyPass?.NightSkyBoxTexture is { } night:
 				WriteCubeSrv(handle, 0, night, night.Description.Format, (int)night.Description.MipLevels);
 				return;
@@ -1269,6 +1273,8 @@ public sealed partial class Dx12Viewer
 		{
 			return;
 		}
+		// Frame preparation may have run before an intervening pass changed the command list's heap.
+		_commandList.SetDescriptorHeaps(_inlandHeap);
 		_commandList.OMSetRenderTargets(rtv, dsv);
 		_commandList.RSSetViewport(new Vortice.Mathematics.Viewport(0, 0, _width, _height));
 		_commandList.RSSetScissorRect(new Vortice.Mathematics.RectI(0, 0, _width, _height));
@@ -1503,5 +1509,4 @@ public sealed partial class Dx12Viewer
 		}
 	}
 }
-
 

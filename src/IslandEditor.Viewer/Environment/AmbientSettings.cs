@@ -180,7 +180,8 @@ public sealed record AmbientSettings(
 	/// </summary>
 	public bool DirectLightFields => StaticLightDir is not null || SunRadiance is not null || MinSunElevation is not null;
 
-	private const float Gamma = 2.2f; // DAT_14550da78
+	/// <summary>The engine's colour exponent, read from Anno1800.exe [0x14550da78] (the powf exponent of sub_141da2ef0 and sub_141e79570).</summary>
+	private static float Gamma => IslandEditor.Core.Games.EngineConstant.Float(0x14550da78, "ColourGamma");
 
 	private Vector3? Shade(LightingGraph? graph, Vector3? variance)
 	{
@@ -634,56 +635,47 @@ public sealed record AmbientSettings(
 	}
 
 	/// <summary>
-	/// The two wind values cbPerFrame carries as <c>cWindDirection</c> / <c>cWindStrength</c>
-	/// (constants.fxh:109-110) and <c>ComputeWind</c> swings every plant with
-	/// (functions.fxh:739-756). Both come from the session's own ambient document: the direction from
-	/// <c>&lt;WindDirection&gt;</c>, the strength from <c>&lt;WindStrength&gt;</c>.
-	///
-	/// <para>
-	/// The direction is written exactly as the document carries it. <c>&lt;WindDirection&gt;</c> ships
-	/// in 7 of the 116 extracted ambient documents, and a document without it means the exe reads a
-	/// live wind simulation at weather <c>[+0x2c,+0x30]</c> that is in no file
-	/// (<c>141e67ff3</c>, ANNO1800-CBPERFRAME-FILL.md:61); that case is reported as an omission and
-	/// the weather object's initial wind read from Anno1800.exe (ctor sub_141e73650 MOV [rdi+0x2c] at 0x141e7376a; live value = (cos, sin) of game-state angle +0xbc8 in sub_141e73f10, angle source NOT FOUND) <see cref="OceanFftConstants.ViewerWindDirection"/> is used, so
-	/// the sway runs along +x instead of the session's wind. A missing <c>&lt;WindStrength&gt;</c> is
-	/// reported and keeps 0, never a plausible number; <c>ComputeWind</c> then runs with no gust, no
-	/// lean and only the <c>max(0.5, windStrength)</c> swing amplitude (functions.fxh:751).
-	/// </para>
-	///
-	/// <para>Called once per build, so the provenance (or the omission) is printed once.</para>
+	/// The two wind values cbPerFrame carries as <c>cWindDirection</c> (+0xf8) / <c>cWindStrength</c> (+0x100), written by
+	/// <c>sub_141e678a0</c> (0x141e67fd2..) from the weather object <c>[0x1462bc7c8]</c> +0x2c/+0x30 and +0x28, which the weather
+	/// update <c>sub_141e73f10</c> computes (PROVEN):
+	/// <list type="bullet">
+	/// <item>angle = session ambient +0xb28 ([[0x1462bc7d0]+0x4d60]+0xbc8; the blended ambient lives at session+0xa0, written by
+	/// <c>sub_141e43a90</c> via <c>sub_141c704e0</c> into this+0x48, this = session+0x58) + weather +0x24; direction = (cos, sin).
+	/// The ambient serializer <c>sub_141c70b20</c> reads no field at +0xb28 (it never references "WindDirection"; that string is used
+	/// only by UI/Globe code) and no render code writes it; weather +0x24 is written only by its ctor <c>sub_141e73650</c> (0) and the
+	/// debug command handler. So the direction is the weather ctor's initial value (cos/sin of a zero angle): the shipped
+	/// <c>&lt;WindDirection&gt;</c> of 7 ambient documents is NOT read by the engine and is not used here.</item>
+	/// <item>strength = clamp(ambient <c>WindStrength</c> (+0xb2c, session+0xbcc) + weather +0x1c (ctor 0, debug only) + weather
+	/// +0x20 (the gameplay environment value WindStrengthDelta, <c>sub_1408d9720</c> type 6 / command 0x108; no gameplay here),
+	/// [0x14550d580], [0x14550dbec]) - both limits read from Anno1800.exe.</item>
+	/// </list>
+	/// Called once per build, so the provenance is printed once.
 	/// </summary>
 	public static (Vector2 Direction, float Strength, bool DirectionShipped, bool StrengthShipped) ResolveWind(AmbientSettings? ambient)
 	{
 		string source = ambient?.Path ?? "the ambient document (did not resolve)";
-		Vector2 direction;
-		bool directionShipped = ambient?.WindDirection is not null;
-		if (ambient?.WindDirection is { } shippedDirection)
+		Vector2 direction = OceanFftConstants.ViewerWindDirection;
+		Log.Info("wind.direction",
+			$"wind     cWindDirection ({direction.X:0.####}, {direction.Y:0.####}) = weather [+0x2c,+0x30] = (cos, sin) of session ambient +0xb28 + weather +0x24 (sub_141e73f10); " +
+			"neither has a game-data writer (ambient serializer sub_141c70b20 has no +0xb28 field, weather +0x24 is set only by its ctor sub_141e73650 and the debug handler), so the engine keeps the ctor's initial wind" +
+			(ambient?.WindDirection is not null ? $"; {source} ships a <WindDirection> the engine never reads (not used)" : ""));
+		float min = EngineConstant.Float(0x14550d580, "WindStrengthMin");
+		float max = EngineConstant.Float(0x14550dbec, "WindStrengthMax");
+		bool shipped = ambient?.WindStrength is not null;
+		float sum = ambient?.WindStrength ?? 0f;
+		float strength = MathF.Min(MathF.Max(sum, min), max);
+		if (shipped)
 		{
-			direction = shippedDirection;
-			Log.Info("wind.direction",
-				$"wind     cWindDirection ({direction.X:0.####}, {direction.Y:0.####})  length {direction.Length():0.####}  from {source} " +
-				"<WindDirection> (cbPerFrame+0xf8 from weather [+0x2c,+0x30], 0x141e67ff3) - shipped, so the plants sway along the session's wind");
+			Log.Info("wind.strength",
+				$"wind     cWindStrength {strength:0.####} = clamp({source} <WindStrength> {sum:0.####} + weather +0x1c 0 + WindStrengthDelta 0, {min:0.####}, {max:0.####}) (sub_141e73f10 -> weather +0x28 -> cbPerFrame+0x100)");
 		}
 		else
 		{
-			direction = OceanFftConstants.ViewerWindDirection;
-			Log.Omission("RO-AMBIENT-FIELD", "wind.direction",
-				$"wind: {source} carries no <WindDirection> (the field ships in 7 of the 116 extracted ambient documents, always just above <WindStrength>; absence means the exe reads a live wind simulation at weather [+0x2c,+0x30] that is in no file), " +
-				$"so cbPerFrame cWindDirection is the weather object's initial wind read from Anno1800.exe (ctor sub_141e73650 MOV [rdi+0x2c] at 0x141e7376a; live value = (cos, sin) of game-state angle +0xbc8 in sub_141e73f10, angle source NOT FOUND) ({direction.X:0.####}, {direction.Y:0.####}). ComputeWind normalises it with a per-instance " +
-				"jitter (functions.fxh:739), so its length is not a scale and a unit vector only chooses which way the plants lean - +x instead of the session's wind",
-				Confidence.Unknown, "0x141e67ff3", "docs/anno1800/engine/ANNO1800-CBPERFRAME-FILL.md:61");
+			Log.Omission("RO-AMBIENT-FIELD", "wind.strength",
+				$"wind: {source} carries no <WindStrength>; the ambient field's untouched value is taken as 0 (INFERRED), so cWindStrength = clamp(0, {min:0.####}, {max:0.####}) = {strength:0.####} as sub_141e73f10 clamps it",
+				Confidence.Unknown, "0x141e73f67", "sub_141e73f10");
 		}
-		if (ambient?.WindStrength is { } shippedStrength)
-		{
-			Log.Info("wind.strength",
-				$"wind     cWindStrength {shippedStrength:0.####}  from {source} <WindStrength> (constants.fxh:110) - shipped, so ComputeWind's gust, swing and lean terms have their authored amplitude");
-			return (direction, shippedStrength, directionShipped, true);
-		}
-		Log.Omission("RO-AMBIENT-FIELD", "wind.strength",
-			$"wind: {source} carries no <WindStrength>, so cbPerFrame cWindStrength stays 0 and ComputeWind keeps only the trunk lean (functions.fxh:742-758); " +
-			"the gust and sway terms need the authored strength, which is not inferred here",
-			Confidence.Unknown, "constants.fxh:110", "functions.fxh:742");
-		return (direction, 0f, directionShipped, false);
+		return (direction, strength, false, shipped);
 	}
 
 	/// <summary>

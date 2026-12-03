@@ -66,7 +66,7 @@ public sealed partial class Dx12Viewer
 			return;
 		}
 
-		(FxoDocument Document, FxoEffectFile Effect, string Path)? variant = LoadSingleVariant(source, "water_effects");
+		(FxoDocument Document, FxoEffectFile Effect, string Path)? variant = LoadSingleVariant(source, EngineShaderPath(0x1452004d0, "WaterEffectsEffectPath"));
 		if (variant == null)
 		{
 			return;
@@ -128,11 +128,19 @@ public sealed partial class Dx12Viewer
 		// descriptor set apart from wrong geometry/constants when the update state is empty.
 		_wfxZero = Placeholder2D("wfx.zero", "water-effects render diagnostic: a cleared particle map", new byte[16], 1, 1, WaterParticleFormat, false, 16, ResourceStates.AllShaderResource);
 		// cDiffuseMap0: the spray atlas psWaterEffectsRender samples as 9 columns x 2 rows (:412-415). The engine loads
-		// data/graphics/effects/water/particles_spray2.psd at 0x141ec3a9b next to the other water textures; that it is the
-		// texture bound to cDiffuseMap0 (handle 0x141d1bc80 set, ANNO1800-WATER.md:2855-2857) is INFERRED, printed.
+		// data/graphics/effects/water/particles_spray2.psd at 0x141ec3a9b and stores it at water manager +0x1d8 (0x141ec3af8;
+		// loader sub_141ec3510 called by sub_141ec2550 on the manager). PROVEN binding (BN, Anno1800.exe): the water-effects
+		// loaded callback sub_141d1bc80 stores the "cDiffuseMap0" handle at +0x1b8, and sub_141d1ba30 sets that handle to
+		// [[0x1462bc748]+0x1d8] (0x141d1babb, 0x141d1bc14).
 		_wfxSpray = UploadEngineTexture(EngineWaterTextures.SprayParticles);
-		Log.Omission("RO-WATER-EFFECTS-SPRAY", "water.effects.spray",
-			$"water effects: cDiffuseMap0 <- {EngineWaterTextures.SprayParticles.Path} ({(_wfxSpray != null ? $"{_wfxSpray.Description.Width}x{_wfxSpray.Description.Height}" : "NOT FOUND, null view")}); the engine loads it at 0x141ec3a9b, its pairing with cDiffuseMap0 is INFERRED (the only spray texture the water loader opens; its 9 x 2 frame layout is what psWaterEffectsRender indexes, water_effects.fx:412-413)");
+		if (_wfxSpray == null)
+		{
+			Log.NotFound("NF-WATER-EFFECTS-SPRAY", "water.effects.spray", $"water effects: {EngineWaterTextures.SprayParticles.Path} did not load; cDiffuseMap0 (engine: [[0x1462bc748]+0x1d8], sub_141d1ba30) gets a null view");
+		}
+		else
+		{
+			Console.WriteLine($"water    effects: cDiffuseMap0 <- {EngineWaterTextures.SprayParticles.Path} ({_wfxSpray.Description.Width}x{_wfxSpray.Description.Height}); engine: loaded at 0x141ec3a9b into water manager +0x1d8, bound by sub_141d1ba30 to handle +0x1b8 = cDiffuseMap0 (sub_141d1bc80) - PROVEN");
+		}
 		Console.WriteLine($"water    effects: {Path.GetFileName(variant.Value.Path)} ({sizeDefine}), {_wfxSize}x{_wfxSize} particle maps x 3 x 2 sets {WaterParticleFormat}, update + {WaterEffectsRenderTechniques.Length} render technique(s), {_wfxSize * _wfxSize} instance(s) per render draw (water_effects.fx:879-933; ENGINE-READERS-CATALOG.md §23)");
 	}
 

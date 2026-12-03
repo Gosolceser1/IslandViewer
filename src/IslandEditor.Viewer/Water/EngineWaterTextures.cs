@@ -1,3 +1,4 @@
+using IslandEditor.Core.Games;
 using IslandEditor.Core.Logging;
 
 namespace IslandEditor.Viewer;
@@ -22,25 +23,32 @@ namespace IslandEditor.Viewer;
 /// </summary>
 internal static class EngineWaterTextures
 {
-	internal sealed record Entry(string Path, string StringVa, string LoadSite, string? Slot, bool BoundByViewer, string? EngineUse = null);
+	internal sealed record Entry(string StringVa, string LoadSite, string? Slot, bool BoundByViewer, string? EngineUse = null)
+	{
+		/// <summary>The path the engine loads: the UTF-16 literal at <see cref="StringVa"/> read from Anno1800.exe (never typed here); empty when unreadable (NF-ENGINE-CONSTANT is logged).</summary>
+		public string Path => EngineConstant.WideString(Convert.ToUInt64(StringVa, 16), "WaterTexturePath." + (Slot ?? StringVa)) ?? "";
+	}
 
-	public static readonly Entry WaveSmallXZ = new("data/graphics/effects/water/waves_small_xz.dds", "0x1451f6580", "0x141d16933", "cSmallWaveDisplacementMapXZ", true);
-	public static readonly Entry WaveSmallY = new("data/graphics/effects/water/waves_small_y.dds", "0x1451f64d0", "0x141d169a0", "cSmallWaveDisplacementMapY", true);
-	public static readonly Entry Caustics = new("data/graphics/effects/water/caustics.dds", "0x14520d420", "0x141ec353e", null, false, "the shipped shaders never sample it: the cWaterCausticsMap code is commented out (functions_water.fxh:173-194) and live caustics are computed without a texture (CalculateWaterCausticIntensity, functions_water.fxh:104), so not binding it matches the game");
-	public static readonly Entry Foam = new("data/graphics/effects/water/foam01.psd", "0x14520d480", "0x141ec35b9", "cWaterFoamMap", true);
-	public static readonly Entry PerlinNoise = new("data/graphics/effects/noise/perlin_noise.dds", "0x14520d6b0", "0x141ec36ff", "cPerlinNoiseTex", true);
-	public static readonly Entry RippleBump = new("data/graphics/effects/environment/rainsplash2_bump.dds", "0x14520d710", "0x141ec377a", "cWaterRippleBumpMap", true, "uploaded as the shipped 256x256x16 BC3 volume and bound at the global table t16 by WriteShippedGlobalTables; sampled only when cRainDensity > 0 (ApplyRainRipples, functions_water.fxh:250-275; water_ocean.fx RAIN_RIPPLES_ENABLED), so a dry frame reads no texel");
-	public static readonly Entry Duckweed = new("data/graphics/effects/water/duckweed.psd", "0x14520d530", "0x141ec38bf", "cWaterDuckweedMap", true, "sampled by psLake only (techniques LakeDefault/SwampDefault; ComputeDuckweed functions_water.fxh:295-300, coverage = waterInfos.b; water_inland_water.fx:568-579); uploaded and bound by RDEF name by the shipped inland pass (Dx12Viewer.ShippedInlandWater) when the island has a lake, which prints the bind or NF-WATER-INLAND");
-	public static readonly Entry DuckweedNormal = new("data/graphics/effects/water/duckweed_norm.psd", "0x14520d590", "0x141ec3936", "cWaterDuckweedNormMap", true, "sampled by psLake only for the duckweed lighting (water_inland_water.fx:570-577); uploaded and bound by RDEF name by the shipped inland pass (Dx12Viewer.ShippedInlandWater) when the island has a lake, which prints the bind or NF-WATER-INLAND");
-	public static readonly Entry Algae = new("data/graphics/effects/water/algae.psd", "0x14520d5f0", "0x141ec39ad", "cWaterAlgaeMap", false, "the shipped shaders never sample it: ComputeAlgae and its calls are commented out (functions_water.fxh:283-291, water_inland_water.fx:546-563), so not binding it matches the game");
-	public static readonly Entry AlgaeNormal = new("data/graphics/effects/water/algae_norm.psd", "0x14520d640", "0x141ec3a24", "cWaterAlgaeNormMap", false, "the shipped shaders never sample it: the cWaterAlgaeNormMap sample is commented out (water_inland_water.fx:550), so not binding it matches the game");
-	public static readonly Entry SprayParticles = new("data/graphics/effects/water/particles_spray2.psd", "0x14520ddb0", "0x141ec3a9b", "cDiffuseMap0", true, "not sampled by the water surfaces; bound by the shipped water-effects pass (Dx12Viewer.ShippedWaterEffects) as cDiffuseMap0 of psWaterEffectsRender - pairing INFERRED from its 9 x 2 frame layout (water_effects.fx:412-413)");
-	public static readonly Entry Noise01 = new("data/graphics/effects/noise/noise01.png", "0x14520ab00", "0x141e6679a", "cNoiseTex2", true);
-	public static readonly Entry Noise3D = new("data/graphics/effects/noise/noise_3d.dds", "0x14520ab50", "0x141e66807", "cNoiseTex3D", true);
+	public static readonly Entry WaveSmallXZ = new("0x1451f6580", "0x141d16933", "cSmallWaveDisplacementMapXZ", true);
+	public static readonly Entry WaveSmallY = new("0x1451f64d0", "0x141d169a0", "cSmallWaveDisplacementMapY", true);
+	public static readonly Entry Caustics = new("0x14520d420", "0x141ec353e", null, false, "the shipped shaders never sample it: the cWaterCausticsMap code is commented out (functions_water.fxh:173-194) and live caustics are computed without a texture (CalculateWaterCausticIntensity, functions_water.fxh:104), so not binding it matches the game");
+	public static readonly Entry Foam = new("0x14520d480", "0x141ec35b9", "cWaterFoamMap", true);
+	public static readonly Entry PerlinNoise = new("0x14520d6b0", "0x141ec36ff", "cPerlinNoiseTex", true);
+	public static readonly Entry RippleBump = new("0x14520d710", "0x141ec377a", "cWaterRippleBumpMap", true, "uploaded as the shipped 256x256x16 BC3 volume and bound at the global table t16 by WriteShippedGlobalTables; sampled only when cRainDensity > 0 (ApplyRainRipples, functions_water.fxh:250-275; water_ocean.fx RAIN_RIPPLES_ENABLED), so a dry frame reads no texel");
+	public static readonly Entry Duckweed = new("0x14520d530", "0x141ec38bf", "cWaterDuckweedMap", true, "sampled by psLake only (techniques LakeDefault/SwampDefault; ComputeDuckweed functions_water.fxh:295-300, coverage = waterInfos.b; water_inland_water.fx:568-579); uploaded and bound by RDEF name by the shipped inland pass (Dx12Viewer.ShippedInlandWater) when the island has a lake, which prints the bind or NF-WATER-INLAND");
+	public static readonly Entry DuckweedNormal = new("0x14520d590", "0x141ec3936", "cWaterDuckweedNormMap", true, "sampled by psLake only for the duckweed lighting (water_inland_water.fx:570-577); uploaded and bound by RDEF name by the shipped inland pass (Dx12Viewer.ShippedInlandWater) when the island has a lake, which prints the bind or NF-WATER-INLAND");
+	public static readonly Entry Algae = new("0x14520d5f0", "0x141ec39ad", "cWaterAlgaeMap", false, "the shipped shaders never sample it: ComputeAlgae and its calls are commented out (functions_water.fxh:283-291, water_inland_water.fx:546-563), so not binding it matches the game");
+	public static readonly Entry AlgaeNormal = new("0x14520d640", "0x141ec3a24", "cWaterAlgaeNormMap", false, "the shipped shaders never sample it: the cWaterAlgaeNormMap sample is commented out (water_inland_water.fx:550), so not binding it matches the game");
+	public static readonly Entry SprayParticles = new("0x14520ddb0", "0x141ec3a9b", "cDiffuseMap0", true, "not sampled by the water surfaces; bound by the shipped water-effects pass (Dx12Viewer.ShippedWaterEffects) as cDiffuseMap0 of psWaterEffectsRender - PROVEN: loaded into water manager +0x1d8 (0x141ec3af8), bound to handle +0x1b8 = cDiffuseMap0 by sub_141d1ba30 (handle from sub_141d1bc80)");
+	public static readonly Entry Noise01 = new("0x14520ab00", "0x141e6679a", "cNoiseTex2", true);
+	public static readonly Entry Noise3D = new("0x14520ab50", "0x141e66807", "cNoiseTex3D", true);
 	// cNoiseTex: the same loader opens noise_tex_3_16.png first (0x141e6672b), then noise01 and noise_3d, and registers
 	// the names cNoiseTex (0x141e668e7), cNoiseTex2 (0x141e66983), cNoiseTex3D (0x141e66a27) in the same order; the
 	// pairing of the first file with the first name is INFERRED from that order. psRiver samples cNoiseTex (t5).
-	public static readonly Entry NoiseTex = new("data/graphics/effects/noise/noise_tex_3_16.png", "0x14520aaa0", "0x141e6672b", "cNoiseTex", false, "sampled by the shipped psRiver (water_inland_water.fx); bound by the shipped inland pass (Dx12Viewer.ShippedInlandWater, the default; ISLAND_SHIPPED_INLAND=0 selects the port, which does not read it)");
+	public static readonly Entry NoiseTex = new("0x14520aaa0", "0x141e6672b", "cNoiseTex", false, "sampled by the shipped psRiver (water_inland_water.fx); bound by the shipped inland pass (Dx12Viewer.ShippedInlandWater, the default; ISLAND_SHIPPED_INLAND=0 selects the port, which does not read it)");
+
+	/// <summary>sky.fx <c>cMoonMap</c>: <c>sub_141eae440</c> loads it at <c>0x141eae630</c> into sky resource +0x98; <c>sub_141da2ef0</c> binds it (<c>0x141da3094</c>-<c>0x141da30b9</c>).</summary>
+	public static readonly Entry Moon = new("0x14520c4e0", "0x141eae630", "cMoonMap", true, "sampled by sky.fx psMoon (technique 1 Moon, drawn by sub_141dc2670 at night); bound by the shipped sky box (Dx12Viewer.ShippedSkyCube)");
 
 	public static IReadOnlyList<Entry> All { get; } =
 	[

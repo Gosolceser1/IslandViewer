@@ -83,10 +83,10 @@ public sealed partial class Dx12Viewer
 		if (choice != null)
 		{
 			result.Add(new InfoEntry(InfoLineKind.Ok, "pass", choice.Pass, "bind"));
-			result.Add(InfoEntry.Field("effect", choice.Effect));
+			result.Add(InfoEntry.Field("effect", choice.Effect + " [DATA effect chosen by the material ShaderID / the shipped effect table]"));
 			result.Add(InfoEntry.Field("fxo variant", choice.Fxo ?? ObjectInspector.Missing));
-			result.Add(InfoEntry.Field("technique", choice.Technique ?? ObjectInspector.Missing));
-			result.Add(InfoEntry.Field("defines", choice.Defines.Count == 0 ? ObjectInspector.Missing : string.Join("\n", choice.Defines)));
+			result.Add(InfoEntry.Field("technique", (choice.Technique ?? ObjectInspector.Missing) + " [DATA technique of the shipped .fxo variant]"));
+			result.Add(InfoEntry.Field("defines", (choice.Defines.Count == 0 ? ObjectInspector.Missing : string.Join("\n", choice.Defines)) + " [DATA local defines of the shipped .fxo variant]"));
 		}
 		else
 		{
@@ -99,10 +99,10 @@ public sealed partial class Dx12Viewer
 			result.Add(new InfoEntry(InfoLineKind.Note, "fxo variant",
 				"NOT FOUND: this pass records no shipped .fxo variant for the mesh (it draws with the viewer's prop pipeline)", "bind"));
 		}
-		result.Add(InfoEntry.Field("prop type", $"{mesh.PropTypeName ?? ObjectInspector.Missing}   distance category {mesh.DistanceCategory}"));
+		result.Add(InfoEntry.Field("prop type", $"{mesh.PropTypeName ?? ObjectInspector.Missing}   distance category {mesh.DistanceCategory} [DATA <Type> of the .prp; category from the exe prop-type table]"));
 
 		int level = (uint)instanceIndex < (uint)_propLevelThisFrame.Length ? _propLevelThisFrame[instanceIndex] : int.MinValue;
-		result.Add(InfoEntry.Field("level this frame", level switch
+		result.Add(InfoEntry.State("level this frame", level switch
 		{
 			int.MinValue => "no prop frame has run yet",
 			PropLevelFrustumCulled => "outside the frustum (not drawn)",
@@ -213,7 +213,7 @@ public sealed partial class Dx12Viewer
 		}
 		parts.Sort();
 		result.Add(InfoEntry.Section("PARTS OF THIS PLACEMENT"));
-		result.Add(InfoEntry.Field("placement", $"ledger index {origin.PlacementIndex}   {parts.Count} draw instance(s)"));
+		result.Add(InfoEntry.State("placement", $"ledger index {origin.PlacementIndex}   {parts.Count} draw instance(s)"));
 		for (int i = 0; i < parts.Count; i++)
 		{
 			int part = parts[i];

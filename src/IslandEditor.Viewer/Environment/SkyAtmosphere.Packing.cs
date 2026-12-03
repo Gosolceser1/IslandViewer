@@ -19,5 +19,5 @@ internal sealed partial class SkyAtmosphere
 	/// +0x11c: the measured sun factor when <c>&lt;SunEnabled&gt;</c>, else 0 (FUN_141da2ef0:
 	/// cbScattering+0x4C = 0 when the state byte +0x854 is 0).
 	/// </summary>
-	internal static float PackSunFactor(float? sunEnabled) => sunEnabled is > 0f ? MeasuredSunFactor : 0f;
+	internal static float PackSunFactor(float? sunEnabled) => sunEnabled is > 0f ? EngineSunFactor : 0f;
 }

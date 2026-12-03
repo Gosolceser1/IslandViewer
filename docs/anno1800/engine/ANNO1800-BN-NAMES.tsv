@@ -1,0 +1,120 @@
+address	name	kind	evidence
+0x1411806f0	CMapGenerator_AddIsland	function	log strings "Slot %d: Set Island/Rotate By"; docs FILE-TYPE-ENGINE-MAP:338
+0x141e678a0	cbPerFrame_Fill	function	docs ANNO1800-CBPERFRAME-FILL (PROVEN)
+0x141e79570	LightSingleton_UpdateFrame	function	writes [0x1462bc798]+0xb0.. light block, +0x150/+0x154 glow (decompiled 2026-12-02)
+0x141e77c20	LightSingleton_ctor	function	publishes 0x1462bc798 at 0x141e77e9c
+0x141e83f50	CPostEffectManager_ctor	function	"CPostEffectManager" string, stores 0x1462bc780
+0x141ee6030	PostEffect_RunFrame	function	post pass per frame (decompiled)
+0x141ee7980	PostEffect_SetupFlagsAndConstants	function	flag mask -> handles, cbPostEffect mirror
+0x141ee76d0	PostEffect_SetFlagValue	function	called per flag handle
+0x141d9f4c0	PostEffectRenderer_RegisterScriptsAndFlags	function	default.pfx + flag names cBlur..cVignetteMode
+0x141d9e580	PostEffectRenderer_Init	function	PostEffectQuadVB, constants_posteffect.fxh
+0x141e85590	PfxScript_LoadAll	function	posteffects *.pfx loader
+0x141ee3200	GetUpscaleFactor	function	switch on [[0x1462bc5e8]+0x7c] -> 1.0..2.0
+0x141d18d70	SessionWater_ResizeGrids	function	session WaterInfos/Flow grid sizing
+0x141d19000	SessionWater_PasteIsland	function	per-cell paste via island matrix
+0x141d193b0	SessionWater_UploadInfoTex	function	"SessionWater m_pWaterInfoTex"
+0x141c65a10	SessionWater_PasteBlockNoIsland	function	paste with null island
+0x141dccf90	World_GetTerrainHeight	function	inverse matrix +0x5c..+0x70 then island height
+0x141dd87c0	Island_GetLocalHeight	function	island-local height, -12 when none
+0x141dd9610	Island_IsOceanBlockCell	function	ocean-block bitset test
+0x141dd7c70	Island_SetupMapPaths	function	/normalmaps/ /tintmaps/
+0x141dbe330	World_AddIslandInstance	function	adds island, pastes water layers
+0x14f9918a0	WorldIslandMap_AddIsland	function	calls IslandTransform_Build, writes island +0x30..+0xa0
+0x141dea7c0	IslandTransform_Build	function	quarter-turn rotate-about-centre matrix + inverse
+0x141177cb0	TemplateElement_Serialize	function	Position/Locked/MapFilePath/Rotation90 (+0x38)
+0x141c70b20	CAmbientSettings_SerializeInfo	function	ambient <Info> tags; serializer base = CAmbientSettings+0xa0
+0x141c389b0	RenderPasses_Register	function	engine pass table
+0x141dad640	Shadow_WritePartitionCB	function	cbShadowPartition writer
+0x141ea1380	Shadow_BuildTSMPartitions	function	TSM shadow builder
+0x141c39400	Terrain_DrawShadowLayers	function	terrain layers 5/6 shadow techniques
+0x141e725d0	DistanceCluster_InsertAtlas	function	cluster atlas insert
+0x141dbaf40	Session_ctor	function	session ctor (post mask 0x20)
+0x141e43a90	Atmosphere_UpdatePerFrame	function	publishes ambient/diffuse/direction to 0x1462bc798
+0x141e9b9b0	Effect_Load	function	loads .fx effect by path
+0x1462bc780	g_CPostEffectManager	data	stored by CPostEffectManager_ctor
+0x1462bc798	g_LightSingleton	data	light + post state singleton
+0x1462bc690	g_CPostEffectRenderer	data	post renderer singleton
+0x1462bc7d0	g_GameState	data	+0x4d60 = CAmbientSettings
+0x1462bc5e8	g_GraphicsSettings	data	settings (+0x7c upscale mode, +0x119 terrain shadow)
+0x1462bc740	g_WorldTerrainManagerHolder	data	[+8] = world terrain manager
+0x1451fa370	g_QuarterTurnAngles	data	0, pi/2, pi, 3pi/2
+0x14402d200	Read_ActorCount_ApplyScaleToMovementSpeed_AssetVariationList_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 14 tag(s)
+0x140a6f7a0	Read_Adapter_Capture_DebugInfoServerPort_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 21 tag(s)
+0x141cb6070	Read_Alpha_FileName_Name_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 6 tag(s)
+0x143fd7fc0	Read_Alpha_Position_Visible	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x141d0a770	Read_AlphaSharpness_FileName_GritDirection_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 9 tag(s)
+0x1422a6da0	Read_BackgroundImageFolderDLCs_BackgroundImageFolderMain_DefaultLoadingMessageText_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 4 tag(s)
+0x141d0ae60	Read_CliffAlphaSharpness_CliffNormalTexture_CliffSlope_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 10 tag(s)
+0x141c6e030	Read_CloudBoxDensePath_HorizonFallOffVariance_InvertCloudShadows_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 14 tag(s)
+0x141c72190	Read_ClusterStartDistance_ClusterViewDistance_DClusterCacheSizeFactor_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 8 tag(s)
+0x1401b5210	Read_Condition_Name	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141c95780	Read_Condition_Time	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x1402447c0	Read_Count_Type	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x140256a10	Read_Count_Type	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x1414d38c0	Read_Count_Time	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x1414d9a80	Read_Count_Time	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141c8ea80	Read_Count_Name	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141cd18a0	Read_Count_Type	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141ebfbf0	Read_Count_Height_Type	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x141f05280	Read_Count_Type_VertexFormat	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x140b502e0	Read_DefaultPreset_Fov_Height_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 11 tag(s)
+0x14402cbb0	Read_DefaultState_ElementContainer	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x1408693a0	Read_Dummies_Groups	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x14402c2a0	Read_Dummies_Groups_Name	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x14402d050	Read_DummyId_DummyName_FadeVisibility_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 8 tag(s)
+0x140cab680	Read_DummyRoot_FeedbackDefinition	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x140cab8f0	Read_Extents_Name_Position	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x141e01030	Read_Extents_Name_Position	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x141edac80	Read_Extents_FrameTime_MaxScale	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x14402c4d0	Read_Extents_HeightAdaptationMode_Name_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 6 tag(s)
+0x14402ca20	Read_FeedbackConfigs_ValidSequenceIDs	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141c8ba80	Read_FileName_Scale	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141c931b0	Read_FileName_Name_WindStrength	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x141ca1540	Read_FileName_Name	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141cb04b0	Read_FileName_Name	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141e03950	Read_FileName_GroundType_MaxScaleFactor_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 5 tag(s)
+0x141f367a0	Read_FileName_Position_Scale	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x142034ae0	Read_FileName_Groups	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x1420f49e0	Read_FileName_Time_Value	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x141e029a0	Read_GroundType_Name	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x144972fcc	Read_Groups_Parameters	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x14120dfb0	Read_Headline_Name_Value_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 4 tag(s)
+0x143398170	Read_Headline_Value	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x1433d00a0	Read_Headline_Value	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x1433d1510	Read_Headline_Value	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x1433d8780	Read_Headline_Value	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x143bbe620	Read_Headline_Position	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141de0c00	Read_LevelSizeX_LevelSizeZ_NodeSizeWS	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x141edc370	Read_LineLength_MovieFPS_MovieTexPath_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 4 tag(s)
+0x141408a50	Read_Loop_SequenceID	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141cc5e64	Read_MeshRadius_Radius	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x1401188e0	Read_Name_Type	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x140cac2e0	Read_Name_Position	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x140fefc20	Read_Name_Type	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141c949a0	Read_Name_Radius	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141c9f530	Read_Name_Type	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141ca2c40	Read_Name_Type	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141ca8e98	Read_Name_ShaderID_VertexFormat	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x141e2b030	Read_Name_StateBlocks	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x142103198	Read_Name_Probability	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x142104000	Read_Name_Probability	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x143327b30	Read_Name_Position	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141067810	Read_Orientation_Scale	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x140d93152	Read_Position_RenderFlags_Scale	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x141178ab0	Read_Position_Type	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141f366e0	Read_Position_Scale	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x1433cce60	Read_Position_Time	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x143d053a0	Read_Position_Scale	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141e03a00	Read_Radius_ThresholdMax_ThresholdMin_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 5 tag(s)
+0x141d80030	Read_RangeCount_Type_Visibility	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x140da6080	Read_RenderFlags_RenderOrder_Turbidity_etc	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 4 tag(s)
+0x14105e000	Read_RenderFlags_WaterColor	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141ce86d0	Read_RootSignature_Topology_VertexLayout	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x141f27a80	Read_States_Type_Value	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 3 tag(s)
+0x158348619	Read_States_Value	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x14140a330	Read_Time_Value	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141e30890	Read_Topology_VertexLayout	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x1415ddd00	Read_Type_Value	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141f31db0	Read_Type_Value	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)
+0x141f36000	Read_Type_Value	function	reads tags (tools/re-scan/tagxref.py, ANNO1800-TAG-XREF.tsv); 2 tag(s)

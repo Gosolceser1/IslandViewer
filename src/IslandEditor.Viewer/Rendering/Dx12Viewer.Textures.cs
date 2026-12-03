@@ -195,7 +195,7 @@ public sealed partial class Dx12Viewer
 		return texture;
 	}
 
-	private void WriteTexture2DSrv(CpuDescriptorHandle heapStart, int slot, ID3D12Resource resource, Format format, int mips)
+	private void WriteTexture2DSrv(CpuDescriptorHandle heapStart, int slot, ID3D12Resource? resource, Format format, int mips)
 	{
 		uint increment = _device.GetDescriptorHandleIncrementSize(DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView);
 		CpuDescriptorHandle handle = heapStart;
